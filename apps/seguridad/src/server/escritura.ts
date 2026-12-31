@@ -6,6 +6,7 @@ import {
   CODIGO_CONFLICTO_DEPENDENCIAS,
   type CuerpoEdicionRegistro,
   cuerpoEdicionRegistroSchema,
+  SIN_USUARIO_DE_RED,
   validarCuerpoParaTipo,
   validarEdicion,
 } from "../shared/escritura.js";
@@ -34,20 +35,14 @@ function valorCampoExtraSql(campo: CampoExtra, valor: string | null): RawBuilder
   return sql`${valor}`;
 }
 
-function resolverUsuarioRegistra(request: FastifyRequest): string | null {
-  const valor = (
-    request.identidad?.usuarioRed?.trim() ||
-    request.identidad?.nombre?.trim() ||
-    ""
-  ).slice(0, 255);
-  return valor || null;
-}
+const usuarioDeRed = (request: FastifyRequest): string | null =>
+  request.identidad?.usuarioRed?.trim().slice(0, 255) || null;
 
 /** Only the columns that change, plus who and when. */
 function asignaciones(
   tipo: DefinicionTipo,
   { asunto, fecha, notas, juridicas = {}, camposEspecificos = {} }: CuerpoEdicionRegistro,
-  usuarioRegistra: string | null,
+  usuarioRegistra: string,
 ): RawBuilder<unknown>[] {
   const pone = (columna: string, valor: RawBuilder<unknown>) => sql`${sql.ref(columna)} = ${valor}`;
   return [
@@ -105,7 +100,8 @@ export function registrarEscritura(
       }
 
       const { datos } = validacion;
-      const usuarioRegistra = resolverUsuarioRegistra(request);
+      const usuarioRegistra = usuarioDeRed(request);
+      if (!usuarioRegistra) return reply.code(403).send({ error: SIN_USUARIO_DE_RED });
 
       const columnas: RawBuilder<unknown>[] = [
         sql.ref("fecharegistro"),
@@ -186,7 +182,8 @@ export function registrarEscritura(
       if (!edicion.success) {
         return reply.code(400).send({ error: errorDeConsulta(edicion.error) });
       }
-      const usuarioRegistra = resolverUsuarioRegistra(request);
+      const usuarioRegistra = usuarioDeRed(request);
+      if (!usuarioRegistra) return reply.code(403).send({ error: SIN_USUARIO_DE_RED });
 
       const resultado = await db.transaction().execute(async (trx) => {
         // Locked: what changes is decided against what is stored now.

@@ -415,7 +415,7 @@ testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
   await expect(modal).toBeVisible();
   await modal.getByLabel("Tipo de registro").selectOption("5");
 
-  // Clear default date, keep asunto empty and zero jurídicas selected, then submit.
+  // The date starts empty, as in the legacy form: keep it, keep asunto empty and zero jurídicas selected, then submit.
   let enviosPost = 0;
   p.on("request", (req) => {
     if (req.method() === "POST" && new URL(req.url()).pathname === "/seguridad/api/registros/5") {
@@ -423,7 +423,7 @@ testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
     }
   });
 
-  await modal.getByLabel(/^Fecha\b/).fill("");
+  await expect(modal.getByLabel(/^Fecha\b/)).toHaveValue("");
   await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
 
   // Verify mandatory field errors are displayed client-side without sending a POST.

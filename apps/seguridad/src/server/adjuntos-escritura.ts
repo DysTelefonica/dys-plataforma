@@ -12,6 +12,7 @@ import {
   CODIGO_ADJUNTO_DUPLICADO,
   construirClaveAdjunto,
   MAX_BYTES_ADJUNTO,
+  MAX_LONGITUD_NOMBRE_ADJUNTO,
   sanearNombreLocalAdjunto,
 } from "../shared/fase3.js";
 import {
@@ -31,6 +32,8 @@ const ARCHIVO_VACIO = "El archivo está vacío.";
 const TIPO_NO_ADMITIDO = "El archivo debe enviarse con tipo de contenido application/octet-stream.";
 const NOMBRE_REQUERIDO = `Debe indicar el nombre del archivo en la cabecera ${CABECERA_NOMBRE_ADJUNTO}.`;
 const NOMBRE_CODIFICACION_INVALIDA = "El nombre del archivo no está codificado correctamente.";
+const EXTENSION_NO_ADMITIDA =
+  "La extensión del archivo no se puede guardar. Cámbiele el nombre y vuelva a intentarlo.";
 const DEMASIADO_GRANDE = `El archivo supera el tamaño máximo permitido de ${Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024))} MB.`;
 const SIN_DATOS = "La subida se ha interrumpido porque no han llegado datos a tiempo.";
 const ERROR_ESCRITURA = "No se ha podido guardar el archivo en el almacén.";
@@ -71,7 +74,7 @@ function mapearErrorAlmacen(error: ErrorAlmacenAnexos): Rechazo {
     case "sin-datos":
       return new Rechazo(408, SIN_DATOS);
     case "clave-invalida":
-      return new Rechazo(400, "El nombre del archivo no es válido.");
+      return new Rechazo(400, EXTENSION_NO_ADMITIDA);
     case "ya-existe":
       return new Rechazo(409, CLAVE_CONFLICTO);
     default:
@@ -199,6 +202,9 @@ export function registrarAdjuntosEscritura(
             }
 
             const claveFinal = construirClaveAdjunto(tipo.id, fila.id, nombreLocal);
+            if (claveFinal.length > MAX_LONGITUD_NOMBRE_ADJUNTO) {
+              throw new Rechazo(400, EXTENSION_NO_ADMITIDA);
+            }
             await sql`
               UPDATE seguridad_legacy.tb0adjuntos
               SET nombreadjunto = ${claveFinal}

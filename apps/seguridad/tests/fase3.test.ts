@@ -144,16 +144,16 @@ describe("Phase-3 shared helpers (sanearNombreLocalAdjunto & construirClaveAdjun
 
   it("builds canonical keys accepted by tramosDeClave across extensions and edge cases", () => {
     const casos: [number, number, string, string][] = [
-      [1, 5, "Solicitud.PDF", "01_00005.pdf"],
-      [13, 12, "Informe evaluación 2026.XLSX", "13_00012.xlsx"],
+      [1, 5, "Solicitud.PDF", "01_00005.PDF"],
+      [13, 12, "Informe evaluación 2026.XLSX", "13_00012.XLSX"],
       [22, 123456, "normativa.tar.gz", "22_123456.gz"],
       [5, 7, "sin-extension", "05_00007"],
       [5, 8, "terminado-en-punto.", "05_00008"],
-      [5, 9, ".oculto", "05_00009"],
-      [5, 10, "archivo.p\u00e9f", "05_00010"],
-      [5, 11, "archivo.ext con espacio", "05_00011"],
-      [5, 12, "archivo.ext;maliciosa", "05_00012"],
-      [5, 13, `archivo.${"a".repeat(17)}`, "05_00013"],
+      [5, 9, ".oculto", "05_00009.oculto"],
+      [5, 10, "archivo.p\u00e9f", "05_00010.p\u00e9f"],
+      [5, 11, "archivo.ext con espacio", "05_00011.ext con espacio"],
+      [5, 12, "archivo.ext;rara", "05_00012.ext;rara"],
+      [5, 13, `archivo.${"a".repeat(17)}`, `05_00013.${"a".repeat(17)}`],
     ];
 
     for (const [idTipo, idAdjunto, nombre, esperado] of casos) {
@@ -161,6 +161,8 @@ describe("Phase-3 shared helpers (sanearNombreLocalAdjunto & construirClaveAdjun
       expect(clave).toBe(esperado);
       expect(() => tramosDeClave(clave)).not.toThrow();
     }
+    // Kept as it is even if the storage does not admit it: the upload says so instead of changing it.
+    expect(construirClaveAdjunto(5, 14, "archivo.a:b")).toBe("05_00014.a:b");
   });
 });
 
@@ -628,10 +630,10 @@ describe("Phase-3 attachments upload and delete routes", () => {
         return { rows: [{ id: 7, fecha: "2026-04-20" }] };
       }
       if (sqlText.includes("SELECT nullif(btrim(nombreadjunto)")) {
-        return { rows: existeEnBd ? [{ nombre_almacen: "13_00007.pdf" }] : [] };
+        return { rows: existeEnBd ? [{ nombre_almacen: "13_00007.PDF" }] : [] };
       }
       if (sqlText.includes("DELETE FROM seguridad_legacy.tb0adjuntos")) {
-        return { rows: existeEnBd ? [{ nombre_almacen: "13_00007.pdf" }] : [] };
+        return { rows: existeEnBd ? [{ nombre_almacen: "13_00007.PDF" }] : [] };
       }
       return { rows: [] };
     });
@@ -681,7 +683,7 @@ describe("Phase-3 attachments upload and delete routes", () => {
       codigo: CODIGO_ADJUNTO_DUPLICADO,
     });
 
-    // Happy path upload -> 201, file written as 13_00007.pdf, adjuntoencriptado = NULL
+    // Happy path upload -> 201, file written as 13_00007.PDF, adjuntoencriptado = NULL
     duplicado = false;
     const resUp = await app.inject({
       method: "POST",
@@ -698,12 +700,12 @@ describe("Phase-3 attachments upload and delete routes", () => {
     expect(adjuntoFichaSchema.parse(resUp.json())).toEqual({
       id: 7,
       nombreLocal: nombreOriginal,
-      nombreAlmacen: "13_00007.pdf",
+      nombreAlmacen: "13_00007.PDF",
       fecha: "2026-04-20",
       encriptado: false,
     });
 
-    const disco = await readFile(join(dirTemp, "13_00007.pdf"));
+    const disco = await readFile(join(dirTemp, "13_00007.PDF"));
     expect(disco).toEqual(contenido);
 
     const insertSql = consultas.find((c) =>

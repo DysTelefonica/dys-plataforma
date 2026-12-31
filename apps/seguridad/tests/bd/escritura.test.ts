@@ -11,6 +11,7 @@ import {
   CODIGO_CONFLICTO_DEPENDENCIAS,
   conflictoBajaSchema,
   SIN_CAMBIOS,
+  SIN_USUARIO_DE_RED,
 } from "../../src/shared/escritura.js";
 import { type FichaRegistro, fichaRegistroSchema } from "../../src/shared/ficha.js";
 import { type DefinicionTipo, obtenerTipo, TIPOS_CERTIFICADOS } from "../../src/shared/tipos.js";
@@ -50,12 +51,12 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     ...extra,
   });
 
-  it("POST creates records across representative types with identity PK, exact Sí/No, Madrid fecharegistro and usuarioregistra fallback", async () => {
+  it("POST creates records across representative types with identity PK, exact Sí/No, Madrid fecharegistro and usuarioregistra", async () => {
     const headersRed = await cabeceras(
       { EsUsuarioAdministrador: true },
       { usuario_red: "prueba01" },
     );
-    const headersSinRed = await cabeceras({ EsUsuarioTecnico: true }, { usuario_red: null });
+    const headersTecnico = await cabeceras({ EsUsuarioTecnico: true });
 
     // Type 5 (tbbuzonte): 255-char notas allowed, 256 rejected
     const res5 = await app.inject({
@@ -117,7 +118,7 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     const res22 = await app.inject({
       method: "POST",
       url: "/api/registros/22",
-      headers: headersSinRed,
+      headers: headersTecnico,
       payload: {
         asunto: "Normativa prueba creada",
         fecha: "2026-04-11",
@@ -132,7 +133,7 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     });
     expect(res22.statusCode).toBe(201);
     const ficha22 = fichaRegistroSchema.parse(res22.json());
-    expect(ficha22.usuarioRegistra).toBe("Persona Prueba01");
+    expect(ficha22.usuarioRegistra).toBe("prueba");
     expect(ficha22.camposEspecificos.find((c) => c.columna === "soportenormativa")?.valor).toBe(
       "S".repeat(50),
     );
@@ -196,7 +197,7 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     const res11 = await app.inject({
       method: "POST",
       url: "/api/registros/11",
-      headers: headersSinRed,
+      headers: headersTecnico,
       payload: {
         asunto: "Ficha contratista sin campos extra",
         fecha: "2026-04-14",
@@ -320,6 +321,31 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     juridicas: ficha.juridicas,
     notas: ficha.notas,
     camposEspecificos: Object.fromEntries(ficha.camposEspecificos.map((c) => [c.columna, c.valor])),
+  });
+
+  it("does not write without a network user, neither a new record nor an edit", async () => {
+    const tipo = obtenerTipo(11) as DefinicionTipo;
+    const antes = await filaDe(tipo, 2);
+    for (const usuario_red of [null, "  "]) {
+      const headers = await cabeceras({ EsUsuarioAdministrador: true }, { usuario_red });
+      const payload = {
+        asunto: "Sin usuario",
+        fecha: "2026-04-10",
+        juridicas: { tde: true, tme: false, tsol: false, tis: false },
+      };
+      for (const [method, url] of [
+        ["POST", "/api/registros/11"],
+        ["PUT", "/api/registros/11/2"],
+      ] as const) {
+        const res = await app.inject({ method, url, headers, payload });
+        expect(res.statusCode, `${method} ${res.body}`).toBe(403);
+        expect(res.json()).toMatchObject({ error: SIN_USUARIO_DE_RED });
+      }
+    }
+    expect(await filaDe(tipo, 2)).toEqual(antes);
+    const { rows } = await sql`SELECT 1 FROM seguridad_legacy.tbfichacontratista
+      WHERE asuntofichacontratista = 'Sin usuario'`.execute(bd.db);
+    expect(rows).toEqual([]);
   });
 
   it("PUT writes only the changed field in each of the 21 types, and nothing without changes", async () => {
