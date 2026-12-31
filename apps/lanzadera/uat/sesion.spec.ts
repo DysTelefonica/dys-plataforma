@@ -613,6 +613,8 @@ caso("UAT-102", async ({ browser }) => {
     AbortSignal.timeout = (ms) => original(ms === 20_000 ? 2_000 : ms);
   });
   await pagina.reload();
+  // Con la página ya cargada: si se corta la red antes, dice «Servidor no disponible».
+  await expect(cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" })).toBeVisible();
   let enviadas = 0;
   pagina.on("request", (r) => {
     if (r.url().endsWith("/api/contrasena")) enviadas += 1;
