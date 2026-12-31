@@ -299,6 +299,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
+      "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme.",
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
     ],
     revisado: {
@@ -308,7 +309,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "src/web/BuscarNcAuditoria.tsx": "2060a99ad6f0",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
       "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
-      "src/web/EdicionNcAuditoria.tsx": "0e512b6ce6c6",
+      "src/web/EdicionNcAuditoria.tsx": "2e60fde6912c",
       "src/web/NcAuditoriaSecciones.tsx": "dc8b52b6731b",
     },
   },

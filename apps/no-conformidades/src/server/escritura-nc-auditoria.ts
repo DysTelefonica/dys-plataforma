@@ -9,6 +9,7 @@ import {
   edicionNcAuditoriaSchema,
   MENSAJES_NC_AUDITORIA,
   type NcAuditoriaCreada,
+  type NumeroRepetido,
   type OpcionesAltaNcAuditoria,
   type RechazoNcAuditoria,
   type ValoresNcAuditoria,
@@ -42,14 +43,16 @@ import {
   SOLO_CALIDAD,
   siNo,
 } from "./edicion-proyecto.js";
-import { enTransaccion, guardarEstado, numeroOcupado } from "./escritura.js";
+import { enTransaccion, guardarEstado } from "./escritura.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { AUDITORIA } from "./ficha-auditoria.js";
 import { ID_NO_VALIDO, NO_EXISTE, NOMBRE, texto } from "./ficha-comun.js";
+import { type CambiarCarpeta, cambiandoCarpeta } from "./fichero-auditoria.js";
 import type { Carpeta } from "./fichero-proyecto.js";
 import {
   anotarHistorial,
+  type FilaNcAuditoria,
   leerNcAuditoriaBloqueada,
   textoHistorialNcAuditoria,
 } from "./historial.js";
@@ -70,10 +73,14 @@ const RUTA_OPCIONES = `${RAIZ}/alta/opciones`;
 const RUTA_EDICION = `${RAIZ}/:id/edicion`;
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const MUY_LARGO = "No puede pasar de 255 caracteres";
-const REPETIDA = (tipo: string, numero: string) =>
-  `En esta auditoría ya hay otra de tipo «${TITULOS_TIPO[tipo as TipoNcAuditoria]}» con el número ${numero}, así que no se puede cambiar el tipo. No se ha guardado nada.`;
+/** `mostrado`, el que se había ofrecido antes, si ya no es el siguiente. */
+const repetida = (cual: string, numero: string, mostrado?: string): NumeroRepetido => ({
+  error: `Ya existe la ${cual} en esta auditoría${mostrado ? ` y el siguiente número libre ya no es el ${mostrado}` : ""}. No se ha guardado nada.`,
+  codigo: "numero-repetido",
+  numero,
+});
 
-/** Otra tiene ya el mismo número en esa auditoría y ese tipo: en un alta, se calcula de nuevo. */
+/** Otra tiene ya el mismo número en esa auditoría y ese tipo: se empieza de nuevo. */
 const NUMERACION = ["tbnoconformidadesauditoria_numeracion"];
 const CAMPOS = altaNcAuditoriaSchema.keyof().options;
 const DEL_CONTROL: CampoNcAuditoria[] = [
@@ -151,7 +158,8 @@ const columnasDe = (v: ValoresNcAuditoria, plan: ColumnasNc): ColumnasNc => ({
 
 /**
  * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Con la auditoría
- * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno. Después del alta no cambia (OP:125-130).
+ * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno. En el Access, después del alta no cambia
+ * (OP:125-130); aquí, solo si al cambiar de tipo el suyo ya lo tiene otra y se confirma.
  */
 async function siguienteNumero(
   trx: Transaction<Database>,
@@ -165,6 +173,18 @@ async function siguienteNumero(
       AND n.numero ~ '^[0-9]{1,9}$'`.execute(trx);
   if (!rows[0]) throw new Error("No se ha podido calcular el número");
   return rows[0].numero;
+}
+
+/** Otra de ese tipo, aunque esté borrada, tiene ya el número de `nc` en su auditoría. El Access deja las dos. */
+async function numeroRepetido(
+  trx: Transaction<Database>,
+  nc: FilaNcAuditoria,
+  tipo: string,
+): Promise<boolean> {
+  const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidadesauditoria
+    WHERE idauditoria = ${nc.idauditoria} AND lower(tipo) = lower(${tipo}::text)
+      AND numero = ${nc.numero} AND id <> ${nc.id}`.execute(trx);
+  return rows.length > 0;
 }
 
 /**
@@ -263,10 +283,12 @@ const editar = (
   id: number,
   peticionBase: Record<string, unknown>,
   peticion: Record<string, unknown>,
+  /** El número que se ha confirmado. */
+  confirmado: string | undefined,
   persona: number,
-): Promise<Respuesta> => {
-  let numero = "";
-  return enTransaccion(db, [], async (trx) => {
+  cambiarCarpeta: CambiarCarpeta,
+): Promise<Respuesta> =>
+  enTransaccion(db, NUMERACION, async (trx) => {
     const [base, valores] = [leer(peticionBase), leer(peticion)];
     const cambia = (campo: CampoNcAuditoria) => valores[campo] !== base[campo];
     // La auditoría, siempre antes que la NC: si no, podría esperar a quien le espera a ella.
@@ -276,7 +298,6 @@ const editar = (
     const nc = antes && (await leerEditable(trx, id));
     if (!antes || !nc) return rechazo(404, NO_EXISTE);
     if (nc.borrada) return rechazo(409, BORRADA);
-    numero = nc.numero;
 
     const { log } = AUDITORIA;
     const actuales = leer(nc.valores);
@@ -298,11 +319,23 @@ const editar = (
     }
     if (Object.keys(campos).length > 0) return noValida(campos);
 
+    // Si ya no choca, conserva el suyo aunque se hubiera confirmado otro.
+    let nuevo: string | undefined;
+    if (cambia("tipo") && (await numeroRepetido(trx, antes, valores.tipo))) {
+      nuevo = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
+      if (nuevo !== confirmado) {
+        const titulo = TITULOS_TIPO[valores.tipo as TipoNcAuditoria].toLowerCase();
+        return { estado: 409, cuerpo: repetida(`${titulo} ${nc.numero}`, nuevo, confirmado) };
+      }
+    }
+
     // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
     const guardados = { ...valores };
     for (const c of CAMPOS) if (!cambia(c)) guardados[c] = nc.valores[c];
     const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
-    const despues = await cambiarNc(trx, NC_AUDITORIA, id, columnasDe(guardados, plan));
+    const fila = { ...columnasDe(guardados, plan), ...(nuevo !== undefined && { numero: nuevo }) };
+    const guardar = () => cambiarNc(trx, NC_AUDITORIA, id, fila);
+    const despues = await (nuevo === undefined ? guardar() : cambiarCarpeta(trx, id, guardar));
     const entrada = { persona, de: "idnc", id, log } as const;
     const linea = NC_AUDITORIA.textoHistorial(antes, despues);
     await anotarHistorial(trx, { ...entrada, titulo: "Edición de NC de Auditoría", linea });
@@ -314,12 +347,7 @@ const editar = (
     }
     await registrarPuntoNorma(trx, valores.puntoNorma);
     return guardada(NC_AUDITORIA, antes, despues);
-  }).catch((error: unknown) => {
-    // El Access deja dos con el mismo número; el índice único, donde lo hay, no.
-    if (!numeroOcupado(error, NUMERACION)) throw error;
-    return rechazo(409, REPETIDA(String(peticion.tipo), numero));
   });
-};
 
 export function registrarEscrituraNcAuditoria(
   app: FastifyInstance,
@@ -367,15 +395,18 @@ export function registrarEscrituraNcAuditoria(
       return { auditoria, numero, valores };
     });
 
-    rutas.put(`${RAIZ}/:id`, async ({ identidad, params, body }, reply) => {
+    rutas.put(`${RAIZ}/:id`, async ({ identidad, params, body, log }, reply) => {
       if (!db) return reply.code(503).send({ error: SIN_BASE });
       if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
       const id = idSchema.safeParse((params as { id: string }).id);
       if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       const peticion = edicionNcAuditoriaSchema.safeParse(body);
       if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
-      const { base, valores } = peticion.data;
-      const { estado, cuerpo } = await editar(db, id.data, base, valores, firmante(identidad));
+      const { base, valores, numero } = peticion.data;
+      const persona = firmante(identidad);
+      const { estado, cuerpo } = await cambiandoCarpeta(carpeta, db, log, (cambiarCarpeta) =>
+        editar(db, id.data, base, valores, numero, persona, cambiarCarpeta),
+      );
       return reply.code(estado).send(cuerpo);
     });
   });
