@@ -529,6 +529,7 @@ export function EdicionAcciones() {
   const [abierta, setAbierta] = useState<Abierta>();
   const anadir = useRef<HTMLButtonElement>(null);
   const motivo = impedimento(nc, me.rol, "acciones");
+  const borrada = nc.estado === "BORRADA";
   const incompleta = nc.porCompletar.includes("general");
   const cerrar = () => setAbierta(undefined);
 
@@ -547,6 +548,7 @@ export function EdicionAcciones() {
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la acción ${accion.numero}`}
               onClick={() => setAbierta({ que: "accion", accion })}
             >
@@ -567,6 +569,7 @@ export function EdicionAcciones() {
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la tarea ${accion.numero}.${tarea.numero}`}
               onClick={() => setAbierta({ que: "tarea", accion, tarea })}
             >
@@ -621,6 +624,12 @@ export function EdicionAcciones() {
             Añadir acción
           </button>
         </div>
+      )}
+      {!motivo && borrada && (
+        <p className="note">
+          Está borrada. Puede añadir y eliminar acciones y tareas, confirmándolo; para editarlas,
+          primero hay que habilitarla.
+        </p>
       )}
       <Acciones base={nc.base} acciones={nc.acciones} mandos={mandos} />
       {abierta?.que === "accion" && <VentanaAccion accion={abierta.accion} cerrar={cerrar} />}

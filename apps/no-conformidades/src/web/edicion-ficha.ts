@@ -52,7 +52,7 @@ export function impedimento(
   rol: Me["rol"],
   parte: Parte,
 ): string | undefined {
-  const { original, estado, general, sinAccion } = nc;
+  const { original, estado, general, base, sinAccion } = nc;
   if (rol === "tecnico") {
     if (parte === "acciones") {
       return "Solo Calidad y los administradores cambian las acciones y las tareas.";
@@ -62,13 +62,14 @@ export function impedimento(
     }
     return "Solo Calidad y los administradores pueden cambiarlo.";
   }
-  if (estado === "BORRADA") {
+  if (sinAccion && parte === "acciones") {
+    return "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.";
+  }
+  // Una de auditoría se puede cambiar, menos lo que dice cada pestaña: el servidor pide que se confirme.
+  if (estado === "BORRADA" && base !== "nc-auditoria") {
     return parte === "acciones"
       ? "Está borrada. Para cambiar sus acciones, primero hay que habilitarla."
       : "Está borrada. Para cambiarla, primero hay que habilitarla.";
-  }
-  if (sinAccion && parte === "acciones") {
-    return "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.";
   }
   if (original) {
     const vinculada = `Está vinculada a ${original.codigo}`;

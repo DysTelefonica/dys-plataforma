@@ -52,6 +52,11 @@ export type ClaseNc = {
   /** Por qué no se pueden cambiar sus acciones y sus tareas, o los documentos de la NC y de sus tareas. */
   sinAcciones(nc: FilaComun): string | undefined;
   sinDocumentos(nc: FilaComun): string | undefined;
+  /**
+   * Lo que se puede cambiar en una borrada, confirmándolo. «acciones»: añadir y eliminar acciones y tareas, y los
+   * documentos de estas; «documentos»: añadir uno a la NC.
+   */
+  enBorrada: readonly ("nota" | "control" | "acciones" | "documentos")[];
   /** Una tarea terminada no se puede quedar sin documentos, tampoco confirmándolo. */
   exigeEvidencia: boolean;
   /** Su código o su número. */
@@ -101,6 +106,8 @@ export const NC_PROYECTO: ClaseNc = {
     original === null
       ? undefined
       : `Está vinculada a ${original}: los documentos son los de la original y se cambian allí.`,
+  // Form_FormNCProyecto.cls:376-379.
+  enBorrada: [],
   // DocumentoProyectoOperaciones.cls:38-43.
   exigeEvidencia: true,
   nombre: (nc: FilaNc) => String(nc.codigonoconformidad),
@@ -149,6 +156,9 @@ export const NC_AUDITORIA: ClaseNc = {
       ? "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General»."
       : undefined,
   sinDocumentos: () => undefined,
+  // Solo lo mira para editar una acción o una tarea (Form_FormNCAuditoriaAC.cls:135 y Form_FormNCAuditoriaAR.cls:135) y
+  // para cambiar o eliminar un documento de la NC (Form_FormNCAuditoriaDocumentos.cls:296 y 431).
+  enBorrada: ["nota", "control", "acciones", "documentos"],
   // DocumentoAuditoriaOperaciones.cls:148-182 no lo mira.
   exigeEvidencia: false,
   nombre: (nc: FilaNcAuditoria) => String(nc.numero ?? ""),

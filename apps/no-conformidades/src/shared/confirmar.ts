@@ -6,5 +6,5 @@ export const CABECERA_CONFIRMAR = "x-confirmar-cambio";
 export type SinConfirmar = {
   error: string;
   codigo: "sin-confirmar";
-  confirmar: "evidencia";
+  confirmar: "borrada" | "evidencia";
 };
