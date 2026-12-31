@@ -49,6 +49,36 @@ const CAMPOS_OBLIGATORIOS: Partial<Record<PresetId, readonly string[]>> = {
   empresa: ["idempresa"],
 };
 
+/** Only the persona search covers every population by default (empty value). */
+const poblacionInicial = (preset: PresetId) => (preset === "persona" ? "" : "activo");
+
+/** Keeps the filled-in parameters that the preset accepts. */
+const limpiar = (preset: PresetId, parametros: Parametros): Parametros => {
+  const limpios: Parametros = {};
+  for (const campo of CAMPOS_POR_PRESET[preset]) {
+    if (parametros[campo]) limpios[campo] = parametros[campo];
+  }
+  return limpios;
+};
+
+const faltantes = (preset: PresetId, parametros: Parametros) =>
+  (CAMPOS_OBLIGATORIOS[preset] ?? []).filter((c) => !parametros[c]?.trim());
+
+/** Restores the form and the query from a shared link; falls back to the indicators. */
+const leerUrl = (busqueda: URLSearchParams) => {
+  const preset = PRESETS_WEB.find((p) => p.id === busqueda.get("preset"))?.id;
+  const params = preset ? limpiar(preset, Object.fromEntries(busqueda)) : PARAMS_VACIOS;
+  const formulario = preset ?? "grado";
+  return {
+    preset: formulario,
+    parametros: { ...PARAMETROS_INICIALES, poblacion: poblacionInicial(formulario), ...params },
+    ejecutar:
+      preset && faltantes(preset, params).length === 0
+        ? { preset, params }
+        : { preset: "indicadores" as PresetId, params: PARAMS_VACIOS },
+  };
+};
+
 const valorCelda = (valor: unknown): string => {
   if (valor === null || valor === undefined || valor === "") return "—";
   if (valor instanceof Date) return valor.toLocaleDateString("es-ES");
@@ -71,16 +101,14 @@ const SEMAFORO: Record<string, string> = {
 
 /** Rail of specialized queries plus the results table (approved design 02-rail-consultas-lateral). */
 export function PaginaConsultas() {
-  const [preset, setPreset] = useState<PresetId>("grado");
-  const [parametros, setParametros] = useState<Parametros>(PARAMETROS_INICIALES);
-  const [ejecutar, setEjecutar] = useState<{ preset: PresetId; params: Parametros }>({
-    preset: "indicadores",
-    params: PARAMS_VACIOS,
-  });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [inicial] = useState(() => leerUrl(searchParams));
+  const [preset, setPreset] = useState<PresetId>(inicial.preset);
+  const [parametros, setParametros] = useState<Parametros>(inicial.parametros);
+  const [ejecutar, setEjecutar] = useState(inicial.ejecutar);
   const [aviso, setAviso] = useState<string | undefined>(undefined);
   const [exportando, setExportando] = useState(false);
   const [errorExportar, setErrorExportar] = useState<string | undefined>(undefined);
-  const [, setSearchParams] = useSearchParams();
 
   const consulta = useQuery({
     queryKey: ["consultas", ejecutar.preset, ejecutar.params],
@@ -89,28 +117,19 @@ export function PaginaConsultas() {
   });
 
   const def = PRESETS_WEB.find((p) => p.id === preset) as PresetDef;
-  const faltan = useMemo(
-    () =>
-      (CAMPOS_OBLIGATORIOS[preset] ?? []).filter(
-        (c) => !parametros[c] || parametros[c].trim() === "",
-      ),
-    [preset, parametros],
-  );
+  const faltan = faltantes(preset, parametros);
 
   const lanzar = (nuevoPreset: PresetId, nuevosParams: Parametros) => {
-    const limpios: Parametros = {};
-    for (const campo of CAMPOS_POR_PRESET[nuevoPreset]) {
-      const valor = nuevosParams[campo];
-      if (valor !== undefined && valor !== "" && !(campo === "poblacion" && valor === "activo")) {
-        limpios[campo] = valor;
-      }
-    }
+    const limpios = limpiar(nuevoPreset, nuevosParams);
     setEjecutar({ preset: nuevoPreset, params: limpios });
     setSearchParams({ preset: nuevoPreset, ...limpios });
   };
 
   const cambiarPreset = (id: PresetId) => {
     setPreset(id);
+    if (id !== preset && (id === "persona" || !parametros.poblacion)) {
+      setParametros({ ...parametros, poblacion: poblacionInicial(id) });
+    }
     setAviso(undefined);
     if (!CAMPOS_POR_PRESET[id].length) lanzar(id, parametros);
   };
@@ -126,8 +145,8 @@ export function PaginaConsultas() {
   };
 
   const copiarFiltros = async () => {
-    const qs = new URLSearchParams(ejecutar.params).toString();
-    const url = `${location.origin}${location.pathname}#/consultas?preset=${ejecutar.preset}${qs ? `&${qs}` : ""}`;
+    const qs = new URLSearchParams({ preset: ejecutar.preset, ...ejecutar.params });
+    const url = `${location.origin}${location.pathname}?${qs}`;
     await navigator.clipboard.writeText(url);
     setAviso("Filtros copiados al portapapeles como URL.");
   };
@@ -190,10 +209,7 @@ export function PaginaConsultas() {
           {def.conFormulario && (
             <form className="rail-form" onSubmit={enviar}>
               <p className="eyebrow">Parámetros · {def.etiqueta}</p>
-              {(preset === "grado" ||
-                preset === "caducidades" ||
-                preset === "cursos" ||
-                preset === "persona") && (
+              {(preset === "grado" || preset === "caducidades" || preset === "cursos") && (
                 <div className="fld">
                   <label htmlFor="c-pob">Población</label>
                   <select
@@ -270,9 +286,9 @@ export function PaginaConsultas() {
               )}
               {preset === "persona" && (
                 <div className="fld">
-                  <label htmlFor="c-pob2">Población</label>
+                  <label htmlFor="c-pob">Población</label>
                   <select
-                    id="c-pob2"
+                    id="c-pob"
                     value={parametros.poblacion}
                     onChange={(e) => setParametros({ ...parametros, poblacion: e.target.value })}
                   >

@@ -112,7 +112,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
     ],
     revisado: {
-      "src/web/PaginaConsultas.tsx": "9940f7a8d20e",
+      "src/web/PaginaConsultas.tsx": "26f41acbf98c",
       "src/web/consultas.ts": "43e3ac1d8345",
       "src/web/api.ts": "d0bce334a53c",
     },

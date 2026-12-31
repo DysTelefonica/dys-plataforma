@@ -103,3 +103,53 @@ test(titulo("CO02"), async ({ page: p, abrir }) => {
     await captura(p, "CO02", nombre);
   }
 });
+
+test(titulo("CO03"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await p.route("**/hps/api/consultas/indicadores*", (ruta) =>
+    ruta.fulfill({ json: RESPUESTA_INDICADORES }),
+  );
+  const peticiones: string[] = [];
+  await p.route("**/hps/api/consultas/persona*", (ruta) => {
+    peticiones.push(new URL(ruta.request().url()).search);
+    return ruta.fulfill({
+      json: {
+        titulo: "Personas",
+        columnas: [{ id: "persona", etiqueta: "Persona" }],
+        filas: [{ persona: "Persona Prueba01" }],
+      },
+    });
+  });
+
+  await p.goto(`${url}/hps/consultas`);
+  const rail = p.getByRole("complementary", { name: "Selector de consulta especializada" });
+  await rail.getByRole("button", { name: "3. Por nombre y DNI" }).click();
+  const poblacion = rail.getByLabel("Población");
+  await expect(poblacion).toHaveCount(1);
+  await expect(poblacion).toHaveValue("");
+  await rail.getByLabel("Nombre, apellidos o DNI").fill("Prueba01");
+  await rail.getByRole("button", { name: "Ejecutar consulta" }).click();
+  await expect.poll(() => peticiones).toEqual(["?q=Prueba01"]);
+
+  await poblacion.selectOption("activo");
+  await rail.getByRole("button", { name: "Ejecutar consulta" }).click();
+  await expect.poll(() => peticiones).toEqual(["?q=Prueba01", "?q=Prueba01&poblacion=activo"]);
+
+  await p.getByRole("button", { name: "Copiar filtros (URL)" }).click();
+  await expect(p.getByRole("status")).toContainText("Filtros copiados");
+  const enlace = await p.evaluate(() => navigator.clipboard.readText());
+  expect(enlace).toBe(`${url}/hps/consultas?preset=persona&q=Prueba01&poblacion=activo`);
+
+  await p.goto("about:blank");
+  await p.goto(enlace);
+  await expect(p.getByRole("cell", { name: "Persona Prueba01" })).toBeVisible();
+  await expect(rail.getByRole("button", { name: "3. Por nombre y DNI" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect(rail.getByLabel("Nombre, apellidos o DNI")).toHaveValue("Prueba01");
+  await expect(poblacion).toHaveValue("activo");
+  expect(peticiones.at(-1)).toBe("?q=Prueba01&poblacion=activo");
+  await captura(p, "CO03");
+});
