@@ -586,6 +586,12 @@ export const CASOS: readonly Caso[] = [
       "DADA una confirmación pendiente de la administradora, CUANDO otra persona que no administra entra o la administradora ve la Lanzadera como otra persona, ENTONCES la campana no la enseña y el servidor responde 403; al salir de «Ver como» vuelve a verse; y en pantalla de 390 píxeles la campana abierta no tiene desplazamiento horizontal y quedan las capturas.",
   },
   {
+    id: "UAT-99",
+    titulo: "Personas de Access sin cuenta en la web",
+    criterio:
+      "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» como único botón; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
+  },
+  {
     id: "UAT-100",
     titulo: "Quién usa una aplicación",
     criterio:

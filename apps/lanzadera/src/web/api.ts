@@ -28,10 +28,12 @@ import {
   type PermisosMarcados,
   type PermisosPersona,
   type PersonaRegistrada,
+  type PersonaSinCuenta,
   perfilSchema,
   permisosGuardadosSchema,
   permisosPersonaSchema,
   personaRegistradaSchema,
+  personasSinCuentaSchema,
   type ValoresLegacy,
 } from "../shared/personas";
 import {
@@ -161,6 +163,19 @@ export async function fetchPersonas(): Promise<Persona[]> {
 export async function fetchFicha(personaId: number): Promise<FichaPersona> {
   return fichaPersonaSchema.parse(
     await (await enviar(`/api/admin/personas/${personaId}/ficha`)).json(),
+  );
+}
+
+/** Quienes están en Access y no tienen cuenta en la web. */
+export async function fetchPersonasSinCuenta(): Promise<PersonaSinCuenta[]> {
+  return personasSinCuentaSchema.parse(
+    await (await enviar("/api/admin/personas-sin-cuenta")).json(),
+  ).personas;
+}
+
+export async function fetchFichaSinCuenta(idAccess: number): Promise<FichaPersona> {
+  return fichaPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas-sin-cuenta/${idAccess}/ficha`)).json(),
   );
 }
 

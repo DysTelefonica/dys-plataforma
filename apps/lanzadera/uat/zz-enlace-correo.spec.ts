@@ -128,7 +128,7 @@ async function pedirPorLaPagina(pagina: Page, correo: string, conIntro = false, 
 /** El diálogo del enlace de una persona, abierto desde la lista de personas de la administradora. */
 async function abrirDialogoDelEnlace(pagina: Page, nombre: string) {
   await pagina
-    .getByRole("table", { name: "Personas con acceso a la Lanzadera" })
+    .getByRole("table", { name: "Personas de la Lanzadera" })
     .locator("tbody tr")
     .filter({ hasText: nombre })
     .getByRole("button", { name: /^Enlace de acceso de / })
