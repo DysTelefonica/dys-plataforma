@@ -585,37 +585,44 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       }
     });
 
-    it("deletes nothing if the legacy application, which does not lock, adds something meanwhile", async () => {
+    it("waits for what the legacy application is still saving, and gives up without deleting", async () => {
       await preparar();
-      const real = adaptadorAnexosFs(dirAnexos);
-      let antes: Awaited<ReturnType<typeof estado>> | undefined;
-      // The storage is checked between the count and the deletion.
-      const otra = await conAlmacen({
-        ...real,
-        existe: async (clave) => {
-          await sql`INSERT INTO seguridad_legacy.tb0adjuntos
-            (idtiporegistro, idregistro, fechaadjunto, nombreadjuntolocal, nombreadjunto)
-            VALUES (11, 2, now(), 'nuevo.pdf', '11_99999.pdf')`.execute(bd.db);
-          antes = await estado();
-          return real.existe(clave);
-        },
-      });
-      try {
-        const res = await otra.inject({
+      const borrar = async () =>
+        app.inject({
           method: "DELETE",
           url: `${URL_BORRAR}${CONFIRMADOS}`,
           headers: await cabeceras(),
         });
-        expect(res.statusCode, res.body).toBe(409);
-        expect(res.json()).toMatchObject({
-          codigo: CODIGO_CONFLICTO_DEPENDENCIAS,
-          adjuntos: 3,
-          relaciones: 2,
+      // As the legacy application does: the row first, then the file, and only then the commit.
+      const guardando = (dura: (peticion: ReturnType<typeof borrar>) => Promise<unknown>) =>
+        bd.db.transaction().execute(async (trx) => {
+          await sql`INSERT INTO seguridad_legacy.tb0adjuntos
+            (idtiporegistro, idregistro, fechaadjunto, nombreadjuntolocal, nombreadjunto)
+            VALUES (11, 2, now(), 'nuevo.pdf', '11_99999.pdf')`.execute(trx);
+          const peticion = borrar();
+          await dura(peticion);
+          return { peticion };
         });
-      } finally {
-        await otra.close();
-      }
+      const antes = await estado();
+
+      const deshecha = guardando(async (peticion) => {
+        const res = await peticion;
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json()).toEqual({ error: expect.stringContaining("Inténtelo de nuevo") });
+        throw new Error("rollback");
+      });
+      await expect(deshecha).rejects.toThrow("rollback");
       expect(await estado()).toEqual(antes);
+
+      const { peticion } = await guardando((enCurso) =>
+        Promise.race([enCurso, new Promise((sigue) => setTimeout(sigue, 500))]),
+      );
+      const res = await peticion;
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toMatchObject({ adjuntos: 3, relaciones: 2 });
+      const despues = await estado();
+      expect(despues.adjuntos).toHaveLength(antes.adjuntos.length + 1);
+      expect({ ...despues, adjuntos: [] }).toEqual({ ...antes, adjuntos: [] });
     });
 
     it("keeps rows and files when the transaction fails", async () => {

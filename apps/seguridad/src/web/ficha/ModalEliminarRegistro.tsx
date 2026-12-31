@@ -35,6 +35,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmarActuar, setConfirmarActuar] = useState(false);
+  const [confirmarRecuentos, setConfirmarRecuentos] = useState(false);
   /** The counts of the last 409: they replace those of the record as it was opened. */
   const [recuentosNuevos, setRecuentosNuevos] = useState<RecuentosBaja | null>(null);
 
@@ -47,6 +48,10 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
       if (!esConflicto(error)) return;
       const { adjuntos = 0, relaciones = 0 } = error.detalles ?? {};
       setRecuentosNuevos({ adjuntos, relaciones });
+      // What was confirmed is no longer what would be deleted.
+      setConfirmarActuar(false);
+      setConfirmarRecuentos(false);
+      queryClient.invalidateQueries({ queryKey: ["registro-ficha", ficha.idTipo, ficha.id] });
     },
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: ["registro-ficha", ficha.idTipo, ficha.id] });
@@ -70,6 +75,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
     if (!abierto) {
       reset();
       setConfirmarActuar(false);
+      setConfirmarRecuentos(false);
       setRecuentosNuevos(null);
       return;
     }
@@ -135,8 +141,8 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
           <div className="note red" role="alert">
             {recuentosNuevos && (
               <p>
-                Los documentos adjuntos o las relaciones de este registro han cambiado desde que
-                abrió la ficha. Revise los recuentos antes de eliminarlo.
+                Los documentos adjuntos o las relaciones no coinciden con los que se mostraban. No
+                se ha eliminado nada: revise los recuentos nuevos.
               </p>
             )}
             <p>
@@ -158,6 +164,20 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
                 ? (errorApi.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo.")
                 : "No se ha podido conectar con el servidor. Inténtelo de nuevo."}
             </p>
+          )}
+
+          {recuentosNuevos && (
+            <div className="confirmacion-actuar">
+              <label className="confirmacion-actuar-label">
+                <input
+                  type="checkbox"
+                  checked={confirmarRecuentos}
+                  onChange={(e) => setConfirmarRecuentos(e.target.checked)}
+                  disabled={mutacion.isPending}
+                />
+                <span>He revisado los recuentos nuevos</span>
+              </label>
+            </div>
           )}
 
           {modoActuar && (
@@ -189,7 +209,11 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
           <button
             type="button"
             className="btn dng btn-compacto"
-            disabled={mutacion.isPending || (modoActuar && !confirmarActuar)}
+            disabled={
+              mutacion.isPending ||
+              (modoActuar && !confirmarActuar) ||
+              (recuentosNuevos !== null && !confirmarRecuentos)
+            }
             onClick={() =>
               mutacion.mutate({ adjuntos, relaciones, confirmado: modoActuar && confirmarActuar })
             }

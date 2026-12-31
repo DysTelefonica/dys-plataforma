@@ -382,9 +382,13 @@ testConBase(titulo("ES04"), async ({ page: p, abrir }) => {
       return { estado: respuesta.status(), consulta: new URL(respuesta.url()).search };
     };
     expect(await eliminar()).toEqual({ estado: 409, consulta: "?adjuntos=1&relaciones=1" });
-    await expect(alerta).toContainText("han cambiado");
+    await expect(alerta).toContainText("No se ha eliminado nada");
     await expect(alerta).toContainText("Se eliminarán también 1 documento adjunto y 2 relaciones.");
     await captura(p, "ES04", "-recuentos-nuevos");
+    // The panel behind shows them too, and a second click of a double click does nothing.
+    await expect(panelContexto(p)).toContainText("Registros relacionados (2)");
+    await expect(botonDefinitivo).toBeDisabled();
+    await modal.getByLabel("He revisado los recuentos nuevos").check();
     expect(await eliminar()).toEqual({ estado: 204, consulta: "?adjuntos=1&relaciones=2" });
 
     // Verify redirect to /buscador?tipo=18 with success banner.

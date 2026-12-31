@@ -149,7 +149,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica).",
       "Al subir un documento adjunto, la aplicación valida que el archivo no esté vacío, no supere los 25 MB y no repita el nombre de otro adjunto del mismo registro. La extensión se conserva tal cual; si no se puede guardar, se lo dice y no se sube. Si el almacén de documentos no está disponible temporalmente, las acciones de subida, descarga y eliminación de adjuntos quedan deshabilitadas de forma segura mientras los metadatos y relaciones permanecen accesibles.",
-      "La eliminación de un registro es definitiva e incluye sus documentos adjuntos y sus relaciones en ambos sentidos; los registros relacionados se conservan. Si los adjuntos o las relaciones han cambiado desde que abrió la ficha, no se elimina nada: la aplicación le muestra los recuentos nuevos para que los confirme. Si el registro tiene adjuntos y el almacén de documentos no está disponible, tampoco se elimina nada.",
+      "La eliminación de un registro es definitiva e incluye sus documentos adjuntos y sus relaciones en ambos sentidos; los registros relacionados se conservan. Si los adjuntos o las relaciones no coinciden con los que se mostraban, no se elimina nada: la aplicación le enseña los recuentos nuevos y le pide que marque que los ha revisado. Si en ese momento se están guardando otros adjuntos o relaciones, tampoco se elimina nada y se le pide que lo intente de nuevo. Si el registro tiene adjuntos y el almacén de documentos no está disponible, tampoco se elimina nada.",
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
@@ -158,7 +158,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
       "src/web/ficha/FormularioRegistro.tsx": "04f65d6c9ada",
       "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
-      "src/web/ficha/ModalEliminarRegistro.tsx": "6548ce333d7f",
+      "src/web/ficha/ModalEliminarRegistro.tsx": "d7ecfad8e87c",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",
       "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",
       "src/web/ficha/ModalAnadirRelacion.tsx": "a1b98268178f",

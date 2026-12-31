@@ -67,15 +67,9 @@ function asignaciones(
   ];
 }
 
-/** Undoes the deletion: there was something the person had not confirmed. */
-class RecuentosDistintos extends Error {
-  constructor(
-    readonly adjuntos: number,
-    readonly relaciones: number,
-  ) {
-    super("Attachments or relations changed while deleting");
-  }
-}
+const ESPERA_MAXIMA_BAJA = "3s";
+const GUARDANDO_A_LA_VEZ =
+  "No se ha eliminado nada: en este momento se están guardando otros documentos adjuntos o relaciones. Inténtelo de nuevo en unos segundos.";
 
 function mensajeConflictoDependencias(adjuntos: number, relaciones: number): string {
   const partes: string[] = [];
@@ -269,7 +263,19 @@ export function registrarEscritura(
         return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
       }
 
+      // Before the transaction: a storage that hangs must not hold locks.
+      if (confirmados.data.adjuntos > 0) {
+        const fallo = almacen
+          ? await comprobarAlmacen(almacen, CLAVE_COMPROBACION, request.log, {
+              tipo_id: tipo.id,
+              registro_id: id,
+            })
+          : { estado: 503, error: SIN_ALMACEN };
+        if (fallo) return reply.code(fallo.estado).send({ error: fallo.error });
+      }
+
       const borrar = db.transaction().execute(async (trx) => {
+        await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA_BAJA}'`).execute(trx);
         const { rows: existentes } = await sql<{ id: number }>`
           SELECT ${sql.ref(tipo.pk)}::int AS id
           FROM ${tablaLegacy(tipo)}
@@ -279,6 +285,11 @@ export function registrarEscritura(
         if (!existentes[0]) {
           return { estado: "no_encontrado" as const };
         }
+
+        // The legacy application adds attachments without locking the record, and commits after copying the file:
+        // wait for it, and let nobody add anything between the count and the deletion.
+        await sql`LOCK TABLE seguridad_legacy.tb0adjuntos, seguridad_legacy.tb0registrosrelacionados
+          IN SHARE ROW EXCLUSIVE MODE`.execute(trx);
 
         const adjRes = await sql<{ total: number }>`
           SELECT count(*)::int AS total
@@ -299,16 +310,6 @@ export function registrarEscritura(
           return { estado: "conflicto" as const, adjuntos, relaciones };
         }
 
-        if (adjuntos > 0) {
-          const fallo = almacen
-            ? await comprobarAlmacen(almacen, CLAVE_COMPROBACION, request.log, {
-                tipo_id: tipo.id,
-                registro_id: id,
-              })
-            : { estado: 503, error: SIN_ALMACEN };
-          if (fallo) return { estado: "sin_almacen" as const, fallo };
-        }
-
         const { rows: adjuntosBorrados } = await sql<{ id: number; nombre_almacen: string | null }>`
           DELETE FROM seguridad_legacy.tb0adjuntos
           WHERE idtiporegistro = ${tipo.id} AND idregistro = ${id}
@@ -316,16 +317,12 @@ export function registrarEscritura(
           trx,
         );
 
-        const { rows: relacionesBorradas } = await sql`
+        await sql`
           DELETE FROM seguridad_legacy.tb0registrosrelacionados
           WHERE (idtiporegistroarelacionar = ${tipo.id} AND idregistroarelacionar = ${id})
-             OR (idtiporegistrorelacionado = ${tipo.id} AND idregistrorelacionado = ${id})
-          RETURNING 1`.execute(trx);
-
-        // The legacy application writes without taking the lock above.
-        if (adjuntosBorrados.length !== adjuntos || relacionesBorradas.length !== relaciones) {
-          throw new RecuentosDistintos(adjuntosBorrados.length, relacionesBorradas.length);
-        }
+             OR (idtiporegistrorelacionado = ${tipo.id} AND idregistrorelacionado = ${id})`.execute(
+          trx,
+        );
 
         await sql`
           DELETE FROM ${tablaLegacy(tipo)}
@@ -334,9 +331,8 @@ export function registrarEscritura(
         return { estado: "borrado" as const, adjuntos, relaciones, adjuntosBorrados };
       });
       const resultado = await borrar.catch((error: unknown) => {
-        if (!(error instanceof RecuentosDistintos)) throw error;
-        const { adjuntos, relaciones } = error;
-        return { estado: "conflicto" as const, adjuntos, relaciones };
+        if ((error as { code?: string } | null)?.code !== "55P03") throw error;
+        return { estado: "ocupado" as const };
       });
 
       if (resultado.estado === "no_encontrado") {
@@ -350,19 +346,8 @@ export function registrarEscritura(
           relaciones: resultado.relaciones,
         });
       }
-      if (resultado.estado === "sin_almacen") {
-        return reply.code(resultado.fallo.estado).send({ error: resultado.fallo.error });
-      }
-
-      // Only now that the database has confirmed: a file cannot be brought back.
-      for (const { id: idAdjunto, nombre_almacen: clave } of resultado.adjuntosBorrados) {
-        if (almacen && clave) {
-          await borrarFicheroAdjunto(almacen, clave, request.log, {
-            tipo_id: tipo.id,
-            registro_id: id,
-            adjunto_id: idAdjunto,
-          });
-        }
+      if (resultado.estado === "ocupado") {
+        return reply.code(503).send({ error: GUARDANDO_A_LA_VEZ });
       }
 
       // D106: Audit log with opaque IDs only; never log asunto, notas, field values, names, or emails.
@@ -378,6 +363,17 @@ export function registrarEscritura(
           relaciones: resultado.relaciones,
         },
       });
+
+      // Only now that the database has confirmed: a file cannot be brought back.
+      for (const { id: idAdjunto, nombre_almacen: clave } of resultado.adjuntosBorrados) {
+        if (almacen && clave) {
+          await borrarFicheroAdjunto(almacen, clave, request.log, {
+            tipo_id: tipo.id,
+            registro_id: id,
+            adjunto_id: idAdjunto,
+          });
+        }
+      }
 
       return reply.code(204).send();
     },
