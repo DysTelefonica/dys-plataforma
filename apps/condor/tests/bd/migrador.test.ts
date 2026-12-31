@@ -90,9 +90,9 @@ describe("con --replica", () => {
     await sql`CREATE SCHEMA ${sql.id(esquema)}`.execute(bd.db);
     await sql`CREATE TABLE ${sql.id(esquema, "tbajena")} (id integer PRIMARY KEY)`.execute(bd.db);
   };
-  const marcarComun = async () => {
+  const marcarComun = async (v = "on") => {
     const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(bd.db);
-    await sql.raw(`ALTER DATABASE "${rows[0]?.n}" SET condor.base_comun = 'on'`).execute(bd.db);
+    await sql.raw(`ALTER DATABASE "${rows[0]?.n}" SET condor.base_comun = '${v}'`).execute(bd.db);
   };
 
   it("construye una base desechable, y repetirla no cambia nada", async () => {
@@ -127,7 +127,8 @@ describe("con --replica", () => {
   });
 
   it.each<[string, () => Promise<void>, string]>([
-    ["la marca de base común", marcarComun, "marca de base común"],
+    ["la marca de base común", () => marcarComun(), "marca de base común"],
+    ["la marca escrita de otra forma", () => marcarComun("true"), "marca de base común"],
     ...["condor", "expedientes", "lanzadera", "noconformidades"].map(
       (nombre): [string, () => Promise<void>, string] => [
         `tablas ajenas en ${nombre}_legacy`,

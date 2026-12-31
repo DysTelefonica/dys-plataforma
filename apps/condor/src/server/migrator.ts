@@ -20,7 +20,7 @@ const CREADO_POR = {
   noconformidades_legacy: "0004_noconformidades_legacy",
 };
 
-/** Database setting marking the shared PostgreSQL: `ALTER DATABASE ... SET condor.base_comun = 'on'`. */
+/** Marks the shared PostgreSQL (`ALTER DATABASE ... SET condor.base_comun = 'on'`); only `off` unmarks it. */
 const MARCA_BASE_COMUN = "condor.base_comun";
 
 /**
@@ -62,7 +62,7 @@ async function replicaAplicada(db: Kysely<unknown>): Promise<string[]> {
 async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
   const marca = await sql<{ valor: string | null }>`
     SELECT current_setting(${MARCA_BASE_COMUN}, true) AS valor`.execute(db);
-  if (marca.rows[0]?.valor === "on") {
+  if ((marca.rows[0]?.valor || "off") !== "off") {
     throw new MigracionRechazada(
       `La base lleva la marca de base común (${MARCA_BASE_COMUN}): la réplica solo sirve para bases desechables y no se ejecuta aquí.`,
     );
