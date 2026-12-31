@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation } from "react-router";
 import { TITULOS_TIPO } from "../shared/auditorias";
 import { TITULOS_ESTADO } from "../shared/estado";
 import type { Me } from "../shared/me";
@@ -26,6 +26,7 @@ import { useExportarExcel, useInformeWord } from "./ExportarExcel";
 import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
+import { useParametros } from "./parametros";
 import { SesionCaducada } from "./SesionCaducada";
 
 type Lista = "tareas" | "revision";
@@ -212,7 +213,7 @@ export function Seguimiento({
   me: Me;
   caducada: boolean;
 }) {
-  const [params, setParams] = useSearchParams();
+  const { params, ultimos, cambiarParams } = useParametros();
   const inicial = useQuery({
     queryKey: ["seguimiento-inicial", ambito],
     queryFn: ({ signal }) => fetchInicialSeguimiento(ambito, signal),
@@ -224,21 +225,22 @@ export function Seguimiento({
   const comunes = valores.data ?? [];
 
   // Una dirección vacía empieza por lo de cada uno; con todo quitado lleva `de=todos`.
-  const actuales =
-    params.size > 0
-      ? params
+  const oInicial = (p: URLSearchParams) =>
+    p.size > 0
+      ? p
       : new URLSearchParams(
           Object.entries(inicial.data ?? {}).map(([clave, valor]) => [clave, String(valor)]),
         );
+  const actuales = oInicial(params);
   const cambiar = (cambios: Record<string, string>) => {
-    const nuevos = new URLSearchParams(actuales);
+    const nuevos = new URLSearchParams(oInicial(ultimos()));
     nuevos.delete("de");
     for (const [clave, valor] of Object.entries(cambios)) {
       if (valor) nuevos.set(clave, valor);
       else nuevos.delete(clave);
     }
     if (nuevos.size === 0) nuevos.set("de", "todos");
-    setParams(nuevos);
+    cambiarParams(nuevos);
   };
   const filtrar = (cambios: Record<string, string>) =>
     cambiar({ ...cambios, "pagina-tareas": "", "pagina-revision": "" });

@@ -36,6 +36,11 @@ export const APLICACIONES = {
     // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
     migraciones: "apps/hps/src/server/migrations/web",
   },
+  condor: {
+    imagen: "condor-web",
+    // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
+    migraciones: "apps/condor/src/server/migrations/web",
+  },
 };
 
 const ejecutarReal = (programa, argumentos) =>

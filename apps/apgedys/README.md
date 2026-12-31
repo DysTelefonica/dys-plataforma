@@ -17,4 +17,5 @@ pnpm --filter apgedys-web check
 pnpm --filter apgedys-web typecheck
 pnpm --filter apgedys-web test
 pnpm --filter apgedys-web build
+pnpm --filter apgedys-web uat
 ```

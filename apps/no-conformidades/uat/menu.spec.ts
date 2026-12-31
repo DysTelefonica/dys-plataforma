@@ -389,7 +389,15 @@ async function ayudaConFranja(p: Page, puerta: Puerta) {
       { width: 390, height: 844 },
     ]) {
       await p.setViewportSize(tamano);
-      await boton.click();
+      // Nace en su sitio: se mide en cuanto está en la página, antes de que se pinte.
+      const alNacer = await boton.evaluate(async (b: HTMLElement) => {
+        b.click();
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+        const abajo = b.closest("header")?.getBoundingClientRect().bottom ?? 0;
+        const nacido = document.getElementById("panel-ayuda-contextual");
+        return nacido && nacido.getBoundingClientRect().top - abajo;
+      });
+      expect(alNacer, `al abrirse a ${tamano.width}x${tamano.height}`).toBeGreaterThanOrEqual(-1);
       await expect(panel).toBeVisible();
       const [headerBox, drawerBox] = await Promise.all([
         cabecera.boundingBox(),
@@ -476,6 +484,7 @@ test(titulo("MU17"), async ({ page: p, abrir }) => {
     "Saltar al contenido",
     "Cambiar de aplicación. Está en No Conformidades",
     "Ayuda de esta pantalla",
+    "Tema: Como el equipo",
     "Notificaciones",
     "Inicio",
     BUSCAR,

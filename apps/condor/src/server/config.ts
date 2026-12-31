@@ -62,3 +62,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwks: e.LANZADERA_JWKS,
   };
 }
+
+/** Required for the migration script. */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  return z.object({ DATABASE_URL: z.string().trim().min(1) }).parse(env).DATABASE_URL;
+}

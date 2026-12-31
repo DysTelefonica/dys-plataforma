@@ -13,6 +13,7 @@ import {
 } from "../shared/riesgos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
+import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
 import {
@@ -580,13 +581,26 @@ async function crearRiesgoDb(
     };
   }
 
-  const estadoInicial = "Abierto";
+  const datosRiesgo = {
+    fechadetectado: parsearFechaLocal(body.fechaDetectado),
+    detectadopor: body.detectadoPor.trim(),
+    entidaddetecta: body.entidadDetecta,
+    plazo: body.plazo,
+    calidad: body.calidad,
+    coste: body.coste,
+    impactoglobal: validacion.impactoGlobal,
+    vulnerabilidad: body.vulnerabilidad,
+    valoracion: validacion.valoracion,
+    mitigacion: body.mitigacion.trim(),
+    descripcion: validacion.descripcionResuelta,
+  };
+  const estadoInicial = calcularEstadoRiesgo(datosRiesgo);
   const requierePlanContingencia = calcularRequierePlanContingencia({
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  const contingenciaFinal =
-    body.contingencia?.trim() || (requierePlanContingencia === "Sí" ? "Pendiente" : "No requerida");
+  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): not yet.
+  const contingenciaFinal = body.contingencia?.trim() || "No";
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -599,7 +613,6 @@ async function crearRiesgoDb(
 
   const codigoRiesgo = siguienteCodigoRiesgoEnEdicion(riesgosEdicion.map((r) => r.codigoriesgo));
   const codigoUnico = calcularCodigoUnico(proyecto.idproyecto, codigoRiesgo);
-  const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
 
   const insertado = await trx
     .insertInto("gestion_riesgos_legacy.tbriesgos")
@@ -607,19 +620,9 @@ async function crearRiesgoDb(
       idedicion: ultimaEdicion.idedicion,
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
-      fechadetectado: fechaDetectadoDate,
-      detectadopor: body.detectadoPor.trim(),
-      entidaddetecta: body.entidadDetecta,
-      plazo: body.plazo,
-      calidad: body.calidad,
-      coste: body.coste,
-      impactoglobal: validacion.impactoGlobal,
-      vulnerabilidad: body.vulnerabilidad,
-      valoracion: validacion.valoracion,
-      mitigacion: body.mitigacion.trim(),
+      ...datosRiesgo,
       contingencia: contingenciaFinal,
       requiereplancontingencia: requierePlanContingencia,
-      descripcion: validacion.descripcionResuelta,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,
       fechaestado: hoyIso,
