@@ -163,8 +163,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Edicion.tsx": "51e3aec5fa63",
-      "src/web/EdicionAcciones.tsx": "3ff4ecc0b328",
-      "src/web/EdicionDocumentos.tsx": "906b81b96707",
+      "src/web/EdicionAcciones.tsx": "3eb889ffb051",
+      "src/web/EdicionDocumentos.tsx": "e993047ef7ca",
       "src/web/EdicionEficacia.tsx": "e503edb87860",
       "src/web/EdicionNotas.tsx": "249cf94c7f4b",
       "src/web/EnviarCorreo.tsx": "1507ad8c63e7",
@@ -304,6 +304,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
       "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme.",
+      "Si dice que no requiere acciones correctivas, no se le pueden añadir ni cambiar; las que ya tuviera se siguen viendo.",
+      "El único documento de una tarea terminada se puede eliminar: la aplicación pregunta otra vez y queda en el historial de la tarea.",
       "El responsable de una acción o de una tarea puede ser uno de la lista u otro escrito a mano. El seguimiento va por el responsable de implantación de la no conformidad, no por este.",
       "Para dejar sin planificar una tarea que no está terminada, quite a la vez su inicio y su fin previsto: vuelve a «Registrada».",
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
