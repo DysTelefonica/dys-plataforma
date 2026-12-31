@@ -42,12 +42,18 @@ export type AuditoriaPeticion = {
   actorNombre: string;
   sujetoId: number;
   motivoActuar: string | null;
+  /** IP de la conexión, tomada al recibir la petición; si la conexión ya no la tiene, «desconocida». */
+  ip: string;
   detalle: Record<string, unknown>;
   /** Fila «pendiente» ya insertada en `auditoria` antes de ejecutar el manejador. */
   filaId?: number;
   /** Aviso ya insertado junto a la fila pendiente (solo escrituras actuando). */
   avisoId?: number;
 };
+
+/** IP de la petición para la auditoría; una conexión ya cerrada puede no tener dirección. */
+export const ipDe = (request: Pick<FastifyRequest, "ip">): string =>
+  request.ip?.trim() || "desconocida";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -230,7 +236,7 @@ async function revocar(
         suplantacion_id: fila.id,
         metodo: "SISTEMA",
         ruta: "revocada",
-        ip: request.ip,
+        ip: ipDe(request),
         resultado: null,
         detalle: { evento: "revocada" },
       })
@@ -257,7 +263,7 @@ async function caducar(
           // Evento del sistema: no es la petición que lo detectó.
           metodo: "SISTEMA",
           ruta: "caducidad",
-          ip: request.ip,
+          ip: ipDe(request),
           resultado: null,
           detalle: { evento: "caducada" },
         })
@@ -372,6 +378,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
       actorNombre: s.actor.nombre,
       sujetoId: s.sujeto.id,
       motivoActuar: s.motivoActuar,
+      ip: ipDe(request),
       detalle: { modo: s.modo },
     };
     if (request.method === "POST" && request.routeOptions.url === "/api/auth/login") {
@@ -407,7 +414,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
             suplantacion_id: a.suplantacionId,
             metodo: request.method,
             ruta,
-            ip: request.ip,
+            ip: a.ip,
             resultado: null,
             detalle: a.detalle,
           })
@@ -449,7 +456,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
             suplantacion_id: a.suplantacionId,
             metodo: request.method,
             ruta: rutaDe(request),
-            ip: request.ip,
+            ip: a.ip,
             resultado: reply.statusCode,
             detalle: a.detalle,
           })

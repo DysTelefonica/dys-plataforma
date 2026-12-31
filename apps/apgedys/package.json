@@ -7,12 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -n server,web -c blue,green \"tsx --conditions=development watch src/server/index.ts\" \"vite\"",
-    "build": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
+    "dev": "tsx --conditions=development watch src/server/index.ts",
+    "build": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit"
+    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.node.json --noEmit"
   },
   "dependencies": {
     "@dys/identidad": "workspace:*",
