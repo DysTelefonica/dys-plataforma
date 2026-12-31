@@ -18,7 +18,7 @@ export function sinConfirmar(
   return { estado: 409, cuerpo };
 }
 
-/** Por qué no se hace: por `motivo` o por estar borrada. Sin `confirmado`, en una borrada no se puede de ninguna forma. */
+/** Por qué no se hace: por estar borrada o por `motivo`. Sin `confirmado`, en una borrada no se puede de ninguna forma. */
 export function impedida(
   { enBorrada }: ClaseNc,
   nc: FilaComun,
@@ -26,9 +26,10 @@ export function impedida(
   motivo: string | undefined,
   confirmado?: string,
 ): Respuesta | undefined {
+  const aceptado = enBorrada.includes(que) ? confirmado : undefined;
+  if (nc.borrado !== 0 && aceptado === undefined) return rechazo(409, BORRADA);
   if (motivo) return rechazo(409, motivo);
-  if (nc.borrado === 0) return undefined;
-  if (confirmado === undefined || !enBorrada.includes(que)) return rechazo(409, BORRADA);
+  if (nc.borrado === 0 || aceptado === undefined) return undefined;
   const error = "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.";
-  return sinConfirmar("borrada", error, confirmado);
+  return sinConfirmar("borrada", error, aceptado);
 }
