@@ -47,19 +47,13 @@ export const nombreDe = (usuarioRed: RawBuilder<unknown>) =>
 export const DOCUMENTO = sql`d.iddocumento AS id, d.documento AS titulo,
   regexp_replace(coalesce(d.nombreanexo, ''), '^.*[\\\\/]', '') AS archivo`;
 
-/**
- * El estado de la tarea «t» (ARProyecto.cls:95-156 y ARAuditoria.cls:101-170): el día en que vence sigue activa, menos
- * en el seguimiento.
- */
-export const estadoTarea = (
-  hoy: string,
-  vencida: RawBuilder<unknown> = sql`t.fechafinprevista < ${hoy}::date`,
-) => sql`CASE
+/** El estado de la tarea «t» (ARProyecto.cls:95-156). */
+export const estadoTarea = (hoy: string) => sql`CASE
   WHEN (t.fechainicio IS NULL) <> (t.fechafinprevista IS NULL) THEN 'IRREGULAR'
   WHEN t.fechainicio IS NULL AND t.fechafinreal IS NOT NULL THEN 'IRREGULAR'
   WHEN t.fechainicio IS NULL THEN 'REGISTRADA'
   WHEN t.fechafinreal IS NOT NULL THEN 'FINALIZADA'
-  WHEN ${vencida} THEN 'PTEREPLANIFICAR'
+  WHEN t.fechafinprevista < ${hoy}::date THEN 'PTEREPLANIFICAR'
   ELSE 'ACTIVA' END`;
 
 /**

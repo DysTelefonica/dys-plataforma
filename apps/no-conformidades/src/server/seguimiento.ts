@@ -137,12 +137,9 @@ const desdeTareas = (o: Origen, hoy: string) => sql`${o.nc(hoy)}
 const desdeRevision = (o: Origen, ambito: Ambito, hoy: string) => sql`${o.nc(hoy)}
   ${hechos(o)} ${ambito === "proyecto" ? sql`JOIN (SELECT 1) uno ON e.idexpediente IS NOT NULL` : sql``}`;
 
-/** El fin previsto de la tarea «t» es hoy o antes: ya hay que replanificarla (constructor.bas:6479 y 6487). */
-const venceYa = (hoy: string) => sql<SqlBool>`t.fechafinprevista <= ${hoy}::date`;
-
 /** Pendiente de replanificar: empezada, sin terminar y con el fin previsto en hoy o antes (constructor.bas:6477 y 6485). */
 const tareaPendiente = (hoy: string) => sql<SqlBool>`(t.fechainicio IS NOT NULL
-  AND ${venceYa(hoy)} AND t.fechafinreal IS NULL AND ${VIGENTE})`;
+  AND t.fechafinprevista <= ${hoy}::date AND t.fechafinreal IS NULL AND ${VIGENTE})`;
 
 function estadoDeTareas({ estado }: ConsultaExcelTareas, hoy: string): RawBuilder<SqlBool> {
   // También las de NC borradas (constructor.bas:3502).
@@ -220,6 +217,10 @@ const leerTareas = (
 ): Promise<PaginaTareas> => {
   const o = ORIGENES[ambito];
   const hoy = hoyEnMadrid();
+  // Solo con este filtro, la que vence hoy sale también como pendiente (Form_FormNCProyectoSeguimientoTareas.cls:532-538
+  // y Form_FormNCAuditoriaSeguimientoTareas.cls:253-263).
+  const pendientes = c.estado === PENDIENTES || c.estado === "PTEREPLANIFICAR";
+  const estado = pendientes ? sql`'PTEREPLANIFICAR'` : estadoTarea(hoy);
   return paginar(
     db,
     c,
@@ -227,7 +228,7 @@ const leerTareas = (
       ${o.expediente} AS expediente, a.naccion AS "numeroAccion", t.naccion AS numero,
       ${texto(sql`t.accionrealizada`)} AS texto, ${o.tipo} AS tipo,
       ${o.responsableTarea} AS responsable, ${o.calidad} AS calidad,
-      ${estadoTarea(hoy, venceYa(hoy))} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
+      ${estado} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
     desdeTareas(o, hoy),
     sql`${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
     ORDEN_TAREAS,
@@ -258,7 +259,7 @@ async function filasExcel(db: Kysely<Database>, c: ConsultaExcelTareas, hoy: str
   const { rows } = await sql<Record<string, string | null> & { total: number }>`
     SELECT coalesce(nullif(e.nemotecnico, ''), e.codexp) AS c0, ${o.nombre} AS c1,
       lpad(t.naccion::text, greatest(2, length(t.naccion::text)), '0') AS c2,
-      t.accionrealizada AS c3, ${o.responsableTarea} AS c4, ${estadoTarea(hoy, venceYa(hoy))} AS c5,
+      t.accionrealizada AS c3, ${o.responsableTarea} AS c4, ${estadoTarea(hoy)} AS c5,
       ${dia(sql`t.fechainicio`)} AS c6, ${dia(sql`t.fechafinprevista`)} AS c7, ${o.tipo} AS c8,
       (count(*) OVER ())::int AS total
     FROM ${desdeTareas(o, hoy)}

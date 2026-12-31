@@ -162,7 +162,7 @@ La pantalla está en `/nc/proyecto` y cada no conformidad, en `/nc/proyecto/<id>
 
 Seguimiento, de proyecto para cualquiera con acceso y de auditoría solo para Calidad y administradores (contratos en `src/shared/seguimiento.ts`):
 
-- `GET /api/seguimiento/<proyecto|auditoria>/tareas` y `/revision`: las dos listas, con las consultas del Access. `estado=PENDIENTES` es con lo que se empieza; sin `estado`, todas. Una tarea que vence hoy ya está aquí pendiente de replanificar; en su ficha sigue activa, y su no conformidad en plazo, hasta mañana.
+- `GET /api/seguimiento/<proyecto|auditoria>/tareas` y `/revision`: las dos listas, con las consultas del Access. `estado=PENDIENTES` es con lo que se empieza; sin `estado`, todas. Una tarea que vence hoy sale como pendiente de replanificar solo con `PENDIENTES` o `PTEREPLANIFICAR`; sin ese filtro, en el Excel y en su ficha sigue activa hasta mañana.
 - `GET /api/resumen`: los totales para la portada de la Lanzadera (contrato en `src/shared/resumen.ts`), con lo que «Inicio» enseña a esa persona. En «Ver como» no se anota: mirar la portada no es entrar.
 - `GET /api/seguimiento/<proyecto|auditoria>/inicial`: los filtros con los que empieza la persona.
 - `GET /api/seguimiento/proyecto/tareas/exportar.xlsx`: el Excel de las tareas que cumplen los filtros, como el del Access.

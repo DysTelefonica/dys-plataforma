@@ -73,7 +73,7 @@ const ids = (items: { id: number }[]) => items.map((i) => i.id).sort((a, b) => a
 
 describe("tareas", () => {
   it.each<[string, string, number[]]>([
-    // La 511 vence hoy y ya está pendiente (6477). La de una NC borrada, no.
+    // La 511 vence hoy: aún está activa, pero el Access ya la cuenta (6477). La de una NC borrada, no.
     ["pendientes de proyecto", "proyecto/tareas?estado=PENDIENTES", [511, 711, 1611]],
     ["por replanificar: las mismas", "proyecto/tareas?estado=PTEREPLANIFICAR", [511, 711, 1611]],
     [
@@ -92,6 +92,22 @@ describe("tareas", () => {
     const { items, total } = await tareas(ruta);
     expect([ids(items), total]).toEqual([esperadas, esperadas.length]);
   });
+
+  // Form_FormNCProyectoSeguimientoTareas.cls:532-538 y Form_FormNCAuditoriaSeguimientoTareas.cls:253-263.
+  it.each(["proyecto", "auditoria"])(
+    "la de %s que vence hoy solo sale como pendiente con ese filtro",
+    async (ambito) => {
+      const estadoCon = async (filtro: string) =>
+        (await tareas(`${ambito}/tareas?size=200${filtro}`)).items.find((t) => t.id === 511);
+      const activa = { prevista: HOY, estado: "ACTIVA" };
+      expect(await estadoCon("")).toMatchObject(activa);
+      expect(await estadoCon("&estado=ACTIVA")).toMatchObject(activa);
+      for (const filtro of ["PENDIENTES", "PTEREPLANIFICAR"]) {
+        const pendiente = { prevista: HOY, estado: "PTEREPLANIFICAR" };
+        expect(await estadoCon(`&estado=${filtro}`)).toMatchObject(pendiente);
+      }
+    },
+  );
 
   it("sin filtro salen todas, también las de NC borradas (3502), por su fin previsto y con lo que enseña la lista", async () => {
     const { total, items } = await tareas("proyecto/tareas?size=200");
@@ -316,7 +332,8 @@ describe("el Excel de las tareas de proyecto", () => {
     expect(filas.slice(1).map((f) => [f[0], f[2], f[3], f[4]])).toEqual([comunes, comunes]);
     expect(filas.slice(1).map((f) => [f[1], f[5], f[7]])).toEqual([
       ["NC0007", "Pendiente de replanificar", fecha(dia(-1))],
-      ["NC0005", "Pendiente de replanificar", fecha(dia(0))],
+      // Vence hoy: en el Excel sigue activa (FuncionesGenerales.bas:4033 y ARProyecto.cls:143).
+      ["NC0005", "Activa", fecha(dia(0))],
     ]);
     expect(filas[1]?.[8]).toBe("Tipo de prueba 1");
   });

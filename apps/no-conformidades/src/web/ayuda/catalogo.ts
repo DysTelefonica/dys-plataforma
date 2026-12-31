@@ -244,7 +244,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word (hasta 1.000 no conformidades).",
-      "Una tarea que vence hoy ya sale aquí como «Pendiente de replanificar». En su ficha sigue activa hasta que acabe el día.",
+      "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
@@ -267,7 +267,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
-      "Una tarea que vence hoy ya sale aquí como «Pendiente de replanificar». En su ficha sigue activa hasta que acabe el día.",
+      "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
     ],
     revisado: {
       "src/web/Seguimiento.tsx": "c813a6a9d34e",
