@@ -54,6 +54,7 @@ function alta(variables: Record<string, string | undefined> = {}) {
 async function estado() {
   return conBd(async (db) => ({
     usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+    aplicaciones: await db.selectFrom("aplicaciones").selectAll().orderBy("id").execute(),
     sesiones: await db.selectFrom("sesiones").selectAll().orderBy("id").execute(),
     personas: (
       await sql<
@@ -118,6 +119,7 @@ describe("alta de la persona administradora", () => {
 
       const despues = await estado();
       expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
+      expect(despues.catalogo).toEqual(antes.catalogo);
       // En el legacy: una fila de persona y una de permisos por aplicación del fichero, y nada más cambia.
       expect(despues.personas.filter((f) => f.correousuario !== nueva)).toEqual(antes.personas);
       expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(antes.permisos);
@@ -269,6 +271,39 @@ describe("alta de la persona administradora", () => {
       expect(r.stderr).toContain("alta-admin: rechazado");
       expect(r.stderr).toContain("administradora general activa");
       expect(r.stderr).not.toContain(DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it.each([
+    ["falta una aplicación", [5], ["5 (Gestión de Riesgos)"]],
+    ["faltan dos", [5, 6], ["5 (Gestión de Riesgos)", "6 (BRASS)"]],
+    [
+      "faltan todas",
+      APLICACIONES_LEGACY.map((a) => a.idaplicacion),
+      APLICACIONES_LEGACY.map((a) => `${a.idaplicacion} (`),
+    ],
+  ])(
+    "se niega si en tbaplicaciones %s, dice cuáles y no cambia nada",
+    LIMITE,
+    async (_caso, ids, textos) => {
+      app = await crearApp();
+      await sinAdministradores();
+      await conBd(async (db) => {
+        await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (${sql.join(ids)})`.execute(
+          db,
+        );
+        // El catálogo propio de la web tampoco se registra si el alta se niega.
+        await db.deleteFrom("aplicaciones").where("clave", "=", "nc").execute();
+      });
+      const antes = await estado();
+      const r = alta();
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain("alta-admin: rechazado");
+      expect(r.stderr).toContain("traslado del Access");
+      for (const texto of textos) expect(r.stderr).toContain(texto);
+      expect(r.stderr.match(/\d+ \(/g)).toHaveLength(ids.length);
       expect(await estado()).toEqual(antes);
     },
   );

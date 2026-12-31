@@ -750,6 +750,23 @@ test(titulo("U61"), async ({ page }) => {
   await expect(seguridad.locator("li").first()).toContainText("Tramitadora 05");
   await expect(seguridad.locator("li").first()).toContainText("Principal");
   await foto(page, "U61", "despues");
+
+  // Registrar la cabecera no los cambia: General no los ofrece y Entidades muestra los mismos.
+  const deCalidad = await calidad.locator("li").allTextContents();
+  const deSeguridad = await seguridad.locator("li").allTextContents();
+  await page.getByRole("tab", { name: "General" }).click();
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Observaciones")).toBeVisible();
+  await expect(page.getByLabel(/^Responsable de (calidad|seguridad)$/)).toHaveCount(0);
+  await page.getByLabel("Observaciones").fill("UAT: registrar no cambia los responsables");
+  await foto(page, "U61", "general-sin-responsables");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Entidades" }).click();
+  await expect(calidad.locator("li")).toHaveText(deCalidad);
+  await expect(seguridad.locator("li")).toHaveText(deSeguridad);
+  await foto(page, "U61", "entidades-tras-registrar");
 });
 
 test(titulo("U62"), async ({ page }) => {

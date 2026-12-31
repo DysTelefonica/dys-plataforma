@@ -146,7 +146,7 @@ export function App() {
               />
               <Route
                 path="/nc-auditoria"
-                element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria me={me} caducada={caducada} />}
               />
               <Route
                 path="/nc-auditoria/:id"

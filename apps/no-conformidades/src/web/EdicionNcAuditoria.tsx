@@ -12,6 +12,7 @@ import type { FichaNcAuditoria } from "../shared/ficha-auditoria";
 import type { Me } from "../shared/me";
 import { ErrorApi } from "./api";
 import { fetchEdicionNcAuditoria, guardarNcAuditoria } from "./api-auditorias";
+import { Dialogo } from "./Dialogo";
 import { fecha } from "./definir-busqueda";
 import { AvisosEdicion, LoQueFaltaba, NoSeEdita, PerderControl } from "./Edicion";
 import { conResultado, valoresControl } from "./edicion-ficha";
@@ -64,8 +65,12 @@ function FormularioEdicion({
       void navegar(`/nc-auditoria/${nc.id}`, { replace: true, state: { ...state, ...hecho } });
     },
   });
-  const { datos, poner } = formulario;
+  const { datos, poner, fallo } = formulario;
   const { valores } = datos;
+  const repetido =
+    fallo instanceof ErrorApi && fallo.codigo === "numero-repetido" ? fallo : undefined;
+  /** El que se ofrece porque el suyo ya lo tiene otra. */
+  const ofrecido = String(repetido?.cuerpo.numero);
   const [pregunta, setPregunta] = useState<CambioNc>();
 
   const form = useRef<HTMLFormElement>(null);
@@ -93,7 +98,7 @@ function FormularioEdicion({
     suyos: CAMPOS_NC,
   });
 
-  const grabar = () => {
+  const grabar = (numero?: string) => {
     if (!formulario.puede() || cambios.traer.isPending) return;
     if (!hayCambiosNc(valores, base)) {
       // Lo mismo que diría el servidor, sin preguntárselo.
@@ -102,6 +107,7 @@ function FormularioEdicion({
     }
     const { cambio, errores } = comprobar(valores);
     if (!cambio) formulario.rechazar(errores);
+    else if (numero !== undefined) formulario.grabar({ ...cambio, numero });
     else if (pierdeControl(valores, base, nc.eficacia)) setPregunta(cambio);
     else formulario.grabar(cambio);
   };
@@ -139,7 +145,7 @@ function FormularioEdicion({
         formulario={formulario}
         texto="El estado y las fechas de cierre se calculan solos."
         alCancelar={() => void navegar(`/nc-auditoria/${nc.id}`, { replace: true, state })}
-        alGrabar={grabar}
+        alGrabar={() => grabar()}
       />
       {pregunta && (
         <PerderControl
@@ -151,6 +157,20 @@ function FormularioEdicion({
             formulario.grabar(pregunta);
           }}
           onNo={() => setPregunta(undefined)}
+        />
+      )}
+      {repetido && (
+        <Dialogo
+          // Otro número es otra pregunta: el foco vuelve a la respuesta que no graba.
+          key={ofrecido}
+          titulo={`¿Cambiar el tipo con el número ${ofrecido}?`}
+          texto={`${repetido.texto} Puede cambiar el tipo con el siguiente número libre, el ${ofrecido}, y se grabará también lo demás que haya cambiado.`}
+          si={`Grabar con el número ${ofrecido}`}
+          no="No grabar"
+          ocupado={formulario.ocupado}
+          onSi={() => grabar(ofrecido)}
+          // Se queda el aviso, sin la pregunta.
+          onNo={() => formulario.rechazar({}, new ErrorApi(409, undefined, repetido.texto))}
         />
       )}
     </form>

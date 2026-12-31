@@ -5,9 +5,11 @@ import { crearBd } from "@dys/pruebas-pg";
 import { type Kysely, sql } from "kysely";
 import { afterEach, describe, expect, it } from "vitest";
 import { fichaAplicacion, listaAplicaciones } from "../src/server/aplicaciones-admin.js";
+import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { migrar } from "../src/server/migrator.js";
-import { registrarAplicaciones } from "../src/server/seed-datos.js";
+import { sembrar } from "../src/server/seed-datos.js";
+import { CREDENCIALES } from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 60_000 };
@@ -88,6 +90,16 @@ const columnas = async (db: Kysely<Database>, tabla: string) =>
       WHERE table_schema = 'lanzadera_legacy' AND table_name = ${tabla}
       ORDER BY ordinal_position`.execute(db)
   ).rows;
+
+const catalogo = async (db: Kysely<Database>) =>
+  (
+    await sql<
+      Record<string, unknown>
+    >`SELECT * FROM lanzadera_legacy.tbaplicaciones ORDER BY idaplicacion`.execute(db)
+  ).rows;
+/** Quita las filas que pone la réplica nueva: así queda como la dejaban las versiones anteriores. */
+const vaciarCatalogo = (db: Kysely<Database>) =>
+  sql`DELETE FROM lanzadera_legacy.tbaplicaciones`.execute(db);
 
 const REGISTRADA = sql`SELECT count(*)::int AS n FROM lanzadera.replica_legacy WHERE nombre = 'lanzadera_legacy'`;
 
@@ -187,6 +199,7 @@ describe("réplica de lanzadera_legacy (S1)", () => {
     async () => {
       const bd = await baseNueva(false);
       expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      await vaciarCatalogo(bd.db);
       const insertar = (id: number, nombre: string | null, corto: string | null) =>
         sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
           VALUES (${id}, ${nombre}, ${corto})`.execute(bd.db);
@@ -230,8 +243,8 @@ describe("réplica de lanzadera_legacy (S1)", () => {
       const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
       expect(r.stderr).toBe("");
       expect(r.status).toBe(0);
-      await registrarAplicaciones(bd.db);
-      await registrarAplicaciones(bd.db);
+      await sembrar(bd.db, CREDENCIALES);
+      await sembrar(bd.db, CREDENCIALES);
       const { rows } = await sql<{ n: number }>`
         SELECT count(*)::int AS n FROM lanzadera_legacy.tbaplicaciones WHERE nombreaplicacion = 'Repetida'`.execute(
         bd.db,
@@ -284,6 +297,7 @@ describe("réplica de lanzadera_legacy (S1)", () => {
     async function antigua() {
       const bd = await baseNueva(false);
       expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      await vaciarCatalogo(bd.db);
       await sql
         .raw(
           `ALTER TABLE lanzadera_legacy.tbaplicaciones ${AÑADIDAS.map((c) => `DROP COLUMN ${c}`).join(", ")}`,
@@ -355,7 +369,7 @@ describe("réplica de lanzadera_legacy (S1)", () => {
         const ficha = await fichaAplicacion(bd.db, 910);
         expect(ficha).toMatchObject({ id: 910, titulo: "Título anterior", enPruebas: true });
         expect(ficha).toMatchObject({ comando: null, enOficina: null, conIconoEnLanzadera: null });
-        await registrarAplicaciones(bd.db);
+        await sembrar(bd.db, CREDENCIALES);
       },
     );
 
@@ -503,6 +517,7 @@ describe("réplica de lanzadera_legacy (S1)", () => {
   it("es idempotente: repetirla no cambia nada de lo que ya hay", LIMITE, async () => {
     const bd = await baseNueva(false);
     expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+    await vaciarCatalogo(bd.db);
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
       VALUES (7, 'Dato previo', 'Previo')`.execute(bd.db);
     const r = migrarProceso(bd.url, { MIGRAR_REPLICA: "1" });
@@ -546,6 +561,64 @@ describe("réplica de lanzadera_legacy (S1)", () => {
   });
 });
 
+describe("filas de tbaplicaciones en una base desechable", () => {
+  it("una réplica nueva las trae completas y alta-admin funciona sin sembrar", LIMITE, async () => {
+    const bd = await baseNueva(false);
+    expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+    const filas = await catalogo(bd.db);
+    expect(filas.map((f) => f.idaplicacion)).toEqual(
+      APLICACIONES_LEGACY.map((a) => a.idaplicacion).sort((a, b) => a - b),
+    );
+    expect(filas.find((f) => f.idaplicacion === 5)).toMatchObject({
+      nombreaplicacion: "Gestión de Riesgos",
+      nombrecorto: "Gestión de Riesgos",
+      tituloaplicacion: "Gestión de Riesgos",
+    });
+    for (const f of filas) {
+      for (const c of ["enpruebas", "ejecucionenoficina", "coniconoenlanzadera"]) {
+        expect(["Sí", "No"], `${f.idaplicacion} ${c}`).toContain(f[c]);
+      }
+    }
+    const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/alta-admin.ts"], {
+      env: {
+        ...process.env,
+        DATABASE_URL: bd.url,
+        LANZADERA_ADMIN_EMAIL: "prueba-alta@ejemplo.invalid",
+        LANZADERA_ADMIN_NOMBRE: "Persona Prueba01",
+        LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
+      },
+      encoding: "utf8",
+    });
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+    expect(await catalogo(bd.db)).toEqual(filas);
+  });
+
+  it(
+    "una réplica anterior con la tabla vacía las gana solo con MIGRAR_REPLICA=1 y nunca en la base común",
+    LIMITE,
+    async () => {
+      const bd = await baseNueva(false);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      const completas = await catalogo(bd.db);
+      await vaciarCatalogo(bd.db);
+      expect(migrarProceso(bd.url).status).toBe(0);
+      expect(await catalogo(bd.db)).toEqual([]);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+      expect(completas).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(await catalogo(bd.db)).toEqual(completas);
+
+      await vaciarCatalogo(bd.db);
+      const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(bd.db);
+      await sql
+        .raw(`ALTER DATABASE "${rows[0]?.n}" SET lanzadera.base_comun = 'on'`)
+        .execute(bd.db);
+      expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(1);
+      expect(await catalogo(bd.db)).toEqual([]);
+    },
+  );
+});
+
 describe("cola de correo de la réplica (B1)", () => {
   const COLA = "correos_legacy.tbcorreosenviados";
   const marcaDeBase = async (db: Kysely<Database>) => {
@@ -584,6 +657,7 @@ describe("cola de correo de la réplica (B1)", () => {
   async function sinCola() {
     const bd = await baseNueva(false);
     expect(migrarProceso(bd.url, { MIGRAR_REPLICA: "1" }).status).toBe(0);
+    await vaciarCatalogo(bd.db);
     await sql`DROP SCHEMA IF EXISTS correos_legacy CASCADE`.execute(bd.db);
     await sql`DELETE FROM lanzadera.replica_legacy WHERE nombre = 'correos_legacy'`.execute(bd.db);
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto)
