@@ -189,6 +189,7 @@ export function Documentos({
   vacio,
   motivo,
   de,
+  fijo = () => false,
 }: {
   dueno: Dueno;
   documentos: Documento[];
@@ -200,6 +201,8 @@ export function Documentos({
   motivo?: string | undefined;
   /** De quién es cada uno, si no son todos del mismo. */
   de?: (documento: Documento) => string;
+  /** Los que no se cambian ni se eliminan. */
+  fijo?: (documento: Documento) => boolean;
 }) {
   const [abierta, setAbierta] = useState<"nuevo" | { que: "titulo" | "borrar"; d: Documento }>();
   const cerrar = () => setAbierta(undefined);
@@ -267,7 +270,7 @@ export function Documentos({
                   </td>
                   {de && <td data-l="De">{de(d)}</td>}
                   <td data-l="Fichero">{d.archivo}</td>
-                  {!motivo && <td>{mandos(d)}</td>}
+                  {!motivo && <td>{!fijo(d) && mandos(d)}</td>}
                 </tr>
               ))}
             </tbody>
@@ -288,7 +291,11 @@ export function Documentos({
 /** «Documentos»: los de la no conformidad y los de sus tareas. */
 export function EdicionDocumentos() {
   const { nc, me } = useFicha();
-  const tareas = nc.acciones.flatMap((a) =>
+  const borrada = nc.base === "nc-auditoria" && nc.estado === "BORRADA";
+  /** Las tareas que se pueden cambiar. */
+  const suyas = nc.sinAccion ? [] : nc.acciones;
+  const deTareas = suyas.flatMap((a) => a.tareas.flatMap((t) => t.documentos.map((d) => d.id)));
+  const tareas = suyas.flatMap((a) =>
     a.tareas.map((t) => ({ valor: t.id, texto: `Tarea ${a.numero}.${t.numero}. ${t.texto}` })),
   );
   return (
@@ -296,10 +303,11 @@ export function EdicionDocumentos() {
       dueno={{ base: nc.base, id: nc.id, codigo: nc.codigo, tareas }}
       documentos={nc.documentos}
       titulo="Documentos"
-      ayuda={`Los de la no conformidad y los de sus tareas.${nc.base === "nc-auditoria" ? " Los de la auditoría están en «Auditorías»." : ""}`}
+      ayuda={`Los de la no conformidad y los de sus tareas.${nc.base === "nc-auditoria" ? " Los de la auditoría están en «Auditorías»." : ""}${borrada ? ` Está borrada: puede añadir documentos${nc.sinAccion ? "" : " y cambiar los de sus tareas"}, confirmándolo.` : ""}`}
       vacio="No tiene documentos."
       motivo={impedimento(nc, me.rol, "documentos")}
       de={(d) => deQuien(nc, d)}
+      fijo={(d) => borrada && !deTareas.includes(d.id)}
     />
   );
 }

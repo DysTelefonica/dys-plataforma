@@ -17,7 +17,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
-type Quien = { sub?: string; permiso?: string; suplantacion?: object };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object; confirma?: string };
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const TECNICO = { sub: "1", permiso: "EsUsuarioTecnico" };
 const ACTUANDO = {
@@ -31,6 +31,11 @@ const PLAN = "Registrar Control de Eficacia";
 const EDICION = "Edición de NC de Auditoría";
 const APERTURA_TARDIA = "La fecha de apertura no puede ser posterior a la fecha prevista de cierre";
 const BORRADA = { error: "Está borrada. Para cambiarla, primero hay que habilitarla." };
+const SIN_CONFIRMAR = {
+  error: "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.",
+  codigo: "sin-confirmar",
+  confirmar: "borrada",
+};
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 let bd: BdTemporal;
@@ -60,12 +65,13 @@ const llamar = async (
   method: Metodo,
   url: string,
   payload?: object,
-  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
+  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion, confirma }: Quien = {},
 ) => {
   const headers = {
     [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
     "sec-fetch-site": "same-origin",
     "x-confirmar-actuar": "1",
+    ...(confirma && { "x-confirmar-cambio": confirma }),
   };
   const res = await app.inject({ method, url, headers, ...(payload && { payload }) });
   return { estado: res.statusCode, cuerpo: res.json() };
@@ -937,7 +943,11 @@ describe("la nota, el borrado y la habilitación", () => {
     await seRechaza(() => escribir(id, HABILITAR), 409, { error: "No está borrada." });
     await seRechaza(() => escribir(borrada, BORRAR), 409, { error: "Ya está borrada." });
     const nota: Escritura = ["PUT", "nota", { base: "Nota", nota: "Mía" }];
-    await seRechaza(() => escribir(borrada, nota), 409, BORRADA);
+    for (const una of [nota, ["DELETE", "nota", { base: "Mía" }] satisfies Escritura]) {
+      await seRechaza(() => escribir(borrada, una), 409, SIN_CONFIRMAR);
+      expect((await escribir(borrada, una, { confirma: "borrada" })).estado).toBe(200);
+    }
+    expect(await titulos(borrada)).toEqual(["Registrar Notas", "Registrar Eliminar Notas"]);
     expect(
       (await escribir(id, ["PUT", "nota", { base: "Nota", nota: "De otra" }], { sub: "4" })).estado,
     ).toBe(200);
@@ -1048,9 +1058,9 @@ describe("el control de eficacia", () => {
     });
   });
 
-  it("no se cambia si está borrada, no requiere control o no requiere acciones", async () => {
+  it("borrada, solo confirmándolo; si no requiere control o acciones, no se cambia", async () => {
     const casos: [Fila, object][] = [
-      [{ borrado: -1 }, BORRADA],
+      [{ borrado: -1 }, SIN_CONFIRMAR],
       [
         { requierecontroleficacia: "No" },
         { error: "Tiene marcado que no requiere control de eficacia. Se cambia en «General»." },
@@ -1067,6 +1077,10 @@ describe("el control de eficacia", () => {
       const id = await nueva(guardada);
       await seRechaza(() => controlar(id, { control: "Otro" }), 409, cuerpo);
     }
+    const { estado } = await controlar(await nueva({ borrado: -1 }), { control: "Otro" }, BASE, {
+      confirma: "borrada",
+    });
+    expect(estado).toBe(200);
   });
 
   it("si otra persona lo ha cambiado, 409 con lo que hay; a un técnico, 403", async () => {

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import type { Ficha } from "../shared/ficha";
-import type { CuerpoHito } from "../shared/hitos";
+import type { CuerpoHito, HitoSustituido } from "../shared/hitos";
 import { esTramitador } from "../shared/perfil";
 import { ApiError, anadirHito, eliminarHitos, fetchMe } from "./api";
 import { Dialogo } from "./Dialogo";
@@ -12,8 +12,11 @@ import {
   type FormularioHito,
   HITO_VACIO,
   hitosConFecha,
+  hitosPorConfirmar,
   horaDelInstante,
   instanteDelDia,
+  preguntaSustituir,
+  seSustituyen,
 } from "./ficha-hitos";
 import { Icon } from "./Icon";
 
@@ -22,10 +25,19 @@ import { Icon } from "./Icon";
  * añade un hito con «Añadir» y quita los de un valor exacto de fecha con «Eliminar»; ambas escriben en
  * el acto, como el legacy, y la ficha se vuelve a cargar. El legacy no pide confirmación al eliminar
  * (`Form_FormExpedienteHitos.cls:92-164`); la web sí, porque la baja borra todos los hitos con ese valor.
- * El alta sobrescribe los hitos de la misma fecha (`RegistrarHito`): la web avisa antes y pide confirmar.
+ * El alta sobrescribe los hitos de la misma fecha (`RegistrarHito`): la web enseña antes cuáles son y pide confirmar.
+ * El servidor solo sustituye los confirmados; si han cambiado, la web vuelve a preguntar con los de ahora.
  */
 
 type Hito = Ficha["hitos"][number];
+
+/** Lo que se pregunta: el alta pendiente, los hitos que sustituye y si han cambiado desde la pregunta anterior. */
+type Sustitucion = {
+  expediente: number;
+  cuerpo: CuerpoHito;
+  hitos: HitoSustituido[];
+  cambiado: boolean;
+};
 
 const Vacio = () => <span className="nul">—</span>;
 const fecha = (dia: string | null) => (dia ? fechaNumericaLarga(dia) : <Vacio />);
@@ -83,36 +95,57 @@ function ConfirmarEliminar({
 
 function ConfirmarSustituir({
   fecha: dia,
-  existentes,
+  hitos,
+  cambiado,
   ocupado,
   onConfirmar,
   onCancelar,
 }: {
   fecha: string;
-  existentes: number;
+  hitos: HitoSustituido[];
+  cambiado: boolean;
   ocupado: boolean;
   onConfirmar: () => void;
   onCancelar: () => void;
 }) {
   const cancelar = useRef<HTMLButtonElement>(null);
   useEffect(() => cancelar.current?.focus(), []);
+  const pregunta = preguntaSustituir(fechaNumericaLarga(dia), hitos.length, cambiado);
   return (
     <Dialogo
-      titulo={`¿Sustituir los hitos del ${fechaNumericaLarga(dia)}?`}
-      descripcion={
-        existentes > 1
-          ? `Ya hay ${existentes} hitos con esa fecha en este expediente. Se eliminarán y se guardará el nuevo en su lugar.`
-          : "Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar."
-      }
+      titulo={pregunta.titulo}
+      descripcion={pregunta.descripcion}
       icono="alert"
       onCerrar={onCancelar}
     >
+      {hitos.length > 0 && (
+        <div className="db">
+          <table className="fi-tabla fi-hito-sustituidos">
+            <thead>
+              <tr>
+                <th scope="col">Descripción</th>
+                <th scope="col" className="r">
+                  Importe
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {hitos.map((h) => (
+                <tr key={h.id}>
+                  <td>{h.descripcion ? h.descripcion : <Vacio />}</td>
+                  <td className="r num">{h.importe === null ? <Vacio /> : euros(h.importe)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="dfoot">
         <button type="button" className="btn" onClick={onCancelar} ref={cancelar}>
           Cancelar
         </button>
         <button type="button" className="btn pri dng" disabled={ocupado} onClick={onConfirmar}>
-          Sustituir
+          {pregunta.boton}
         </button>
       </div>
     </Dialogo>
@@ -130,7 +163,7 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
   const base = useId();
   const [form, setForm] = useState<FormularioHito>(HITO_VACIO);
   const [quitando, setQuitando] = useState<Hito | null>(null);
-  const [sustituyendo, setSustituyendo] = useState<CuerpoHito | null>(null);
+  const [sustituyendo, setSustituyendo] = useState<Sustitucion | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -150,7 +183,12 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
     setForm((f) => ({ ...f, ...cambios }));
   };
 
-  const escribir = async (operacion: () => Promise<void>, mensaje: string, despues: () => void) => {
+  const escribir = async (
+    operacion: () => Promise<void>,
+    mensaje: string,
+    despues: () => void,
+    alFallar = (fallo: unknown) => setError(textoError(fallo)),
+  ) => {
     setOcupado(true);
     setError(null);
     setAviso(null);
@@ -160,7 +198,7 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
       despues();
       setAviso(mensaje);
     } catch (fallo) {
-      setError(textoError(fallo));
+      alFallar(fallo);
     } finally {
       setOcupado(false);
     }
@@ -174,19 +212,28 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
       return;
     }
     // El alta sobrescribe los hitos de esa fecha (a medianoche): primero se avisa.
-    if (hitosConFecha(hitos, instanteDelDia(form.fecha)) > 0) {
-      setSustituyendo(convertido.cuerpo);
+    const { cuerpo } = convertido;
+    const deEseDia = seSustituyen(hitos, instanteDelDia(form.fecha));
+    if (deEseDia.length > 0) {
+      setSustituyendo({ expediente: ficha.id, cuerpo, hitos: deEseDia, cambiado: false });
       return;
     }
-    guardar(convertido.cuerpo);
+    guardar(cuerpo);
   };
 
-  const guardar = (cuerpo: CuerpoHito) => {
+  const guardar = (cuerpo: CuerpoHito, sustituir?: HitoSustituido[]) => {
+    const expediente = ficha.id;
     // Como el legacy, el formulario se vacía tras guardar (`Form_FormExpedienteHitos.cls:72-75`).
     void escribir(
-      () => anadirHito(ficha.id, cuerpo, actuando),
+      () => anadirHito(expediente, { ...cuerpo, sustituir }, actuando),
       "Hito guardado.",
       () => setForm(HITO_VACIO),
+      (fallo) => {
+        const deAhora = hitosPorConfirmar(fallo);
+        if (!deAhora) return setError(textoError(fallo));
+        void cliente.invalidateQueries({ queryKey: ["ficha"] });
+        setSustituyendo({ expediente, cuerpo, hitos: deAhora, cambiado: sustituir !== undefined });
+      },
     );
   };
 
@@ -319,15 +366,15 @@ export function Hitos({ ficha }: { ficha: Ficha }) {
           onCancelar={() => setQuitando(null)}
         />
       )}
-      {sustituyendo?.fecha && (
+      {sustituyendo?.cuerpo.fecha && sustituyendo.expediente === ficha.id && (
         <ConfirmarSustituir
-          fecha={sustituyendo.fecha}
-          existentes={hitosConFecha(hitos, instanteDelDia(sustituyendo.fecha))}
+          fecha={sustituyendo.cuerpo.fecha}
+          hitos={sustituyendo.hitos}
+          cambiado={sustituyendo.cambiado}
           ocupado={ocupado}
           onConfirmar={() => {
-            const cuerpo = sustituyendo;
             setSustituyendo(null);
-            guardar(cuerpo);
+            guardar(sustituyendo.cuerpo, sustituyendo.hitos);
           }}
           onCancelar={() => setSustituyendo(null)}
         />

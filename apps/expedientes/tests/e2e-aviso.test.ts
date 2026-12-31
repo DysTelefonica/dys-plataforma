@@ -218,7 +218,9 @@ describe("Aviso de cambio", () => {
     expect(antes.cola[0]).toMatchObject({ estado: "Enviado" });
 
     // Mismo hito, misma fecha: se reescribe con otro id interno, pero el JSON es el mismo.
-    const res = await nuevoHito(RAIZ, HITO_A);
+    const { rows: sustituir } = await sql`SELECT idhitoexpediente AS id, descripcion, importe
+      FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = ${RAIZ}`.execute(bd.db);
+    const res = await nuevoHito(RAIZ, { ...HITO_A, sustituir });
     expect(res.statusCode, res.body).toBeLessThan(300);
     await avisador().avisar({ expediente: HIJO, log: logSilencioso });
 

@@ -1,6 +1,10 @@
-import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { once } from "node:events";
+import { access, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { request } from "node:http";
+import { type AddressInfo, connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { json } from "node:stream/consumers";
 import {
   adaptadorAnexosFs,
   ErrorAlmacenAnexos,
@@ -22,6 +26,7 @@ import {
   CABECERA_NOMBRE_ADJUNTO,
   CODIGO_ADJUNTO_DUPLICADO,
   CODIGO_RELACION_DUPLICADA,
+  MAX_BYTES_ADJUNTO,
 } from "../../src/shared/fase3.js";
 import {
   adjuntoFichaSchema,
@@ -339,6 +344,37 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       headers: headersBase,
     });
     expect(resDelMissingFile.statusCode).toBe(204);
+  });
+
+  it("stores an attachment of exactly 50 MB and rejects one more byte without leaving anything", async () => {
+    const limite = 50 * 1024 * 1024;
+    const headers = {
+      ...(await cabeceras()),
+      "content-type": "application/octet-stream",
+      [CABECERA_NOMBRE_ADJUNTO]: "grande.pdf",
+    };
+    const subir = (payload: Buffer) =>
+      app.inject({ method: "POST", url: "/api/registros/11/2/adjuntos", headers, payload });
+    const guardados = async () =>
+      (
+        await sql`SELECT 1 FROM seguridad_legacy.tb0adjuntos
+        WHERE idtiporegistro = 11 AND idregistro = 2`.execute(bd.db)
+      ).rows.length;
+
+    const excedido = Buffer.alloc(limite + 1, 1);
+    const rechazado = await subir(excedido);
+    expect(rechazado.statusCode).toBe(413);
+    expect(rechazado.json()).toEqual({
+      error: "El archivo supera el tamaño máximo permitido de 50 MB.",
+    });
+    expect(await guardados()).toBe(0);
+    expect(await readdir(dirAnexos)).toEqual([]);
+
+    const res = await subir(excedido.subarray(1));
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await guardados()).toBe(1);
+    const [fichero = ""] = await readdir(dirAnexos);
+    expect((await stat(join(dirAnexos, fichero))).size).toBe(limite);
   });
 
   describe("deleting a record with its attachments and relations", () => {
@@ -703,6 +739,309 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       });
       expect(res.statusCode).toBe(500);
       expect(await estado()).toEqual(antes);
+    });
+
+    describe("while an attachment is being uploaded", () => {
+      afterEach(() => app.server.closeAllConnections());
+
+      const cabecerasSubida = (nombre: string) =>
+        cabeceras(
+          { EsUsuarioTecnico: true },
+          {},
+          { "content-type": "application/octet-stream", [CABECERA_NOMBRE_ADJUNTO]: nombre },
+        );
+      const temporales = async () =>
+        (await readdir(dirAnexos)).filter((nombre) => nombre.endsWith(".tmp"));
+      /** Sends the headers and, if given, part of the body over a real connection, and leaves it open. */
+      const empezar = async (registro: string, nombre: string, parte?: string) => {
+        if (!app.server.listening) await app.listen({ host: "127.0.0.1", port: 0 });
+        const peticion = request({
+          host: "127.0.0.1",
+          port: (app.server.address() as AddressInfo).port,
+          method: "POST",
+          path: `/api/registros/${registro}/adjuntos`,
+          headers: await cabecerasSubida(nombre),
+        });
+        peticion.on("error", () => undefined);
+        const respuesta = once(peticion, "response").then(async ([res]) => ({
+          estado: res.statusCode,
+          cuerpo: await json(res),
+        }));
+        respuesta.catch(() => undefined);
+        if (parte === undefined) peticion.flushHeaders();
+        else {
+          const antes = (await temporales()).length;
+          peticion.write(parte);
+          await vi.waitFor(async () => expect(await temporales()).toHaveLength(antes + 1), 5_000);
+        }
+        return { peticion, respuesta };
+      };
+      const borrar = async (registro: string) => {
+        const url = `/api/registros/${registro}`;
+        const res = await app.inject({ method: "DELETE", url, headers: await cabeceras() });
+        expect(res.statusCode, res.body).toBe(204);
+      };
+
+      it("deletes another record, and then stores the whole file", async () => {
+        const antes = await estado();
+        const { peticion, respuesta } = await empezar("11/1", "lenta.PDF", "primera ");
+        await borrar("11/2");
+        peticion.end("segunda");
+        const { estado: codigo, cuerpo } = await respuesta;
+        expect(codigo).toBe(201);
+        const { id, nombreAlmacen, fecha } = adjuntoFichaSchema.parse(cuerpo);
+        expect(nombreAlmacen).toBe(`11_${String(id).padStart(5, "0")}.PDF`);
+        const despues = await estado();
+        expect(despues.ficheros).toEqual([nombreAlmacen]);
+        expect(await readFile(join(dirAnexos, nombreAlmacen ?? ""), "utf8")).toBe(
+          "primera segunda",
+        );
+        expect(despues.adjuntos).toEqual([
+          ...antes.adjuntos,
+          {
+            idadjunto: id,
+            idregistro: 1,
+            idtiporegistro: 11,
+            fechaadjunto: expect.stringContaining(`${fecha}T`),
+            nombreadjuntolocal: "lenta.PDF",
+            nombreadjunto: nombreAlmacen,
+            adjuntoencriptado: null,
+          },
+        ]);
+      });
+
+      it("deletes that same record, and the upload ends in 404 leaving nothing", async () => {
+        const antes = await estado();
+        const { peticion, respuesta } = await empezar("11/2", "tarde.pdf", "primera ");
+        await borrar("11/2");
+        peticion.end("segunda");
+        expect(await respuesta).toEqual({
+          estado: 404,
+          cuerpo: { error: "No se ha encontrado el registro." },
+        });
+        const despues = await estado();
+        expect(despues.adjuntos).toEqual(antes.adjuntos);
+        expect(despues.ficheros).toEqual([]);
+      });
+
+      it("stores only one of two simultaneous uploads with the same name", async () => {
+        const antes = await estado();
+        const subidas = [
+          await empezar("11/2", "igual.pdf", "una "),
+          await empezar("11/2", "IGUAL.pdf", "otra "),
+        ];
+        for (const { peticion } of subidas) peticion.end("entera");
+        const respuestas = await Promise.all(subidas.map((s) => s.respuesta));
+        expect(respuestas.map((r) => r.estado).sort()).toEqual([201, 409]);
+        expect(respuestas.find((r) => r.estado === 409)?.cuerpo).toEqual({
+          error: "Ya existe un archivo adjunto con el mismo nombre en este registro.",
+          codigo: CODIGO_ADJUNTO_DUPLICADO,
+        });
+        const despues = await estado();
+        expect(despues.adjuntos).toHaveLength(antes.adjuntos.length + 1);
+        expect(despues.ficheros).toEqual([despues.adjuntos.at(-1)?.nombreadjunto]);
+      });
+
+      it("answers an unknown record or a repeated name without waiting for the body", async () => {
+        await subir(URL_BORRAR, "repetido.pdf");
+        for (const [registro, esperado] of Object.entries({ "11/99999": 404, "11/2": 409 })) {
+          const { peticion, respuesta } = await empezar(registro, "repetido.pdf");
+          expect((await respuesta).estado).toBe(esperado);
+          peticion.destroy();
+        }
+      });
+
+      it("leaves neither row nor file when the client disconnects or the file is too large", async () => {
+        const antes = await estado();
+        const { peticion } = await empezar("11/2", "cortada.pdf", "primera ");
+        peticion.destroy();
+        await vi.waitFor(async () => expect(await temporales()).toEqual([]), 5_000);
+        // Without a declared length the limit is only found while receiving.
+        const grande = await empezar("11/2", "grande.pdf", "x");
+        grande.peticion.end(Buffer.alloc(MAX_BYTES_ADJUNTO));
+        expect((await grande.respuesta).estado).toBe(413);
+        expect(await estado()).toEqual(antes);
+      });
+
+      it("receives three files at once, and rejects one more until another ends, however it ends", async () => {
+        const intentar = async (nombre: string) =>
+          app.inject({
+            method: "POST",
+            url: `${URL_BORRAR}/adjuntos`,
+            headers: await cabecerasSubida(nombre),
+            payload: Buffer.from("contenido"),
+          });
+        const antes = await estado();
+        // Twice: a place that was not given back would be missing the second time.
+        for (const vuelta of ["a", "b"]) {
+          const [cortada, ...enteras] = [
+            await empezar("11/2", `${vuelta}1.pdf`, "primera "),
+            await empezar("11/2", `${vuelta}2.pdf`, "primera "),
+            await empezar("11/1", `${vuelta}3.pdf`, "primera "),
+          ];
+          for (let veces = 0; veces < 2; veces += 1) {
+            // Only its headers: the answer does not wait for the file.
+            const { peticion, respuesta } = await empezar("11/2", `${vuelta}4.pdf`);
+            expect(await respuesta).toEqual({
+              estado: 503,
+              cuerpo: {
+                error:
+                  "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.",
+              },
+            });
+            peticion.destroy();
+          }
+          expect(await temporales()).toHaveLength(3);
+          cortada?.peticion.destroy();
+          await vi.waitFor(async () =>
+            expect((await intentar(`${vuelta}4.pdf`)).statusCode).toBe(201),
+          );
+          for (const { peticion, respuesta } of enteras) {
+            peticion.end("segunda");
+            expect((await respuesta).estado).toBe(201);
+          }
+        }
+        const despues = await estado();
+        expect(despues.adjuntos).toHaveLength(antes.adjuntos.length + 6);
+        expect(despues.ficheros).toHaveLength(6);
+      });
+
+      it("cuts who keeps sending a byte now and then, leaves nothing and gives its place back", async () => {
+        expect(app.server.requestTimeout).toBe(5 * 60 * 1000);
+        // How often Node looks for the expired ones; it is read when it starts listening.
+        Object.assign(app.server, { connectionsCheckingInterval: 100 });
+        const antes = await estado();
+        const lentas = [
+          await empezar("11/2", "lenta1.pdf", "x"),
+          await empezar("11/2", "lenta2.pdf", "x"),
+          await empezar("11/2", "lenta3.pdf", "x"),
+        ];
+        const goteo = setInterval(() => {
+          for (const { peticion } of lentas) peticion.write("x");
+        }, 100);
+        try {
+          const cuarta = await empezar("11/2", "cuarta.pdf");
+          expect((await cuarta.respuesta).estado).toBe(503);
+          cuarta.peticion.destroy();
+          Object.assign(app.server, { requestTimeout: 1_000, headersTimeout: 1_000 });
+          await vi.waitFor(async () => expect(await temporales()).toEqual([]), 10_000);
+        } finally {
+          clearInterval(goteo);
+        }
+        expect(await estado()).toEqual(antes);
+        await subir(URL_BORRAR, "cuarta.pdf");
+      });
+
+      it.each([
+        ["waits for a commit still in progress and finds its row", 1, 201],
+        ["keeps the file of a commit that ends after giving up", 6, 500],
+      ])("when the answer of the commit is lost, %s", async (_caso, segundos, esperado) => {
+        await sql
+          .raw(`CREATE FUNCTION public.tarda() RETURNS trigger LANGUAGE plpgsql
+          AS $$ BEGIN PERFORM pg_sleep(${segundos}); RETURN NULL; END $$;
+          CREATE CONSTRAINT TRIGGER tarda AFTER INSERT ON seguridad_legacy.tb0adjuntos
+          DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.tarda()`)
+          .execute(bd.db);
+        // Between the server and PostgreSQL: it delivers the first commit and hangs up on the server.
+        const real = new URL(bd.url);
+        const url = new URL(bd.url);
+        let cortado = false;
+        const intermedio = createServer((servidor) => {
+          const base = connect(Number(real.port), real.hostname);
+          for (const extremo of [servidor, base]) extremo.on("error", () => undefined);
+          base.pipe(servidor);
+          servidor.on("data", (datos) => {
+            base.write(datos);
+            if (cortado || !datos.includes("commit")) return;
+            cortado = true;
+            servidor.destroy();
+          });
+          // PostgreSQL goes on with what it has already received.
+          servidor.on("close", () => base.resume().end());
+        });
+        await once(intermedio.listen(0, "127.0.0.1"), "listening");
+        url.hostname = "127.0.0.1";
+        url.port = String((intermedio.address() as AddressInfo).port);
+        const { lineas, registro } = registroConCaptura();
+        const otra = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+          logger: registro,
+          db: createDb<Database>(url.href, logger),
+          almacen: adaptadorAnexosFs(dirAnexos),
+        });
+        try {
+          const res = await otra.inject({
+            method: "POST",
+            url: `${URL_BORRAR}/adjuntos`,
+            headers: await cabecerasSubida("reservado.pdf"),
+            payload: Buffer.from("contenido"),
+          });
+          expect(cortado).toBe(true);
+          expect(res.statusCode, res.body).toBe(esperado);
+          await vi.waitFor(async () => {
+            const { adjuntos, ficheros } = await estado();
+            const fila = adjuntos.find((a) => a.nombreadjuntolocal === "reservado.pdf");
+            expect(ficheros).toEqual([fila?.nombreadjunto]);
+          }, 15_000);
+          const codigo = esperado === 201 ? "confirmacion_perdida" : "fichero_huerfano";
+          expect(lineas.filter((l) => l.includes(`seguridad.adjunto.${codigo}`))).toEqual([
+            expect.stringMatching(/"registro_id":2,"adjunto_id":\d+/),
+          ]);
+          expect(lineas.join("\n")).not.toMatch(/reservado|11_\d{5}/);
+        } finally {
+          await otra.close();
+          intermedio.close();
+        }
+      });
+
+      it("leaves neither row nor file when the storage or the commit fails, and logs a failed cleanup", async () => {
+        const antes = await estado();
+        const real = adaptadorAnexosFs(dirAnexos);
+        const sinConfirmar: PuertoAlmacenAnexos = {
+          ...real,
+          recibir: async (...datos) => ({
+            ...(await real.recibir(...datos)),
+            confirmar: async () =>
+              Promise.reject(new ErrorAlmacenAnexos("error-escritura", "cannot rename")),
+          }),
+        };
+        const sinBorrar: PuertoAlmacenAnexos = {
+          ...real,
+          borrar: async (clave) =>
+            Promise.reject(new ErrorAlmacenAnexos("error-escritura", `cannot remove ${clave}`)),
+        };
+        const { lineas, registro } = registroConCaptura();
+        const intentar = async (almacen: PuertoAlmacenAnexos) => {
+          const otra = await conAlmacen(almacen, registro);
+          const res = await otra.inject({
+            method: "POST",
+            url: `${URL_BORRAR}/adjuntos`,
+            headers: await cabecerasSubida("reservado.pdf"),
+            payload: Buffer.from("contenido"),
+          });
+          await otra.close();
+          return res.statusCode;
+        };
+        expect(await intentar(sinConfirmar)).toBe(502);
+        expect(await estado()).toEqual(antes);
+
+        // Deferred: the insert goes well and it is the commit that fails.
+        await sql
+          .raw(`CREATE FUNCTION public.falla() RETURNS trigger LANGUAGE plpgsql
+          AS $$ BEGIN RAISE EXCEPTION 'fallo provocado'; END $$;
+          CREATE CONSTRAINT TRIGGER falla AFTER INSERT ON seguridad_legacy.tb0adjuntos
+          DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.falla()`)
+          .execute(bd.db);
+        expect(await intentar(real)).toBe(500);
+        expect(await estado()).toEqual(antes);
+
+        expect(await intentar(sinBorrar)).toBe(500);
+        const { ficheros, ...resto } = await estado();
+        expect({ ...resto, ficheros: [] }).toEqual(antes);
+        expect(ficheros).toHaveLength(1);
+        const huerfanos = lineas.filter((l) => l.includes("seguridad.adjunto.fichero_huerfano"));
+        expect(huerfanos).toEqual([expect.stringMatching(/"registro_id":2,"adjunto_id":\d+/)]);
+        expect(lineas.join("\n")).not.toMatch(/reservado|11_\d{5}/);
+      });
     });
   });
 

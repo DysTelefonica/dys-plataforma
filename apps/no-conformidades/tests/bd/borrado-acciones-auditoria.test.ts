@@ -27,7 +27,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
  */
 
 type Fila = Record<string, unknown>;
-type Quien = { sub?: string; permiso?: string };
+type Quien = { sub?: string; permiso?: string; confirma?: string };
 type Que = "tareas" | "acciones";
 type Id = number | string;
 type Ids = { id: Id; accion: Id; tarea: Id };
@@ -60,9 +60,10 @@ afterAll(async () => {
 });
 
 const RAIZ = "/api/nc-auditoria";
-const cabeceras = async ({ sub = "3", permiso = "EsUsuarioCalidad" }: Quien = {}) => ({
+const cabeceras = async ({ sub = "3", permiso = "EsUsuarioCalidad", confirma }: Quien = {}) => ({
   [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub }),
   "sec-fetch-site": "same-origin",
+  ...(confirma && { "x-confirmar-cambio": confirma }),
 });
 const llamar = async (
   method: "GET" | "PUT" | "DELETE",
@@ -624,7 +625,7 @@ describe.each<[caso: string, que: Que, titulo: string]>([
   ["una tarea", "tareas", "Eliminación de Acción Realizada"],
   ["una acción", "acciones", "Eliminación de Acción Correctiva"],
 ])("al borrar %s", (_caso, que, titulo) => {
-  it("403 a un técnico, 404 si no existe o es de otra NC, 400 sin su base y 409 si la NC está borrada", async () => {
+  it("403 a un técnico, 404 si no existe o es de otra NC, 400 sin su base y, si la NC está borrada, 409 sin confirmarlo", async () => {
     const ids = await conDocumentos();
     const error = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
     await seRechaza(() => borrar(que, ids, undefined, TECNICO), 403, { error });
@@ -645,7 +646,16 @@ describe.each<[caso: string, que: Que, titulo: string]>([
     await seRechaza(() => llamar("DELETE", rutaDe(que, ids)), 400, noVale);
     const borrada = await conDocumentos({ borrado: -1 });
     await seRechaza(() => borrar(que, borrada), 409, {
-      error: "Está borrada. Para cambiarla, primero hay que habilitarla.",
+      error: "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.",
+      codigo: "sin-confirmar",
+      confirmar: "borrada",
+    });
+    const hecho = await borrar(que, borrada, undefined, { confirma: "borrada" });
+    expect(hecho).toMatchObject({ estado: 200, cuerpo: { estado: "BORRADA" } });
+    const cerrada = await conDocumentos({ requiereaccioncorrectiva: "No" });
+    await seRechaza(() => borrar(que, cerrada), 409, {
+      error:
+        "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General».",
     });
   });
 

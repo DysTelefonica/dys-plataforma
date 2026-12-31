@@ -88,9 +88,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/auth.ts": "74e6564785b8",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {
@@ -119,7 +119,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -275,10 +275,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "La contraseña nueva lleva entre 12 y 200 caracteres, debe ser distinta de la actual y las dos copias deben coincidir. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, el diálogo lo dice y puede escribir otra. Debajo de cada campo, un mensaje dice qué falla.",
       "Esta sesión sigue abierta; las que tuviera abiertas en otro sitio se cierran. Si se equivoca con la contraseña actual, el diálogo dice «La contraseña actual no es correcta.»; los fallos cuentan igual que al iniciar sesión y, si son muchos, bloquean el acceso un tiempo.",
-      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
+      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado, 20 segundos como mucho. Si no hay conexión, no se envía nada y la contraseña no cambia. Si la respuesta no llega, dice «No sabemos si la contraseña ha cambiado.»: la próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
     ],
     revisado: {
-      "src/web/CambiarContrasena.tsx": "f0107087c2a9",
+      "src/web/CambiarContrasena.tsx": "15e9c4859bf5",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
@@ -330,7 +330,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/SesionCaducada.tsx": "c11b132c1d9b",
       "src/web/sesion-caducada.ts": "fafc136d1f61",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {
@@ -558,22 +558,26 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
   {
     id: "fichas-aplicaciones",
     titulo: "Fichas de aplicaciones",
-    resumen: "Cómo consultar los datos que la Lanzadera guarda de cada aplicación.",
+    resumen: "Cómo consultar los datos que la Lanzadera guarda de cada aplicación y quién la usa.",
     categoria: "referencia",
     rutas: ["/admin/aplicaciones"],
     roles: SOLO_ADMINISTRACION,
-    palabrasClave: ["aplicaciones", "fichas", "catalogo", "datos", "buscar"],
+    palabrasClave: ["aplicaciones", "fichas", "catalogo", "datos", "buscar", "quien la usa"],
     pasos: [
       "Entre en «Fichas de aplicaciones», en «Administración» del menú lateral.",
       "Escriba en «Buscar por nombre»; la lista se filtra sin distinguir mayúsculas ni tildes. Con una sola coincidencia, Intro abre su ficha.",
       "Pulse «Ficha» en la fila de la aplicación. Se abre «Ficha de …». Ciérrela con «Cerrar» o Escape.",
+      "Pulse «Quién la usa» para ver quién ha entrado en ella y tiene la sesión abierta.",
     ],
     contenido: [
       "La tabla muestra «Aplicación», «Nombre corto» y «Título». La ficha es de solo lectura: enseña nombre, carpetas, iconos, comando, función de publicación y las marcas «En pruebas», «En oficina» y «Con icono en la Lanzadera». Lo que no tiene valor sale como «Sin datos». Desde aquí no se modifica nada y la ficha no enseña ninguna contraseña.",
+      "«Quién la usa» enseña el nombre, el correo y la «Última entrada» (hora de Madrid) de cada persona con la sesión abierta en la Lanzadera que ha entrado en esa aplicación; no asegura que la esté usando en ese instante. La hora es la de la primera vez que entró con su sesión más reciente: volver a entrar con la misma sesión no la cambia. Quien ve o actúa como otra persona sale con su propio nombre y, debajo, «Viendo como …» o «Actuando por …»; al dejar de hacerlo, lo que abrió así deja de contar. El uso con un token no cuenta. Si la aplicación todavía no está en la web, la pantalla dice dónde se consulta.",
       "Si el catálogo está vacío, la pantalla dice «No hay aplicaciones». Si no se puede cargar, la pantalla lo indica: recargue la página.",
     ],
     revisado: {
-      "src/web/Aplicaciones.tsx": "4c070c42b3f5",
+      "src/web/Aplicaciones.tsx": "f5da9408349b",
+      "src/web/UsoAplicacion.tsx": "68c8485fd9a3",
+      "src/server/aplicaciones-uso.ts": "c1116085e369",
       "src/web/filas-aplicacion.ts": "723cf4744230",
       "src/web/buscar.ts": "fc1c2f60da47",
     },

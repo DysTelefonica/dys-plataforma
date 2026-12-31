@@ -272,6 +272,12 @@ export const CASOS: readonly CasoUat[] = [
       "El alta y el filtro por tipo sugieren los valores ya usados de las columnas de texto con desplegable, admiten uno nuevo y, tras guardarlo, también lo sugieren; el filtro sigue buscando por una parte del valor.",
   },
   {
+    id: "ES09",
+    titulo: "Pregunta antes de salir de un formulario con cambios sin guardar",
+    criterio:
+      "Con cambios en edición, copia o alta, Cancelar, Escape, clic fuera, la X y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
+  },
+  {
     id: "ES12",
     titulo: "Sin usuario de red no se guarda, y se dice por qué",
     criterio:
@@ -312,6 +318,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Suplantación «Ver como» y «Actuar como» en relaciones y adjuntos",
     criterio:
       "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
+  },
+  {
+    id: "FA08",
+    titulo: "Subida con el servidor ocupado por otras tres",
+    criterio:
+      "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al volver a pulsar «Subir adjunto».",
   },
   {
     id: "CA01",

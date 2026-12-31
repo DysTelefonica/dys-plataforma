@@ -2167,6 +2167,10 @@ tr.flag th[scope="row"] {
 .fi-hito-boton {
   align-self: end;
 }
+/* Una descripción larga sin espacios no ensancha la confirmación. */
+.fi-hito-sustituidos td:first-child {
+  overflow-wrap: anywhere;
+}
 
 /* Pestaña Anexos: elegir un documento sobre la lista */
 .fi-anexo-alta {

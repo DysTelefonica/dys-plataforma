@@ -92,6 +92,9 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
         enviar();
       }}
     >
+      {nc.estado === "BORRADA" && (
+        <p className="note">Está borrada. Al grabar se le pedirá que lo confirme.</p>
+      )}
       <NoGrabado
         de={f}
         etiquetas={ETIQUETAS}

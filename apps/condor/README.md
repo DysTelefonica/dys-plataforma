@@ -8,7 +8,19 @@ Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 
 
 Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura, pero no los ficheros de la pantalla. Sin ella, las rechaza.
 
-`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
+`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina`, `porPagina` y los filtros avanzados: `tipo`, `estado` (uno o varios números: `3,8`), `responsableTecnico`, `responsableCalidad` y `suministrador` (números). Para no filtrar, omita el parámetro. Como en el Access, `soloPendientes` anula `estado`, y `soloMias`, siempre activo para el Técnico, anula los dos de responsable. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
+
+`GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos`, `responsablesCalidad` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados.
+
+`GET /api/solicitudes/:id` da el resumen de una solicitud, en solo lectura. Como en el Access, cualquier perfil abre cualquiera, también el Técnico. Las fechas van sin zona horaria, como están guardadas. `idPeticion` es la petición de sub-suministrador vinculada: la de menor número si hay varias, o nulo. Si el número no es válido responde 400; si la solicitud no existe, 404; y sin `DATABASE_URL`, 503.
+
+`GET /api/solicitudes/:id/historial` da los tiempos y el historial de una solicitud, con el mismo acceso y los mismos errores. Las duraciones van en minutos, contados como en el Access. `tiempoCiclo.enCurso` indica si sigue abierta: entonces cuenta hasta la hora de Madrid, sea cual sea la zona del servidor. `estados` trae todos los del catálogo; `detalle` solo lo llevan los anteriores al actual. `rechazos` son los rechazos de Calidad, activos o no, del más reciente al más antiguo. `enviosRac` son los envíos al RAC, de la última vuelta a la primera; `resultado` es `APROBADO`, `COMENTARIOS` o `PENDIENTE`, e `idAdjunto` es el documento, si lo hay. Los textos van como están guardados, sin escapar: escápelos al mostrarlos.
+
+`GET /api/peticiones` lista las peticiones de sub-suministradores, de la más reciente a la más antigua. Como en el Access, todos los perfiles las ven todas, también el Técnico. Admite `subsuministrador`, `expediente` y `responsableCalidad` (números), `fechaDesde` y `fechaHasta` (`AAAA-MM-DD`, los dos días incluidos; vacía no filtra), `resultado` (`APROBADA` o `RECHAZADA`), `vinculacion` (`VINCULADA` o `PENDIENTE`), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Los valores van como están guardados: `idSolicitud` es nulo si la petición está pendiente de vincular.
+
+`GET /api/peticiones/opciones` da a todos los perfiles las opciones de esos filtros, con número y nombre: `subsuministradores` y `expedientes`, solo los que tienen alguna petición, y `responsablesCalidad`, los activos.
+
+`GET /api/peticiones/:id` da la ficha de una petición, en solo lectura y a cualquier perfil. `cadenaContratacion` trae una lista de empresas por cada empresa del grupo, desde la raíz hasta ella. `documento` lleva el número y el nombre del documento original, o nulo; aquí no se descarga. Los errores son como los del resumen de una solicitud. Tampoco se abre, y responde 404, si falta su expediente, aunque el listado la muestre.
 
 ## Desarrollo y pruebas
 
@@ -26,7 +38,7 @@ pnpm --filter condor-web uat
 
 `test` necesita Docker: levanta un PostgreSQL desechable para `tests/bd/`. Sin Docker, `pnpm --filter condor-web exec vitest run --project sin-base`.
 
-`DATABASE_URL=… pnpm --filter condor-web db:migrate` crea o actualiza el esquema propio `condor`. No toca los esquemas `*_legacy`.
+`DATABASE_URL=… pnpm --filter condor-web db:migrate` crea o actualiza el esquema propio `condor`. No toca los esquemas `*_legacy`. En el PostgreSQL común lo ejecuta un rol propio, dueño de `condor`, y nunca el de la aplicación, que podría borrar la auditoría. Después, quien administre la base aplica `config/permisos-rol.sql` al rol de la aplicación.
 
 `DATABASE_URL=… pnpm --filter condor-web db:migrate:replica` crea además una réplica vacía de las tablas legacy que usa Condor. Solo vale para bases desechables: se niega si la base lleva la marca `condor.base_comun` o si esos esquemas ya tienen tablas.
 

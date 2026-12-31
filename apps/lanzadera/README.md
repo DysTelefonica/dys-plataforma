@@ -62,6 +62,12 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 `DOMINIO_CORREO`: dominio corporativo, sin arroba (por ejemplo, `ejemplo.test`). Con ella, para registrar a una persona que no está en la tabla de Access, su correo debe ser de ese dominio exacto y llevar al menos un punto delante de la arroba. Sin definir no se comprueba y al arrancar queda un aviso (WARN) en el registro. Un valor mal escrito impide arrancar. **En una instalación con datos reales es obligatorio definir `DOMINIO_CORREO`.** No se aplica a `alta-admin`, a la siembra ni a quien ya está en la tabla de Access.
 
+## Personas sin cuenta en la web
+
+`GET /api/admin/personas-sin-cuenta` da a la administración global las personas que figuran en Access y no tienen cuenta en la web, en cualquier estado, y `GET /api/admin/personas-sin-cuenta/:id/ficha`, la ficha de una. `:id` es el de su fila de Access, no el de una cuenta. Solo leen, nunca devuelven contraseñas y no se dan con un token personal (403).
+
+`GET /api/admin/personas-sin-cuenta/:id/permisos` y `GET /api/admin/personas/:id/permisos-guardados` dan, solo para verlos, los permisos guardados de una persona en cualquier estado: la primera, de quien no tiene cuenta en la web (`:id` de su fila de Access); la segunda, de quien la tiene (`:id` de su cuenta), también si está desactivada, de baja o es administradora global. Con un token personal se rechazan. Para cambiar permisos sigue valiendo solo la pantalla de permisos, con sus reglas.
+
 ## Tokens personales
 
 Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
@@ -137,6 +143,12 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 ```
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
+
+## `GET /api/admin/aplicaciones/:id/uso`
+
+Quién usa una aplicación, solo para la administración global y nunca durante una suplantación (403). Solo lee. Con versión web (`APLICACIONES_WEB`) responde `{ "estado": "web", "personas": [{ "nombre", "correo", "ultimaEntrada", "suplantacion" }] }`; las demás, `{ "estado": "access" }`, porque ahí la web no lo sabe.
+
+Cuenta quien tiene una sesión que el servidor aceptaría en ese momento y una entrada concedida en `entradas_aplicacion` con ella: una vez por persona y siempre quien ha iniciado la sesión. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…" }`, mientras dura; al terminar, lo que se abrió durante ella deja de contar. `ultimaEntrada` es la primera entrada de la sesión más reciente, porque la puerta anota una por sesión. Los tokens no dejan entrada y no cuentan.
 
 ## Los números reales del inicio
 

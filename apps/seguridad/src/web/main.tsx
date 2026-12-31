@@ -16,7 +16,11 @@ if (!root) throw new Error("Falta #root");
 
 const cliente = new QueryClient({
   // Refetch on tab focus (explicit user gesture), never on reconnect (would silently extend session).
-  defaultOptions: { queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false } },
+  defaultOptions: {
+    queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false },
+    // Without connection a save fails and says so, instead of waiting in silence.
+    mutations: { networkMode: "always" },
+  },
 });
 
 const enrutador = createBrowserRouter([{ path: "*", element: <App /> }], {
