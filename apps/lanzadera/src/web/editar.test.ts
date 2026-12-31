@@ -5,6 +5,7 @@ import {
   MENSAJE_USUARIO_RED_FIJO,
   MENSAJES_DATOS,
   normalizarDatos,
+  validarCambios,
   validarDatos,
 } from "../shared/personas";
 import {
@@ -128,11 +129,29 @@ describe("validarDatos", () => {
     expect(
       validarDatos(normalizarDatos({ ...guardados, telefono: "  ", movil: "" }), guardados),
     ).toEqual({});
-    // Sin matrícula ni usuario de red guardados se puede guardar el resto sin rellenarlos.
-    expect(validarDatos(sinValor, sinValor)).toEqual({});
     expect(validarDatos({ ...sinValor, usuarioRed: "unuevo", matricula: "M-9" }, sinValor)).toEqual(
       {},
     );
+  });
+
+  it("el usuario de red y la matrícula son obligatorios, también si ya estaban sin valor", () => {
+    expect(validarDatos({ ...sinValor, telefono: "900" }, sinValor)).toEqual({
+      usuarioRed: "El usuario de red es obligatorio.",
+      matricula: "La matrícula es obligatoria.",
+    });
+    expect(validarDatos({ ...sinValor, matricula: "M-9" }, sinValor)).toEqual({
+      usuarioRed: "El usuario de red es obligatorio.",
+    });
+    expect(validarDatos({ ...sinValor, usuarioRed: "unuevo" }, sinValor)).toEqual({
+      matricula: "La matrícula es obligatoria.",
+    });
+  });
+
+  it("en el alta no se exigen antes de enviar: el servidor sabe si la persona ya está en el legacy", () => {
+    expect(validarCambios(sinValor, sinValor)).toEqual({});
+    expect(validarCambios({ ...sinValor, movil: "6\u0007" }, sinValor)).toEqual({
+      movil: MENSAJES_DATOS.movil,
+    });
   });
 
   it("el nombre es obligatorio y se nombra el campo en cada rechazo", () => {
@@ -145,7 +164,7 @@ describe("validarDatos", () => {
     expect(validarDatos({ ...guardados, movil: "x".repeat(256) }, guardados)).toEqual({
       movil: MENSAJES_DATOS.movil,
     });
-    expect(validarDatos({ ...sinValor, usuarioRed: "u".repeat(51) }, sinValor)).toEqual({
+    expect(validarDatos({ ...guardados, usuarioRed: "u".repeat(51) }, sinValor)).toEqual({
       usuarioRed: MENSAJES_DATOS.usuarioRed,
     });
   });

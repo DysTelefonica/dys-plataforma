@@ -5,7 +5,8 @@ import {
   type AltaPersona,
   type DatosEditables,
   normalizarDatos,
-  validarDatos,
+  obligatoriosQueFaltan,
+  validarCambios,
 } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
@@ -68,7 +69,7 @@ export function prepararDatosAlta(
     administrador: false,
     activado: true,
   });
-  const invalidos = validarDatos(datos, SIN_DATOS);
+  const invalidos = validarCambios(datos, SIN_DATOS);
   // El nombre ya lo ha revisado el esquema, con su mensaje de siempre.
   delete invalidos.nombre;
   if (Object.keys(invalidos).length > 0) {
@@ -107,6 +108,8 @@ export async function comprobarPrecondicionesAlta(
   }
   if (fila && p.dados.length > 0) throw new Rechazo(409, YA_EN_LEGACY_CON_DATOS);
   if (!fila) {
+    const faltan = obligatoriosQueFaltan(p.datos);
+    if (Object.keys(faltan).length > 0) throw rechazoDeCampos(400, faltan);
     // Como al modificar: la matrícula y el usuario de red no se repiten; el nombre no tiene esa regla al registrar.
     const repetidos = await camposRepetidos(
       trx,

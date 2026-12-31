@@ -14,6 +14,7 @@ import {
   login,
   MARTA,
   nombreNuevo,
+  obligatorios,
   sesionDe,
 } from "./helpers.js";
 
@@ -118,7 +119,7 @@ async function registrar() {
   const { cookie } = await sesionDe(app, MARTA);
   const correo = correoNuevo();
   const nombre = nombreNuevo();
-  const res = await alta(cookie, { correo, nombre });
+  const res = await alta(cookie, { correo, nombre, ...obligatorios() });
   expect(res.statusCode).toBe(201);
   return { cookie, correo, nombre, id: res.json().id as number };
 }
@@ -140,6 +141,7 @@ describe("S1 · registrar a una persona", () => {
     const res = await alta(cookie, {
       correo: `  ${correo.toUpperCase()}  `,
       nombre: `  ${nombre}  `,
+      ...obligatorios(),
     });
     expect(res.statusCode).toBe(201);
     const id = await idDe(correo);
@@ -246,7 +248,11 @@ describe("S1 · registrar a una persona", () => {
 
   it("admite un nombre de 200 caracteres", async () => {
     const { cookie } = await sesionDe(app, MARTA);
-    const res = await alta(cookie, { correo: correoNuevo(), nombre: "n".repeat(200) });
+    const res = await alta(cookie, {
+      correo: correoNuevo(),
+      nombre: "n".repeat(200),
+      ...obligatorios(),
+    });
     expect(res.statusCode).toBe(201);
   });
 
@@ -334,8 +340,8 @@ describe("S1 · registrar a una persona", () => {
     const correo = correoNuevo();
     const antes = await foto();
     const respuestas = await Promise.all([
-      alta(cookie, { correo, nombre: nombreNuevo() }),
-      alta(cookie, { correo, nombre: nombreNuevo() }),
+      alta(cookie, { correo, nombre: nombreNuevo(), ...obligatorios() }),
+      alta(cookie, { correo, nombre: nombreNuevo(), ...obligatorios() }),
     ]);
     expect(respuestas.map((r) => r.statusCode).sort()).toEqual([201, 409]);
     expect(await filasLegacy(correo)).toHaveLength(1);
@@ -356,7 +362,11 @@ describe("S1 · registrar a una persona", () => {
       );
     });
     try {
-      const res = await alta(cookie, { correo: correoNuevo(), nombre: nombreNuevo() });
+      const res = await alta(cookie, {
+        correo: correoNuevo(),
+        nombre: nombreNuevo(),
+        ...obligatorios(),
+      });
       expect(res.statusCode).toBe(500);
       expect(await foto()).toEqual(antes);
     } finally {
@@ -382,7 +392,11 @@ describe("S1 · nombres con caracteres que no se ven", () => {
 
   it("admite acentos, guiones y apóstrofos", async () => {
     const { cookie } = await sesionDe(app, MARTA);
-    const res = await alta(cookie, { correo: correoNuevo(), nombre: "Íñigo Prueba O'Ñandú-Zeta" });
+    const res = await alta(cookie, {
+      correo: correoNuevo(),
+      nombre: "Íñigo Prueba O'Ñandú-Zeta",
+      ...obligatorios(),
+    });
     expect(res.statusCode).toBe(201);
   });
 });

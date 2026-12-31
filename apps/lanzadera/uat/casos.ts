@@ -162,7 +162,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-27",
     titulo: "Altas rechazadas",
     criterio:
-      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, o sin nombre, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
+      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, sin nombre, o sin matrícula ni usuario de red si no está ya en la Lanzadera de Access, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
   },
   {
     id: "UAT-28",
@@ -216,7 +216,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-36",
     titulo: "Datos obligatorios, matrícula y usuario de red, y datos repetidos",
     criterio:
-      "DADA una administradora global con el formulario de datos abierto, CUANDO deja el nombre vacío o vacía una matrícula que tenía, ENTONCES el error sale junto a su campo sin enviar nada al servidor; el usuario de red ya asignado no se puede editar, ni en la pantalla ni en el servidor; y un nombre, usuario de red o matrícula ya usados por otra persona se rechazan nombrando el campo, sin decir de quién son. Una persona sin matrícula ni usuario de red se guarda sin rellenarlos.",
+      "DADA una administradora global con el formulario de datos abierto, CUANDO deja el nombre vacío o vacía una matrícula que tenía, ENTONCES el error sale junto a su campo sin enviar nada al servidor; el usuario de red ya asignado no se puede editar, ni en la pantalla ni en el servidor; y un nombre, usuario de red o matrícula ya usados por otra persona se rechazan nombrando el campo, sin decir de quién son. A una persona sin matrícula ni usuario de red no se le guarda ningún cambio hasta que se indican los dos.",
   },
   {
     id: "UAT-37",
