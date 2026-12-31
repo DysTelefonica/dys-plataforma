@@ -403,6 +403,21 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     expect(agedoRow.rows).toHaveLength(1);
   });
 
+  it("dos reaperturas simultáneas: la segunda ve la edición ya abierta y responde 409", async () => {
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`.execute(
+      bd.db,
+    );
+    const headers = await cabecerasCalidad();
+    const reabrir = () =>
+      app.inject({ method: "POST", url: "/api/gestiones/1/ediciones/2/reabrir", headers });
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [reabrir(), reabrir()],
+    );
+    expect(respuestas.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+  });
+
   it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy", async () => {
     await sql`
       INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, codigo, titulo)
