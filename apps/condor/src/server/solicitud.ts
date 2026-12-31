@@ -5,13 +5,13 @@ import { NOMBRE_TIPO, numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
 import { RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
 
-const ID_NO_VALIDO = "El número de solicitud no es válido.";
-const NO_ENCONTRADA = "No se ha encontrado la solicitud.";
+export const ID_NO_VALIDO = "El número de solicitud no es válido.";
+export const NO_ENCONTRADA = "No se ha encontrado la solicitud.";
 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
-const DESARROLLO_TECNICO = 3;
-const MODIFICACION = 4;
-const RECHAZADA = 9;
+export const DESARROLLO_TECNICO = 3;
+export const MODIFICACION = 4;
+export const RECHAZADA = 9;
 
 /** Suppliers of the expediente with that role. The same one can have both roles. */
 const suministradores = (papel: "contratistaprincipal" | "subcontratista") =>

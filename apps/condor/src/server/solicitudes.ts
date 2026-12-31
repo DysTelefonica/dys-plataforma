@@ -18,7 +18,7 @@ const SIN_FILTROS = "Los filtros avanzados no están disponibles para el perfil 
 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
 const DESARROLLO_TECNICO = 3;
-const APROBADA = 8;
+export const APROBADA = 8;
 /** `IDAplicacion` of Condor in the Lanzadera permissions (`CONST_ID_APLICACION`). */
 const ID_APLICACION = 23;
 
