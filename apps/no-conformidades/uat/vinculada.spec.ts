@@ -152,8 +152,7 @@ test(titulo("VI03"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto/15`);
   await p.getByRole("link", { name: "Alta NC vinculada" }).click();
-  const borrada = "está borrada. La nueva no nace borrada, pero se verá con el estado";
-  await expect(p.locator("main form .note.amb")).toContainText(`NC0015 ${borrada}`);
+  await expect(p.locator("main form .note.amb")).toHaveText("La original, NC0015, está borrada.");
   await captura(p, "VI03", "-a-aviso");
   await p.setViewportSize({ width: 390, height: 844 });
   await sinDesplazamiento(p, 390);
@@ -161,17 +160,18 @@ test(titulo("VI03"), async ({ page: p, abrirConBase }) => {
   await captura(p, "VI03", "-b-aviso-390-oscuro");
   await grabar(p);
   await p.getByRole("link", { name: /^Abrir NC/ }).click();
-  await expect(p.locator("main")).toContainText("Vinculada a NC0015, cuyo estado es: Borrada");
+  await expect(p.locator("main")).toContainText("Vinculada a NC0015, que está borrada.");
+  await expect(estado(p)).not.toHaveText("Borrada");
   await expect(p.getByRole("link", { name: "Editar", exact: true })).toBeVisible();
   await captura(p, "VI03", "-c-ficha-390-oscuro");
 
   // La borran con el formulario ya abierto: se pregunta antes de grabar.
-  const { id } = await nuevaNc(p, url);
+  const { id, codigo } = await nuevaNc(p, url);
   await p.goto(`${url}/nc/proyecto/${id}/vinculada`);
   await campo(p, "Descripción").fill("No se pierde.");
   await pedir(p, "POST", `/${id}/borrado`, { motivo: "Por error." });
   await boton(p, "Grabar").click();
-  await expect(dialogo(p)).toContainText(borrada);
+  await expect(dialogo(p)).toContainText(`La original, ${codigo}, está borrada.`);
   await captura(p, "VI03", "-d-pregunta-390-oscuro");
   await boton(p, "No seguir").click();
   await expect(p.getByRole("alert")).toContainText("No se ha guardado ningún cambio.");
@@ -267,6 +267,16 @@ test(titulo("VI06"), async ({ page: p, abrirConBase }) => {
   await abrirFicha(p, url, vinculada.id, "Acciones y tareas");
   await expect(panel(p).getByRole("article")).toHaveCount(2);
   await expect(anadir).toHaveCount(0);
+  // Se dice, y sigue el estado que tendría sin borrar, también en la lista.
+  await expect(p.locator("main .note.amb")).toContainText(
+    `Vinculada a ${codigo}, que está borrada.`,
+  );
+  await expect(p.locator("main .note.amb").getByRole("link", { name: codigo })).toBeVisible();
+  await expect(estado(p)).toHaveText(TITULOS_ESTADO.ACSSINTAREAS);
+  await captura(p, "VI06", "-g-original-borrada");
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  await expect(fila).toContainText(TITULOS_ESTADO.ACSSINTAREAS);
+  await captura(p, "VI06", "-h-lista-original-borrada");
 
   await pedir(p, "POST", `/${vinculada.id}/borrado`, { motivo: "Por error." });
   await abrirFicha(p, url, vinculada.id);

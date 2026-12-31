@@ -212,7 +212,7 @@ describe("quién puede cambiar y cuándo", () => {
       "se cambian allí. Desde aquí solo se pueden añadir documentos a sus tareas.",
     );
     const suya: FichaNc = { ...VINCULADA, estado: "BORRADA" };
-    const cerradas = [NC, suya, de({ estado: "BORRADA" }), de({ vinculada: true })];
+    const cerradas = [NC, suya, de({ borrada: true }), de({ vinculada: true })];
     expect(cerradas.map((nc) => botones(nc))).toEqual([null, null, null, null]);
     expect(botones(VINCULADA, TECNICO)).toBeNull();
   });

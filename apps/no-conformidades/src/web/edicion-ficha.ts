@@ -95,10 +95,7 @@ export const originalAbierta = (
   { original, estado }: Pick<NcAbierta, "original" | "estado">,
   rol: Me["rol"],
 ) =>
-  original &&
-  rol !== "tecnico" &&
-  ![estado, original.estado].includes("BORRADA") &&
-  !original.vinculada
+  original && rol !== "tecnico" && estado !== "BORRADA" && !original.borrada && !original.vinculada
     ? original
     : undefined;
 

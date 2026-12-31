@@ -146,9 +146,9 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           <p>
             <b>
               Vinculada a <Link to={`/proyecto/${original.id}`}>{original.codigo}</Link>
-              {borrada ? "." : ","}
+              {original.borrada ? ", que está borrada." : borrada ? "." : ","}
             </b>
-            {!borrada && (
+            {!borrada && !original.borrada && (
               <>
                 {" "}
                 cuyo estado es: <Estado estado={original.estado} />

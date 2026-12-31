@@ -27,8 +27,7 @@ export const descripcionVinculada = z
   .refine((v) => v.trim() !== "");
 
 /** Lo que hay que saber antes de grabar si la original está borrada: se dice en la pantalla y el servidor lo exige. */
-export const avisoOriginalBorrada = (codigo: unknown) =>
-  `${codigo} está borrada. La nueva no nace borrada, pero se verá con el estado de la original, «Borrada», hasta que la original se habilite.`;
+export const avisoOriginalBorrada = (codigo: unknown) => `La original, ${codigo}, está borrada.`;
 
 /** `POST /api/nc-proyecto/:id/vinculada`. Vale el `detectadoPor` de la original aunque no esté en la lista. */
 export type AltaVinculada = Pick<

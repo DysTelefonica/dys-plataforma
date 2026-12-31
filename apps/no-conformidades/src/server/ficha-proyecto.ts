@@ -71,6 +71,7 @@ type Cabecera = Omit<FichaNc["general"], "riesgos"> &
     codigoFuente: string;
     estadoFuente: FichaNc["estado"];
     originalVinculada: boolean;
+    originalBorrada: boolean | null;
     faltaGeneral: boolean;
     faltaEficacia: boolean;
   };
@@ -89,6 +90,7 @@ async function leerCabecera(
       cf.estado AS "estadoFuente",
       EXISTS (SELECT 1 FROM noconformidades_legacy.tbnoconformidades p
         WHERE p.idnoconformidad = o.idncasociada) AS "originalVinculada",
+      o.borrado <> 0 AS "originalBorrada",
       ${texto(TEXTO_EXPEDIENTE)} AS expediente,
       ${texto(CADENA_JURIDICAS)} AS juridica,
       ${texto(sql`n.descripcion`)} AS descripcion,
@@ -134,7 +136,7 @@ async function leerCabecera(
       FROM noconformidades_legacy.tbnoconformidades n
       WHERE n.idnoconformidad = f.idnoconformidad) falta
     JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cn ON cn.id = n.idnoconformidad
-    JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cf ON cf.id = f.idnoconformidad
+    JOIN (SELECT * FROM ${calculoProyecto(hoy, true)}) cf ON cf.id = f.idnoconformidad
     LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente
     LEFT JOIN noconformidades_legacy.tbtiposncproyectos t ON t.idtipo = f.idtipo
     WHERE n.idnoconformidad = ${id}`.execute(db);
@@ -165,6 +167,7 @@ export async function leerFicha(
   const { codigo, estado, fuente, codigoFuente, estadoFuente, eficacia, notas, motivoBorrado } =
     cabecera;
   const vinculada = cabecera.originalVinculada || undefined;
+  const borrada = cabecera.originalBorrada || undefined;
   // Form_FormNCProyectoAcciones.cls:640.
   const [acciones, documentos, replanificaciones, riesgos] = await Promise.all([
     leerAcciones(db, PROYECTO, enCorreo ? id : fuente, hoy),
@@ -177,7 +180,9 @@ export async function leerFicha(
     codigo,
     estado,
     original:
-      fuente === id ? null : { id: fuente, codigo: codigoFuente, estado: estadoFuente, vinculada },
+      fuente === id
+        ? null
+        : { id: fuente, codigo: codigoFuente, estado: estadoFuente, borrada, vinculada },
     general: {
       expediente: cabecera.expediente,
       juridica: cabecera.juridica,

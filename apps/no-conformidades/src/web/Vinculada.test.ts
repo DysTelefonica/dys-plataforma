@@ -155,8 +155,7 @@ describe("la pantalla", () => {
   });
 
   it("si la original está borrada lo dice antes de los datos, y se puede grabar", () => {
-    const aviso =
-      "NC0004 está borrada. La nueva no nace borrada, pero se verá con el estado de la original, «Borrada», hasta que la original se habilite.";
+    const aviso = "La original, NC0004, está borrada.";
     const original = { ...INICIO.original, borrada: true };
     const html = pintar({ inicio: { ...INICIO, original } });
     expect(html.split("Datos de la nueva")[0]).toContain(aviso);
