@@ -37,6 +37,14 @@ it("APP_DESPLIEGUE se recorta y vacío queda sin definir", () => {
   ).toBe("2026-12-30T10:00:00Z");
 });
 
+it("DATABASE_URL es opcional: se recorta y vacía queda sin definir", () => {
+  const databaseUrl = (DATABASE_URL?: string) =>
+    loadConfig({ NODE_ENV: "test", DATABASE_URL }).databaseUrl;
+  expect(databaseUrl(" postgres://prueba.invalid/x ")).toBe("postgres://prueba.invalid/x");
+  expect(databaseUrl("   ")).toBeUndefined();
+  expect(databaseUrl()).toBeUndefined();
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();
