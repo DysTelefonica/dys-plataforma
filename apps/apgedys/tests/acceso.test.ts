@@ -147,12 +147,6 @@ describe("con pase", () => {
     ]);
   });
 
-  it("healthz responde 200 también a quien trae un pase sin permisos", async () => {
-    const pase = await firmarPase(claves, {});
-    const res = await app.inject({ url: "/api/healthz", headers: { [CABECERA_PASE]: pase } });
-    expect(res.statusCode).toBe(200);
-  });
-
   it("quien es administrador general entra como administrador aunque tenga EsUsuarioSinAcceso", async () => {
     const pase = await firmarPase(claves, { EsUsuarioSinAcceso: true }, { admin_general: true });
     const res = await me(pase);

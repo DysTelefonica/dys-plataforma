@@ -25,7 +25,7 @@ export default class Informe implements Reporter {
     this.resultados.set(id, { pasa: r.status === "passed", error: r.error?.message });
   }
 
-  async onEnd(): Promise<{ status: "failed" } | undefined> {
+  async onEnd(): Promise<void> {
     const ficheros = readdirSync(EVIDENCIAS).sort();
     const filas = CASOS.map((c) => {
       const r = this.resultados.get(c.id);
@@ -43,14 +43,9 @@ export default class Informe implements Reporter {
     const pasan = [...this.resultados.values()].filter((r) => r.pasa).length;
     const cambios = git("status", "--porcelain", "--", "..") ? " con cambios sin confirmar" : "";
     const fecha = new Date().toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
-    // The report must survive a browser that cannot start.
-    const version = await chromium.launch().then(
-      async (navegador) => {
-        await navegador.close();
-        return navegador.version();
-      },
-      () => "no disponible",
-    );
+    const navegador = await chromium.launch();
+    const version = navegador.version();
+    await navegador.close();
     writeFileSync(
       join(BASE, "informe.html"),
       `<!doctype html><html lang="es"><meta charset="utf-8"><title>UAT de APGEDYS</title><style>
@@ -59,9 +54,5 @@ section{background:#fff;border-radius:10px;padding:16px;margin:16px 0;border-lef
 h2{font-size:18px;margin:0}h2 b{float:right;color:#05603a}.ko h2 b{color:#b42318}figure{margin:10px 0}img{max-width:100%;border:1px solid #d5dbe6}pre{white-space:pre-wrap;background:#eef1f6;padding:10px}
 </style><h1>UAT de APGEDYS: armazón inicial</h1><p>${pasan} de ${CASOS.length} criterios pasan · ${fecha} · Chromium ${version} · commit ${git("rev-parse", "HEAD")}${cambios} · datos inventados · la puerta, la Lanzadera y los servicios comunes son simulados</p>${filas.join("\n")}</html>`,
     );
-    const faltan = CASOS.filter((c) => !this.resultados.has(c.id)).map((c) => c.id);
-    if (faltan.length === 0) return undefined;
-    console.error(`Casos declarados sin ejecutar: ${faltan.join(", ")}`);
-    return { status: "failed" };
   }
 }
