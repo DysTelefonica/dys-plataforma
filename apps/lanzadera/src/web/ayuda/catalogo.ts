@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/shared/personas.ts": "c200ea1f8a92",
+      "src/shared/personas.ts": "4a19a210dd40",
     },
   },
   {
@@ -391,7 +391,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Personas.tsx": "9e311c39ae0d",
       "src/web/editar.ts": "fbdfb38c5be4",
-      "src/shared/personas.ts": "c200ea1f8a92",
+      "src/shared/personas.ts": "4a19a210dd40",
     },
   },
   {
@@ -464,7 +464,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/Personas.tsx": "9e311c39ae0d",
       "src/web/PermisosLectura.tsx": "6f35868b00d4",
       "src/web/personas-lista.ts": "285200551a89",
-      "src/server/rutas-personas.ts": "fd94b69b17ba",
+      "src/server/rutas-personas.ts": "500df6e8661d",
       "src/server/permisos-personas.ts": "a4d171ef61c4",
     },
   },

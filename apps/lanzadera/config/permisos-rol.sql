@@ -1,5 +1,5 @@
 -- Lista cerrada de permisos del rol de la Lanzadera en el PostgreSQL común. <rol> es el rol de la aplicación.
--- La web da de alta a las personas: INSERT solo de estas columnas (nunca password ni passincialplana), y modifica sus datos: UPDATE solo de las nueve columnas que se editan y de observaciones (quién hizo el último cambio), que la web escribe y nunca lee; sin DELETE sobre esa tabla.
+-- La web da de alta a las personas: INSERT solo de estas columnas (nunca password ni passincialplana), y modifica sus datos: UPDATE solo de las nueve columnas que se editan, de fechabaja (se vacía al reactivar) y de observaciones (quién hizo el último cambio), que la web escribe y nunca lee; sin DELETE sobre esa tabla.
 -- Y gestiona sus permisos por aplicación: INSERT y UPDATE de los siete indicadores (no de la clave) y DELETE de la fila.
 -- El id sale de la identidad: no hace falta permiso sobre su secuencia (lo comprueba tests/rol-lectura.test.ts).
 -- Las aplicaciones solo se leen: SELECT columna a columna de tbaplicaciones, sin INSERT, UPDATE ni DELETE.
@@ -11,7 +11,7 @@ GRANT SELECT (id, correousuario, nombre, usuariored, esadministrador, activado, 
 GRANT SELECT (idaplicacion, nombreaplicacion, nombrecorto, nombreejecutable, nombrearchivodatos, nombrecarpeta, nombrefuncionpublicacion, nombrecarpetatemporal, tituloaplicacion, nombreiconoparaarbol, nombreicono, nombreiconolanzadera, ejecucionenoficina, nombrecarpetadocumentacion, nombredirectorioiconos, nombredirectorioayuda, nombredirectoriorecursos, urldirectorioiconoaplicacion, enpruebas, coniconoenlanzadera, comando) ON lanzadera_legacy.tbaplicaciones TO <rol>;
 GRANT SELECT (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT INSERT (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable, esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta, paratareasprogramadas, fechabaja, fechabloqueo, matricula, usuariored, telefono, movil, jefedelusuario, observaciones) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
-GRANT UPDATE (nombre, matricula, usuariored, telefono, movil, jefedelusuario, esadministrador, activado, fechabloqueo, observaciones) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
+GRANT UPDATE (nombre, matricula, usuariored, telefono, movil, jefedelusuario, esadministrador, activado, fechabaja, fechabloqueo, observaciones) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
 GRANT INSERT (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT UPDATE (esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT DELETE ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
