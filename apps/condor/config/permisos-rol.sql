@@ -4,8 +4,10 @@
 GRANT USAGE ON SCHEMA condor, condor_legacy, expedientes_legacy, lanzadera_legacy, noconformidades_legacy TO <rol>;
 GRANT INSERT (momento, actor_id, sujeto_id, modo, metodo, ruta, correlacion) ON condor.auditoria TO <rol>;
 GRANT SELECT (idsolicitud, idexpediente, tiposolicitud, codigosolicitud, idestadointerno, fechacreacion, usuariocreacion, idncasociada, revisioncalidadestado) ON condor_legacy.tbsolicitudes TO <rol>;
-GRANT SELECT (idestado, nombreestado, orden) ON condor_legacy.tbestados TO <rol>;
+GRANT SELECT (idestado, nombreestado, orden, esestadofinal) ON condor_legacy.tbestados TO <rol>;
+GRANT SELECT (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usuariotransicion, idlogestado) ON condor_legacy.tblogestados TO <rol>;
 GRANT SELECT (idsolicitud, esactivo) ON condor_legacy.tbrechazos TO <rol>;
+GRANT SELECT (idsolicitud, ordinal) ON condor_legacy.tbvalidacionrevision TO <rol>;
 GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocancelacion, fecharehabilitacion) ON condor_legacy.tbcancelaciones TO <rol>;
 GRANT SELECT (idnoconformidad, codigonoconformidad) ON noconformidades_legacy.tbnoconformidades TO <rol>;
 GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad, pecal) ON expedientes_legacy.tbexpedientes TO <rol>;
