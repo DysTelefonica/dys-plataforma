@@ -159,7 +159,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "src/web/Edicion.tsx": "51e3aec5fa63",
       "src/web/EdicionAcciones.tsx": "a2517eb365a6",
       "src/web/EdicionDocumentos.tsx": "906b81b96707",
-      "src/web/EdicionEficacia.tsx": "ef522a960f9b",
+      "src/web/EdicionEficacia.tsx": "e503edb87860",
       "src/web/EdicionNotas.tsx": "249cf94c7f4b",
       "src/web/EnviarCorreo.tsx": "1507ad8c63e7",
       "src/web/BorrarNc.tsx": "31e335568762",

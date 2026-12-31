@@ -475,4 +475,41 @@ test(titulo("CE02"), async ({ page: p, abrirConBase }) => {
   await expect(campo(p, "En qué consiste")).toHaveValue("Control de eficacia de prueba.");
   await expect(boton(p, "Quitar el resultado")).toHaveCount(0);
   await captura(p, "CE02", "-c-quitado");
+
+  // Vaciar la previsión no la borra: sin resultado no hay nada que grabar, y con él solo se quita este.
+  const vaciar = async () => {
+    await campo(p, "Fecha prevista").fill("");
+    await campo(p, "En qué consiste").fill("");
+    await boton(p, "Grabar").click();
+  };
+  const prevista = await campo(p, "Fecha prevista").inputValue();
+  const seConserva = async () => {
+    await expect(campo(p, "Fecha prevista")).toHaveValue(prevista);
+    await expect(campo(p, "En qué consiste")).toHaveValue("Control de eficacia de prueba.");
+  };
+  expect(prevista).not.toBe("");
+  await expect(panel(p)).toContainText(
+    "Si vacía los dos datos y graba, la previsión se conserva y solo se quita el resultado.",
+  );
+  await vaciar();
+  await expect(panel(p).getByRole("alert")).toHaveText(
+    "No hay cambios que guardar. La previsión se conserva.",
+  );
+  await seConserva();
+  await captura(p, "CE02", "-d-nada-que-grabar");
+  await campo(p, "Fecha del control").fill(dia());
+  await campo(p, "No").check();
+  await campo(p, "Resultado").fill("Siguen mal.");
+  await grabar(p);
+  await boton(p, "Ahora no").click();
+  await vaciar();
+  await expect(dialogo(p)).toHaveAccessibleName("¿Quitar el resultado?");
+  await captura(p, "CE02", "-e-prevision-vacia");
+  await dialogo(p).getByRole("button", { name: "Quitar el resultado" }).click();
+  await expect(hecho(p)).toContainText("Resultado quitado.");
+  await seConserva();
+  await expect(campo(p, "Resultado")).toHaveValue("");
+  await p.reload();
+  await pestana(p, CONTROL).click();
+  await seConserva();
 });
