@@ -672,19 +672,10 @@ describe("recálculos que guarda Registrar", () => {
     expect(await fila(LOTE_B)).toMatchObject({ tipo: "Lote", tipoinforme: "Lote" });
   });
 
-  it("HPSAplica no se elige: queda lo guardado, Sí en el ámbito HPS y No si no había valor", async () => {
-    // Elegirlo sin más no es un cambio; con otro cambio, se guarda este y HPSAplica no se mueve.
-    await rechaza(IND, { hpsaplica: "Sí" }, 409, "Ningún cambio que guardar");
-    expect((await registrar(IND, { titulo: "T1", hpsaplica: "Sí" })).statusCode).toBe(200);
-    expect(await fila(IND)).toMatchObject({ titulo: "T1", hpsaplica: "No" });
-    // El ámbito HPS lo pone a Sí, y al salir de él se queda en Sí.
+  it("HPSAplica pasa a Sí en el ámbito HPS y, vacío, a No", async () => {
     expect((await registrar(IND, { ambito: "HPS", hpsaplica: "No" })).statusCode).toBe(200);
     expect((await fila(IND)).hpsaplica).toBe("Sí");
-    expect((await registrar(IND, { ambito: "Defensa", hpsaplica: "No" })).statusCode).toBe(200);
-    expect(await fila(IND)).toMatchObject({ ambito: "Defensa", hpsaplica: "Sí" });
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET hpsaplica = NULL
-      WHERE idexpediente = ${IND}`.execute(bd.db);
-    expect((await registrar(IND, { titulo: "T2", hpsaplica: "Sí" })).statusCode).toBe(200);
+    expect((await registrar(IND, { ambito: "Defensa", hpsaplica: "" })).statusCode).toBe(200);
     expect((await fila(IND)).hpsaplica).toBe("No");
   });
 

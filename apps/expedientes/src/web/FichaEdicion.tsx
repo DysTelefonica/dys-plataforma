@@ -3,6 +3,7 @@ import { AGEDYS, AGEDYS_TEXTO, type DatosEdicion, type OpcionCombo } from "../sh
 import { ETIQUETA_ALTA } from "./AltaRapida";
 import { fechaNumericaLarga } from "./fechas";
 import {
+  alElegirAmbito,
   CAMPOS_HOY,
   type CampoHoy,
   type ClaveAltaGeneral,
@@ -10,7 +11,6 @@ import {
   type Formulario,
   finGarantiaVista,
   hoyLocal,
-  hpsAplicaVista,
   nemotecnicoDe,
   ORDINALES,
   opcionesAmbito,
@@ -101,7 +101,14 @@ const deCombo = (lista: OpcionCombo[]) =>
   lista.map((o) => ({ valor: String(o.id), texto: o.nombre }));
 const siNo = SI_NO.map((v) => ({ valor: v, texto: v }));
 
-export function EdicionGeneral({ form, datos, cambiar, ocupado, onAlta }: EdicionProps) {
+export function EdicionGeneral({
+  form,
+  datos,
+  cambiar,
+  reemplazar,
+  ocupado,
+  onAlta,
+}: EdicionProps) {
   const p = useId();
   const id = (n: string) => `${p}-${n}`;
   const texto = (n: keyof Formulario, etiqueta: string, clase?: string, maximo = 255) => (
@@ -166,7 +173,7 @@ export function EdicionGeneral({ form, datos, cambiar, ocupado, onAlta }: Edicio
           valor={form.ambito}
           opciones={ambitos}
           deshabilitado={ocupado}
-          onChange={(valor) => cambiar({ ambito: valor })}
+          onChange={(valor) => reemplazar(alElegirAmbito(form, valor))}
         />
       </Campo>
       {lista("aplicaestado", "Aplica estado", siNo)}
@@ -175,9 +182,7 @@ export function EdicionGeneral({ form, datos, cambiar, ocupado, onAlta }: Edicio
         "AGEDYS",
         AGEDYS.map((a) => ({ valor: a, texto: AGEDYS_TEXTO[a] })),
       )}
-      <Campo etiqueta="Aplica HPS" id={id("hpsaplica")}>
-        <input id={id("hpsaplica")} type="text" readOnly value={hpsAplicaVista(form)} />
-      </Campo>
+      {lista("hpsaplica", "Aplica HPS", siNo)}
       {texto("codexp", "Código")}
       {texto("codexplargo", "Código largo")}
       {texto("importelicitacion", "Importe de licitación (€)")}

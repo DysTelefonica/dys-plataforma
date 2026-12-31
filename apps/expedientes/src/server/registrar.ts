@@ -58,10 +58,6 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * versión 2026-013: en una edición conservan el valor guardado): ni sus columnas ni sus tablas. Solo
  * los cambia la pestaña Entidades (`entidades-ficha.ts`); la regla de PECAL usa el guardado.
  *
- * HPSAplica tampoco se elige: ningún `RellenarDTO` lee el combo (`Form_FormExpediente.cls:495-575`,
- * `Form_FormExpedienteGeneral.cls:792-850`), así que queda lo guardado, salvo «Sí» en el ámbito HPS (:78) y
- * «No» si estaba vacío (:1081). Lo que llegue en el cuerpo no cuenta.
- *
  * ContratistaPrincipal es la única columna que Registrar escribe sin «vacío = NULL»: se guarda tal como
  * llega en el DTO, incluida la cadena vacía (:402-406, comentario del operador 2026-10-16). El DTO la
  * carga con `Nz(campo, "")` (`constructor.getExpediente`), así que un NULL pasa a '' al guardar y
@@ -251,6 +247,7 @@ export function registrarRegistrar(
       aplicaestado: cuerpo.aplicaestado,
       agedysaplica: agedys.aplica,
       agedysgenerico: agedys.generico,
+      hpsaplica: cuerpo.hpsaplica,
       codexp: cuerpo.codexp,
       codexplargo: cuerpo.codexplargo,
       importelicitacion: cuerpo.importelicitacion,

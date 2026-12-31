@@ -248,7 +248,6 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Solo las personas tramitadoras pueden dar de alta expedientes, y la pantalla queda desactivada durante «Ver como».",
-      "«Aplica HPS» no se elige: es «Sí» en el ámbito «HPS» y, en los demás, «No» o el valor del expediente del que deriva.",
       "Al registrar se abre la ficha del expediente nuevo para completar el resto de pestañas. Si el servidor devuelve algún aviso, se muestra antes de pulsar «Abrir la ficha».",
     ],
     revisado: {
@@ -283,14 +282,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     contenido: [
       "La cabecera muestra el código, el título, el estado, el tipo y el enlace de vuelta a la pantalla desde la que llegó («Volver a la bandeja», «Volver a la búsqueda» o «Volver a la búsqueda simplificada»).",
       "Durante la edición de «General» y «Entidades» dispone de alta rápida para añadir valores a los catálogos sin salir de la ficha, así como el alta de usuario técnico en «Entidades».",
-      "En «General», «Aplica HPS» no se elige: muestra lo que quedará guardado. Pasa a «Sí» al poner el ámbito «HPS» y, en los demás, conserva el valor que tenía.",
       "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos. La pestaña «General» solo los muestra: registrar la cabecera no los cambia.",
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
       "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
-      "src/web/FichaEdicion.tsx": "1f65221c0d77",
+      "src/web/FichaEdicion.tsx": "2e9c50bd58ad",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
       "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",

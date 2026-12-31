@@ -395,22 +395,6 @@ describe("alta sin padre (Registrar con p_ExpedienteAlInicio Is Nothing)", () =>
     expect(avisos).toEqual([id]);
   });
 
-  it("«Aplica HPS» no se elige en el alta: No sin padre, el del padre en un derivado y Sí en el ámbito HPS", async () => {
-    const guardado = async (cuerpo: object) => {
-      const res = await alta({ ...AM_NUEVO, ...cuerpo });
-      expect(res.statusCode, res.body).toBe(201);
-      return (await cabecera(res.json().id)).hpsaplica;
-    };
-    expect(await guardado({ hpsaplica: "Sí" })).toBe("No");
-    expect(await guardado({ titulo: "A2", codexp: "A/2", ambito: "HPS", hpsaplica: "No" })).toBe(
-      "Sí",
-    );
-    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET hpsaplica = 'Sí'
-      WHERE idexpediente = ${AM}`);
-    const lote = { tipoAlta: "lote", idexpedientepadre: AM, titulo: "A3", codexp: "A/3" };
-    expect(await guardado({ ...lote, hpsaplica: "No" })).toBe("Sí");
-  });
-
   it("los saltos de línea de los textos largos se guardan como CR+LF", async () => {
     const res = await alta({ ...AM_NUEVO, objetocontrato: "a\nb", observaciones: "c\r\nd" });
     expect(res.statusCode, res.body).toBe(201);

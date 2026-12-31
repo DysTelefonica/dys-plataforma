@@ -4,6 +4,7 @@ import type { Campo, Ficha } from "../shared/ficha";
 import { type DatosEdicion, registrarSchema } from "../shared/registrar";
 import {
   alAltaGeneral,
+  alElegirAmbito,
   CAMPOS_HOY,
   cabeceraDe,
   camposGeneralVista,
@@ -13,7 +14,6 @@ import {
   formularioDe,
   formularioDeCuerpo,
   hoyLocal,
-  hpsAplicaVista,
   nemotecnicoDe,
   ORDINALES,
   opcionesAmbito,
@@ -355,13 +355,10 @@ describe("combos y botones", () => {
     expect(opcionesAmbito("OTRO")).toEqual(["DEFENSA", "FUERA", "HPS", "OTRO"]);
   });
 
-  it("«Aplica HPS» muestra lo que se va a guardar: Sí en el ámbito HPS y, si no, lo guardado o No", () => {
+  it("elegir HPS marca «Aplica HPS»; otro ámbito no lo toca (Ambito_AfterUpdate)", () => {
     const f = formularioDe(ficha());
-    expect(hpsAplicaVista({ ...f, ambito: "HPS" })).toBe("Sí");
-    expect(hpsAplicaVista({ ...f, ambito: "hps" })).toBe("Sí");
-    expect(hpsAplicaVista({ ...f, ambito: "FUERA" })).toBe("No");
-    expect(hpsAplicaVista({ ...f, ambito: "FUERA", hpsaplica: "Sí" })).toBe("Sí");
-    expect(hpsAplicaVista({ ...f, ambito: "FUERA", hpsaplica: "" })).toBe("No");
+    expect(alElegirAmbito(f, "HPS")).toMatchObject({ ambito: "HPS", hpsaplica: "Sí" });
+    expect(alElegirAmbito(f, "FUERA")).toMatchObject({ ambito: "FUERA", hpsaplica: "No" });
   });
 
   it("«Hoy» escribe la fecha de hoy en el campo pedido y en ningún otro", () => {

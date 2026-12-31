@@ -1370,23 +1370,23 @@
       "Selecciona «HPS» en el campo «Ámbito».",
       "Comprueba el valor de «Aplica HPS», pulsa «Registrar» y recarga la página."
     ],
-    "esperado": "Al seleccionar «HPS», «Aplica HPS», que es de solo lectura, cambia en el acto a «Sí». Tras registrar y recargar, General muestra Ámbito «HPS» y Aplica HPS «Sí».",
-    "ref": "EXP-084 · src/web/ficha-edicion.ts (hpsAplicaVista) · src/shared/expediente-dominio.ts (normalizarCabecera)"
+    "esperado": "Al seleccionar «HPS», el combo «Aplica HPS» cambia en el acto a «Sí». Tras registrar y recargar, General muestra Ámbito «HPS» y Aplica HPS «Sí».",
+    "ref": "EXP-084 · src/web/ficha-edicion.ts (alElegirAmbito) · src/shared/expediente-dominio.ts (normalizarCabecera)"
   },
   {
     "id": "U66",
     "area": "General",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "titulo": "Cambiar los indicadores de General (Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS) persiste al recargar",
-    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora cambia Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS y pulsa «Registrar», ENTONCES los cuatro indicadores se guardan y se conservan tras recargar, y «Aplica HPS», que no se elige, no cambia.",
+    "titulo": "Cambiar los indicadores de General (Aplica HPS, Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS) persiste al recargar",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora cambia Aplica HPS, Post-AGEDO, Tarea S4H, Aplica estado y AGEDYS y pulsa «Registrar», ENTONCES los cinco indicadores se guardan y se conservan tras recargar.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
       "Abre la ficha del expediente EXP-2025-0112 (ámbito FUERA): (dirección del entorno)/expedientes/112 y pulsa «Editar».",
-      "Cambia «Post-AGEDO» a «No», «Tarea S4H» a «No», «Aplica estado» a «No» y «AGEDYS» a «Sí Exp Genérico (OTROS_COMERCIALES)».",
+      "Cambia «Aplica HPS» a «Sí», «Post-AGEDO» a «No», «Tarea S4H» a «No», «Aplica estado» a «No» y «AGEDYS» a «Sí Exp Genérico (OTROS_COMERCIALES)».",
       "Pulsa «Registrar», recarga la página y abre de nuevo «Editar» para comprobar también «Post-AGEDO»."
     ],
-    "esperado": "Tras recargar, General muestra Aplica HPS «No», Tarea S4H «No», Aplica estado «No» y AGEDYS «Sí, genérico (OTROS_COMERCIALES)»; al pulsar «Editar», «Post-AGEDO» conserva «No».",
+    "esperado": "Tras recargar, General muestra Aplica HPS «Sí», Tarea S4H «No», Aplica estado «No» y AGEDYS «Sí, genérico (OTROS_COMERCIALES)»; al pulsar «Editar», «Post-AGEDO» conserva «No».",
     "ref": "EXP-085 · src/web/FichaEdicion.tsx · src/server/registrar.ts · src/shared/registrar.ts"
   },
   {
