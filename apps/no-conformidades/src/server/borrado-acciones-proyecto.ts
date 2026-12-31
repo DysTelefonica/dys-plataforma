@@ -19,6 +19,7 @@ import {
   valoresDe,
 } from "./acciones-proyecto.js";
 import { type ClaseNc, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn } from "./confirmar.js";
 import type { Database } from "./db.js";
 import {
   conflicto,
@@ -263,14 +264,14 @@ export function rutasBorradoAcciones(
   }
 
   const borrar = (
-    { identidad, log }: FastifyRequest,
+    { identidad, log, headers }: FastifyRequest,
     id: number,
     cambio: (trasladar: Trasladar) => Cambio,
   ): Promise<Respuesta> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const persona = firmante(identidad);
     return clase.documentos.trasladando(carpeta, db, log, (trasladar) =>
-      escribir(db, id, persona, cambio(trasladar), clase, true),
+      escribir(db, id, persona, cambio(trasladar), clase, true, confirmadoEn(headers)),
     );
   };
 

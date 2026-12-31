@@ -149,6 +149,8 @@ Lo que se escribe en una no conformidad de auditoría, también solo para Calida
 
 Al dar de alta una acción o una tarea, el 201 lleva su `id` y su `numero` y, de la no conformidad, el `tipo`, `estadoAntes` y `estado`. A una que no requiere acciones no se le puede añadir, cambiar ni borrar ninguna acción ni tarea, ni añadir documentos a sus tareas: 409. Las que ya tuviera se conservan y se ven.
 
+Una de auditoría borrada se puede cambiar en parte, confirmándolo: sin `borrada` en la cabecera `X-Confirmar-Cambio`, 409 con `codigo: "sin-confirmar"` y no se guarda nada. Vale para la nota, el control de eficacia, añadir y borrar acciones y tareas, los documentos de sus tareas y añadir uno a la no conformidad. Sigue borrada y queda en el histórico. Editar una acción o una tarea, cambiar o eliminar un documento de la propia no conformidad y editar los datos generales, 409. Si además no requiere acciones, solo se puede cambiar su nota y añadirle documentos. Si hacen falta las dos confirmaciones, `borrada,evidencia`.
+
 Las pantallas:
 
 - `/nc/auditorias`: la lista, desde la que se crea, se cambia y se elimina una auditoría. `/nc/nueva-auditoria` es la misma con la ventana de crearla abierta.

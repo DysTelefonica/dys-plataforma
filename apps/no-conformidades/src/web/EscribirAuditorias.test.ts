@@ -350,13 +350,36 @@ describe("la ficha de una no conformidad de auditoría", () => {
     );
   });
 
-  it("borrada, solo se habilita", () => {
-    for (const pestana of ["general", "acciones", "eficacia", "notas", "documentos"]) {
-      const html = en(pestana, BORRADA);
-      expect(html).toContain(">Habilitar</button>");
-      expect(html).toContain("Está borrada. Para cambiar");
-      expect(html).not.toMatch(/Añadir|Editar|Eliminar|Grabar|<textarea/);
+  it("borrada, se cambia lo que se puede y se dice que hay que confirmarlo; los datos generales, no", () => {
+    const general = en("general", BORRADA);
+    expect(general).toContain(">Habilitar</button>");
+    expect(general).toContain("Está borrada. Para cambiar");
+    expect(general).not.toMatch(/Añadir|Editar|Eliminar|Grabar|<textarea/);
+    for (const pestana of ["eficacia", "notas"]) {
+      expect(en(pestana, BORRADA)).toContain("Está borrada. Al grabar se le pedirá");
     }
+    const acciones = en("acciones", BORRADA);
+    expect(leido(acciones)).toContain("Puede añadir y eliminar acciones y tareas, confirmándolo");
+    expect(acciones).toMatch(/disabled="" aria-label="Editar la acción 1"/);
+    expect(acciones).toMatch(/disabled="" aria-label="Editar la tarea 1.1"/);
+    expect(acciones).toMatch(/class="btn mini rojo" aria-label="Eliminar la tarea 1.1"/);
+    const [accion] = FICHA.acciones;
+    const [tarea] = accion?.tareas ?? [];
+    if (!accion || !tarea) throw new Error("Falta la tarea");
+    const suyo = { id: 8, titulo: "Acta", archivo: "AR01_w8.pdf" };
+    const conDos = {
+      ...BORRADA,
+      acciones: [{ ...accion, tareas: [{ ...tarea, documentos: [suyo] }] }],
+      documentos: [DOCUMENTO, suyo],
+    };
+    const documentos = en("documentos", conDos);
+    expect(documentos).toContain("Añadir documento");
+    expect(documentos).toContain('aria-label="Eliminar Acta"');
+    expect(documentos).not.toMatch(/aria-label="(Eliminar|Cambiar el título de) Plan"/);
+    // Si además no requiere acciones, las suyas siguen cerradas.
+    const sinAccion = { ...conDos, general: SIN_ACCION.general };
+    expect(en("acciones", sinAccion)).not.toMatch(/Añadir|Editar la|Eliminar/);
+    expect(en("documentos", sinAccion)).not.toContain('aria-label="Eliminar');
   });
 
   it("dice lo que se acaba de grabar, si se viene de su formulario", () => {

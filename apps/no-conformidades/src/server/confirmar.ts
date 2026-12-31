@@ -1,6 +1,7 @@
 import type { IncomingHttpHeaders } from "node:http";
 import { CABECERA_CONFIRMAR, type SinConfirmar } from "../shared/confirmar.js";
-import type { Respuesta } from "./edicion-proyecto.js";
+import type { ClaseNc, FilaComun } from "./clase-nc.js";
+import { BORRADA, type Respuesta, rechazo } from "./edicion-proyecto.js";
 
 /** Lo que confirma la petición. */
 export const confirmadoEn = (cabeceras: IncomingHttpHeaders) =>
@@ -15,4 +16,19 @@ export function sinConfirmar(
   if (confirmado.split(",").includes(confirmar)) return undefined;
   const cuerpo: SinConfirmar = { error, codigo: "sin-confirmar", confirmar };
   return { estado: 409, cuerpo };
+}
+
+/** Por qué no se hace: por `motivo` o por estar borrada. Sin `confirmado`, en una borrada no se puede de ninguna forma. */
+export function impedida(
+  { enBorrada }: ClaseNc,
+  nc: FilaComun,
+  que: ClaseNc["enBorrada"][number],
+  motivo: string | undefined,
+  confirmado?: string,
+): Respuesta | undefined {
+  if (motivo) return rechazo(409, motivo);
+  if (nc.borrado === 0) return undefined;
+  if (confirmado === undefined || !enBorrada.includes(que)) return rechazo(409, BORRADA);
+  const error = "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.";
+  return sinConfirmar("borrada", error, confirmado);
 }
