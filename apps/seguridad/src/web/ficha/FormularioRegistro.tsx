@@ -279,9 +279,11 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
 
   // `guardando` arrives on the next paint: until then, a second click would save again.
   const enviado = useRef(false);
+  // An immediate failure may never show `guardando`: its error releases it too.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: errorServidor only triggers it.
   useEffect(() => {
     if (!guardando) enviado.current = false;
-  }, [guardando]);
+  }, [guardando, errorServidor]);
   const raiz = useHref("/").replace(/\/$/, "");
 
   /** `destino`: where the person was going when asked; it goes on there once saved. */

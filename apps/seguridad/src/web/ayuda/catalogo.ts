@@ -159,7 +159,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "src/web/PaginaFicha.tsx": "b6d4aee9b9a5",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "6639d88f32c1",
+      "src/web/ficha/FormularioRegistro.tsx": "0e880c116b0c",
       "src/web/ficha/PreguntaSalir.tsx": "b44a075a09a0",
       "src/web/ficha/ModalRegistro.tsx": "1b7e3395580d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "d7ecfad8e87c",

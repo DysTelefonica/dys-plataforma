@@ -887,6 +887,23 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await expect(formulario).toHaveCount(0);
     expect(escrituras).toEqual(["PUT"]);
 
+    // Without connection it says so, every time, and what is typed stays.
+    await editar.click();
+    await asunto.fill("Prueba UAT sin conexión");
+    await p.context().setOffline(true);
+    const intentos: string[] = [];
+    p.on("requestfailed", (r) => r.method() === "PUT" && intentos.push(r.method()));
+    for (const veces of [1, 2]) {
+      await formulario.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+      await expect(formulario).toContainText("No se ha podido conectar");
+      await expect.poll(() => intentos.length).toBe(veces);
+    }
+    await p.context().setOffline(false);
+    await expect(asunto).toHaveValue("Prueba UAT sin conexión");
+    await cancelar.click();
+    await responder(p, "Salir sin guardar");
+    escrituras.splice(1);
+
     // Asked on the way to another page, Guardar saves once, even with a double click, and goes there.
     await editar.click();
     await asunto.fill("Prueba UAT salida guardada al irse");
