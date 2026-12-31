@@ -31,6 +31,8 @@ let lanzadera: Falso;
 let comunes: Falso;
 let seguridad: Falso;
 let hps: Falso;
+let condor: Falso;
+let apgedys: Falso;
 let parada: Falso;
 let puerta: Puerta;
 
@@ -51,6 +53,8 @@ beforeAll(async () => {
   comunes = await servidorFalso(aplicacionNormal);
   seguridad = await servidorFalso(aplicacionNormal);
   hps = await servidorFalso(aplicacionNormal);
+  condor = await servidorFalso(aplicacionNormal);
+  apgedys = await servidorFalso(aplicacionNormal);
   parada = await servidorFalso(aplicacionNormal);
   const en = (f: Falso) => `${inject("anfitrion")}:${f.puerto}`;
   // «Otra» tiene su ajuste pero no contesta; NC y Riesgos no tienen ajuste y responden 404.
@@ -60,6 +64,8 @@ beforeAll(async () => {
     comunes: en(comunes),
     seguridad: en(seguridad),
     hps: en(hps),
+    condor: en(condor),
+    apgedys: en(apgedys),
     otra: en(parada),
     // Solo uno de los dos ficheros de la tipografía: el otro da su 404.
     letra: { "telefonica-sans-400.woff2": "wOF2" },
@@ -70,10 +76,12 @@ beforeEach(() => {
   comunes.responder = aplicacionNormal;
   seguridad.responder = aplicacionNormal;
   hps.responder = aplicacionNormal;
+  condor.responder = aplicacionNormal;
+  apgedys.responder = aplicacionNormal;
 });
 afterAll(async () => {
   puerta?.parar();
-  await Promise.all([lanzadera, comunes, seguridad, hps].map((f) => f?.cerrar()));
+  await Promise.all([lanzadera, comunes, seguridad, hps, condor, apgedys].map((f) => f?.cerrar()));
 });
 
 const ir = (ruta: string, cabeceras: [string, string][] = [], metodo = "GET", cuerpo = "") =>
@@ -103,10 +111,14 @@ describe("S1: toda respuesta lleva las cuatro cabeceras, una vez", () => {
     ["una aplicación, tras la consulta de sesión", 200, "/desarrollo/api/x", [SESION]],
     ["Seguridad, tras la consulta de sesión", 200, "/seguridad/api/x", [SESION]],
     ["HPS, tras la consulta de sesión", 200, "/hps/api/x", [SESION]],
+    ["Condor, tras la consulta de sesión", 200, "/condor/api/x", [SESION]],
+    ["APGEDYS, tras la consulta de sesión", 200, "/apgedys/api/x", [SESION]],
     ["la salud de la puerta", 200, "/-/salud", []],
     ["la salud de una aplicación", 200, "/desarrollo/api/healthz", []],
     ["la salud de Seguridad", 200, "/seguridad/api/healthz", []],
     ["la salud de HPS", 200, "/hps/api/healthz", []],
+    ["la salud de Condor", 200, "/condor/api/healthz", []],
+    ["la salud de APGEDYS", 200, "/apgedys/api/healthz", []],
     ["la redirección a falta de barra", 308, "/desarrollo", [SESION]],
     ["la redirección a la Lanzadera sin sesión", 302, "/desarrollo/", NAVEGADOR],
     ["401 de la puerta", 401, "/desarrollo/api/x", []],
@@ -257,6 +269,8 @@ describe("S5: Cache-Control en las API", () => {
     ["la API de una aplicación, tras la consulta", "/desarrollo/api/x", [SESION]],
     ["la API de Seguridad, tras la consulta", "/seguridad/api/x", [SESION]],
     ["la API de HPS, tras la consulta", "/hps/api/x", [SESION]],
+    ["la API de Condor, tras la consulta", "/condor/api/x", [SESION]],
+    ["la API de APGEDYS, tras la consulta", "/apgedys/api/x", [SESION]],
   ] as [string, string, [string, string][]][])(
     "%s lleva no-store si nadie lo ha puesto",
     async (_caso, ruta, cabeceras) => {
@@ -289,10 +303,14 @@ describe("S5: Cache-Control en las API", () => {
       ["/desarrollo/api/healthz", []],
       ["/seguridad/api/healthz", []],
       ["/hps/api/healthz", []],
+      ["/condor/api/healthz", []],
+      ["/apgedys/api/healthz", []],
       ["/", []],
       ["/desarrollo/", [SESION]],
       ["/seguridad/", [SESION]],
       ["/hps/", [SESION]],
+      ["/condor/", [SESION]],
+      ["/apgedys/", [SESION]],
     ] as [string, [string, string][]][]) {
       expect(valores(await ir(ruta, cabeceras), "Cache-Control"), ruta).toEqual([]);
     }

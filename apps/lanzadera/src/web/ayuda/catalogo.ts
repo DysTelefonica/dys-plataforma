@@ -510,7 +510,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",
       "src/web/SoloLectura.tsx": "a496373bf5fd",
-      "src/server/rutas-suplantacion.ts": "162a7f64d685",
+      "src/server/rutas-suplantacion.ts": "d53fb1b12829",
     },
   },
   {
@@ -539,7 +539,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Historial.tsx": "5626b31cd617",
-      "src/server/rutas-suplantacion.ts": "162a7f64d685",
+      "src/server/rutas-suplantacion.ts": "d53fb1b12829",
     },
   },
   {

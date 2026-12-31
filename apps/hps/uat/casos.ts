@@ -132,8 +132,25 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Navegan a /desarrollo/catalogo/hps y /desarrollo/tareas/hps.",
   },
   {
+    id: "CO01",
+    titulo: "Rail de consultas especializadas, ejecución y tabla de resultados",
+    criterio:
+      "Navega a /consultas, muestra los 9 presets, ejecuta consultas con parámetros y presenta filas, contador y distintivos.",
+  },
+  {
+    id: "CO02",
+    titulo: "Validación de parámetros, error de API y diseño adaptable en /consultas",
+    criterio:
+      "Avisa si faltan parámetros obligatorios, muestra error si la API falla y cabe sin scroll horizontal en 390 y 1366.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA02",
+    titulo: "Captura de ayuda de la pantalla Consultas",
+    criterio: "Genera la captura consultas.webp para el catálogo de ayuda.",
   },
 ];
