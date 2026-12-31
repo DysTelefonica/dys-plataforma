@@ -77,6 +77,10 @@ function crearKyselySimulado(
         auditoria.push(Object.fromEntries(cols.map((c, i) => [c, compiledQuery.parameters[i]])));
         return { rows: [] } as QueryResult<R>;
       }
+      // An upload takes the identity before inserting: here, the one its simulated insert returns.
+      if (compiledQuery.sql.includes("nextval(")) {
+        return manejador("INSERT INTO seguridad_legacy.tb0adjuntos", []) as QueryResult<R>;
+      }
       return manejador(compiledQuery.sql, compiledQuery.parameters) as QueryResult<R>;
     },
     streamQuery(): AsyncIterableIterator<never> {
@@ -648,7 +652,7 @@ describe("Phase-3 attachments upload and delete routes", () => {
     const nombreOriginal = "Informe evaluación confidencial 01.PDF";
     const contenido = Buffer.from("%PDF-1.4 contenido binario de prueba\n", "utf8");
 
-    // Empty file -> 400 and transaction rolled back
+    // Empty file -> 400 without opening a transaction
     const resVacio = await app.inject({
       method: "POST",
       url: "/api/registros/13/1/adjuntos",
@@ -662,7 +666,7 @@ describe("Phase-3 attachments upload and delete routes", () => {
     });
     expect(resVacio.statusCode).toBe(400);
     expect(resVacio.json()).toEqual({ error: "El archivo está vacío." });
-    expect(getRollbacks()).toBe(1);
+    expect(getRollbacks()).toBe(0);
 
     // Duplicate filename -> 409
     duplicado = true;
@@ -795,9 +799,9 @@ describe("Phase-3 attachments upload and delete routes", () => {
     await app.close();
 
     // 2. demasiado-grande (413) & error-escritura (502) with atomic rollback/discard
-    for (const [causa, estadoEsperado] of [
-      ["demasiado-grande", 413],
-      ["error-escritura", 502],
+    for (const [causa, estadoEsperado, deshechas] of [
+      ["demasiado-grande", 413, 0],
+      ["error-escritura", 502, 1],
     ] as const) {
       let descartado = false;
       const { db: dbErr, getRollbacks } = crearKyselySimulado((sqlText) => {
@@ -848,7 +852,7 @@ describe("Phase-3 attachments upload and delete routes", () => {
         payload: Buffer.from("0123456789"),
       });
       expect(res.statusCode).toBe(estadoEsperado);
-      expect(getRollbacks()).toBe(1);
+      expect(getRollbacks()).toBe(deshechas);
       if (causa === "error-escritura") expect(descartado).toBe(true);
       await app.close();
     }
@@ -885,6 +889,46 @@ describe("Phase-3 attachments upload and delete routes", () => {
 
     // Ensure secret filename never appeared in error logs
     expect(lineas.join("\n")).not.toContain("secreto-fallo.pdf");
+  });
+
+  it.each([
+    ["the row is there: only the answer was lost", true, 201],
+    ["nobody can tell", false, 500],
+  ])("keeps the file when the commit fails and %s", async (_caso, responde, esperado) => {
+    const { logger, lineas } = crearLoggerConCaptura();
+    const { db } = crearKyselySimulado(
+      (sqlText) => {
+        if (sqlText.includes("tbcorrespondencia")) return { rows: [{ id: 1 }] };
+        if (sqlText.includes("INSERT INTO seguridad_legacy.tb0adjuntos"))
+          return { rows: [{ id: 16, fecha: "2026-04-20" }] };
+        if (!sqlText.includes("WHERE idadjunto =")) return { rows: [] };
+        if (responde) return { rows: [{ id: 16 }] };
+        throw new Error("Simulated lost connection");
+      },
+      { fallarCommit: true },
+    );
+    app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+      logger,
+      db,
+      almacen: adaptadorAnexosFs(dirTemp),
+    });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/registros/13/1/adjuntos",
+      headers: {
+        [CABECERA_PASE]: await firmarPase(claves),
+        ...MISMO_ORIGEN,
+        "content-type": "application/octet-stream",
+        [CABECERA_NOMBRE_ADJUNTO]: "reservado.pdf",
+      },
+      payload: Buffer.from("contenido"),
+    });
+    expect(res.statusCode).toBe(esperado);
+    expect(await readFile(join(dirTemp, "13_00016.pdf"), "utf8")).toBe("contenido");
+    const texto = lineas.join("\n");
+    expect(texto.includes("seguridad.adjunto.create")).toBe(esperado === 201);
+    expect(texto.includes("seguridad.adjunto.fichero_huerfano")).toBe(esperado === 500);
+    expect(texto).not.toMatch(/reservado|13_00016/);
   });
 
   it("enforces impersonation on attachment upload and delete", async () => {
