@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
-import { captura, test, titulo } from "./ayudas.js";
+import { captura, elegirSinRepintar, enDireccion, test, titulo } from "./ayudas.js";
 
 // La semilla: tareas pendientes, las de las NC 5 (vence hoy), 7 y 16; por revisar, las NC 1, 2, 10, 11, 13 y 14.
 const CALIDAD = {
@@ -219,4 +219,21 @@ test(titulo("SE07"), async ({ page: p, abrirConBase }) => {
   await expect(boton).toBeDisabled();
   await pestana(p, "Revisión de estados").click();
   await expect(boton).toHaveCount(0);
+});
+
+test(titulo("SE08"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  await p.goto(`${url}/nc/seguimiento`);
+  await expect(campo(p, "Expediente")).toBeVisible();
+  const [expediente] = await elegirSinRepintar(p, ["expediente"], "Revisión de estados");
+  await expect(pestana(p, "Revisión de estados")).toHaveAttribute("aria-selected", "true");
+  await expect(campo(p, "Expediente")).toHaveValue(String(expediente));
+  await captura(p, "SE08");
+
+  await p.goBack();
+  await expect(campo(p, "Expediente")).toHaveValue("");
+  await campo(p, "Responsable").selectOption({ index: 1 });
+  await expect.poll(() => enDireccion(p, "responsable")).not.toBeNull();
+  expect(enDireccion(p, "vista")).toBe("revision");
+  expect(enDireccion(p, "expediente")).toBeNull();
 });

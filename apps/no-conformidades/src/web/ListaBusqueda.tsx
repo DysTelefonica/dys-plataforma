@@ -1,11 +1,12 @@
 import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Link, Navigate } from "react-router";
 import { ErrorApi } from "./api";
 import { BuscarFiltros } from "./BuscarFiltros";
 import type { PropsTabla } from "./BuscarTabla";
 import type { Busqueda, CambiosDe, ConsultaBase } from "./definir-busqueda";
 import { Icon } from "./Icon";
+import { useParametros } from "./parametros";
 import { SesionCaducada } from "./SesionCaducada";
 
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -34,11 +35,10 @@ type Props<C extends ConsultaBase, O, F> = {
   avisos?: ReactNode;
   /** Lo que va entre el recuento y la lista. */
   trasRecuento?: ReactNode;
-  /** Lo que se añade al recuento; `con` da la dirección con esos cambios. */
+  /** Lo que se añade al recuento; `enlazar` da un enlace que hace esos cambios. */
   recuento?: (
     consulta: C,
-    con: (cambios: CambiosDe<C>) => URLSearchParams,
-    enfocar: () => void,
+    enlazar: (cambios: CambiosDe<C>, texto: string) => ReactNode,
   ) => { sigue?: string; enlace?: ReactNode };
   /** Lo que un cambio de filtro cambia además. */
   alCambiar?: (cambios: CambiosDe<C>) => CambiosDe<C>;
@@ -62,7 +62,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   alCambiar = (cambios) => cambios,
   caducada,
 }: Props<C, O, F>) {
-  const [params, setParams] = useSearchParams();
+  const { params, ultimos, cambiarParams } = useParametros();
   const cuenta = useRef<HTMLParagraphElement>(null);
   const { consulta, invalida } = busqueda.leer(params, inicial);
   const peticion = busqueda.aPeticion((consulta ?? {}) as CambiosDe<C>);
@@ -83,16 +83,32 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
     if (lista.error) void lista.refetch();
   };
 
-  const con = (cambios: CambiosDe<C>) =>
-    busqueda.aBusqueda({ ...consulta, page: 1, ...cambios } as CambiosDe<C>);
+  const sobre = (base: C | undefined, cambios: CambiosDe<C>) =>
+    busqueda.aBusqueda({ ...base, page: 1, ...cambios } as CambiosDe<C>);
+  const con = (cambios: CambiosDe<C>) => sobre(consulta, cambios);
   const cambiar = (cambios: CambiosDe<C>, escribiendo = false) =>
-    setParams(con(alCambiar(cambios)), { replace: escribiendo });
+    cambiarParams(sobre(busqueda.leer(ultimos(), inicial).consulta, alCambiar(cambios)), {
+      replace: escribiendo,
+    });
   /** Lo que se ha pulsado puede desaparecer: el foco pasa al recuento. */
   const enfocar = () => cuenta.current?.focus();
   const quitar = (cambios: object) => {
     cambiar(cambios as CambiosDe<C>);
     enfocar();
   };
+  /** Un enlace, para poder abrirlo en otra pestaña; al pulsarlo parte, como los filtros, de lo último pedido. */
+  const enlazar = (cambios: CambiosDe<C>, texto: string) => (
+    <Link
+      to={{ search: con(cambios).toString() }}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        quitar(cambios);
+      }}
+    >
+      {texto}
+    </Link>
+  );
   const SIN_FILTROS = Object.fromEntries(busqueda.claves.map((c) => [c, undefined]));
 
   const chips = busqueda.claves.flatMap((c) => {
@@ -101,7 +117,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
     const texto = `${busqueda.filtros[c].etiqueta}: ${busqueda.textoDe(c, valor, opciones)}`;
     return [{ clave: c, texto }];
   });
-  const extra = consulta && recuento?.(consulta, con, enfocar);
+  const extra = consulta && recuento?.(consulta, enlazar);
   const primera = datos ? (datos.page - 1) * datos.size : 0;
 
   return (
@@ -186,12 +202,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
               <span>
                 {" "}
                 Hay {n(lista.data.enOtrosEstados ?? 0)} más en otros estados.{" "}
-                <Link
-                  to={{ search: con({ estado: undefined } as CambiosDe<C>).toString() }}
-                  onClick={enfocar}
-                >
-                  Buscar en todos
-                </Link>
+                {enlazar({ estado: undefined } as CambiosDe<C>, "Buscar en todos")}
               </span>
             )}
           </>

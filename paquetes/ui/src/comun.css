@@ -1265,6 +1265,18 @@ a.apps-item:hover {
     flex: none;
   }
 }
+/* A 360 px, con ayuda, tema, avisos y persona, un nombre largo de aplicación no cabía: se cede hueco, no controles. */
+@media (max-width: 380px) {
+  .top:has(.ayuda-wrap) {
+    padding: 0 8px;
+    gap: 2px;
+  }
+  .top:has(.ayuda-wrap) .cambio {
+    gap: 4px;
+    padding-right: 6px;
+    font-size: 15px;
+  }
+}
 
 /* Ayuda contextual (panel de cabecera) y Centro de Ayuda */
 .ayuda-wrap {

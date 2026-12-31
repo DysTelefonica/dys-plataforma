@@ -2,7 +2,7 @@ import { createLogger } from "@dys/registro";
 import { exportJWK } from "jose";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import { loadConfig } from "../src/server/config.js";
+import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { crearClaves } from "./ayudas.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
@@ -60,4 +60,12 @@ describe("con claves que no valen", () => {
       }
     }
   });
+});
+
+it("loadDatabaseUrl exige la dirección de la base y no admite una en blanco", () => {
+  expect(loadDatabaseUrl({ DATABASE_URL: " postgres://prueba.invalid/x " })).toBe(
+    "postgres://prueba.invalid/x",
+  );
+  expect(() => loadDatabaseUrl({})).toThrow();
+  expect(() => loadDatabaseUrl({ DATABASE_URL: "   " })).toThrow();
 });

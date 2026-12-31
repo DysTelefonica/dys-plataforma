@@ -25,7 +25,20 @@ test(titulo("EU01"), async ({ page: p, abrir }) => {
   await expect(entrado(p)).toBeVisible();
   await expect(p.locator(".me-datos")).toContainText("Técnico");
   await expect(p.getByRole("alert")).toHaveCount(0);
-  await captura(p, "EU01");
+  for (const [tema, esquema] of [
+    ["claro", "light"],
+    ["oscuro", "dark"],
+  ] as const) {
+    await p.emulateMedia({ colorScheme: esquema });
+    await expect(p.locator('html[data-tema="oscuro"]')).toHaveCount(tema === "oscuro" ? 1 : 0);
+    for (const width of [360, 390, 1366]) {
+      await p.setViewportSize({ width, height: 768 });
+      expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+      await captura(p, "EU01", `-${tema}-${width}`);
+    }
+  }
   constancia("EU01", p, puerta, me);
 });
 
