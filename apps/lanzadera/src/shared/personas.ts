@@ -112,6 +112,23 @@ export const contrasenaValida = (valor: unknown): valor is string =>
   valor.length <= CONTRASENA_MAX &&
   valor.trim().length > 0;
 
+/** Las personas que están en Access y no tienen cuenta en la web. `id` es el de su fila de Access: no vale como `id` de una cuenta. */
+export const personasSinCuentaSchema = z.object({
+  personas: z.array(
+    z.object({
+      id: z.number().int(),
+      /** El suyo, o su correo si no lo tiene. */
+      nombre: z.string(),
+      /** Vacío si en Access no tiene. */
+      email: z.string(),
+      esAdmin: z.boolean(),
+      activa: z.boolean(),
+    }),
+  ),
+});
+export type PersonasSinCuenta = z.infer<typeof personasSinCuentaSchema>;
+export type PersonaSinCuenta = PersonasSinCuenta["personas"][number];
+
 const textoOpcional = z.string().nullable();
 /**
  * Lo que se muestra de una persona, de solo lectura. Las fechas son «año-mes-día»; los textos sin valor, `null`.
@@ -147,6 +164,14 @@ export const perfilSchema = z.object({
 });
 export type Perfil = z.infer<typeof perfilSchema>;
 
+/** Los permisos guardados de una persona, solo para verlos, y lo que hace falta para decir qué significan. */
+export const permisosLecturaSchema = perfilSchema.pick({
+  administrador: true,
+  activado: true,
+  aplicaciones: true,
+});
+export type PermisosLectura = z.infer<typeof permisosLecturaSchema>;
+
 export const USUARIO_RED_MAX = 50;
 export const TEXTO_MAX = 255;
 
@@ -177,7 +202,7 @@ const bajaVistaSchema = z.strictObject({
 });
 export type BajaVista = z.infer<typeof bajaVistaSchema>;
 
-/** Solo desde la sesión web: con un token nadie ve la fecha, así que `bajaVista` no se admite. */
+/** Solo desde la sesión web: con un token no hay pantalla que enseñe la fecha a quien confirma. */
 export const cambioDatosEnSesionSchema = cambioDatosSchema.extend({
   bajaVista: bajaVistaSchema.optional(),
 });

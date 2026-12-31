@@ -116,6 +116,18 @@ async function listar(
   };
 }
 
+/** Active people with the Calidad permission in Condor; the email only joins and is never selected. */
+export async function listarResponsablesCalidad(db: Kysely<Database>): Promise<Opcion[]> {
+  const { rows } = await sql<Opcion>`SELECT u.id, coalesce(u.nombre, '') AS nombre
+    FROM lanzadera_legacy.tbusuariosaplicaciones u
+    WHERE u.fechabaja IS NULL AND EXISTS (
+      SELECT 1 FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
+      WHERE lower(p.correousuario) = lower(u.correousuario)
+        AND p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí')
+    ORDER BY u.nombre, u.id`.execute(db);
+  return rows;
+}
+
 /** Lists of `frmFiltrosAvanzadosSolicitudes` at 26be0a2: same rows and order, except the types, where the Access lacks PC_SUB. */
 async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
   const [estados, responsablesTecnicos, responsablesCalidad, suministradores] = await Promise.all([
@@ -129,14 +141,7 @@ async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
         JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = r.idexpediente
         WHERE r.idusuario = u.id AND lower(r.esjefeproyecto) = 'sí' AND lower(e.pecal) = 'sí')
       ORDER BY u.nombre, u.id`.execute(db),
-    // Active people with the Calidad permission in Condor; the email only joins and is never selected.
-    sql<Opcion>`SELECT u.id, coalesce(u.nombre, '') AS nombre
-      FROM lanzadera_legacy.tbusuariosaplicaciones u
-      WHERE u.fechabaja IS NULL AND EXISTS (
-        SELECT 1 FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
-        WHERE lower(p.correousuario) = lower(u.correousuario)
-          AND p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí')
-      ORDER BY u.nombre, u.id`.execute(db),
+    listarResponsablesCalidad(db),
     // Shown by nemotécnico, but sorted by name.
     sql<Opcion>`SELECT idsuministrador AS id, coalesce(nullif(nemotecnico, ''), nombre, '') AS nombre
       FROM expedientes_legacy.tbsuministradores s ORDER BY s.nombre, idsuministrador`.execute(db),
@@ -145,7 +150,7 @@ async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
     tipos: Object.entries(NOMBRE_TIPO).map(([id, nombre]) => ({ id, nombre })),
     estados: estados.rows,
     responsablesTecnicos: responsablesTecnicos.rows,
-    responsablesCalidad: responsablesCalidad.rows,
+    responsablesCalidad,
     suministradores: suministradores.rows,
   };
 }

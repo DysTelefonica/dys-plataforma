@@ -243,7 +243,7 @@ test(titulo("EA05"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto/15`);
   await expect(p.getByText(texto)).toBeVisible();
   await expect(p.getByRole("link", { name: "Editar", exact: true })).toHaveCount(0);
-  await expect(p.getByRole("link", { name: "Alta NC vinculada" })).toHaveCount(0);
+  await expect(p.getByRole("link", { name: "Alta NC vinculada" })).toHaveCount(1);
   await captura(p, "EA05", "-a-ficha");
   await p.goto(`${url}/nc/proyecto/15/editar`);
   await expect(p.getByText(texto)).toBeVisible();

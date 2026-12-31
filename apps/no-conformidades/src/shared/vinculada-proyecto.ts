@@ -26,6 +26,9 @@ export const descripcionVinculada = z
   .overwrite(conSaltos)
   .refine((v) => v.trim() !== "");
 
+/** Lo que hay que saber antes de grabar si la original está borrada: se dice en la pantalla y el servidor lo exige. */
+export const avisoOriginalBorrada = (codigo: unknown) => `La original, ${codigo}, está borrada.`;
+
 /** `POST /api/nc-proyecto/:id/vinculada`. Vale el `detectadoPor` de la original aunque no esté en la lista. */
 export type AltaVinculada = Pick<
   AltaProyecto,
@@ -34,7 +37,7 @@ export type AltaVinculada = Pick<
 
 /** `GET /api/nc-proyecto/:id/vinculada`: con qué empieza el formulario. Un texto sin valor, "". */
 export type InicioVinculada = {
-  original: { id: number; codigo: string; fechaApertura: string | null };
+  original: { id: number; codigo: string; fechaApertura: string | null; borrada: boolean };
   valores: Omit<AltaVinculada, "idExpediente"> & { idExpediente: number | null };
   /** El de la original. */
   expediente: ExpedienteElegible | null;
@@ -55,7 +58,12 @@ export type InicioVinculada = {
 const texto = z.string();
 const cuantas = z.number().int();
 export const inicioVinculadaSchema: z.ZodType<InicioVinculada> = z.object({
-  original: z.object({ id: z.number().int(), codigo: texto, fechaApertura: texto.nullable() }),
+  original: z.object({
+    id: z.number().int(),
+    codigo: texto,
+    fechaApertura: texto.nullable(),
+    borrada: z.boolean(),
+  }),
   valores: z.object({
     idExpediente: z.number().int().nullable(),
     descripcion: texto,

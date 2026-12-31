@@ -44,6 +44,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     headers: { [CABECERA_PASE]: pase },
   });
   expect([peticiones.statusCode, peticiones.json().total]).toEqual([200, 3]);
+  for (const url of ["/api/peticiones/opciones", "/api/peticiones/1"]) {
+    const leida = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
+    expect(leida.statusCode, leida.body).toBe(200);
+  }
   const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
@@ -103,6 +107,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":
       "fechacreacion idexpediente idpeticionsub idsolicitud idsuministrador resultadoevaluacion tipopeticion",
+    "SELECT condor_legacy.tbpeticionessubadjuntos":
+      "idpeticionsub idpeticionsubadjunto nombrearchivo",
     "SELECT condor_legacy.tbrechazos":
       "comentarios esactivo fecharechazo idrechazo idsolicitud motivoprincipal usuariorechazo",
     "SELECT condor_legacy.tbsolicitudes":
@@ -113,8 +119,9 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
       "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":
-      "contratistaprincipal idexpediente idexpedientesuministrador idsuministrador subcontratista",
-    "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
+      "contratistaprincipal idexpediente idexpedientesuministrador idpadre idsuministrador subcontratista",
+    "SELECT expedientes_legacy.tbsuministradores":
+      "consorciopropio idsuministrador nemotecnico nombre",
     "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
     "SELECT lanzadera_legacy.tbusuariosaplicacionespermisos":
       "correousuario esusuariocalidad idaplicacion",

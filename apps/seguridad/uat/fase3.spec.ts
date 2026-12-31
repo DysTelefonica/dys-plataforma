@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { request } from "node:http";
 import { expect, type Page } from "@playwright/test";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
@@ -874,5 +875,84 @@ testConBase(titulo("FA06"), async ({ page: p, abrir }) => {
     await expect(modalDelRel).toHaveCount(0);
   } finally {
     await limpiarDependenciasYRegistroApi(p, puertaActuar.url, 18, nuevoId, true);
+  }
+});
+
+testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const abiertas: ReturnType<typeof request>[] = [];
+  let terminada = false;
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT servidor ocupado",
+      fecha: "2026-04-28",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    const ruta = `${url}/seguridad/api/registros/18/${id}/adjuntos`;
+    const cabeceras = (nombre: string) => ({
+      "content-type": "application/octet-stream",
+      "x-nombre-archivo": nombre,
+      ...cabecerasBase(),
+    });
+    const ocupar = (sitio: number) => {
+      if (terminada) return;
+      const headers = cabeceras(`otra${sitio}.pdf`);
+      const peticion = request(ruta, { method: "POST", headers });
+      peticion
+        .on("error", () => undefined)
+        .on("response", (r) => {
+          r.resume();
+          // The probe below also takes a place for a moment: whoever lost it to the probe asks again.
+          if (r.statusCode === 503) setTimeout(ocupar, 100, sitio);
+        });
+      peticion.write("primera ");
+      abiertas[sitio] = peticion;
+    };
+    for (const sitio of [0, 1, 2]) ocupar(sitio);
+    // An empty file is never stored: its answer only tells whether there is a place.
+    const sonda = async () =>
+      (await p.request.post(ruta, { headers: cabeceras("vacio.pdf"), data: "" })).status();
+    await expect.poll(sonda).toBe(503);
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    const subir = modal.getByRole("button", { name: "Subir adjunto", exact: true });
+    await modal.locator('input[type="file"]').setInputFiles({
+      name: "prueba-ocupado.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(20 * 1024 * 1024, 1),
+    });
+    await subir.click();
+    await expect(modal.getByRole("alert")).toHaveText(
+      "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.",
+    );
+    await expect(modal.locator(".archivo-seleccionado-nombre")).toHaveText("prueba-ocupado.pdf");
+    await captura(p, "FA08", "-claro");
+    await p.evaluate(() => {
+      document.documentElement.dataset.tema = "oscuro";
+    });
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "FA08", "-oscuro-movil");
+
+    abiertas[0]?.end("segunda");
+    await expect.poll(sonda).toBe(400);
+    await subir.click();
+    await expect(modal).toHaveCount(0);
+    await expect(avisoEstado(p)).toContainText("Documento adjunto subido correctamente.");
+    await expect(panelContexto(p)).toContainText("prueba-ocupado.pdf");
+    for (const peticion of abiertas) peticion.end();
+    await expect
+      .poll(async () => {
+        const ficha = await p.request.get(`${url}/seguridad/api/registros/18/${id}`);
+        return ((await ficha.json()) as { adjuntos: unknown[] }).adjuntos.length;
+      })
+      .toBe(4);
+  } finally {
+    terminada = true;
+    for (const peticion of abiertas) peticion.destroy();
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
   }
 });

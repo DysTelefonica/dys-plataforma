@@ -1,5 +1,5 @@
 -- Lista cerrada de permisos del rol de la Lanzadera en el PostgreSQL común. <rol> es el rol de la aplicación.
--- La web da de alta a las personas: INSERT solo de estas columnas (nunca password ni passincialplana), y modifica sus datos: UPDATE solo de las nueve columnas que se editan y de observaciones (quién hizo el último cambio), que la web escribe y nunca lee; sin DELETE sobre esa tabla.
+-- La web da de alta a las personas: INSERT solo de estas columnas (nunca password ni passincialplana), y modifica sus datos: UPDATE solo de las nueve columnas que se editan, de fechabaja (se vacía al reactivar) y de observaciones (quién hizo el último cambio), que la web escribe y nunca lee; sin DELETE sobre esa tabla.
 -- Y gestiona sus permisos por aplicación: INSERT y UPDATE de los siete indicadores (no de la clave) y DELETE de la fila.
 -- El id sale de la identidad: no hace falta permiso sobre su secuencia (lo comprueba tests/rol-lectura.test.ts).
 -- Las aplicaciones solo se leen: SELECT columna a columna de tbaplicaciones, sin INSERT, UPDATE ni DELETE.

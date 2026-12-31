@@ -13,10 +13,13 @@ export type CalculoNc = {
 
 /**
  * Una fila por NC, como subconsulta `calculo`, para unirla por `id` a su tabla, filtrar, contar y paginar. `hoy` es la
- * fecha de Madrid, AAAA-MM-DD. Las citas `fichero:línea` son del código del Access.
+ * fecha de Madrid, AAAA-MM-DD. Las citas `fichero:línea` son del código del Access. Con `sinBorrado`, el estado que tendría
+ * cada una si no estuviera borrada: es el que se enseña de la original en una vinculada, que nunca se ve «Borrada» por
+ * ella. A propósito, a diferencia del Access (modNCVinculada.bas:61 y 86).
  */
-export const calculoProyecto = (hoy: string) =>
+export const calculoProyecto = (hoy: string, sinBorrado = false) =>
   calculo(hoy, {
+    sinBorrado,
     nc: "tbnoconformidades",
     acciones: "tbncaccioncorrectivas",
     tareas: "tbncaccionesrealizadas",
@@ -46,6 +49,7 @@ type Origen = {
   clave: string;
   noRequiereAccion: ReturnType<typeof sql>;
   cierraSinTareas: ReturnType<typeof sql>;
+  sinBorrado?: boolean;
 };
 
 /**
@@ -58,7 +62,7 @@ function calculo(hoy: string, origen: Origen) {
   const clave = sql.ref(origen.clave);
   return sql<CalculoNc>`(
     SELECT id, abierta, fprevcierre, fechacierre, CASE
-      WHEN borrado <> 0 THEN 'BORRADA'
+      ${origen.sinBorrado ? sql`` : sql`WHEN borrado <> 0 THEN 'BORRADA'`}
       WHEN norequiereaccion THEN 'Cerrada'
       WHEN NOT conacciones THEN 'REGISTRADA'
       WHEN sintareas AND ${origen.cierraSinTareas} THEN 'Cerrada'

@@ -65,7 +65,7 @@ const crudo = (correo: string) =>
     `SELECT esadministrador || '|' || activado FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${correo}'`,
   );
 
-const lista = (p: Page) => p.getByRole("table", { name: "Personas con acceso a la Lanzadera" });
+const lista = (p: Page) => p.getByRole("table", { name: "Personas de la Lanzadera" });
 const fila = (p: Page, nombre: string) => lista(p).locator("tbody tr").filter({ hasText: nombre });
 const dato = (donde: Locator, etiqueta: string) =>
   donde

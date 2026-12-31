@@ -88,7 +88,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/auth.ts": "74e6564785b8",
       "src/server/sesiones.ts": "19e59ae53d2c",
     },
@@ -119,7 +119,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/shared/personas.ts": "8086b651e5d8",
+      "src/shared/personas.ts": "4a19a210dd40",
     },
   },
   {
@@ -275,10 +275,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "La contraseña nueva lleva entre 12 y 200 caracteres, debe ser distinta de la actual y las dos copias deben coincidir. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, el diálogo lo dice y puede escribir otra. Debajo de cada campo, un mensaje dice qué falla.",
       "Esta sesión sigue abierta; las que tuviera abiertas en otro sitio se cierran. Si se equivoca con la contraseña actual, el diálogo dice «La contraseña actual no es correcta.»; los fallos cuentan igual que al iniciar sesión y, si son muchos, bloquean el acceso un tiempo.",
-      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
+      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado, 20 segundos como mucho. Si no hay conexión, no se envía nada y la contraseña no cambia. Si la respuesta no llega, dice «No sabemos si la contraseña ha cambiado.»: la próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
     ],
     revisado: {
-      "src/web/CambiarContrasena.tsx": "f0107087c2a9",
+      "src/web/CambiarContrasena.tsx": "15e9c4859bf5",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
@@ -340,7 +340,15 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     categoria: "referencia",
     rutas: ["/admin/personas"],
     roles: SOLO_ADMINISTRACION,
-    palabrasClave: ["personas", "buscar", "lista", "ficha", "administracion", "desactivada"],
+    palabrasClave: [
+      "personas",
+      "buscar",
+      "lista",
+      "ficha",
+      "administracion",
+      "desactivada",
+      "sin cuenta",
+    ],
     pasos: [
       "Entre en «Personas», en «Administración» del menú lateral.",
       "Escriba en «Buscar por nombre»: la lista se filtra sola, sin distinguir mayúsculas ni tildes. Con «Borrar búsqueda» vuelve a verlas todas.",
@@ -348,11 +356,13 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Con el campo vacío salen todas las personas, también las desactivadas, marcadas «Desactivada». La columna «Rol» dice «Administrador global» o «Persona usuaria», y el cargo si lo tiene. Bajo el campo, un mensaje dice cuántas se han encontrado.",
-      "No todos los botones salen en todas las filas. «Permisos» solo en personas activas que no son administradoras globales. «Enlace de acceso», en personas activas que no son administradoras globales. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
+      "No todos los botones salen en todas las filas. «Permisos» sale en todas: en personas activas que no son administradoras globales sirve para cambiarlos; en las demás, solo para verlos. «Enlace de acceso», en personas activas que no son administradoras globales. «Ver como» está desactivado en las administradoras globales, con el texto «No disponible: es administrador global». En una persona desactivada el botón aparece, pero al usarlo se rechaza con «Esa persona no está activa.».",
+      "Al final de la lista están las personas que figuran en la Lanzadera anterior y no tienen cuenta en la web, marcadas «Sin cuenta en la web»: también las desactivadas, las dadas de baja y las administradoras. Se buscan igual que las demás, pero solo tienen los botones «Ficha» y «Permisos», los dos de solo lectura. Si no tienen nombre, sale su correo; si no tienen correo, «Sin correo».",
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/PersonasSinCuenta.tsx": "f5630c72f45a",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -379,9 +389,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
       "src/web/editar.ts": "919484ad4d1a",
-      "src/shared/personas.ts": "8086b651e5d8",
+      "src/shared/personas.ts": "4a19a210dd40",
     },
   },
   {
@@ -416,7 +426,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
       "src/web/ReactivarConBaja.tsx": "c07ff1b0668d",
       "src/web/editar.ts": "919484ad4d1a",
       "src/web/ficha.ts": "3f688420aefc",
@@ -424,8 +434,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
   },
   {
     id: "personas-permisos",
-    titulo: "Dar y quitar permisos a una persona",
-    resumen: "Cómo cambiar lo que una persona puede abrir en cada aplicación.",
+    titulo: "Ver, dar y quitar permisos a una persona",
+    resumen: "Cómo ver y cambiar lo que una persona puede abrir en cada aplicación.",
     categoria: "como-hacer",
     rutas: ["/admin/personas"],
     roles: SOLO_ADMINISTRACION,
@@ -437,6 +447,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "secretaria",
       "economia",
       "quitar permisos",
+      "desactivada",
+      "solo lectura",
     ],
     pasos: [
       "En «Personas», pulse «Permisos» en la fila de la persona. Se abre «Permisos de …», con un bloque por aplicación.",
@@ -446,10 +458,13 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Cada aplicación se guarda por separado, y el cambio se ve en el menú de la persona en su siguiente petición. «Guardar» necesita al menos una casilla; para dejar a la persona sin permisos, use «Quitar permisos». Con solo «Avisos de calidad», la persona no podrá abrir la aplicación, y el diálogo lo avisa.",
-      "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
+      "En las personas desactivadas, dadas de baja, administradoras globales o sin cuenta en la web, «Permisos» solo enseña lo guardado: no hay casillas ni «Guardar». Una frase dice qué significan. En una persona desactivada, son los que tendría si se reactivara, porque ahora no puede entrar. Una administradora global entra en todas las aplicaciones aunque no tenga ninguno marcado. En una persona sin cuenta en la web, son los de la Lanzadera anterior.",
+      "Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/PermisosLectura.tsx": "6f35868b00d4",
+      "src/web/personas-lista.ts": "285200551a89",
       "src/server/rutas-personas.ts": "500df6e8661d",
       "src/server/permisos-personas.ts": "a4d171ef61c4",
     },
@@ -474,7 +489,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -509,7 +524,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "2fc58283544d",
+      "src/web/Personas.tsx": "955983f9e68f",
       "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",

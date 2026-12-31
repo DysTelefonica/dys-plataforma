@@ -6,7 +6,7 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { migrarReplica } from "../../src/server/migrator.js";
-import type { RespuestaPeticiones } from "../../src/shared/peticiones.js";
+import type { FichaPeticion, RespuestaPeticiones } from "../../src/shared/peticiones.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
@@ -169,19 +169,129 @@ it("combina todos los filtros, pagina e informa del total", async () => {
   expect([pagina.filas.map((f) => f.id), pagina.total]).toEqual([[1], 2]);
 });
 
-it("al ver como un Técnico, la consulta se atiende y queda anotada con las dos personas", async () => {
+const ejecutarSql = (orden: string) => sql.raw(orden).execute(bd.db);
+
+it("[CON-015/filtros-solo-con-valores-en-uso] ofrece a cualquier perfil los que tienen alguna petición, por orden de texto, y los responsables de Calidad activos", async () => {
+  await insertar(10, "2026-12-28", { expediente: 398, suministrador: 998 });
+  await insertar(11, "2026-12-28", { expediente: 999 });
+  await insertar(12, "2026-12-28", { expediente: 305 });
+  await insertar(13, "2026-12-28", { expediente: 0, suministrador: 0 });
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+    SET nemotecnico = ' ', nombre = ' sub-b ' WHERE idsuministrador = 4`);
+  await ejecutarSql(`UPDATE expedientes_legacy.tbexpedientes SET
+    codexp = CASE WHEN idexpediente IN (210, 305) THEN ' ' ELSE codexp END,
+    nemotecnico = CASE WHEN idexpediente IN (398, 305) THEN NULL ELSE nemotecnico END`);
+  await ejecutarSql(`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = '2026-01-01'
+    WHERE id = 900002`);
+  for (const pase of [admin, calidad, tecnico]) {
+    const res = await pedir("/opciones", pase());
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      {
+        // Left out: 1 and 2, without petitions.
+        subsuministradores: [
+          { id: 4, nombre: "sub-b" },
+          { id: 3, nombre: "SUB-C" },
+          { id: 998, nombre: "Sub-suministrador 998" },
+        ],
+        expedientes: [
+          { id: 398, nombre: "EXP-2026-0398" },
+          { id: 412, nombre: "EXP-2026-0412 - NEMO-PRUEBA-412" },
+          { id: 305, nombre: "Expediente 305" },
+          { id: 999, nombre: "Expediente 999" },
+          { id: 210, nombre: "NEMO-PRUEBA-210" },
+        ],
+        responsablesCalidad: [{ id: 900004, nombre: "Persona Prueba04" }],
+      },
+    ]);
+  }
+});
+
+async function ficha(id: number, pase = admin()): Promise<FichaPeticion> {
+  const res = await pedir(`/${id}`, pase);
+  expect(res.statusCode, res.body).toBe(200);
+  return res.json();
+}
+
+it("[CON-015/ficha-en-consulta] cualquier perfil, también un Técnico ajeno al expediente, lee solo lo que enseña el Access", async () => {
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = 'Sí'
+    WHERE idsuministrador = 1`);
+  for (const pase of [admin, calidad, tecnico]) {
+    expect(await ficha(1, pase())).toEqual({
+      id: 1,
+      idExpediente: 412,
+      codigoExpediente: "EXP-2026-0412",
+      nemotecnico: "NEMO-PRUEBA-412",
+      cadenaContratacion: [["SUM-A"]],
+      idSubsuministrador: 3,
+      subsuministrador: "SUB-C",
+      tipo: "PCSUB",
+      resultado: "APROBADA",
+      documento: { id: 1, nombre: "peticion-1-original.pdf" },
+      idSolicitud: 1003,
+    });
+    // Without document, solicitud or any company of the group in the expediente.
+    expect(await ficha(2, pase())).toMatchObject({
+      idExpediente: 210,
+      documento: null,
+      idSolicitud: null,
+      cadenaContratacion: [],
+    });
+  }
+});
+
+it("[CON-015/ficha-en-consulta] la cadena llega de la raíz a cada empresa del grupo más alta de su rama", async () => {
+  // Own companies: 2 and 4, the latter without nemotécnico: the Access shows its number, not its name.
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = 'Sí'
+    WHERE idsuministrador = 2`);
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+    SET consorciopropio = 'SÍ', nemotecnico = ' ' WHERE idsuministrador = 4`);
+  await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+    (idexpedientesuministrador, idexpediente, idsuministrador, idpadre) VALUES
+    (31, 412, 2, 1), (32, 412, 4, 31), (33, 412, 3, 31), (34, 412, 2, 1),
+    (35, 412, 4, 777), (36, 412, 4, 37), (37, 412, 1, 38), (38, 412, 3, 37)`);
+  // Not in it: 32, under an own company; 33, not own; 34, a repeated route. 37 and 38 are a cycle.
+  const cadena = [["SUM-A", "SUM-B"], ["4"], ["SUB-C", "SUM-A", "4"]];
+  expect((await ficha(1)).cadenaContratacion).toEqual(cadena);
+});
+
+it("[CON-015/ficha-en-consulta] se abre sin sub-suministrador, pero no sin expediente, como en el Access", async () => {
+  await insertar(10, "2026-12-28", { suministrador: 998 });
+  await insertar(11, "2026-12-28", { expediente: 999 });
+  expect(await ficha(10)).toMatchObject({ idSubsuministrador: 998, subsuministrador: null });
+  const respuestas = [await pedir("/11"), await pedir("/9999")];
+  expect(respuestas.map((r) => [r.statusCode, r.json().error])).toEqual([
+    [404, "No se ha encontrado el expediente de la petición."],
+    [404, "No se ha encontrado la petición."],
+  ]);
+});
+
+it.each(["0", "-1", "1e3", "abc", "2147483648"])("rechaza la petición «%s» con 400", async (id) => {
+  const res = await pedir(`/${id}`);
+  const error = "El número de petición no es válido.";
+  expect([res.statusCode, res.json()]).toEqual([400, { error }]);
+});
+
+const RUTAS = ["", "/opciones", "/2"];
+
+it("al ver como un Técnico, cada consulta se atiende y queda anotada con las dos personas", async () => {
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
     modo: "ver",
   };
   const pase = firmarPase(claves, { EsUsuarioTecnico: true }, { sub: "900003", suplantacion });
-  expect(await ids("", pase)).toEqual([3, 2, 1]);
+  for (const ruta of RUTAS) expect((await pedir(ruta, pase)).statusCode).toBe(200);
   const { rows } = await sql`SELECT actor_id, sujeto_id, modo, ruta
-    FROM condor.auditoria`.execute(bd.db);
-  expect(rows).toEqual([
-    { actor_id: 900001, sujeto_id: 900003, modo: "ver", ruta: "/api/peticiones" },
-  ]);
+    FROM condor.auditoria ORDER BY id`.execute(bd.db);
+  expect(rows).toEqual(
+    RUTAS.map((ruta) => ({
+      actor_id: 900001,
+      sujeto_id: 900003,
+      modo: "ver",
+      ruta: `/api/peticiones${ruta}`,
+    })),
+  );
 });
 
 it.each([
@@ -202,9 +312,11 @@ it.each([
 it("responde 401 sin pase, 403 sin acceso a Condor y 503 sin base de datos", async () => {
   const sinBd = await buildApp(config(), { logger });
   const error = "Ahora no se pueden consultar las peticiones porque no hay base de datos.";
-  expect((await app.inject({ url: "/api/peticiones" })).statusCode).toBe(401);
-  expect((await pedir("", firmarPase(claves, {}))).statusCode).toBe(403);
-  const res = await pedir("", admin(), sinBd);
+  for (const ruta of RUTAS) {
+    expect((await app.inject({ url: `/api/peticiones${ruta}` })).statusCode).toBe(401);
+    expect((await pedir(ruta, firmarPase(claves, {}))).statusCode).toBe(403);
+    const res = await pedir(ruta, admin(), sinBd);
+    expect([res.statusCode, res.json()]).toEqual([503, { error }]);
+  }
   await sinBd.close();
-  expect([res.statusCode, res.json()]).toEqual([503, { error }]);
 });
