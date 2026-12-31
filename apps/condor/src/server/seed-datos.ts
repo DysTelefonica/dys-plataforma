@@ -1,5 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import { exigirReplica } from "./migrator.js";
+import { TABLAS_HISTORIAL } from "./seed-historial.js";
+import { TABLAS_SOLICITUDES } from "./seed-solicitudes.js";
 
 /*
  * Synthetic seed for disposable databases created with `db:migrate:replica`. Every person, supplier,
@@ -11,7 +13,8 @@ import { exigirReplica } from "./migrator.js";
  * `modEnumeradores.bas` at 26be0a2; `orden` and the initial/final flags are assumptions.
  */
 
-type Fila = Record<string, string | number | null>;
+export type Fila = Record<string, string | number | null>;
+export type TablaSemilla = { tabla: string; filas: readonly Fila[]; identidad?: string };
 
 const ESTADOS: readonly Fila[] = [
   "PRE-REGISTRO",
@@ -187,7 +190,7 @@ const NO_CONFORMIDADES: readonly Fila[] = [
 ];
 
 /** Insertion order follows the foreign keys. */
-const TABLAS: readonly { tabla: string; filas: readonly Fila[]; identidad?: string }[] = [
+const TABLAS: readonly TablaSemilla[] = [
   { tabla: "condor_legacy.tbestados", filas: ESTADOS },
   { tabla: "condor_legacy.tbtransiciones", filas: TRANSICIONES },
   { tabla: "lanzadera_legacy.tbusuariosaplicaciones", filas: USUARIOS, identidad: "id" },
@@ -204,6 +207,8 @@ const TABLAS: readonly { tabla: string; filas: readonly Fila[]; identidad?: stri
     identidad: "idexpedienteresponsable",
   },
   { tabla: "noconformidades_legacy.tbnoconformidades", filas: NO_CONFORMIDADES },
+  ...TABLAS_SOLICITUDES,
+  ...TABLAS_HISTORIAL,
 ];
 
 async function insertar(db: Kysely<unknown>, tabla: string, filas: readonly Fila[]): Promise<void> {

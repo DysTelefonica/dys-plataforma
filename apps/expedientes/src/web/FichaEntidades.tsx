@@ -45,7 +45,7 @@ import { ComboAnadir } from "./ComboAnadir";
 import { type FamiliaCombo, yaEstabaAnadida } from "./combo-anadir";
 import { Dialogo } from "./Dialogo";
 import { euros } from "./etiquetas";
-import { parseImporte } from "./ficha-edicion";
+import { FORMATO_IMPORTE, parseImporte } from "./ficha-edicion";
 import { Icon } from "./Icon";
 import { candidatosDisponibles } from "./resp-calidad-seguridad";
 import { responsableExistente } from "./responsable-existente";
@@ -678,7 +678,7 @@ export function FichaEntidades({ ficha }: { ficha: Ficha }) {
       biigic === undefined ||
       biexenta === undefined
     ) {
-      setError("Alguno de los importes no es un número válido.");
+      setError(`Alguno de los importes ${FORMATO_IMPORTE}`);
       return;
     }
     const cuerpo: AltaAnualidad = { anio, biiva, biipsi, biigic, biexenta };
