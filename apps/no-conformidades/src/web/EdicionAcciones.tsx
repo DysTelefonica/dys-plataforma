@@ -184,7 +184,7 @@ function FormularioAccion({
               hecho: "Acción grabada.",
               ...(accion
                 ? { ademas: fraseEstado(guardada, nc.base) }
-                : { atencion: avisoSigueCerrada(guardada, nc.sinAccion) }),
+                : { atencion: avisoSigueCerrada(guardada) }),
             });
           },
           f.rechazar,
@@ -621,12 +621,6 @@ export function EdicionAcciones() {
             Añadir acción
           </button>
         </div>
-      )}
-      {!motivo && nc.sinAccion && (
-        <p className="note blu">
-          En «General» dice que no requiere acciones correctivas, y por eso está cerrada. Aun así se
-          pueden añadir.
-        </p>
       )}
       <Acciones base={nc.base} acciones={nc.acciones} mandos={mandos} />
       {abierta?.que === "accion" && <VentanaAccion accion={abierta.accion} cerrar={cerrar} />}

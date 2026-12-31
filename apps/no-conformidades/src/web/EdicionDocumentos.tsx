@@ -288,7 +288,8 @@ export function Documentos({
 /** «Documentos»: los de la no conformidad y los de sus tareas. */
 export function EdicionDocumentos() {
   const { nc, me } = useFicha();
-  const tareas = nc.acciones.flatMap((a) =>
+  // Sin acciones correctivas, a sus tareas no se les añade nada.
+  const tareas = (nc.sinAccion ? [] : nc.acciones).flatMap((a) =>
     a.tareas.map((t) => ({ valor: t.id, texto: `Tarea ${a.numero}.${t.numero}. ${t.texto}` })),
   );
   return (

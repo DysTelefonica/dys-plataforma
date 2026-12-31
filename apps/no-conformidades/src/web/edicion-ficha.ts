@@ -48,10 +48,11 @@ type Parte = "acciones" | "eficacia" | "notas" | "documentos";
 
 /** Por qué esa pestaña es solo para leer; `undefined` si se puede cambiar. */
 export function impedimento(
-  { original, estado, general }: Pick<NcAbierta, "original" | "estado" | "general">,
+  nc: Pick<NcAbierta, "original" | "estado" | "general"> & Partial<NcAbierta>,
   rol: Me["rol"],
   parte: Parte,
 ): string | undefined {
+  const { original, estado, general, sinAccion } = nc;
   if (rol === "tecnico") {
     if (parte === "acciones") {
       return "Solo Calidad y los administradores cambian las acciones y las tareas.";
@@ -65,6 +66,9 @@ export function impedimento(
     return parte === "acciones"
       ? "Está borrada. Para cambiar sus acciones, primero hay que habilitarla."
       : "Está borrada. Para cambiarla, primero hay que habilitarla.";
+  }
+  if (sinAccion && parte === "acciones") {
+    return "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.";
   }
   if (original) {
     const vinculada = `Está vinculada a ${original.codigo}`;
@@ -107,16 +111,11 @@ export function fraseAlEliminar(guardada: Omit<NcGuardada, "codigo">, base?: Bas
     : frase;
 }
 
-/** Una acción nueva no la reabre hasta que tiene una tarea; si dice que no las requiere, tampoco entonces. */
-export function avisoSigueCerrada(
-  { estado }: Pick<NcGuardada, "estado">,
-  sinAccion = false,
-): string | undefined {
-  if (estado !== CERRADA) return undefined;
-  return sinAccion
-    ? "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas."
-    : "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución.";
-}
+/** Una acción nueva no la reabre hasta que tiene una tarea. */
+export const avisoSigueCerrada = ({ estado }: Pick<NcGuardada, "estado">): string | undefined =>
+  estado === CERRADA
+    ? "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución."
+    : undefined;
 
 /** Al eliminar un documento. En auditoría, varios pueden usar el mismo fichero. */
 export const preguntaDocumento = (base: Base | "auditorias"): string =>

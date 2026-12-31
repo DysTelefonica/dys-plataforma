@@ -2,6 +2,8 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import type { FichaNcAuditoria } from "../shared/ficha-auditoria";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
+import type { escribir } from "./api";
+import { Dialogo } from "./Dialogo";
 import { abrirNc, type NcAbierta } from "./edicion-ficha";
 import { type Pestana, Pestanas } from "./FichaPartes";
 import { Hecho, type LoHecho } from "./Hecho";
@@ -10,7 +12,7 @@ import { PreguntaAlSalir, SinGrabar, useHaySinGrabar, useSeGraba } from "./SinGr
 /* Lo que comparten las pantallas que graban desde una lista o una ficha: quién es, si puede y qué se ha hecho. */
 
 type Pantalla = {
-  me: Me;
+  me: Parameters<typeof escribir>[0];
   /** Por qué no puede grabar nada, si solo está viendo la aplicación como otra persona. */
   viendo: string | false;
   avisar: (aviso: LoHecho) => void;
@@ -28,10 +30,18 @@ export function usePantalla(): Pantalla {
 export function PantallaEditable({ me, children }: { me: Me; children?: ReactNode }) {
   const [aviso, setAviso] = useState<LoHecho & { vez: number }>();
   const { vez, ...hecho } = aviso ?? { vez: 0, hecho: "" };
+  const [pregunta, setPregunta] = useState<{ que: string; responder: (si: boolean) => void }>();
+  const responder = (si: boolean) => {
+    setPregunta(undefined);
+    pregunta?.responder(si);
+  };
+  /** Lo que pide confirmar el servidor (api.ts). */
+  const preguntar = (que: string) =>
+    new Promise<boolean>((listo) => setPregunta({ que, responder: listo }));
   return (
     <ContextoPantalla
       value={{
-        me,
+        me: { ...me, preguntar },
         viendo:
           me.suplantacion?.modo === "ver" &&
           "Está viendo la aplicación como otra persona, en solo lectura: no puede grabar.",
@@ -41,6 +51,17 @@ export function PantallaEditable({ me, children }: { me: Me; children?: ReactNod
     >
       {aviso && <Hecho key={vez} {...hecho} />}
       <PreguntaAlSalir>{children}</PreguntaAlSalir>
+      {pregunta && (
+        <Dialogo
+          titulo="¿Seguir adelante?"
+          texto={pregunta.que}
+          si="Seguir"
+          no="No seguir"
+          peligro
+          onSi={() => responder(true)}
+          onNo={() => responder(false)}
+        />
+      )}
     </ContextoPantalla>
   );
 }

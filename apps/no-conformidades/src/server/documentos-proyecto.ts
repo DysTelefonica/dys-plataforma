@@ -12,6 +12,7 @@ import {
 import { idSchema } from "../shared/nc-proyecto.js";
 import { noValida } from "./acciones-proyecto.js";
 import { type ClaseNc, type FilaComun, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn, sinConfirmar } from "./confirmar.js";
 import type { Database } from "./db.js";
 import { SIN_ALMACEN } from "./documentos.js";
 import {
@@ -50,6 +51,8 @@ import { esDeCalidad, firmante } from "./identidad.js";
 
 const ULTIMA_EVIDENCIA =
   "Es la única evidencia de una tarea terminada. Añada otra antes de eliminar esta.";
+const SIN_EVIDENCIA =
+  "Es la única evidencia de una tarea terminada. Si la elimina, la tarea se queda sin ninguna y sigue terminada.";
 export const COMPARTIDO =
   "El documento se ha eliminado. Su fichero se conserva: lo usa otro documento.";
 export const FICHERO_NO_ELIMINADO =
@@ -230,8 +233,10 @@ export function rutasDocumentos(
         elegido,
         documentos,
         (guardar) =>
-          escribir(db, clase, id, persona, async (trx) => {
+          escribir(db, clase, id, persona, async (trx, nc) => {
             if (tarea !== undefined) {
+              const motivo = clase.sinAcciones(nc);
+              if (motivo) return rechazo(409, motivo);
               const { rows } = await sql`SELECT 1 FROM ${tabla(origen.tareas)} t
                 JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
                 WHERE t.idaccionrealizada = ${tarea}
@@ -270,7 +275,7 @@ export function rutasDocumentos(
     return reply.code(estado).send(cuerpo);
   });
 
-  rutas.delete(rutaDocumento, async ({ identidad, params, body, log }, reply) => {
+  rutas.delete(rutaDocumento, async ({ identidad, params, body, log, headers }, reply) => {
     if (!identidad || !db || !carpeta) throw new Error("Falta la identidad, la base o la carpeta");
     const ids = idsDocumento.safeParse(params);
     if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -279,7 +284,10 @@ export function rutasDocumentos(
     let nombre = "";
     let carpetas: string[] = [];
     const eliminar = sobreDocumento(clase, ids.data, data.base, async (trx, d, dueno, nc) => {
-      if (d.unicaEvidencia) return rechazo(409, ULTIMA_EVIDENCIA);
+      if (d.unicaEvidencia && clase.exigeEvidencia) return rechazo(409, ULTIMA_EVIDENCIA);
+      const si = confirmadoEn(headers);
+      const falta = d.unicaEvidencia && sinConfirmar("evidencia", SIN_EVIDENCIA, si);
+      if (falta) return falta;
       nombre = d.nombreanexo ?? "";
       // Antes de eliminar la fila, que es la que dice dónde está.
       if (nombre !== "") carpetas = await documentos.ubicar(trx, d.id);
@@ -288,7 +296,8 @@ export function rutasDocumentos(
       const deQuien =
         dueno.de === "idnc" ? `de NC:${clase.nombre(nc)}` : `AR:${d.textoTarea ?? ""}`;
       const titulo = `Eliminación de Documento; ${d.titulo} ${deQuien}`;
-      return { estado: 200, cuerpo: {}, entrada: { ...dueno, titulo, linea: null } };
+      const linea = d.unicaEvidencia ? "Era la única evidencia de la tarea, ya terminada." : null;
+      return { estado: 200, cuerpo: {}, entrada: { ...dueno, titulo, linea } };
     });
     const persona = firmante(identidad);
     const { estado, cuerpo } = await escribir(db, clase, ids.data.id, persona, eliminar);

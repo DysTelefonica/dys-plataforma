@@ -149,6 +149,7 @@ testConBase(titulo("ES01"), async ({ page: p, abrir }) => {
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1366);
     await captura(p, "ES01", "-modal-oscuro");
     await p.keyboard.press("Escape");
+    await responder(p, "Salir sin guardar");
     await expect(modal).toHaveCount(0);
   } finally {
     await borrarRegistroApi(p, url, 18, nuevoId);
@@ -792,6 +793,7 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
   const escrituras: string[] = [];
   p.on("request", (r) => r.method() !== "GET" && escrituras.push(r.method()));
   let id: number | undefined;
+  let copiaId: number | undefined;
   try {
     id = await crearRegistroApi(p, url, 18, {
       asunto: "Prueba UAT salida",
@@ -836,6 +838,24 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await p.keyboard.press("Escape");
     await expect(pregunta).toHaveCount(0);
     await expect(cancelar).toBeFocused();
+    await expect(asunto).toHaveValue("Prueba UAT salida cambiada");
+
+    // If the record cannot be read again meanwhile (coming back to the tab), what is typed stays.
+    const fallaAlReleer = async () => {
+      const lectura = `**/api/registros/18/${id}`;
+      await p.route(lectura, (ruta) => ruta.fulfill({ status: 500, json: { error: "Fallo" } }));
+      await Promise.all([
+        p.waitForResponse((r) => r.status() === 500),
+        p.evaluate(() => {
+          const ahora = Date.now;
+          Date.now = () => ahora() + 60_000;
+          window.dispatchEvent(new Event("visibilitychange"));
+        }),
+      ]);
+      await expect(p.getByRole("button", { name: "Reintentar", exact: true })).toBeVisible();
+      await p.unroute(lectura);
+    };
+    await fallaAlReleer();
     await expect(asunto).toHaveValue("Prueba UAT salida cambiada");
 
     // Changing page, with a link and with the buttons of the browser.
@@ -884,15 +904,24 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await expect(formulario).toHaveCount(0);
     expect(escrituras).toEqual(["PUT"]);
 
+    // Without connection it says so, every time, and what is typed stays.
+    await editar.click();
+    await asunto.fill("Prueba UAT sin conexión");
+    await p.context().setOffline(true);
+    const intentos: string[] = [];
+    p.on("requestfailed", (r) => r.method() === "PUT" && intentos.push(r.method()));
+    for (const veces of [1, 2]) {
+      await formulario.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+      await expect(formulario).toContainText("No se ha podido conectar");
+      await expect.poll(() => intentos.length).toBe(veces);
+    }
+    await p.context().setOffline(false);
+    await expect(asunto).toHaveValue("Prueba UAT sin conexión");
+    await cancelar.click();
+    await responder(p, "Salir sin guardar");
+    escrituras.splice(1);
+
     // Asked on the way to another page, Guardar saves once, even with a double click, and goes there.
-    let soltar = () => {};
-    const retenida = new Promise<void>((r) => {
-      soltar = r;
-    });
-    await p.route(`**/api/registros/18/${id}`, async (ruta) => {
-      if (ruta.request().method() === "PUT") await retenida;
-      await ruta.continue();
-    });
     await editar.click();
     await asunto.fill("Prueba UAT salida guardada al irse");
     await p.getByRole("link", { name: "Volver al buscador", exact: true }).click();
@@ -900,18 +929,82 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
       (boton as HTMLButtonElement).click();
       (boton as HTMLButtonElement).click();
     });
-    // While it is being saved nobody leaves, and nothing is asked.
-    await expect(formulario.getByRole("button", { name: "Guardando…" })).toBeVisible();
-    await inicio.click();
-    await expect(p).toHaveURL(new RegExp(`/registros/18/${id}$`));
-    await expect(pregunta).toHaveCount(0);
-    soltar();
     await expect(p).toHaveURL(new RegExp(`^${url}/seguridad/buscador(\\?|$)`));
     expect(escrituras).toEqual(["PUT", "PUT"]);
     await abrirFicha();
     await expect(p.getByRole("heading", { level: 1 })).toContainText("guardada al irse");
+
+    // The dialogs of the left panel stay too when the record cannot be read again.
+    await p.getByRole("button", { name: "Añadir relación", exact: true }).click();
+    const relacion = p.getByRole("dialog", { name: "Añadir relación" });
+    await relacion.getByLabel(/^Buscar registro/).fill("Texto a medias");
+    await fallaAlReleer();
+    await expect(relacion.getByLabel(/^Buscar registro/)).toHaveValue("Texto a medias");
+    await p.keyboard.press("Escape");
+    await expect(relacion).toHaveCount(0);
+
+    // Copy: only what changes over the copied data counts. The X, a click outside and Escape ask too.
+    const modal = dialogoRegistro(p);
+    const copiar = p.getByRole("button", { name: "Copiar registro", exact: true });
+    await copiar.click();
+    await p.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    await copiar.click();
+    await modal.getByLabel("Asunto").fill("Prueba UAT salida copiada");
+    for (const salir of [
+      () => modal.getByRole("button", { name: "Cerrar formulario de registro" }).click(),
+      () => modal.click({ position: { x: 5, y: 5 } }),
+      () => p.keyboard.press("Escape"),
+    ]) {
+      await salir();
+      await responder(p, "Seguir editando");
+      await expect(modal.getByLabel("Asunto")).toHaveValue("Prueba UAT salida copiada");
+    }
+
+    // Escape goes on editing also when the question has lost the focus.
+    await p.keyboard.press("Escape");
+    await seguir.evaluate((boton) => boton.blur());
+    await p.keyboard.press("Escape");
+    await expect(pregunta).toHaveCount(0);
+    await expect(modal).toBeVisible();
+
+    // While it is being saved nobody leaves; then it goes to the new record without asking.
+    let soltar = () => {};
+    const retenida = new Promise<void>((r) => {
+      soltar = r;
+    });
+    await p.route("**/api/registros/18", async (ruta) => {
+      await retenida;
+      await ruta.continue();
+    });
+    await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await responder(p, "Guardar");
+    await expect(modal.getByRole("button", { name: "Creando copia…" })).toBeVisible();
+    await p.evaluate(() => window.history.forward());
+    await p.keyboard.press("Escape");
+    await expect(modal).toBeVisible();
+    await expect(pregunta).toHaveCount(0);
+    soltar();
+    await expect(avisoEstado(p)).toContainText("Registro copiado correctamente.");
+    copiaId = extraerIdDeUrl(p.url(), 18);
+    expect(copiaId).not.toBe(id);
+    expect(escrituras).toEqual(["PUT", "PUT", "POST"]);
+
+    // New record: leaves without asking if nothing is typed.
+    await p.goto(`${url}/seguridad/buscador`);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    await modal.getByLabel("Asunto").fill("Prueba UAT sin guardar");
+    await p.keyboard.press("Escape");
+    await captura(p, "ES09");
+    await responder(p, "Salir sin guardar");
+    await expect(modal).toHaveCount(0);
+    expect(escrituras).toEqual(["PUT", "PUT", "POST"]);
   } finally {
     await borrarRegistroApi(p, url, 18, id);
+    await borrarRegistroApi(p, url, 18, copiaId);
   }
 });
 

@@ -247,7 +247,7 @@ test(titulo("AU08"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).getByText("Motivo de que no requiera acción correctiva")).toBeVisible();
   await captura(p, "AU08", "-a-sin-accion");
   await pestana(p, "Acciones y tareas").click();
-  await expect(panel(p)).toContainText("Aun así se pueden añadir.");
+  await expect(panel(p)).toContainText("no se pueden añadir ni cambiar.");
   await expect(panel(p)).toContainText("No tiene acciones correctivas.");
   await pestana(p, "Control de eficacia").click();
   await expect(panel(p)).toHaveText(
