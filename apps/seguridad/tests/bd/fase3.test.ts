@@ -27,6 +27,7 @@ import {
   CODIGO_ADJUNTO_DUPLICADO,
   CODIGO_RELACION_DUPLICADA,
   MAX_BYTES_ADJUNTO,
+  SUBIDA_AGOTADA,
 } from "../../src/shared/fase3.js";
 import {
   adjuntoFichaSchema,
@@ -932,9 +933,63 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
         await subir(URL_BORRAR, "cuarta.pdf");
       });
 
+      it("tells in Spanish who did not send the whole file in time that it was not stored", async () => {
+        Object.assign(app.server, { connectionsCheckingInterval: 100 });
+        const antes = await estado();
+        const { respuesta } = await empezar("11/2", "lenta.pdf", "x");
+        Object.assign(app.server, { requestTimeout: 1_000, headersTimeout: 1_000 });
+        expect(await respuesta).toEqual({ estado: 408, cuerpo: { error: SUBIDA_AGOTADA } });
+        await vi.waitFor(async () => expect(await estado()).toEqual(antes), 5_000);
+      });
+
+      it.each([
+        [
+          "the record",
+          sql`SELECT 1 FROM seguridad_legacy.tbfichacontratista
+            WHERE idfichacontratista = 2 FOR UPDATE`,
+        ],
+        [
+          "the attachments",
+          sql`LOCK TABLE seguridad_legacy.tb0adjuntos IN SHARE ROW EXCLUSIVE MODE`,
+        ],
+      ])(
+        "gives up storing while somebody holds %s, and gives the places back",
+        async (_que, bloqueo) => {
+          const antes = await estado();
+          const deshecha = bd.db.transaction().execute(async (trx) => {
+            await bloqueo.execute(trx);
+            const subidas = ["1.pdf", "2.pdf", "3.pdf"].map(async (nombre) =>
+              app.inject({
+                method: "POST",
+                url: `${URL_BORRAR}/adjuntos`,
+                headers: await cabecerasSubida(nombre),
+                payload: Buffer.from("contenido"),
+              }),
+            );
+            const respuestas = await Promise.race([
+              Promise.all(subidas),
+              new Promise<never>((_sigue, falla) =>
+                setTimeout(falla, 15_000, new Error("still waiting")),
+              ),
+            ]);
+            for (const res of respuestas) {
+              expect(res.statusCode, res.body).toBe(503);
+              expect(res.json()).toEqual({
+                error:
+                  "No se ha guardado el archivo: en este momento alguien está guardando este registro o eliminando cualquier otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.",
+              });
+            }
+            throw new Error("rollback");
+          });
+          await expect(deshecha).rejects.toThrow("rollback");
+          expect(await estado()).toEqual(antes);
+          await subir(URL_BORRAR, "1.pdf");
+        },
+      );
+
       it.each([
         ["waits for a commit still in progress and finds its row", 1, 201],
-        ["keeps the file of a commit that ends after giving up", 6, 500],
+        ["keeps the file of a commit that ends after giving up, and audits it then", 6, 500],
       ])("when the answer of the commit is lost, %s", async (_caso, segundos, esperado) => {
         await sql
           .raw(`CREATE FUNCTION public.tarda() RETURNS trigger LANGUAGE plpgsql
@@ -986,6 +1041,16 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
           expect(lineas.filter((l) => l.includes(`seguridad.adjunto.${codigo}`))).toEqual([
             expect.stringMatching(/"registro_id":2,"adjunto_id":\d+/),
           ]);
+          const altas = () =>
+            lineas.filter((l) => l.includes('"action":"seguridad.adjunto.create"'));
+          await vi.waitFor(() => expect(altas()).toHaveLength(1), 5_000);
+          const [adjunto] = (await estado()).adjuntos.slice(-1);
+          expect(JSON.parse(altas()[0] ?? "").details).toEqual({
+            tipo_id: 11,
+            registro_id: 2,
+            adjunto_id: adjunto?.idadjunto,
+            bytes: 9,
+          });
           expect(lineas.join("\n")).not.toMatch(/reservado|11_\d{5}/);
         } finally {
           await otra.close();
