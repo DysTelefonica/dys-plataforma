@@ -6,7 +6,7 @@ Condor (gestión de solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB, flujo de estados,
 
 Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 23`, perfiles Administrador, Calidad y Técnico): no hay inicio de sesión ni sesiones propias.
 
-Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura. Sin ella, las rechaza.
+Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura, pero no los ficheros de la pantalla. Sin ella, las rechaza.
 
 `GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
 
