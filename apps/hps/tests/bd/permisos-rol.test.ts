@@ -43,6 +43,7 @@ it.each([
 it.each([
   "SELECT 1 FROM hpst_legacy.tbusuariosentidades",
   "SELECT 1 FROM hpst_legacy.tbhpsequivalencia",
+  "SELECT 1 FROM hpst_legacy.tbusuarioanexos",
   'SELECT 1 FROM solicitudes_hps_legacy."zzbaja_copia de tbexpedientes"',
   "SELECT 1 FROM solicitudes_hps_legacy.zzbaja_tbhpsgrado",
   "SELECT 1 FROM solicitudes_hps_legacy.zzbaja_tblogs",

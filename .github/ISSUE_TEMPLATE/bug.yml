@@ -1,0 +1,59 @@
+name: Error
+description: Notificar un fallo reproducible en el código de una aplicación.
+title: "[Error] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este repositorio es **público**. Use datos ficticios y no incluya credenciales, usuarios, datos personales o de producción, direcciones de entornos, capturas ni registros sin depurar.
+        Un problema de seguridad no se notifica aquí: se registra en el repositorio privado de la plataforma.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Síntoma verificado
+      description: Describa el comportamiento observado como hechos comprobados.
+      placeholder: Qué pasa, en qué aplicación, pantalla, ruta o API y en qué condiciones.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Pasos para reproducir
+      description: Indique las condiciones iniciales y la secuencia mínima para observar el fallo con datos ficticios.
+      placeholder: |
+        1. Ir a ...
+        2. Pulsar ...
+        Resultado obtenido: ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+      description: Lo que debería ocurrir en su lugar.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión afectada
+      description: Indique el commit probado. Si no lo conoce, escriba «Desconocida».
+    validations:
+      required: true
+  - type: textarea
+    id: tdd_plan
+    attributes:
+      label: Prueba de regresión propuesta
+      description: Si conoce una prueba que falle antes del arreglo y pase después, describa qué debe verificar.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Comprobaciones previas
+      options:
+        - label: He buscado en las issues abiertas y cerradas y no hay una equivalente.
+          required: true
+        - label: He retirado credenciales, datos personales o de producción, direcciones privadas y capturas, y no describo un problema de seguridad.
+          required: true
