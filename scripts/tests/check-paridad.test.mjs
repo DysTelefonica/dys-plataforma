@@ -152,12 +152,15 @@ test("R1: las funciones son las del catálogo y la huella coincide", (t) => {
   falla(con(raiz, { [CATALOGO]: null }), /\[R1\].*no se puede leer/);
 });
 
-test("R1: el catálogo se puede indicar en el fichero, siempre dentro del repositorio", (t) => {
+test("R1: el catálogo se puede indicar en el fichero, siempre en la carpeta de catálogos", (t) => {
   const conCatalogo = (ruta) => paridad({ [UNO]: pendiente(1) }, { catalogo: ruta });
   const otro = { "apps/servicios-comunes/catalogo/otro.json": catalogo("ABC-001") };
   pasa(repositorio(t, {}, { ...otro, [FICHERO]: conCatalogo("apps/servicios-comunes/catalogo/otro.json") }));
-  const raiz = repositorio(t, {}, {});
-  for (const ruta of ["../fuera.json", "/tmp/fuera.json", "apps/../../fuera.json", 7]) {
+  // Un catálogo recortado, con su huella, que está en el repositorio pero fuera de esa carpeta.
+  const RECORTADO = "apps/demo/recortado.json";
+  const raiz = repositorio(t, {}, { [RECORTADO]: catalogo("ABC-001") });
+  const rodeo = `apps/servicios-comunes/catalogo/../../../${RECORTADO}`;
+  for (const ruta of [RECORTADO, rodeo, "../fuera.json", "/tmp/fuera.json", 7]) {
     falla(con(raiz, { [FICHERO]: conCatalogo(ruta) }), /\[R1\].*catalogo/);
   }
 });
