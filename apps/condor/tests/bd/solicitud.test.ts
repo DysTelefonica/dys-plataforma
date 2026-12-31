@@ -65,6 +65,7 @@ it("devuelve solo los datos del resumen del Access, sin correos ni usuarios de r
     responsableCalidad: "Persona Prueba02",
     rechazada: false,
     rechazo: null,
+    idPeticion: null,
   });
 });
 
@@ -126,6 +127,16 @@ it("[CON-009/contratistas-y-subsuministradores] van por separado, con nemotécni
   });
   expect(await resumen(1002)).toMatchObject({ contratistas: ["SUM-B"], subsuministradores: [] });
   expect(await resumen(1004)).toMatchObject({ contratistas: [], subsuministradores: ["SUB-D"] });
+});
+
+it("[CON-009/peticion-vinculada] da a cualquier perfil el número de su petición, el menor si hay varias, o nada", async () => {
+  expect((await resumen(1001)).idPeticion).toBeNull();
+  for (const pase of [admin, calidad, tecnico])
+    expect((await resumen(1003, pase())).idPeticion).toBe(1);
+  // The most recent one does not win: 3 is newer than 2.
+  await ejecutarSql(`UPDATE condor_legacy.tbpeticionessub SET idsolicitud = 1001
+    WHERE idpeticionsub IN (2, 3)`);
+  expect((await resumen(1001)).idPeticion).toBe(2);
 });
 
 it.each([

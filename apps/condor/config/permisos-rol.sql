@@ -10,10 +10,11 @@ GRANT SELECT (idsolicitud, esactivo, idrechazo, fecharechazo, motivoprincipal, c
 GRANT SELECT (idsolicitud, ordinal, id, fechaenvio, fecharecepcion, resultado, comentarios, usuario, idadjunto) ON condor_legacy.tbvalidacionrevision TO <rol>;
 GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocancelacion, fecharehabilitacion) ON condor_legacy.tbcancelaciones TO <rol>;
 GRANT SELECT (idpeticionsub, idexpediente, idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion) ON condor_legacy.tbpeticionessub TO <rol>;
+GRANT SELECT (idpeticionsubadjunto, idpeticionsub, nombrearchivo) ON condor_legacy.tbpeticionessubadjuntos TO <rol>;
 GRANT SELECT (idnoconformidad, codigonoconformidad) ON noconformidades_legacy.tbnoconformidades TO <rol>;
 GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad, pecal) ON expedientes_legacy.tbexpedientes TO <rol>;
 GRANT SELECT (idexpediente, idusuario, esjefeproyecto) ON expedientes_legacy.tbexpedientesresponsables TO <rol>;
 GRANT SELECT (id, nombre, fechabaja, correousuario) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
 GRANT SELECT (correousuario, idaplicacion, esusuariocalidad) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
-GRANT SELECT (idexpedientesuministrador, idexpediente, idsuministrador, contratistaprincipal, subcontratista) ON expedientes_legacy.tbexpedientessuministradores TO <rol>;
-GRANT SELECT (idsuministrador, nombre, nemotecnico) ON expedientes_legacy.tbsuministradores TO <rol>;
+GRANT SELECT (idexpedientesuministrador, idexpediente, idsuministrador, contratistaprincipal, subcontratista, idpadre) ON expedientes_legacy.tbexpedientessuministradores TO <rol>;
+GRANT SELECT (idsuministrador, nombre, nemotecnico, consorciopropio) ON expedientes_legacy.tbsuministradores TO <rol>;
