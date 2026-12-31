@@ -19,6 +19,7 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
 import { exportarResultadoXlsx } from "./exportar.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { contarIndicadores, listarIndicador } from "./indicadores.js";
 import { consultaPersonal } from "./personal.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -177,6 +178,19 @@ export async function buildApp(
       async ({ identidad, query }) => {
         if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
         return { filas: await consultaPersonal(db, { ...query }) };
+      },
+    );
+
+    app.get("/api/indicadores", async ({ identidad }) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      return { indicadores: await contarIndicadores(db) };
+    });
+
+    app.get<{ Params: { indicador: string } }>(
+      "/api/indicadores/:indicador",
+      async ({ identidad, params }) => {
+        if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+        return listarIndicador(db, params.indicador);
       },
     );
   }

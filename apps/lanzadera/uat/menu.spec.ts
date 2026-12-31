@@ -8,7 +8,10 @@ const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) =>
   test(`${c.id} ${c.titulo}`, prueba);
 };
 const captura = (p: Page, id: string) =>
-  p.screenshot({ path: join(import.meta.dirname, ".resultados", "capturas", `${id}.png`) });
+  p.screenshot({
+    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.jpg`),
+    quality: 80,
+  });
 
 type Persona = { email: string; password: string; id: number };
 const persona = (cual: "ADMIN" | "PERSONA"): Persona =>

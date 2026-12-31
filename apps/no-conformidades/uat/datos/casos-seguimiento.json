@@ -54,5 +54,13 @@
     "titulo": "Exportar las tareas a Excel",
     "criterio": "DADAS las tareas de Seguimiento de proyecto, CUANDO se exportan, ENTONCES se descarga un Excel con todas las que cumplen los filtros; si falla, se dice; y sin tareas no se puede pulsar.",
     "ref": "NC-099; src/web/ExportarExcel.tsx"
+  },
+  {
+    "id": "SE08",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Pestaña y filtro seguidos",
+    "criterio": "DADO «Seguimiento», CUANDO se cambia de pestaña y se elige un filtro antes de que la pantalla se repinte, ENTONCES se conservan los dos cambios; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
+    "ref": "src/web/parametros.ts, src/web/Seguimiento.tsx"
   }
 ]

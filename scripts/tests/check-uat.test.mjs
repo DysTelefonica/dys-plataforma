@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
 	analizarWorkflowUat,
@@ -233,6 +233,54 @@ test("el workflow gestion-riesgos-uat cubre la UAT y todas sus acciones van fija
 	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
 });
 
+test("el workflow expedientes-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
+	const texto = readFileSync(
+		new URL("../../.github/workflows/expedientes-uat.yml", import.meta.url),
+		"utf8",
+	);
+	const { dispara, publica } = analizarWorkflowUat(texto);
+	assert.equal(dispara, true);
+	assert.equal(publica, true);
+	assert.match(texto, /apps\/expedientes\/src\/web\/\*\*/);
+	assert.match(texto, /apps\/expedientes\/uat\/\*\*/);
+	assert.match(texto, /apps\/expedientes\/src\/shared\/\*\*/);
+	assert.match(texto, /paquetes\/ui\/\*\*/);
+
+	const lineas = texto.split("\n");
+	const sueltas = lineas.filter(
+		(l) =>
+			/^\s*(?:- )?uses:/.test(l) &&
+			!/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l),
+	);
+	assert.deepEqual(sueltas, []);
+
+	const indiceCheckout = lineas.findIndex((l) =>
+		l.includes("uses: actions/checkout@"),
+	);
+	assert.notEqual(indiceCheckout, -1);
+	const resto = lineas.slice(indiceCheckout + 1);
+	const fin = resto.findIndex((l) => /^\s*- /.test(l));
+	const paso = fin < 0 ? resto : resto.slice(0, fin);
+	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
+});
+
+test("todos los workflows de UAT guardan su evidencia 7 días", () => {
+	const carpeta = new URL("../../.github/workflows/", import.meta.url);
+	const nombres = readdirSync(carpeta).filter((n) => n.endsWith("-uat.yml"));
+	assert.ok(nombres.length > 0);
+	const sinPlazo = nombres.filter((nombre) => {
+		const texto = readFileSync(new URL(nombre, carpeta), "utf8");
+		const subidas = texto.split(/uses: actions\/upload-artifact@/).slice(1);
+		return (
+			subidas.length === 0 ||
+			subidas.some(
+				(s) => !/^\s+retention-days: 7$/m.test(s.split(/^\s*- /m)[0]),
+			)
+		);
+	});
+	assert.deepEqual(sinPlazo, []);
+});
+
 test("la cobertura exige las aplicaciones obligatorias y solo informa de las demás aplicaciones con uat/", () => {
 	const apps = appsConUat();
 	assert.ok(apps.includes("lanzadera"));
@@ -240,6 +288,7 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 	assert.ok(apps.includes("hps"));
 	assert.ok(apps.includes("condor"));
 	assert.ok(apps.includes("gestion-riesgos"));
+	assert.ok(apps.includes("expedientes"));
 	assert.deepEqual(
 		hallazgosDeCobertura(undefined, [
 			"lanzadera",
@@ -247,6 +296,7 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 			"hps",
 			"condor",
 			"gestion-riesgos",
+			"expedientes",
 		]),
 		[],
 	);
@@ -256,4 +306,5 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 	assert.equal(pendientes.includes("hps"), false);
 	assert.equal(pendientes.includes("condor"), false);
 	assert.equal(pendientes.includes("gestion-riesgos"), false);
+	assert.equal(pendientes.includes("expedientes"), false);
 });

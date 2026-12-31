@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Link, Navigate } from "react-router";
 import { TIPOS_AUDITORIA } from "../shared/auditorias";
 import type { Me } from "../shared/me";
 import { EditarAuditoria, EliminarAuditoria } from "./AuditoriaVentanas";
@@ -10,6 +10,7 @@ import { fecha } from "./definir-busqueda";
 import { PantallaEditable, usePantalla } from "./FichaEditable";
 import { HechoAlLlegar, type LoHecho } from "./Hecho";
 import { Icon } from "./Icon";
+import { useParametros } from "./parametros";
 import type { Auditoria } from "./reglas-auditorias";
 import { SesionCaducada } from "./SesionCaducada";
 
@@ -110,7 +111,7 @@ function Contenido({ caducada, nueva }: { caducada: boolean; nueva: boolean }) {
     nueva ? { que: "editar" } : undefined,
   );
   const [creada, setCreada] = useState<LoHecho>();
-  const [params, setParams] = useSearchParams();
+  const { params, ultimos, cambiarParams } = useParametros();
   const { data, error, refetch } = useQuery({
     queryKey: ["auditorias", params.toString()],
     queryFn: ({ signal }) => fetchAuditorias(params, signal),
@@ -119,13 +120,12 @@ function Contenido({ caducada, nueva }: { caducada: boolean; nueva: boolean }) {
   });
   const { estado, texto } = error instanceof ErrorApi ? error : {};
   const cerrar = () => setAbierta(undefined);
-  const elegir = (clave: string, valor: string) =>
-    setParams((actual) => {
-      const nuevos = new URLSearchParams(actual);
-      if (valor) nuevos.set(clave, valor);
-      else nuevos.delete(clave);
-      return nuevos;
-    });
+  const elegir = (clave: string, valor: string) => {
+    const nuevos = new URLSearchParams(ultimos());
+    if (valor) nuevos.set(clave, valor);
+    else nuevos.delete(clave);
+    cambiarParams(nuevos);
+  };
   const filtro = (clave: string, etiqueta: string, vacio: string, valores: string[]) => (
     <div className="cp">
       <label htmlFor={`f-${clave}`}>{etiqueta}</label>
@@ -213,7 +213,11 @@ function Contenido({ caducada, nueva }: { caducada: boolean; nueva: boolean }) {
           ) : (
             <div className="vacio">
               <h2>Ninguna auditoría cumple esos filtros</h2>
-              <button type="button" className="btn pri" onClick={() => setParams({})}>
+              <button
+                type="button"
+                className="btn pri"
+                onClick={() => cambiarParams(new URLSearchParams())}
+              >
                 Quitar los filtros
               </button>
             </div>
@@ -229,7 +233,7 @@ function Contenido({ caducada, nueva }: { caducada: boolean; nueva: boolean }) {
             if (nueva) setCreada(hecho);
             else {
               avisar(hecho);
-              if (params.size > 0) setParams({});
+              if (params.size > 0) cambiarParams(new URLSearchParams());
             }
           }}
         />

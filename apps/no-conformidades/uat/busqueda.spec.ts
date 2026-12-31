@@ -3,7 +3,15 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { TITULOS_ESTADO } from "../src/shared/estado.js";
-import { captura, REGISTRO, RESULTADOS, test, titulo } from "./ayudas.js";
+import {
+  captura,
+  elegirSinRepintar,
+  enDireccion,
+  REGISTRO,
+  RESULTADOS,
+  test,
+  titulo,
+} from "./ayudas.js";
 
 // Las personas y las NC son las de la semilla: NC 1 a 16; las 9, 13 y 16 son del segundo expediente.
 const CALIDAD = {
@@ -568,4 +576,28 @@ test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
     p.getByRole("button", { name: "Actualizar" }).click(),
   ]);
   await salen(p, []);
+});
+
+test(titulo("BU20"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/proyecto`);
+  await expect(campo(p, "Expediente")).toBeVisible();
+  const [estado, expediente] = await elegirSinRepintar(p, ["estado", "expediente"]);
+  await expect(campo(p, "Expediente")).toHaveValue(String(expediente));
+  await expect(campo(p, "Estado")).toHaveValue(String(estado));
+  await captura(p, "BU20");
+
+  await p.goBack();
+  await expect(campo(p, "Expediente")).toHaveValue("");
+  await campo(p, PALABRA).fill("prueba");
+  await expect.poll(() => enDireccion(p, "q")).toBe("prueba");
+  expect(enDireccion(p, "estado")).toBe(estado);
+  expect(enDireccion(p, "expediente")).toBeNull();
+
+  // Los enlaces del recuento también cambian un filtro.
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/proyecto`);
+  await expect(p.getByRole("link", { name: "Ver las de todos" })).toBeVisible();
+  const [otro] = await elegirSinRepintar(p, ["expediente"], undefined, "Ver las de todos");
+  await expect.poll(() => enDireccion(p, "expediente")).toBe(otro);
+  expect(enDireccion(p, "jefe")).toBeNull();
 });

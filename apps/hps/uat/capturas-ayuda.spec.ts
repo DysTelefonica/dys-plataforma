@@ -29,7 +29,7 @@ test(titulo("CA02"), async ({ page: p, abrir }) => {
           { indicador: "Usuarios HPS activos", valor: 3 },
           { indicador: "Históricos", valor: 2 },
           { indicador: "Habilitaciones vigentes", valor: 4 },
-          { indicador: "Caducidades en 90 días", valor: 1 },
+          { indicador: "Personas con HPS a punto de caducar (9 meses)", valor: 1 },
         ],
       }),
     }),

@@ -35,6 +35,9 @@ const TIPOHPS: Record<ClaveGrado, string> = {
   esa: "ESA",
 };
 
+/** Default renewal window, as in the legacy application. */
+const MESES_RENOVACION = 9;
+
 const campoGradoDe = (clave: ClaveGrado) =>
   z
     .string()
@@ -60,7 +63,8 @@ const ESQUEMAS = {
   }),
   caducidades: z.object({
     poblacion: esquemaPoblacion,
-    dias: z.coerce.number().int().min(1).max(3650).default(90),
+    situacion: z.enum(["proximas", "caducadas"]).default("proximas"),
+    meses: z.coerce.number().int().min(1).max(120).default(MESES_RENOVACION),
   }),
   persona: z.object({ q: campoTexto, poblacion: z.enum(POBLACIONES).optional() }),
   expediente: z.object({ idexpediente: campoEntero }),
@@ -92,8 +96,20 @@ const nombre = (p: {
     .filter((v) => v !== undefined && v !== null)
     .join(" ");
 
-const diasRestantes = (hasta: Date, hoy: Date) =>
-  Math.max(0, Math.ceil((hasta.getTime() - hoy.getTime()) / 86_400_000));
+const DIA_EN_MADRID = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" });
+
+/** Expiry is compared by day; "upcoming" and "expired" never overlap. */
+const enSituacion = (
+  columna: string,
+  situacion: "proximas" | "caducadas",
+  dia: string,
+  meses: number,
+) => {
+  const caducidad = sql`${sql.ref(columna)}::date`;
+  return situacion === "caducadas"
+    ? sql<boolean>`${caducidad} < ${dia}::date`
+    : sql<boolean>`${caducidad} BETWEEN ${dia}::date AND (${dia}::date + make_interval(months => ${meses}::int))::date`;
+};
 
 /** Degree filters chosen in the rail ("cualquiera" is dropped). */
 const gradosElegidos = (p: { nacional?: string; otan?: string; ue?: string; esa?: string }) =>
@@ -239,13 +255,17 @@ async function consultaGrado(
   return { titulo: `Por grado · ${filtro} · ${ETIQUETA_POBLACION[p.poblacion]}`, columnas, filas };
 }
 
-/** Preset 2: habilitations expiring within `dias` days from `hoy` (active staff and subcontractors). */
+/**
+ * Preset 2: habilitations that expire within `meses` months, or the expired ones (active staff and
+ * subcontractors). As in the legacy queries, active staff count as removed when they, or any of their
+ * habilitations, are removed, or when one expired without renewal.
+ */
 async function consultaCaducidades(
   db: Kysely<Database>,
   p: z.infer<typeof ESQUEMAS.caducidades>,
   hoy: Date,
 ): Promise<Resultado> {
-  const limite = new Date(hoy.getTime() + p.dias * 86_400_000);
+  const dia = DIA_EN_MADRID.format(hoy);
   const columnas = [
     ...COLUMNAS_PERSONA,
     { id: "tipohps", etiqueta: "Habilitación" },
@@ -265,11 +285,15 @@ async function consultaCaducidades(
         "hpst_legacy.tbhps.idusuario",
       )
       .select(["nombre", "apellido_1", "apellido_2", "dni", "tipohps", "grado", "f_caducidad"])
-      .where((eb) =>
-        eb.and([
-          eb("hpst_legacy.tbhps.f_caducidad", "<=", limite),
-          eb("hpst_legacy.tbhps.f_baja", "is", null),
-        ]),
+      .select(sql<number>`f_caducidad::date - ${dia}::date`.as("dias"))
+      .where(enSituacion("hpst_legacy.tbhps.f_caducidad", p.situacion, dia, p.meses))
+      .where("hpst_legacy.tbusuarios.f_baja", "is", null)
+      .where(
+        sql<boolean>`NOT EXISTS (
+          SELECT 1 FROM hpst_legacy.tbhps b
+          WHERE b.idusuario = hpst_legacy.tbusuarios.id
+            AND (b.f_baja IS NOT NULL OR (b.renovacion = 'No' AND b.f_caducidad::date < ${dia}::date))
+        )`,
       )
       .orderBy("hpst_legacy.tbhps.f_caducidad")
       .execute())
@@ -279,7 +303,7 @@ async function consultaCaducidades(
         tipohps: r.tipohps,
         grado: r.grado,
         f_caducidad: r.f_caducidad,
-        dias: diasRestantes(r.f_caducidad as Date, hoy),
+        dias: r.dias,
       });
   }
   if (p.poblacion === "subcontratas") {
@@ -298,13 +322,10 @@ async function consultaCaducidades(
         "hpst_legacy.tbhpssubcontratas.tipohps as tipohps",
         "hpst_legacy.tbhpssubcontratas.grado as grado",
         "hpst_legacy.tbhpssubcontratas.f_caducidad as f_caducidad",
+        sql<number>`f_caducidad::date - ${dia}::date`.as("dias"),
       ])
-      .where((eb) =>
-        eb.and([
-          eb("hpst_legacy.tbhpssubcontratas.f_caducidad", "<=", limite),
-          eb("hpst_legacy.tbhpssubcontratas.f_baja", "is", null),
-        ]),
-      )
+      .where(enSituacion("hpst_legacy.tbhpssubcontratas.f_caducidad", p.situacion, dia, p.meses))
+      .where("hpst_legacy.tbhpssubcontratas.f_baja", "is", null)
       .orderBy("hpst_legacy.tbhpssubcontratas.f_caducidad")
       .execute())
       filas.push({
@@ -313,12 +334,15 @@ async function consultaCaducidades(
         tipohps: r.tipohps,
         grado: r.grado,
         f_caducidad: r.f_caducidad,
-        dias: diasRestantes(r.f_caducidad as Date, hoy),
+        dias: r.dias,
       });
   }
 
-  filas.sort((a, b) => (a.f_caducidad as Date).getTime() - (b.f_caducidad as Date).getTime());
-  return { titulo: `Caducidades próximas · ${p.dias} días`, columnas, filas };
+  const titulo =
+    p.situacion === "caducadas"
+      ? "Habilitaciones caducadas"
+      : `Caducidades próximas · ${p.meses} ${p.meses === 1 ? "mes" : "meses"}`;
+  return { titulo, columnas, filas };
 }
 
 const patronDe = (q: string) => `%${q}%`;
@@ -696,7 +720,12 @@ async function consultaGlobal(
 
 /** Preset 9: aggregated counters for the indicators panel. */
 export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Promise<Resultado> {
-  const limite = new Date(hoy.getTime() + 90 * 86_400_000);
+  const dia = DIA_EN_MADRID.format(hoy);
+  const personasCon = (situacion: "proximas" | "caducadas") =>
+    cuenta(
+      sql`SELECT count(DISTINCT idusuario) AS n FROM hpst_legacy.tbhps
+          WHERE f_baja IS NULL AND ${enSituacion("f_caducidad", situacion, dia, MESES_RENOVACION)}`,
+    );
   const cuenta = async (consulta: ReturnType<typeof sql>) => {
     const { rows } = await (
       consulta as unknown as {
@@ -727,10 +756,12 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
       valor: await cuenta(sql`SELECT count(*) AS n FROM hpst_legacy.tbhps WHERE f_baja IS NULL`),
     },
     {
-      indicador: "Caducidades en 90 días",
-      valor: await cuenta(
-        sql`SELECT count(*) AS n FROM hpst_legacy.tbhps WHERE f_baja IS NULL AND f_caducidad <= ${limite}`,
-      ),
+      indicador: `Personas con HPS a punto de caducar (${MESES_RENOVACION} meses)`,
+      valor: await personasCon("proximas"),
+    },
+    {
+      indicador: "Personas con HPS caducada",
+      valor: await personasCon("caducadas"),
     },
     {
       indicador: "Expedientes con HPS",
