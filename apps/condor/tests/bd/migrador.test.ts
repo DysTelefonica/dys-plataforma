@@ -145,6 +145,14 @@ describe("con --replica", () => {
     expect(await contenido()).toEqual(antes);
   });
 
+  it("la marca con valor off no impide crearla", async () => {
+    await marcarComun("off");
+    expect(migrar("--replica")).toMatchObject({
+      status: 0,
+      stdout: expect.stringContaining("Success: 0001_condor_legacy"),
+    });
+  });
+
   it("la marca también frena una réplica ya creada", async () => {
     expect(migrar("--replica").status).toBe(0);
     await marcarComun();
