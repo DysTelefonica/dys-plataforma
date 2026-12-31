@@ -58,7 +58,9 @@ async function leerResumen(
         FROM condor_legacy.tbcancelaciones c
         WHERE s.idestadointerno = ${RECHAZADA} AND c.idsolicitud = s.idsolicitud
           AND c.fecharehabilitacion IS NULL
-        ORDER BY c.idcancelacion DESC LIMIT 1) AS rechazo
+        ORDER BY c.idcancelacion DESC LIMIT 1) AS rechazo,
+      (SELECT min(p.idpeticionsub) FROM condor_legacy.tbpeticionessub p
+        WHERE p.idsolicitud = s.idsolicitud) AS "idPeticion"
     FROM condor_legacy.tbsolicitudes s
     JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
     LEFT JOIN condor_legacy.tbestados est ON est.idestado = s.idestadointerno

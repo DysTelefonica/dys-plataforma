@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { numero, paginacion } from "./solicitudes.js";
+import { numero, type Opcion, paginacion } from "./solicitudes.js";
 
 /** Texts of the Access (`PeticionSubBuscadorServicio.cls:44-45` at 26be0a2). */
 const FECHA_NO_VALIDA = "Las fechas del filtro deben ser fechas válidas o quedar vacías.";
@@ -48,3 +48,27 @@ export type FilaPeticion = {
 
 /** One page of rows; `total` counts every page. */
 export type RespuestaPeticiones = { filas: FilaPeticion[]; total: number };
+
+/** `GET /api/peticiones/opciones`: values of the filters, with the texts of the Access. */
+export type OpcionesPeticiones = {
+  subsuministradores: Opcion[];
+  expedientes: Opcion[];
+  responsablesCalidad: Opcion[];
+};
+
+/** `GET /api/peticiones/:id`: what the record of the Access shows. Values as stored. */
+export type FichaPeticion = {
+  id: number;
+  idExpediente: number;
+  codigoExpediente: string | null;
+  nemotecnico: string | null;
+  /** One route for each top company of the group, from the root to it. The Access joins them with «-->» and «; ». */
+  cadenaContratacion: string[][];
+  idSubsuministrador: number;
+  /** Null if it is not found. */
+  subsuministrador: string | null;
+  tipo: string;
+  resultado: string;
+  documento: { id: number; nombre: string } | null;
+  idSolicitud: number | null;
+};
