@@ -101,7 +101,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     revisado: {
       "src/web/Buscar.tsx": "3246c6256f60",
       "src/web/BuscarFiltros.tsx": "902dcc28c509",
-      "src/web/ListaBusqueda.tsx": "a3b60aa708b8",
+      "src/web/ListaBusqueda.tsx": "b4a5c010d586",
       "src/web/ExportarExcel.tsx": "2a9c201d2354",
     },
   },
@@ -240,7 +240,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "92985a5491ea",
+      "src/web/Seguimiento.tsx": "239e501e617c",
       "src/web/AvisoRevisar.tsx": "9f786efb4bec",
     },
   },
@@ -261,7 +261,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "92985a5491ea",
+      "src/web/Seguimiento.tsx": "239e501e617c",
     },
   },
   {
@@ -297,7 +297,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
     ],
     revisado: {
-      "src/web/Auditorias.tsx": "cf9237795207",
+      "src/web/Auditorias.tsx": "317d2dd406ba",
       "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
       "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
       "src/web/BuscarNcAuditoria.tsx": "2e1a3ca0f34d",

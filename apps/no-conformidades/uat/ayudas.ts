@@ -237,6 +237,31 @@ export async function respuestaDeMe(
   return { estado: respuesta.status(), cuerpo: await respuesta.text() };
 }
 
+/**
+ * Pulsa la pestaña, si se da, y elige la última opción de cada filtro, todo en la misma tarea del navegador: la
+ * pantalla no se repinta entre un cambio y el siguiente. Devuelve lo elegido.
+ */
+export const elegirSinRepintar = (p: Page, filtros: string[], pestana?: string) =>
+  p.evaluate(
+    ([claves, nombre]) => {
+      if (nombre) {
+        const pestanas = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
+        pestanas.find((x) => x.textContent?.startsWith(nombre))?.click();
+      }
+      return claves.map((clave) => {
+        const lista = document.getElementById(`f-${clave}`) as HTMLSelectElement;
+        lista.selectedIndex = lista.length - 1;
+        const { value } = lista;
+        lista.dispatchEvent(new Event("change", { bubbles: true }));
+        return value;
+      });
+    },
+    [filtros, pestana] as const,
+  );
+
+/** Un parámetro de la dirección que se ve. */
+export const enDireccion = (p: Page, clave: string) => new URL(p.url()).searchParams.get(clave);
+
 /** La captura que prueba el criterio: `id` es el del caso. */
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
   await origen.screenshot({ path: join(EVIDENCIAS, `${id}${sufijo}.png`), animations: "disabled" });

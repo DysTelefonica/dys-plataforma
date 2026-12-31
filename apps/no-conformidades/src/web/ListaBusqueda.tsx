@@ -1,11 +1,12 @@
 import { type UseQueryResult, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Link, Navigate } from "react-router";
 import { ErrorApi } from "./api";
 import { BuscarFiltros } from "./BuscarFiltros";
 import type { PropsTabla } from "./BuscarTabla";
 import type { Busqueda, CambiosDe, ConsultaBase } from "./definir-busqueda";
 import { Icon } from "./Icon";
+import { useParametros } from "./parametros";
 import { SesionCaducada } from "./SesionCaducada";
 
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -62,7 +63,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   alCambiar = (cambios) => cambios,
   caducada,
 }: Props<C, O, F>) {
-  const [params, setParams] = useSearchParams();
+  const { params, ultimos, cambiarParams } = useParametros();
   const cuenta = useRef<HTMLParagraphElement>(null);
   const { consulta, invalida } = busqueda.leer(params, inicial);
   const peticion = busqueda.aPeticion((consulta ?? {}) as CambiosDe<C>);
@@ -83,10 +84,13 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
     if (lista.error) void lista.refetch();
   };
 
-  const con = (cambios: CambiosDe<C>) =>
-    busqueda.aBusqueda({ ...consulta, page: 1, ...cambios } as CambiosDe<C>);
+  const sobre = (base: C | undefined, cambios: CambiosDe<C>) =>
+    busqueda.aBusqueda({ ...base, page: 1, ...cambios } as CambiosDe<C>);
+  const con = (cambios: CambiosDe<C>) => sobre(consulta, cambios);
   const cambiar = (cambios: CambiosDe<C>, escribiendo = false) =>
-    setParams(con(alCambiar(cambios)), { replace: escribiendo });
+    cambiarParams(sobre(busqueda.leer(ultimos(), inicial).consulta, alCambiar(cambios)), {
+      replace: escribiendo,
+    });
   /** Lo que se ha pulsado puede desaparecer: el foco pasa al recuento. */
   const enfocar = () => cuenta.current?.focus();
   const quitar = (cambios: object) => {
