@@ -138,6 +138,12 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
 
+## `GET /api/admin/aplicaciones/:id/uso`
+
+Quién usa una aplicación, solo para la administración global y nunca durante una suplantación (403). Solo lee. Con versión web (`APLICACIONES_WEB`) responde `{ "estado": "web", "personas": [{ "nombre", "correo", "ultimaEntrada", "suplantacion" }] }`; las demás, `{ "estado": "access" }`, porque ahí la web no lo sabe.
+
+Cuenta quien tiene una sesión que el servidor aceptaría en ese momento y una entrada concedida en `entradas_aplicacion` con ella: una vez por persona y siempre quien ha iniciado la sesión. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…" }`, mientras dura. `ultimaEntrada` es la primera entrada de la sesión más reciente, porque la puerta anota una por sesión. Los tokens no dejan entrada y no cuentan.
+
 ## Los números reales del inicio
 
 El resumen que sirve `GET /api/resumen` es de ejemplo. Los números reales no pasan por el servidor de la Lanzadera: los pide el navegador de la persona a cada aplicación, de fondo y con su sesión, a `GET <aplicación>/api/resumen` (`{ pendientes, urgentes, detalle }`, contrato en `src/shared/resumen.ts`). Las aplicaciones que se leen así son las de `APLICACIONES_CON_RESUMEN_REAL`, en ese fichero; hoy:
