@@ -1,8 +1,12 @@
 import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { consultaPersonal } from "../../src/server/personal.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
@@ -19,10 +23,18 @@ type Ambitos = Partial<Record<"Nacional" | "OTAN" | "UE" | "ESA", Hps>>;
 let bd: BdTemporal;
 let datos: Kysely<Record<string, Fila>>;
 let db: Kysely<Database>;
+let claves: Claves;
+let app: FastifyInstance;
 beforeAll(async () => {
   bd = await crearBd(true);
   datos = bd.db as unknown as typeof datos;
   db = createDb<Database>(bd.url, logger);
+  claves = await crearClaves();
+  app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), { logger, db });
+  await insertar("hpst_legacy.tbhpsgrado", [
+    { tipohps: "Nacional", grado: "Secreto" },
+    { tipohps: "OTAN", grado: "Confidencial" },
+  ]);
   await insertar("expedientes_legacy.tbexpedientes", [{ idexpediente: 201, codexp: "COD-201" }]);
   await insertar("expedientes_legacy.tbsuministradores", [
     { idsuministrador: 10, nombre: "Empresa Prueba 10", cif: "P10" },
@@ -33,7 +45,7 @@ beforeEach(async () => {
   await datos.deleteFrom("hpst_legacy.tbusuarios").execute();
 });
 afterAll(async () => {
-  await db.destroy();
+  await app.close();
   await bd.cerrar();
 });
 
@@ -57,75 +69,146 @@ const ids = async (params: Record<string, string>) => (await consultar(params)).
 
 const ESTADOS = [
   ...["Activo", "A punto de Caducar", "Caducada", "Solicitada", "Baja"],
-  ...["Sin Orden de Renovación", "No Posee", "Pendiente de Renovación"],
+  ...["Sin Orden de Renovación", "No Posee", "Pendiente de Renovación", "Irregular"],
 ];
 const ACTIVA = { fc: "2028-01-01", fk: "2030-12-12" };
 const AYER = "2030-03-10 23:59:00";
 const FS = "2029-01-01";
+const FS_PREVIA = "2027-01-01";
 const APUNTO = "A punto de Caducar con Renovación";
 const CADUCADA = "Caducada con Renovación";
 
-/** Case, scopes, matching state filters, visible Nacional state, person fields. */
-const CASOS: [string, Ambitos, string[], string | null, Fila?][] = [
-  ["día siguiente al límite", { Nacional: ACTIVA }, ["Activo"], "Activo sin Solicitud"],
+/** Case, scopes, matching state filters, visible Nacional state, irregular reason, person fields. */
+const CASOS: [string, Ambitos, string[], string | null, string | null, Fila?][] = [
+  ["día siguiente al límite", { Nacional: ACTIVA }, ["Activo"], "Activo sin Solicitud", null],
   [
     "activa con solicitud",
     { Nacional: { ...ACTIVA, fs: FS } },
     ["Activo", "Solicitada", "Pendiente de Renovación"],
     "Activo con Solicitud",
+    null,
   ],
   [
     "último día de los nueve meses, con hora",
     { Nacional: { ...ACTIVA, fk: "2030-12-11 18:00:00" } },
     ["Activo", "A punto de Caducar"],
     `${APUNTO}<>No Sin Solicitud`,
+    null,
   ],
   [
     "caduca hoy, con solicitud",
     { Nacional: { ...ACTIVA, fk: "2030-03-11", fs: FS } },
     ["Activo", "A punto de Caducar", "Solicitada", "Pendiente de Renovación"],
     `${APUNTO}<>No Con Solicitud`,
+    null,
   ],
   [
     "caduca hoy con renovación No: aún no es baja",
     { Nacional: { ...ACTIVA, fk: "2030-03-11", ren: "NO" } },
     ["Activo", "A punto de Caducar"],
     `${APUNTO} No`,
+    null,
   ],
   [
     "caducó ayer",
     { Nacional: { ...ACTIVA, fk: AYER } },
     ["Caducada"],
     `${CADUCADA}<>No Sin Solicitud`,
+    null,
   ],
   [
     "caducó ayer, con solicitud",
     { Nacional: { ...ACTIVA, fk: AYER, fs: FS } },
     ["Caducada", "Solicitada", "Pendiente de Renovación"],
     `${CADUCADA}<>No Con Solicitud`,
+    null,
   ],
-  ["solo solicitud", { Nacional: { fs: FS } }, ["Solicitada"], "Solicitud Nueva"],
-  ["renovación No sin fechas", { Nacional: { ren: "No" } }, [], `${CADUCADA} No`],
+  ["solo solicitud", { Nacional: { fs: FS } }, ["Solicitada"], "Solicitud Nueva", null],
+  ["renovación No sin fechas", { Nacional: { ren: "No" } }, [], `${CADUCADA} No`, null],
   [
     "renovación Sí sin fechas",
     { Nacional: { ren: "sí" } },
     ["Sin Orden de Renovación"],
     "Pendiente de Renovación",
+    null,
   ],
   [
     "baja de la persona",
-    { Nacional: { ...ACTIVA, fs: FS, ren: "Sí" } },
+    { Nacional: { ...ACTIVA, fs: FS_PREVIA, ren: "Sí" } },
     ["Sin Orden de Renovación"],
+    null,
     null,
     { f_baja: "2030-01-01" },
   ],
-  ["baja de otra HPS", { Nacional: ACTIVA, ESA: { fb: "2030-01-01" } }, ["Baja"], null],
-  ["otra HPS caducada sin renovar", { Nacional: ACTIVA, ESA: { fk: AYER, ren: "No" } }, [], null],
+  ["baja de otra HPS", { Nacional: ACTIVA, ESA: { fb: "2030-01-01" } }, ["Baja"], null, null],
+  [
+    "otra HPS caducada sin renovar",
+    { Nacional: ACTIVA, ESA: { fk: AYER, ren: "No" } },
+    [],
+    null,
+    null,
+  ],
+  [
+    "motivo 1 antes que 5 y 6",
+    { Nacional: { ...ACTIVA, fs: FS_PREVIA, ren: "No", grado: null } },
+    ["Activo", "Solicitada", "Irregular"],
+    "Activo con Solicitud",
+    "HPS Solicitada con Renovación No",
+  ],
+  [
+    "motivo 1 antes que 2",
+    { Nacional: { fc: ACTIVA.fc, fs: FS, ren: "No" } },
+    ["Solicitada", "Irregular"],
+    `${CADUCADA} No`,
+    "HPS Solicitada con Renovación No",
+  ],
+  [
+    "motivo 2 antes que 7",
+    { Nacional: { fc: ACTIVA.fc, fs: FS, grado: null } },
+    ["Solicitada", "Irregular"],
+    "Solicitud Nueva",
+    "HPS Con Fecha de Concesión y no de Caducidad",
+  ],
+  [
+    "motivo 3 antes que 7, sin exigir concesión para estar a punto de caducar",
+    { Nacional: { fk: "2030-06-01", fs: FS, grado: null } },
+    ["A punto de Caducar", "Solicitada", "Pendiente de Renovación", "Irregular"],
+    `${APUNTO}<>No Con Solicitud`,
+    "HPS Con Fecha de Caducidad y no de Concesión",
+  ],
+  [
+    "motivo 4 antes que 5 y 6",
+    { Nacional: { fc: "2031-06-01", fk: "2031-01-01", fs: FS, grado: "" } },
+    ["Activo", "Solicitada", "Pendiente de Renovación", "Irregular"],
+    "Activo con Solicitud",
+    "HPS Con Fecha de Caducidad anterior a la de Concesión",
+  ],
+  [
+    "motivo 5 antes que 6 y 7: el grado solo existe en otro ámbito",
+    { Nacional: { ...ACTIVA, fs: FS_PREVIA, grado: "Confidencial" } },
+    ["Activo", "Solicitada", "Pendiente de Renovación", "Irregular"],
+    "Activo con Solicitud",
+    "HPS Con Fecha de Concesión y de Caducidad sin Grado reconocido",
+  ],
+  [
+    "motivo 6, grado en mayúsculas",
+    { Nacional: { ...ACTIVA, fs: FS_PREVIA, grado: "SECRETO" } },
+    ["Activo", "Solicitada", "Pendiente de Renovación", "Irregular"],
+    "Activo con Solicitud",
+    "HPS Activo con Fecha de solicitud anterior a la de concesión",
+  ],
+  [
+    "motivo 7",
+    { Nacional: { fs: FS, grado: "" } },
+    ["Solicitada", "Irregular"],
+    "Solicitud Nueva",
+    "HPS Con Fecha de Solicitud sin Grado reconocido",
+  ],
 ];
 
-it("calcula filtros de estado y estado visible de cada caso", async () => {
+it("calcula filtros de estado, estado visible y motivo irregular de cada caso", async () => {
   // Rows without dates in OTAN and UE match no state filter, not even «No Posee».
-  for (const [i, [, ambitos, , , campos]] of CASOS.entries())
+  for (const [i, [, ambitos, , , , campos]] of CASOS.entries())
     await persona(i + 1, { OTAN: {}, UE: {}, ...ambitos }, campos);
   const porEstado = new Map<string, number[]>();
   for (const estado of ESTADOS) porEstado.set(estado, await ids({ estado }));
@@ -137,10 +220,10 @@ it("calcula filtros de estado y estado visible de cada caso", async () => {
       filas.get(i + 1)?.hps.nacional,
     ]),
   ).toEqual(
-    CASOS.map(([caso, , estados, estado]) => [
+    CASOS.map(([caso, , estados, estado, motivoIrregular]) => [
       caso,
       ESTADOS.filter((e) => estados.includes(e)),
-      { estado },
+      { estado, motivoIrregular },
     ]),
   );
 });
@@ -158,33 +241,52 @@ it("devuelve cada columna del listado y tolera empresas y expedientes que no exi
     { Nacional: ACTIVA, OTAN: { fc: "2028-01-01", grado: "Confidencial" }, UE: { fs: FS } },
     {
       ...{ apellido_2: "Uno", idexpediente: 201, idempresausuario: 10, idempresahps: 11 },
-      referenciabaja: "REF-1",
+      ...{ referenciabaja: "REF-1", f_curso: "2029-01-01" },
     },
   );
   await persona(2, {}, { idexpediente: 999, idempresausuario: 999, idempresahps: 999 });
-  const vacio = { estado: null };
+  const vacio = { estado: null, motivoIrregular: null };
   expect(await consultar()).toEqual([
     {
       ...{ id: 1, dni: "DNI-1", usuario: "Persona Prueba01 Uno", expediente: "COD-201" },
       ...{ empresaUsuario: "Empresa Prueba 10", empresaTramitadora: "Empresa Prueba 11" },
       hps: {
-        nacional: { estado: "Activo sin Solicitud" },
+        nacional: { estado: "Activo sin Solicitud", motivoIrregular: null },
         otan: {
           estado: "Pendiente de Renovación",
+          motivoIrregular: "HPS Con Fecha de Concesión y no de Caducidad",
         },
         ue: {
           estado: "Solicitud Nueva",
+          motivoIrregular: "HPS Con Fecha de Solicitud sin Grado reconocido",
         },
         esa: vacio,
       },
-      referenciaBaja: "REF-1",
+      ...{ requiereCurso: false, semaforoVerde: true, referenciaBaja: "REF-1" },
     },
     {
       ...{ id: 2, dni: "DNI-2", usuario: "Persona Prueba02", expediente: null },
       ...{ empresaUsuario: null, empresaTramitadora: null },
       hps: { nacional: vacio, otan: vacio, ue: vacio, esa: vacio },
-      referenciaBaja: null,
+      ...{ requiereCurso: false, semaforoVerde: false, referenciaBaja: null },
     },
+  ]);
+});
+
+it("requiere curso con alguna concesión sin fecha de curso; verde si además hay ámbito activo", async () => {
+  const curso = { f_curso: "2029-01-01" };
+  await persona(1, { ESA: ACTIVA }, curso);
+  await persona(2, { ESA: ACTIVA });
+  await persona(3, { ESA: { ...ACTIVA, fk: AYER } }, curso);
+  await persona(4, { ESA: { fs: FS } });
+  await persona(5, { ESA: ACTIVA }, { ...curso, f_baja: "2030-01-01" });
+  const filas = await consultar();
+  expect(filas.map((f) => [f.id, f.requiereCurso, f.semaforoVerde])).toEqual([
+    [1, false, true],
+    [2, true, false],
+    [3, false, false],
+    [4, false, false],
+    [5, false, false],
   ]);
 });
 
@@ -195,4 +297,85 @@ it("ordena por apellidos, nombre e ID", async () => {
     await persona(Number(id), {}, { apellido_1, apellido_2, nombre });
   }
   expect(await ids({})).toEqual([1, 2, 3, 4, 5]);
+});
+
+it("aplica cada filtro y los combina con Y", async () => {
+  const otan = { grado: "Confidencial" };
+  await persona(
+    1,
+    { Nacional: {}, OTAN: { ...otan, esp: "Sistemas" } },
+    {
+      ...{ apellido_2: "Uno", idexpediente: 201, idempresausuario: 10, idempresahps: 11 },
+      ...{ cadenacontratistas: "Cadena A", motivo_hps: "Motivo A", referenciabaja: "REF-1" },
+    },
+  );
+  await persona(2, { Nacional: {} }, { apellido_2: "50%_a\\b", idempresausuario: 11 });
+  await persona(3, { OTAN: otan, ESA: { esp: "Sistemas" } }, { idempresahps: 10 });
+  const casos: [string, number[]][] = [
+    ["nombre=PERSONA prueba01 uno", [1]],
+    ["nombre=prueba0", [1, 2, 3]],
+    ["nombre=%25", [2]],
+    ["nombre=_", [2]],
+    ["nombre=\\", [2]],
+    ["dni=dni-1", [1]],
+    ["dni=DNI", []],
+    ["idexpediente=201", [1]],
+    ["idempresausuario=10", [1]],
+    ["idempresahps=10", [3]],
+    ["cadenacontratistas=cadena a", [1]],
+    ["cadenacontratistas=cadena", []],
+    ["motivo=motivo a", [1]],
+    ["referenciabaja=ref-1", [1]],
+    ["nacional=secreto", [1, 2]],
+    ["otan=Confidencial", [1, 3]],
+    ["nacional=No Posee", [3]],
+    ["esa=no posee", [1, 2]],
+    ["especialidad=sistemas", [1, 3]],
+    ["nacional=Secreto&otan=Confidencial", [1, 2, 3]],
+    ["nacional=Secreto&otan=Confidencial&operador=Y", [1]],
+    ["nacional=Secreto&especialidad=Sistemas&operador=O", [1, 2, 3]],
+    ["nacional=Secreto&especialidad=Sistemas&operador=Y", [1]],
+    ["nacional=Secreto&especialidad=Sistemas&dni=DNI-3", [3]],
+    ["nacional=Secreto&idempresausuario=11&estado=No Posee", [2]],
+    ["idempresausuario=11&estado=Activo", []],
+  ];
+  const obtenidos: typeof casos = [];
+  for (const [consulta] of casos)
+    obtenidos.push([consulta, await ids(Object.fromEntries(new URLSearchParams(consulta)))]);
+  expect(obtenidos).toEqual(casos);
+});
+
+const pedir = async (consulta: string, permisos?: Record<string, boolean>) => {
+  const headers = permisos ? { [CABECERA_PASE]: await firmarPase(claves, permisos) } : {};
+  const res = await app.inject({ url: `/api/personal${consulta}`, headers });
+  return { estado: res.statusCode, cuerpo: res.json() };
+};
+
+it("Administrador y Calidad consultan igual; sin pase, 401; Técnico, 403", async () => {
+  await persona(1);
+  await persona(2);
+  const admin = await pedir("?dni=DNI-2", { EsUsuarioAdministrador: true });
+  expect(admin).toMatchObject({ estado: 200, cuerpo: { filas: [{ id: 2 }] } });
+  expect(await pedir("?dni=DNI-2", { EsUsuarioCalidad: true })).toEqual(admin);
+  expect((await pedir("")).estado).toBe(401);
+  expect((await pedir("", { EsUsuarioTecnico: true })).estado).toBe(403);
+});
+
+it.each([
+  ...["estado=Otro", "operador=X", "idexpediente=abc", "idempresausuario=2147483648", "nombre="],
+  ...["dni=%00", "dni=A&dni=B", "desconocido=1"],
+])("rechaza con 400 en castellano: %s", async (consulta) => {
+  expect(await pedir(`?${consulta}`, { EsUsuarioCalidad: true })).toMatchObject({
+    estado: 400,
+    cuerpo: { error: "La petición no es válida." },
+  });
+});
+
+it("sin base de datos no se registra la ruta", async () => {
+  const sinBd = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger,
+  });
+  const headers = { [CABECERA_PASE]: await firmarPase(claves) };
+  expect((await sinBd.inject({ url: "/api/personal", headers })).statusCode).toBe(404);
+  await sinBd.close();
 });

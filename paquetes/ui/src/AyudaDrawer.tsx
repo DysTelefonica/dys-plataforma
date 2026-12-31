@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   type ArticuloAyuda,
   accionTecladoAyuda,
@@ -172,7 +172,8 @@ export function AyudaDrawer<Rol extends string = string>({
     return () => document.removeEventListener("mousedown", alHacerClic);
   }, [abierto]);
 
-  useEffect(() => {
+  // Antes de pintar: si no, al reabrirlo se ve un instante donde estaba la vez anterior.
+  useLayoutEffect(() => {
     if (!abierto) return;
     const actualizar = () => setTecho(calcularTechoPanel(botonAbrir.current));
     actualizar();

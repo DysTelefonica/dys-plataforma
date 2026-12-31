@@ -4,17 +4,18 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
-import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { conectarConRolRestringido } from "./permisos-rol.js";
+import { type BdTemporal, bloqueando, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
 let bd: BdTemporal;
 let claves: Claves;
 let app: FastifyInstance;
+let restringida: Awaited<ReturnType<typeof conectarConRolRestringido>>;
 
 beforeEach(async () => {
   bd = await crearBd(true);
@@ -48,14 +49,16 @@ beforeEach(async () => {
   `.execute(bd.db);
 
   claves = await crearClaves();
+  restringida = await conectarConRolRestringido(bd);
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
     logger,
-    db: createDb<Database>(bd.url, logger),
+    db: restringida.db,
   });
 });
 
 afterEach(async () => {
   await app.close();
+  await restringida.retirarRol();
   await bd.cerrar();
 });
 
@@ -113,6 +116,44 @@ const payloadGestionValida = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () => {
+  it.each([
+    ["No", [201, 201], [1, 2]],
+    ["Sí", [201, 409], [1]],
+  ])(
+    "dos altas simultáneas en un expediente, con «Para informe/avisos» = %s, no se pisan",
+    async (paraInformeAvisos, estados, ordinales) => {
+      const headers = await cabecerasCalidad();
+      const enCurso = await bd.db.transaction().execute(async (trx) => {
+        // Readers go on, but no request can insert until every one of them is waiting.
+        await sql`LOCK TABLE gestion_riesgos_legacy.tbproyectos IN EXCLUSIVE MODE`.execute(trx);
+        const lanzadas = ["Proyecto Prueba Dos", "Proyecto Prueba Tres"].map((nombreProyecto) =>
+          app.inject({
+            method: "POST",
+            url: "/api/gestiones",
+            headers,
+            payload: payloadGestionValida({ nombreProyecto, paraInformeAvisos }),
+          }),
+        );
+        for (let i = 0; i < 40; i++) {
+          const { rows } = await sql<{ n: number }>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+        `.execute(trx);
+          if ((rows[0]?.n ?? 0) >= lanzadas.length) break;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return { lanzadas };
+      });
+      const respuestas = await Promise.all(enCurso.lanzadas);
+      expect(respuestas.map((r) => r.statusCode).sort()).toEqual(estados);
+
+      const { rows } = await sql<{ ordinal: number }>`
+      SELECT ordinal FROM gestion_riesgos_legacy.tbproyectos WHERE idexpediente = 2 ORDER BY ordinal
+    `.execute(bd.db);
+      expect(rows.map((r) => r.ordinal)).toEqual(ordinales);
+    },
+  );
+
   it("busca expedientes y recarga datos derivados solo para Calidad/Admin", async () => {
     const resBuscar = await app.inject({
       url: "/api/expedientes/buscar?q=EXP-PRUEBA",
@@ -404,5 +445,40 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
       SELECT idproyecto FROM gestion_riesgos_legacy.tbproyectos
     `.execute(bd.db);
     expect(rows).toHaveLength(1);
+  });
+
+  it("editar una gestión espera su turno y no pisa las firmas de una edición publicada mientras tanto", async () => {
+    const headers = await cabecerasCalidad();
+    const [res] = await bloqueando(
+      bd,
+      (trx) =>
+        sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29', elaborado = 'Persona Prueba08' WHERE idedicion = 2`.execute(
+          trx,
+        ),
+      () => [
+        app.inject({
+          method: "PATCH",
+          url: "/api/gestiones/1",
+          headers,
+          payload: payloadGestionValida({ idExpediente: undefined }),
+        }),
+      ],
+    );
+    expect(res?.statusCode).toBe(200);
+    const { rows } = await sql`
+      SELECT elaborado FROM gestion_riesgos_legacy.tbproyectosediciones WHERE idedicion = 2
+    `.execute(bd.db);
+    expect(rows).toEqual([{ elaborado: "Persona Prueba08" }]);
+  });
+
+  it("dos borrados simultáneos de una gestión: uno responde 200 y el otro 404", async () => {
+    const headers = await cabecerasCalidad();
+    const borrar = () => app.inject({ method: "DELETE", url: "/api/gestiones/1", headers });
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [borrar(), borrar()],
+    );
+    expect(respuestas.map((r) => r.statusCode).sort()).toEqual([200, 404]);
   });
 });

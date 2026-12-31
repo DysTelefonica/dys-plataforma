@@ -79,10 +79,10 @@ const FICHA_UAT: FichaRiesgoRespuesta = {
     impactoGlobal: "Alto",
     vulnerabilidad: "Medio",
     valoracion: "Alto",
-    mitigacion: "Mitigar",
+    mitigacion: "Reducir",
     contingencia: "Definida",
     requierePlanContingencia: true,
-    estado: "Abierto",
+    estado: "Detectado",
     fechaEstado: "2026-12-15",
     fechaDetectado: "2026-09-30",
     detectadoPor: "Persona Prueba01",
@@ -214,8 +214,8 @@ const FICHA_UAT: FichaRiesgoRespuesta = {
     },
   ],
   historico: [
-    { edicion: 2, fecha: "2026-10-30", estado: "Abierto", valoracion: "Medio" },
-    { edicion: 3, fecha: "2026-12-15", estado: "Abierto", valoracion: "Alto" },
+    { edicion: 2, fecha: "2026-10-30", estado: "Detectado", valoracion: "Medio" },
+    { edicion: 3, fecha: "2026-12-15", estado: "Detectado", valoracion: "Alto" },
   ],
 };
 

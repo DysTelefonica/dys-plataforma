@@ -34,7 +34,7 @@ export default class Informe implements Reporter {
       const evidencias = ficheros
         .filter((f) => f.startsWith(c.id))
         .map((f) =>
-          f.endsWith(".png")
+          f.endsWith(".webp")
             ? `<figure><img src="evidencias/${f}" alt=""><figcaption>${f}</figcaption></figure>`
             : `<pre>${escapar(readFileSync(join(EVIDENCIAS, f), "utf8"))}</pre>`,
         );
