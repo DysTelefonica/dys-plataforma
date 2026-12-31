@@ -250,6 +250,32 @@ test("todos los workflows de UAT guardan su evidencia 7 días", () => {
 	assert.deepEqual(sinPlazo, []);
 });
 
+test("todos los workflows de UAT vigilan el servidor, exigen Roboto y anotan los commits probados", () => {
+	const carpeta = new URL("../../.github/workflows/", import.meta.url);
+	const nombres = readdirSync(carpeta).filter((n) => n.endsWith("-uat.yml"));
+	assert.ok(nombres.length > 0);
+	for (const nombre of nombres) {
+		const texto = readFileSync(new URL(nombre, carpeta), "utf8");
+		const app = nombre.slice(0, -"-uat.yml".length);
+		assert.ok(texto.includes(`      - apps/${app}/src/server/**\n`), nombre);
+		assert.match(
+			texto,
+			/^\s+fc-match system-ui \| grep -q '"Roboto"'$/m,
+			nombre,
+		);
+		assert.match(
+			texto,
+			/^\s+SHA_PR: \$\{\{ inputs\.sha \|\| github\.event\.pull_request\.head\.sha \}\}$/m,
+			nombre,
+		);
+		assert.match(
+			texto,
+			/"\$SHA_PR" "\$\(git rev-parse HEAD\)" >> "\$GITHUB_STEP_SUMMARY"$/m,
+			nombre,
+		);
+	}
+});
+
 test("la cobertura exige las aplicaciones obligatorias y solo informa de las demás aplicaciones con uat/", () => {
 	const apps = appsConUat();
 	assert.ok(apps.includes("lanzadera"));
