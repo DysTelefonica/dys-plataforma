@@ -1,5 +1,5 @@
 import { sql } from "kysely";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
 let bd: BdTemporal;
@@ -10,7 +10,7 @@ afterEach(async () => {
   await bd.cerrar();
 });
 
-const migrar = () => ejecutar(bd, "migrate.ts");
+const migrar = (...opciones: string[]) => ejecutar(bd, "migrate.ts", ...opciones);
 
 /** Every schema, column and index outside PostgreSQL's own. */
 async function contenido(): Promise<string[]> {
@@ -83,4 +83,72 @@ it("condor.auditoria admite inserciones y rechaza UPDATE, DELETE y TRUNCATE", as
   }
   const { rows } = await sql<{ ruta: string }>`SELECT ruta FROM condor.auditoria`.execute(bd.db);
   expect(rows).toEqual([{ ruta: "/api/me" }]);
+});
+
+describe("con --replica", () => {
+  const tablaAjena = async (esquema: string) => {
+    await sql`CREATE SCHEMA ${sql.id(esquema)}`.execute(bd.db);
+    await sql`CREATE TABLE ${sql.id(esquema, "tbajena")} (id integer PRIMARY KEY)`.execute(bd.db);
+  };
+  const marcarComun = async () => {
+    const { rows } = await sql<{ n: string }>`SELECT current_database() AS n`.execute(bd.db);
+    await sql.raw(`ALTER DATABASE "${rows[0]?.n}" SET condor.base_comun = 'on'`).execute(bd.db);
+  };
+
+  it("construye una base desechable, y repetirla no cambia nada", async () => {
+    expect(migrar("--replica")).toMatchObject({
+      status: 0,
+      stdout:
+        "Success: 0001_condor_legacy\nSuccess: 0002_expedientes_legacy\nSuccess: 0003_lanzadera_legacy\nSuccess: 0004_noconformidades_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+    });
+    const antes = await contenido();
+    expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
+    expect(migrar()).toMatchObject({ status: 0, stdout: "" });
+    expect(await contenido()).toEqual(antes);
+  });
+
+  it("crea las 29 tablas de condor_legacy y solo las 6 externas que lee la web", async () => {
+    expect(migrar("--replica").status).toBe(0);
+    const { rows } = await sql<{ tabla: string }>`
+      SELECT schemaname || '.' || tablename AS tabla FROM pg_tables
+      WHERE schemaname LIKE '%\\_legacy' ORDER BY 1`.execute(bd.db);
+    const tablas = rows.map((r) => r.tabla);
+    const propias = tablas.filter((t) => t.startsWith("condor_legacy."));
+    expect(propias).toHaveLength(29);
+    expect(propias.filter((t) => t.startsWith("condor_legacy.zzbaja_"))).toHaveLength(11);
+    expect(tablas.filter((t) => !propias.includes(t))).toEqual([
+      "expedientes_legacy.tbexpedientes",
+      "expedientes_legacy.tbexpedientesresponsables",
+      "expedientes_legacy.tbexpedientessuministradores",
+      "expedientes_legacy.tbsuministradores",
+      "lanzadera_legacy.tbusuariosaplicaciones",
+      "noconformidades_legacy.tbnoconformidades",
+    ]);
+  });
+
+  it.each<[string, () => Promise<void>, string]>([
+    ["la marca de base común", marcarComun, "marca de base común"],
+    ...["condor", "expedientes", "lanzadera", "noconformidades"].map(
+      (nombre): [string, () => Promise<void>, string] => [
+        `tablas ajenas en ${nombre}_legacy`,
+        () => tablaAjena(`${nombre}_legacy`),
+        `${nombre}_legacy ya contiene tablas que la réplica no ha creado`,
+      ],
+    ),
+  ])("se niega en una base con %s, sin tocar nada", async (_caso, preparar, motivo) => {
+    await preparar();
+    const antes = await contenido();
+    const { status, stdout, stderr } = migrar("--replica");
+    expect([status, stdout]).toEqual([1, ""]);
+    expect(stderr).toContain(motivo);
+    expect(await contenido()).toEqual(antes);
+  });
+
+  it("la marca también frena una réplica ya creada", async () => {
+    expect(migrar("--replica").status).toBe(0);
+    await marcarComun();
+    const { status, stderr } = migrar("--replica");
+    expect(status).toBe(1);
+    expect(stderr).toContain("marca de base común");
+  });
 });
