@@ -108,7 +108,8 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "La consulta «Por grado y ámbito» filtra las habilitaciones por cada tipo (Nacional, OTAN, UE y ESA) según el catálogo certificado de grados, y admite además un filtro por ámbito del expediente.",
       "La consulta «Caducidades próximas» muestra las habilitaciones que caducan desde hoy hasta los meses elegidos (9 si no los cambia). Elija «Caducadas» en «Situación» para ver las que ya vencieron. No incluye a las personas de baja: tampoco a quien tiene alguna HPS dada de baja o caducada sin renovación.",
       "El estado del curso de seguridad se toma del propio registro de la persona: «Vigente» si el curso está en vigor, «Caducado» si tiene fecha de curso sin vigor y «Pendiente» si lo requiere sin haberlo realizado.",
-      "Las búsquedas de texto no distinguen mayúsculas de minúsculas ni acentos iniciales; puede buscar por fragmentos de nombre, apellidos o DNI.",
+      "Las búsquedas de texto no distinguen mayúsculas de minúsculas, pero sí los acentos; puede escribir solo un fragmento.",
+      "La «Búsqueda global» muestra una fila por cada campo que contiene el texto e indica cuál es y su valor. En personal activo e histórico busca en nombre, apellidos, DNI, correo, empresa del usuario, empresa tramitadora, código de expediente y referencia de baja; en personal SICA, en nombre, apellidos, correo y empresa tramitadora; en subcontratas, en nombre, apellidos y DNI; y en expedientes, en código, nemotécnico y título.",
       "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
     ],
     revisado: {

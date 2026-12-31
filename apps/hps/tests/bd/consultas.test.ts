@@ -261,6 +261,144 @@ it("preset global encuentra expedientes y personas con la misma palabra", async 
   expect(persona.filas[0]).toMatchObject({ tipo: "Personal activo" });
 });
 
+/** People and expedientes that carry the word "clave8" in every searched field. */
+const sembrarBusqueda = async () => {
+  await sql`
+    INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, nombre, cif) VALUES
+      (801, 'Empresa Clave8 Usuario', 'A00000801'), (802, 'Empresa Clave8 Tramitadora', 'A00000802')`.execute(
+    bd.db,
+  );
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, nemotecnico, titulo, codexp, estado) VALUES
+      (801, 'EXP-PRU-81 Clave8', 'Ensayo clave8', 'EXP-CLAVE8', 'En curso')`.execute(bd.db);
+  for (const [tabla, id] of [
+    ["tbusuarios", 801],
+    ["tbusuarioshistoricos", 802],
+  ] as const)
+    await sql`
+      INSERT INTO hpst_legacy.${sql.raw(tabla)}
+        (id, dni, nombre, apellido_1, apellido_2, correo_e, referenciabaja, idexpediente, idempresausuario, idempresahps)
+      VALUES (${id}, 'DNI-CLAVE8', 'Persona clave8', 'Prueba81 Clave8', 'Ficticio CLAVE8',
+        'clave8@ejemplo.invalid', 'REF-Clave8', 801, 801, 802)`.execute(bd.db);
+  // Lower id than 801 as a number, higher as text; its company and expediente do not exist.
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarios (id, dni, nombre, apellido_1, idexpediente, idempresausuario, idempresahps)
+    VALUES (90, '00000090X', 'Persona', 'Prueba90 clave8', 999, 999, 999)`.execute(bd.db);
+  await sql`
+    INSERT INTO hpst_legacy.tbusuariossica (id, nombre, apellido_1, apellido_2, correo_e, idempresatramitadora)
+    VALUES ('SICA-PRU-801', 'Persona clave8', 'Prueba81 Clave8', 'Ficticio CLAVE8', 'clave8@ejemplo.invalid', 802),
+      ('SICA-PRU-802', 'Persona', 'Prueba82', 'Clave8', NULL, 999)`.execute(bd.db);
+  await sql`
+    INSERT INTO hpst_legacy.tbusuariossubcontratas (idsubcontrata, dni, nombre, apellido1, apellido2, motivo_hps)
+    VALUES (801, 'DNI-CLAVE8', 'Persona clave8', 'Prueba81 Clave8', 'Ficticio CLAVE8', 'Soporte')`.execute(
+    bd.db,
+  );
+};
+
+type FilaGlobal = Record<"id" | "persona" | "dni" | "tipo" | "campo" | "valor" | "detalle", string>;
+const buscar = async (q: string): Promise<FilaGlobal[]> => {
+  const { estado, cuerpo } = await pedir(`global?q=${encodeURIComponent(q)}`, await pase());
+  expect(estado).toBe(200);
+  return cuerpo.filas;
+};
+
+it("preset global da una fila por campo coincidente, por apartado, ID y campo, sin distinguir mayúsculas", async () => {
+  await sembrarBusqueda();
+  const filas = await buscar("cLaVe8");
+  const persona = (tipo: string, id: string) => [
+    [tipo, id, "Primer apellido", "Prueba81 Clave8"],
+    [tipo, id, "Segundo apellido", "Ficticio CLAVE8"],
+    [tipo, id, "Código de expediente", "EXP-CLAVE8"],
+    [tipo, id, "Correo", "clave8@ejemplo.invalid"],
+    [tipo, id, "DNI", "DNI-CLAVE8"],
+    [tipo, id, "Empresa tramitadora", "Empresa Clave8 Tramitadora"],
+    [tipo, id, "Empresa del usuario", "Empresa Clave8 Usuario"],
+    [tipo, id, "Nombre", "Persona clave8"],
+    [tipo, id, "Referencia de baja", "REF-Clave8"],
+  ];
+  expect(filas.map((f) => [f.tipo, f.id, f.campo, f.valor])).toEqual([
+    ["Personal activo", "90", "Primer apellido", "Prueba90 clave8"],
+    ...persona("Personal activo", "801"),
+    ["Personal SICA", "SICA-PRU-801", "Primer apellido", "Prueba81 Clave8"],
+    ["Personal SICA", "SICA-PRU-801", "Segundo apellido", "Ficticio CLAVE8"],
+    ["Personal SICA", "SICA-PRU-801", "Correo", "clave8@ejemplo.invalid"],
+    ["Personal SICA", "SICA-PRU-801", "Empresa tramitadora", "Empresa Clave8 Tramitadora"],
+    ["Personal SICA", "SICA-PRU-801", "Nombre", "Persona clave8"],
+    ["Personal SICA", "SICA-PRU-802", "Segundo apellido", "Clave8"],
+    ...persona("Histórico", "802"),
+    ["Subcontratas", "801", "Primer apellido", "Prueba81 Clave8"],
+    ["Subcontratas", "801", "Segundo apellido", "Ficticio CLAVE8"],
+    ["Subcontratas", "801", "DNI", "DNI-CLAVE8"],
+    ["Subcontratas", "801", "Nombre", "Persona clave8"],
+    ["Expediente", "801", "Código de expediente", "EXP-CLAVE8"],
+    ["Expediente", "801", "Nemotécnico", "EXP-PRU-81 Clave8"],
+    ["Expediente", "801", "Título", "Ensayo clave8"],
+  ]);
+  const excel = await app.inject({
+    url: "/api/consultas/global/exportar.xlsx?q=clave8",
+    headers: await pase(),
+  });
+  expect(excel.statusCode).toBe(200);
+});
+
+it("preset global encuentra a quien no tiene empresa ni expediente localizables", async () => {
+  await sembrarBusqueda();
+  expect(await buscar("00000090X")).toEqual([
+    {
+      id: "90",
+      persona: "Prueba90 clave8 Persona",
+      dni: "00000090X",
+      tipo: "Personal activo",
+      campo: "DNI",
+      valor: "00000090X",
+      detalle: null,
+    },
+  ]);
+});
+
+it("preset global toma %, _ y la barra invertida como texto literal", async () => {
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarios (id, dni, nombre, apellido_1) VALUES
+      (811, 'L-1', 'Persona', 'Prueba 50%'), (812, 'L-2', 'Persona', 'Prueba 500'),
+      (813, 'L-3', 'Persona', 'Prueba_83'), (814, 'L-4', 'Persona', ${"Prueba\\83"}),
+      (815, 'L-5', 'Persona', 'PruebaX83')`.execute(bd.db);
+  const dnis = async (q: string) => (await buscar(q)).map((f) => f.dni);
+  expect(await dnis("%")).toEqual(["L-1"]);
+  expect(await dnis("50%")).toEqual(["L-1"]);
+  expect(await dnis("prueba_83")).toEqual(["L-3"]);
+  expect(await dnis("prueba\\83")).toEqual(["L-4"]);
+});
+
+it("preset global sin coincidencias devuelve las columnas y ninguna fila", async () => {
+  const { estado, cuerpo } = await pedir("global?q=inexistente", await pase());
+  expect(estado).toBe(200);
+  expect(cuerpo.filas).toEqual([]);
+  expect(cuerpo.columnas.map((c: { etiqueta: string }) => c.etiqueta)).toEqual([
+    "ID",
+    "Persona",
+    "DNI",
+    "Tipo",
+    "Campo",
+    "Valor",
+    "Detalle",
+  ]);
+});
+
+it("preset global conserva subcontratas, expedientes por título y el detalle de cada fila", async () => {
+  expect(await buscar("00000008H")).toMatchObject([
+    { persona: "Prueba08 Subcontrata Persona", tipo: "Subcontratas", detalle: "Soporte técnico" },
+  ]);
+  expect(await buscar("comunicaciones seguras")).toMatchObject([
+    {
+      persona: "EXP-PRU-02",
+      dni: "En curso",
+      tipo: "Expediente",
+      detalle: "Mantenimiento de comunicaciones seguras 02",
+    },
+  ]);
+  expect(await buscar("00000003C")).toMatchObject([{ detalle: "Expediente clasificado" }]);
+});
+
 it("preset indicadores agrega contadores coherentes con la semilla", async () => {
   const { cuerpo } = await pedir("indicadores", await pase());
   const valores = Object.fromEntries(

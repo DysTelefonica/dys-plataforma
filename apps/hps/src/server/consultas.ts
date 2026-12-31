@@ -623,97 +623,128 @@ async function consultaObservaciones(
   return { titulo: `Por observaciones · «${p.q}»`, columnas, filas };
 }
 
-/** Preset 8: keyword search across persons and HPS expedientes. */
+/** One section of the global search: where it reads and which columns it searches. */
+type Apartado = {
+  tipo: string;
+  tablas: ReturnType<typeof sql>;
+  id: string;
+  /** Columns that make up the displayed name, in order. */
+  persona: string[];
+  dni: string;
+  detalle?: string;
+  /** Label and column of each searched field, in display order. */
+  campos: [etiqueta: string, columna: string][];
+};
+
+/** Active and historical staff share structure, searched fields and links. */
+const apartadoPersonal = (tipo: string, tabla: string, detalle: string): Apartado => ({
+  tipo,
+  tablas: sql`${sql.table(tabla)} u
+    LEFT JOIN expedientes_legacy.tbsuministradores eu ON eu.idsuministrador = u.idempresausuario
+    LEFT JOIN expedientes_legacy.tbsuministradores et ON et.idsuministrador = u.idempresahps
+    LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = u.idexpediente`,
+  id: "u.id",
+  persona: ["u.apellido_1", "u.apellido_2", "u.nombre"],
+  dni: "u.dni",
+  detalle,
+  campos: [
+    ["Primer apellido", "u.apellido_1"],
+    ["Segundo apellido", "u.apellido_2"],
+    ["Código de expediente", "e.codexp"],
+    ["Correo", "u.correo_e"],
+    ["DNI", "u.dni"],
+    ["Empresa tramitadora", "et.nombre"],
+    ["Empresa del usuario", "eu.nombre"],
+    ["Nombre", "u.nombre"],
+    ["Referencia de baja", "u.referenciabaja"],
+  ],
+});
+
+/** Sections and fields in the legacy order; subcontractors, short name and title are web additions. */
+const APARTADOS_GLOBAL: Apartado[] = [
+  apartadoPersonal(ETIQUETA_POBLACION.activo, "hpst_legacy.tbusuarios", "u.motivo_hps"),
+  {
+    tipo: ETIQUETA_POBLACION.sica,
+    tablas: sql`hpst_legacy.tbusuariossica u
+      LEFT JOIN expedientes_legacy.tbsuministradores et ON et.idsuministrador = u.idempresatramitadora`,
+    id: "u.id",
+    persona: ["u.apellido_1", "u.apellido_2", "u.nombre"],
+    dni: "u.id",
+    campos: [
+      ["Primer apellido", "u.apellido_1"],
+      ["Segundo apellido", "u.apellido_2"],
+      ["Correo", "u.correo_e"],
+      ["Empresa tramitadora", "et.nombre"],
+      ["Nombre", "u.nombre"],
+    ],
+  },
+  apartadoPersonal(
+    ETIQUETA_POBLACION.historico,
+    "hpst_legacy.tbusuarioshistoricos",
+    "u.referenciabaja",
+  ),
+  {
+    tipo: ETIQUETA_POBLACION.subcontratas,
+    tablas: sql`hpst_legacy.tbusuariossubcontratas u`,
+    id: "u.idsubcontrata",
+    persona: ["u.apellido1", "u.apellido2", "u.nombre"],
+    dni: "u.dni",
+    detalle: "u.motivo_hps",
+    campos: [
+      ["Primer apellido", "u.apellido1"],
+      ["Segundo apellido", "u.apellido2"],
+      ["DNI", "u.dni"],
+      ["Nombre", "u.nombre"],
+    ],
+  },
+  {
+    tipo: "Expediente",
+    tablas: sql`expedientes_legacy.tbexpedientes e`,
+    id: "e.idexpediente",
+    persona: ["e.nemotecnico"],
+    dni: "e.estado",
+    detalle: "e.titulo",
+    campos: [
+      ["Código de expediente", "e.codexp"],
+      ["Nemotécnico", "e.nemotecnico"],
+      ["Título", "e.titulo"],
+    ],
+  },
+];
+
+/** Preset 8: keyword search across persons and expedientes, one row per matching field. */
 async function consultaGlobal(
   db: Kysely<Database>,
   p: z.infer<typeof ESQUEMAS.global>,
 ): Promise<Resultado> {
-  const like = patronDe(p.q);
+  // The typed text is literal: LIKE wildcards are escaped with its default escape character.
+  const like = patronDe(p.q.replace(/[\\%_]/g, "\\$&"));
   const columnas = [
+    { id: "id", etiqueta: "ID" },
     ...COLUMNAS_PERSONA,
     { id: "tipo", etiqueta: "Tipo" },
+    { id: "campo", etiqueta: "Campo" },
+    { id: "valor", etiqueta: "Valor" },
     { id: "detalle", etiqueta: "Detalle" },
   ];
   const filas: Record<string, unknown>[] = [];
 
-  for (const r of await db
-    .selectFrom("hpst_legacy.tbusuarios")
-    .select(["nombre", "apellido_1", "apellido_2", "dni", "motivo_hps"])
-    .where((eb) =>
-      eb.or([
-        eb("dni", "ilike", like),
-        eb("nombre", "ilike", like),
-        eb("apellido_1", "ilike", like),
-        eb("apellido_2", "ilike", like),
-      ]),
-    )
-    .orderBy("apellido_1")
-    .execute())
-    filas.push({
-      persona: nombre(r),
-      dni: r.dni,
-      tipo: ETIQUETA_POBLACION.activo,
-      detalle: r.motivo_hps,
-    });
-  for (const r of await db
-    .selectFrom("hpst_legacy.tbusuarioshistoricos")
-    .select(["nombre", "apellido_1", "apellido_2", "dni", "referenciabaja"])
-    .where((eb) =>
-      eb.or([
-        eb("dni", "ilike", like),
-        eb("nombre", "ilike", like),
-        eb("apellido_1", "ilike", like),
-        eb("apellido_2", "ilike", like),
-      ]),
-    )
-    .orderBy("apellido_1")
-    .execute())
-    filas.push({
-      persona: nombre(r),
-      dni: r.dni,
-      tipo: ETIQUETA_POBLACION.historico,
-      detalle: r.referenciabaja,
-    });
-  for (const r of await db
-    .selectFrom("hpst_legacy.tbusuariossica")
-    .select(["nombre", "apellido_1", "apellido_2", "id as dni"])
-    .where(
-      (eb) =>
-        eb.or([
-          eb("nombre", "ilike", like),
-          eb("apellido_1", "ilike", like),
-          eb("apellido_2", "ilike", like),
-        ]) as never,
-    )
-    .orderBy("apellido_1")
-    .execute())
-    filas.push({ persona: nombre(r), dni: r.dni, tipo: ETIQUETA_POBLACION.sica, detalle: null });
-  for (const r of await db
-    .selectFrom("hpst_legacy.tbusuariossubcontratas")
-    .select(["nombre", "apellido1", "apellido2", "dni", "motivo_hps"])
-    .where((eb) =>
-      eb.or([
-        eb("dni", "ilike", like),
-        eb("nombre", "ilike", like),
-        eb("apellido1", "ilike", like),
-        eb("apellido2", "ilike", like),
-      ]),
-    )
-    .orderBy("apellido1")
-    .execute())
-    filas.push({
-      persona: nombre(r),
-      dni: r.dni,
-      tipo: ETIQUETA_POBLACION.subcontratas,
-      detalle: r.motivo_hps,
-    });
-  for (const r of await db
-    .selectFrom("expedientes_legacy.tbexpedientes")
-    .select(["nemotecnico", "titulo", "estado"])
-    .where((eb) => eb.or([eb("nemotecnico", "ilike", like), eb("titulo", "ilike", like)]) as never)
-    .orderBy("nemotecnico")
-    .execute())
-    filas.push({ persona: r.nemotecnico, dni: r.estado, tipo: "Expediente", detalle: r.titulo });
+  for (const a of APARTADOS_GLOBAL) {
+    const campos = a.campos.map(
+      ([etiqueta, columna], i) => sql`(${i}::int, ${etiqueta}::text, ${sql.ref(columna)}::text)`,
+    );
+    // SICA identifiers are text, so every section returns its identifier as text.
+    const { rows } = await sql<Record<string, unknown>>`
+      SELECT ${sql.ref(a.id)}::text AS id,
+        concat_ws(' ', ${sql.join(a.persona.map((c) => sql.ref(c)))}) AS persona,
+        ${sql.ref(a.dni)} AS dni, ${a.tipo}::text AS tipo, c.campo, c.valor,
+        ${a.detalle ? sql.ref(a.detalle) : sql`NULL::text`} AS detalle
+      FROM ${a.tablas}
+      CROSS JOIN LATERAL (VALUES ${sql.join(campos)}) AS c(orden, campo, valor)
+      WHERE c.valor ILIKE ${like}
+      ORDER BY ${sql.ref(a.id)}, c.orden`.execute(db);
+    filas.push(...rows);
+  }
 
   return { titulo: `Búsqueda global · «${p.q}»`, columnas, filas };
 }
