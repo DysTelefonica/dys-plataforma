@@ -68,6 +68,7 @@ test(titulo("U19"), async ({ page }) => {
   await expect(antiguo).toContainText("04/07/2025");
   await expect(antiguo.locator("td").nth(2)).not.toHaveText("—");
   await expect(antiguo.locator("td").nth(3)).not.toHaveText("—");
+  const importeAntiguo = await antiguo.locator("td").nth(3).textContent();
   await foto(page, "U19", "hito-antiguo");
   await descripcion(page).fill("Hito UAT sustituto");
   await fecha(page).fill("2025-07-04");
@@ -77,6 +78,11 @@ test(titulo("U19"), async ({ page }) => {
   await expect(aviso).toContainText(
     "Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.",
   );
+  const sustituidos = aviso.locator("tbody tr");
+  await expect(sustituidos.locator("td")).toHaveText([
+    "Pruebas de aceptación en fábrica",
+    importeAntiguo ?? "",
+  ]);
   await foto(page, "U19", "aviso-sustituir");
   await aviso.getByRole("button", { name: "Cancelar" }).click();
   await expect(aviso).toHaveCount(0);
@@ -92,6 +98,41 @@ test(titulo("U19"), async ({ page }) => {
   await expect(nuevo.locator("td").nth(2)).toHaveText("—");
   await expect(nuevo.locator("td").nth(3)).toHaveText("—");
   await foto(page, "U19", "hito-sustituido");
+
+  // Dos hitos ese día: la confirmación dice cuáles, también en una pantalla estrecha.
+  const repetido = `Hito UAT repetido con una descripción larga ${"X".repeat(120)}`;
+  await descripcion(page).fill("Hito UAT único");
+  await fecha(page).fill("2025-08-08");
+  await anadir(page);
+  await expect(aviso).toContainText("Ya hay 2 hitos con esa fecha en este expediente.");
+  await expect(sustituidos.locator("td:first-child")).toHaveText([repetido, repetido]);
+  await expect(sustituidos.locator("td:last-child")).toHaveText([/^1500,50\s*€$/, "—"]);
+  await foto(page, "U19", "aviso-dos-hitos");
+  const ventana = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const cuerpo = aviso.locator(".db");
+  expect(await cuerpo.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+  await expect(aviso.getByRole("button", { name: "Sustituir" })).toBeInViewport({ ratio: 1 });
+  await foto(page, "U19", "aviso-dos-hitos-360");
+  if (ventana) await page.setViewportSize(ventana);
+
+  // Otra persona los cambia antes de responder: no se guarda nada y se vuelve a preguntar.
+  const url = "/api/expedientes/12/hitos";
+  expect((await page.request.delete(`${url}/2025-08-08`)).status()).toBe(204);
+  const deOtra = { descripcion: "Hito UAT de otra persona", fecha: "2025-08-08", importe: 20 };
+  expect((await page.request.post(url, { data: deOtra })).status()).toBe(204);
+  await aviso.getByRole("button", { name: "Sustituir" }).click();
+  await expect(aviso).toContainText("Los hitos de esa fecha han cambiado mientras confirmaba.");
+  await expect(sustituidos.locator("td")).toHaveText(["Hito UAT de otra persona", /^20,00\s*€$/]);
+  await expect(fila(page, "Hito UAT de otra persona")).toHaveCount(2);
+  await expect(fila(page, "Hito UAT único")).toHaveCount(0);
+  await foto(page, "U19", "vuelve-a-preguntar");
+  await aviso.getByRole("button", { name: "Sustituir" }).click();
+  await expect(page.getByText("Hito guardado.")).toBeVisible();
+  await expect(fila(page, "Hito UAT de otra persona")).toHaveCount(0);
+  await expect(fila(page, "Hito UAT único")).toHaveCount(1);
+  await expect(fila(page, "Hito UAT con hora")).toHaveCount(1);
+  await foto(page, "U19", "dos-hitos-sustituidos");
 });
 
 test(titulo("U20"), async ({ page }) => {
