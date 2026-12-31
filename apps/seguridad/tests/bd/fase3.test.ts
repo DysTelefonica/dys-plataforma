@@ -334,6 +334,30 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
     expect(resDelMissingFile.statusCode).toBe(204);
   });
 
+  it("does not relate to a record that is being deleted", async () => {
+    const headers = await cabeceras();
+    const relaciones = async () =>
+      (
+        await sql`SELECT * FROM seguridad_legacy.tb0registrosrelacionados
+          ORDER BY idregistrorelacion`.execute(bd.db)
+      ).rows;
+    const antes = await relaciones();
+    const { peticion } = await bd.db.transaction().execute(async (trx) => {
+      await sql`DELETE FROM seguridad_legacy.tbfichacontratista
+        WHERE idfichacontratista = 2`.execute(trx);
+      const enCurso = app.inject({
+        method: "POST",
+        url: "/api/registros/15/2/relaciones",
+        headers,
+        payload: { idTipoDestino: 11, idRegistroDestino: 2 },
+      });
+      await Promise.race([enCurso, new Promise((sigue) => setTimeout(sigue, 500))]);
+      return { peticion: enCurso };
+    });
+    expect((await peticion).statusCode).toBe(404);
+    expect(await relaciones()).toEqual(antes);
+  });
+
   it("enforces impersonation (ver 403, actuar 428 / 201 / 204) and audits in seguridad.auditoria", async () => {
     const suplantando = (modo: "ver" | "actuar", extra: Record<string, string> = {}) =>
       cabeceras(

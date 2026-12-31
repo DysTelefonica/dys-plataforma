@@ -693,3 +693,37 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
     await borrarRegistroApi(p, url, 18, id);
   }
 });
+
+testConBase(titulo("ES12"), async ({ page: p, abrir, servidorConBase }) => {
+  const { url } = await abrir({ cambios: { usuario_red: null } });
+  const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+  await base.connect();
+  const filas = async () =>
+    (await base.query("SELECT * FROM seguridad_legacy.tbcertificados ORDER BY idcertificado")).rows;
+  const SIN_USUARIO = "su cuenta no tiene usuario de red. Pida a la administración de la Lanzadera";
+  try {
+    const antes = await filas();
+    await p.goto(`${url}/seguridad/buscador?tipo=18`);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    await modal.getByLabel("Asunto").fill("Prueba UAT sin usuario de red");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-28");
+    await juridicaCheckbox(modal, "TdE").check();
+    await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+    await expect(modal.getByRole("alert")).toContainText(SIN_USUARIO);
+    await expect(modal.getByLabel("Asunto")).toHaveValue("Prueba UAT sin usuario de red");
+    await captura(p, "ES12", "-alta");
+
+    await p.goto(`${url}/seguridad/registros/18/1`);
+    await p.getByRole("button", { name: "Editar", exact: true }).click();
+    const formulario = p.locator(".ficha-bloque-edicion");
+    await formulario.getByLabel("Asunto").fill("Prueba UAT sin usuario de red");
+    await formulario.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+    await expect(formulario.getByRole("alert")).toContainText(SIN_USUARIO);
+    await expect(formulario.getByLabel("Asunto")).toHaveValue("Prueba UAT sin usuario de red");
+    await captura(p, "ES12");
+    expect(await filas()).toEqual(antes);
+  } finally {
+    await base.end();
+  }
+});
