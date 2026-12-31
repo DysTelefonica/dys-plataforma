@@ -9,7 +9,7 @@ import {
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
@@ -654,6 +654,34 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       const despues = await estado();
       expect(despues.adjuntos).toHaveLength(antes.adjuntos.length + 1);
       expect({ ...despues, adjuntos: [] }).toEqual({ ...antes, adjuntos: [] });
+    });
+
+    it("answers a deadlock like a wait that ran out, without deleting", async () => {
+      await preparar();
+      const antes = await estado();
+      const deshecha = bd.db.transaction().execute(async (trx) => {
+        // The deletion locks attachments first and then waits here for the relations.
+        await sql`LOCK TABLE seguridad_legacy.tb0registrosrelacionados IN ROW EXCLUSIVE MODE`.execute(
+          trx,
+        );
+        const peticion = app.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${CONFIRMADOS}`,
+          headers: await cabeceras(),
+        });
+        await vi.waitFor(async () => {
+          const { rows } = await sql`SELECT 1 FROM pg_locks WHERE NOT granted
+            AND relation = 'seguridad_legacy.tb0registrosrelacionados'::regclass`.execute(trx);
+          expect(rows).toHaveLength(1);
+        });
+        await sql`LOCK TABLE seguridad_legacy.tb0adjuntos IN ROW EXCLUSIVE MODE`.execute(trx);
+        const res = await peticion;
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json()).toEqual({ error: expect.stringContaining("Inténtelo de nuevo") });
+        throw new Error("rollback");
+      });
+      await expect(deshecha).rejects.toThrow("rollback");
+      expect(await estado()).toEqual(antes);
     });
 
     it("keeps rows and files when the transaction fails", async () => {
