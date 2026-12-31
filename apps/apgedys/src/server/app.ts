@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { esApi, exigirMismoOrigen } from "@dys/identidad";
+import { esApi, exigirMismoOrigen, registrarAcceso } from "@dys/identidad";
 import {
   createFastifyLogger,
   cuerpoErrorInterno,
@@ -11,9 +11,14 @@ import {
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
 import type { Health } from "../shared/health.js";
+import { type Me, SUPLANTACION } from "../shared/me.js";
 import type { Config } from "./config.js";
+import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 
 const RUTA_SALUD = "/api/healthz";
+const SIN_ACCESO = "No tiene acceso a APGEDYS. Pídalo a quien administra la Lanzadera.";
+const SUPLANTANDO =
+  "No se puede entrar en APGEDYS con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
 const PETICION_NO_VALIDA = "La petición no es válida.";
 const CSP_HTML =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -28,6 +33,14 @@ export async function buildApp(
   config: Config,
   { logger, webRoot }: AppOptions,
 ): Promise<FastifyInstance> {
+  const suplantando = new WeakSet<FastifyRequest>();
+  // Fails fast before listening if Lanzadera JWKS are missing or invalid.
+  const resolverIdentidad = crearResolverIdentidad(config, (nota, request) => {
+    logger.warn("auth.pase", "Lanzadera pass note", { details: nota });
+    // This reason is only emitted after pass verification succeeds.
+    if (request && nota.motivo === SUPLANTACION_DESACTIVADA) suplantando.add(request);
+  });
+
   const app = Fastify({
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
@@ -79,6 +92,19 @@ export async function buildApp(
     return payload;
   });
 
+  // Turn rejected impersonation 401 into 403 with explicit code.
+  app.addHook("preSerialization", async (request, reply, cuerpo) => {
+    if (reply.statusCode !== 401 || !suplantando.has(request)) return cuerpo;
+    reply.code(403);
+    return { error: SUPLANTANDO, codigo: SUPLANTACION };
+  });
+
+  registrarAcceso(app, resolverIdentidad, []);
+  app.addHook("onRequest", async (request, reply) => {
+    if (!request.identidad || request.identidad.tieneAcceso) return;
+    if (request.routeOptions.url === RUTA_SALUD) return;
+    return reply.code(403).send({ error: SIN_ACCESO });
+  });
   app.addHook("onRequest", exigirMismoOrigen);
 
   app.get(
@@ -89,6 +115,17 @@ export async function buildApp(
       ...(config.despliegue ? { despliegue: config.despliegue } : {}),
     }),
   );
+
+  app.get("/api/me", async ({ identidad }): Promise<Me> => {
+    if (!identidad?.rol) {
+      throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+    }
+    return {
+      nombre: identidad.nombre,
+      rol: identidad.rol,
+      tablero: true,
+    };
+  });
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
