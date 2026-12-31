@@ -29,7 +29,7 @@ const NUEVO = 9604; // basado nuevo de la familia, sin enlazar ni ordinal
 const FAMILIA = [RAIZ, HIJO];
 const IDS = [RAIZ, HIJO, LIBRE, NUEVO];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00 en Madrid
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 /** `UsuarioRed` de la tramitadora de las pruebas: el meta.user del JSON (el Environ("USERNAME") del legacy). */
 const USUARIO = "tramitadora01";
 
