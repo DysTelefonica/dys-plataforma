@@ -15,6 +15,7 @@ WHERE idexpediente = 84 AND fechahito = '2025-03-13';
 
 -- P2b (U19): dos hitos del expediente 12 en la misma fecha, como los permite el Access: la misma descripción, larga y
 -- con un tramo sin espacios, uno sin importe; y un tercero ese día con hora, que no se sustituye.
+DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 12 AND fechahito::date = '2025-08-08';
 INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito, importe)
 VALUES
   (12, 'Hito UAT repetido con una descripción larga ' || repeat('X', 120), '2025-08-08', 1500.5),
