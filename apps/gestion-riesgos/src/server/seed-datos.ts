@@ -242,12 +242,6 @@ function datosDe(hoy: string, r: Reparto): Tablas {
       { valores: "Alto" },
       { valores: "Muy Alto" },
     ],
-    "gestion_riesgos_legacy.tbvaloresposiblesmitigacion": [
-      { valores: "Aceptar", explicacion: "Asumir el riesgo sin plan de mitigación" },
-      { valores: "Reducir", explicacion: "Reducir la probabilidad o el impacto" },
-      { valores: "Evitar", explicacion: "Eliminar la causa raíz del riesgo" },
-      { valores: "Transferir", explicacion: "Trasladar el impacto a un tercero" },
-    ],
     "gestion_riesgos_legacy.tbvaloresposiblescontingencia": [
       { valores: "No requerida" },
       { valores: "Pendiente" },

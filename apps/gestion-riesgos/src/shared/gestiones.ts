@@ -57,3 +57,7 @@ export const ultimoProyectoSchema = z.object({
   fecha: z.string().nullable(),
 });
 export type UltimoProyecto = z.infer<typeof ultimoProyectoSchema>;
+
+export const registrarUltimoProyectoBodySchema = z.object({
+  idProyecto: z.number().int().positive(),
+});
