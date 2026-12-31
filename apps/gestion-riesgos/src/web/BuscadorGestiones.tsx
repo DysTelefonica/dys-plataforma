@@ -290,7 +290,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
                   <th scope="col">Riesgos activos</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Último cambio</th>
-                  {esCalidad && <th scope="col">Acciones</th>}
+                  <th scope="col">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,31 +333,29 @@ export function BuscadorGestiones({ me }: { me: Me }) {
                         <span className="tabla-sub">{g.usuarioUltimoCambio}</span>
                       )}
                     </td>
-                    {esCalidad && (
-                      <td>
-                        <div className="acciones-celda">
-                          <Link
-                            className="btn tarea-accion"
-                            to={`/gestiones/${g.idProyecto}/proyecto`}
+                    <td>
+                      <div className="acciones-celda">
+                        <Link
+                          className="btn tarea-accion"
+                          to={`/gestiones/${g.idProyecto}/proyecto`}
+                        >
+                          {puedeGestionar ? "Editar" : "Consultar"}
+                        </Link>
+                        {puedeGestionar && (
+                          <button
+                            type="button"
+                            className="btn tarea-accion dng-outline"
+                            onClick={() => {
+                              setPendienteEliminar(g);
+                              setAvisoExito(null);
+                              setErrorEliminar(null);
+                            }}
                           >
-                            {puedeGestionar ? "Editar" : "Consultar"}
-                          </Link>
-                          {puedeGestionar && (
-                            <button
-                              type="button"
-                              className="btn tarea-accion dng-outline"
-                              onClick={() => {
-                                setPendienteEliminar(g);
-                                setAvisoExito(null);
-                                setErrorEliminar(null);
-                              }}
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    )}
+                            Eliminar
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

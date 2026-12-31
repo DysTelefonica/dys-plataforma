@@ -123,14 +123,14 @@ describe("ficha completa, anexos, cambios y biblioteca (BD)", () => {
       fechaDecision: "2026-12-22",
     });
 
-    const res403 = await app.inject({
+    const resAjeno = await app.inject({
       url: "/api/gestiones/1/riesgos/3",
       headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(res403.statusCode).toBe(403);
+    expect(resAjeno.json()).toEqual(ficha);
   });
 
-  it("consulta /api/gestiones/1/anexos y /api/gestiones/1/cambios respetando autorización", async () => {
+  it("consulta /api/gestiones/1/anexos y /api/gestiones/1/cambios, también como Técnico ajeno", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbanexos
         (idanexo, idproyecto, idedicion, idriesgo, fechaanexo, titulo, nombrearchivo, evidenciaute, evidenciasuministrador)
@@ -174,10 +174,10 @@ describe("ficha completa, anexos, cambios y biblioteca (BD)", () => {
       nombreCampo: "valoracion",
     });
 
-    const res403Cambios = await app.inject({
+    const resCambiosAjeno = await app.inject({
       url: "/api/gestiones/1/cambios",
       headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(res403Cambios.statusCode).toBe(403);
+    expect(resCambiosAjeno.json()).toEqual(resCambios.json());
   });
 });

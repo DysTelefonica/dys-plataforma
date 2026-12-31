@@ -11,14 +11,7 @@ import {
   type UltimoProyecto,
 } from "../shared/gestiones.js";
 import type { Database } from "./db.js";
-import { esDeCalidad, type Identidad } from "./identidad.js";
-import {
-  escaparLike,
-  esRiesgoRetirado,
-  fechaHoraIso,
-  fechaIso,
-  tecnicoAutorizadoEnProyecto,
-} from "./publicabilidad.js";
+import { escaparLike, esRiesgoRetirado, fechaHoraIso, fechaIso } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -38,20 +31,6 @@ const LIBRO_GESTIONES: LibroXlsx = {
     { cabecera: "Último cambio", tipo: "texto", ancho: 20 },
   ],
 };
-
-async function cargarResponsablesUsuario(
-  db: Kysely<Database>,
-  identidad: Identidad,
-): Promise<Set<number>> {
-  const idNum = Number(identidad.usuarioId);
-  if (!Number.isInteger(idNum)) return new Set();
-  const filas = await db
-    .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-    .select("idexpediente")
-    .where("idusuario", "=", idNum)
-    .execute();
-  return new Set(filas.map((f) => f.idexpediente));
-}
 
 /**
  * Keeps the last project opened by a user, one row per network user (`UltimoProyecto.cls:97`).
@@ -97,43 +76,16 @@ async function registrarUltimoProyecto(
   });
 }
 
-/** Calidad sees every project; a Técnico, only the ones they are authorized for. */
-async function soloVisibles<
-  T extends { idexpediente: number | null; cadenanombreautorizados: string | null },
->(db: Kysely<Database>, identidad: Identidad, consulta: Promise<T[]>): Promise<T[]> {
-  if (esDeCalidad(identidad)) return consulta;
-  const [expedientesUsuario, proyectos] = await Promise.all([
-    cargarResponsablesUsuario(db, identidad),
-    consulta,
-  ]);
-  return proyectos.filter((p) =>
-    tecnicoAutorizadoEnProyecto(identidad, {
-      responsablesExpedienteIds:
-        p.idexpediente != null && expedientesUsuario.has(p.idexpediente)
-          ? [Number(identidad.usuarioId)]
-          : [],
-      cadenaNombreAutorizados: p.cadenanombreautorizados,
-    }),
-  );
-}
-
 /**
  * The Calidad names come from the projects themselves: the web role cannot read the leaving date
  * of the users, so people who have left still appear while a project names them.
  */
-async function listarOpcionesFiltro(
-  db: Kysely<Database>,
-  identidad: Identidad,
-): Promise<OpcionesFiltro> {
-  const visibles = await soloVisibles(
-    db,
-    identidad,
-    db
-      .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idexpediente", "nombreusuariocalidad", "cadenanombreautorizados"])
-      .execute(),
-  );
-  const idsExpediente = [...new Set(visibles.flatMap((p) => p.idexpediente ?? []))];
+async function listarOpcionesFiltro(db: Kysely<Database>): Promise<OpcionesFiltro> {
+  const proyectos = await db
+    .selectFrom("gestion_riesgos_legacy.tbproyectos")
+    .select(["idexpediente", "nombreusuariocalidad"])
+    .execute();
+  const idsExpediente = [...new Set(proyectos.flatMap((p) => p.idexpediente ?? []))];
   const responsables =
     idsExpediente.length === 0
       ? []
@@ -148,82 +100,77 @@ async function listarOpcionesFiltro(
     [...new Set(nombres.flatMap((n) => n?.trim() || []))].sort((a, b) => a.localeCompare(b, "es"));
   return {
     responsables: ordenar(responsables.map((r) => r.nombre)),
-    calidad: ordenar(visibles.map((p) => p.nombreusuariocalidad)),
+    calidad: ordenar(proyectos.map((p) => p.nombreusuariocalidad)),
   };
 }
 
 async function listarGestiones(
   db: Kysely<Database>,
-  identidad: Identidad,
   filtros: FiltrosGestiones,
 ): Promise<ListaGestiones> {
-  const visibles = await soloVisibles(
-    db,
-    identidad,
-    (() => {
-      let consulta = db
-        .selectFrom("gestion_riesgos_legacy.tbproyectos")
-        .select([
-          "idproyecto",
-          "idexpediente",
-          "proyecto",
-          "nombreproyecto",
-          "juridica",
-          "cliente",
-          "codigodocumento",
-          "nombreusuariocalidad",
-          "elaborado",
-          "fechacierre",
-          "fechaprevistacierre",
-          "fechamaxproximapublicacion",
-          "cadenanombreautorizados",
-        ]);
+  let consulta = db
+    .selectFrom("gestion_riesgos_legacy.tbproyectos")
+    .select([
+      "idproyecto",
+      "idexpediente",
+      "proyecto",
+      "nombreproyecto",
+      "juridica",
+      "cliente",
+      "codigodocumento",
+      "nombreusuariocalidad",
+      "elaborado",
+      "fechacierre",
+      "fechaprevistacierre",
+      "fechamaxproximapublicacion",
+    ]);
 
-      if (filtros.estado === "activas") {
-        consulta = consulta.where("fechacierre", "is", null);
-      } else if (filtros.estado === "cerradas") {
-        consulta = consulta.where("fechacierre", "is not", null);
-      }
+  if (filtros.estado === "activas") {
+    consulta = consulta.where("fechacierre", "is", null);
+  } else if (filtros.estado === "cerradas") {
+    consulta = consulta.where("fechacierre", "is not", null);
+  }
 
-      if (filtros.responsable) {
-        consulta = consulta.where((eb) =>
-          eb.exists(
-            eb
-              .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
-              .innerJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
-              .select("r.idusuario")
-              .whereRef("r.idexpediente", "=", "gestion_riesgos_legacy.tbproyectos.idexpediente")
-              .where(sql<boolean>`lower(trim(u.nombre)) = lower(${filtros.responsable})`),
-          ),
-        );
-      }
+  if (filtros.responsable) {
+    consulta = consulta.where((eb) =>
+      eb.exists(
+        eb
+          .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
+          .innerJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
+          .select("r.idusuario")
+          .whereRef("r.idexpediente", "=", "gestion_riesgos_legacy.tbproyectos.idexpediente")
+          .where(sql<boolean>`lower(trim(u.nombre)) = lower(${filtros.responsable})`),
+      ),
+    );
+  }
 
-      if (filtros.calidad) {
-        consulta = consulta.where(
-          sql<boolean>`lower(trim(nombreusuariocalidad)) = lower(${filtros.calidad})`,
-        );
-      }
+  if (filtros.calidad) {
+    consulta = consulta.where(
+      sql<boolean>`lower(trim(nombreusuariocalidad)) = lower(${filtros.calidad})`,
+    );
+  }
 
-      if (filtros.q) {
-        const patron = `%${escaparLike(filtros.q)}%`;
-        consulta = consulta.where((eb) =>
-          eb.or([
-            sql<boolean>`proyecto ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`nombreproyecto ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`juridica ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`cliente ILIKE ${patron} ESCAPE '\\'`,
-            sql<boolean>`codigodocumento ILIKE ${patron} ESCAPE '\\'`,
-          ]),
-        );
-      }
+  if (filtros.q) {
+    const patron = `%${escaparLike(filtros.q)}%`;
+    consulta = consulta.where((eb) =>
+      eb.or([
+        sql<boolean>`proyecto ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`nombreproyecto ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`juridica ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`cliente ILIKE ${patron} ESCAPE '\\'`,
+        sql<boolean>`codigodocumento ILIKE ${patron} ESCAPE '\\'`,
+      ]),
+    );
+  }
 
-      return consulta.orderBy("proyecto", "asc").orderBy("idproyecto", "desc").execute();
-    })(),
-  );
+  const proyectos = await consulta
+    .orderBy("proyecto", "asc")
+    .orderBy("idproyecto", "desc")
+    .execute();
 
-  if (visibles.length === 0) return { total: 0, gestiones: [] };
+  if (proyectos.length === 0) return { total: 0, gestiones: [] };
 
-  const idsProyecto = visibles.map((p) => p.idproyecto);
+  const idsProyecto = proyectos.map((p) => p.idproyecto);
   const ediciones = await db
     .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
     .select([
@@ -267,7 +214,7 @@ async function listarGestiones(
     }
   }
 
-  const gestiones: GestionResumen[] = visibles.map((p) => {
+  const gestiones: GestionResumen[] = proyectos.map((p) => {
     const eds = edicionesPorProyecto.get(p.idproyecto) ?? [];
     const ultima = eds[0];
     const publicada = eds.find((e) => e.fechapublicacion != null);
@@ -311,13 +258,13 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
     if (!parsed.success) {
       return reply.code(400).send({ error: "Los filtros de búsqueda no son válidos." });
     }
-    return listarGestiones(db, request.identidad, parsed.data);
+    return listarGestiones(db, parsed.data);
   });
 
   app.get("/api/gestiones/opciones-filtro", async (request, reply) => {
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     if (!request.identidad) throw new Error("Falta la identidad");
-    return listarOpcionesFiltro(db, request.identidad);
+    return listarOpcionesFiltro(db);
   });
 
   app.get("/api/gestiones/excel", async (request, reply) => {
@@ -327,7 +274,7 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
     if (!parsed.success) {
       return reply.code(400).send({ error: "Los filtros de exportación no son válidos." });
     }
-    const { total, gestiones } = await listarGestiones(db, request.identidad, parsed.data);
+    const { total, gestiones } = await listarGestiones(db, parsed.data);
     if (total > MAX_FILAS_EXPORTACION) {
       return reply.code(400).send({ error: errorDeTope(total, "gestiones de riesgo") });
     }
@@ -359,17 +306,10 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
     if (!request.identidad) throw new Error("Falta la identidad");
     const identidad = request.identidad;
 
-    const registros = await db
+    const ultimo = await db
       .selectFrom("gestion_riesgos_legacy.tbultimoproyecto as u")
       .innerJoin("gestion_riesgos_legacy.tbproyectos as p", "p.idproyecto", "u.idproyecto")
-      .select([
-        "p.idproyecto",
-        "p.idexpediente",
-        "p.proyecto",
-        "p.nombreproyecto",
-        "p.cadenanombreautorizados",
-        "u.fecha",
-      ])
+      .select(["p.idproyecto", "p.proyecto", "p.nombreproyecto", "u.fecha"])
       // The desktop client stores the network user, not the display name.
       .innerJoin("lanzadera_legacy.tbusuariosaplicaciones as l", (join) =>
         join.on(sql<boolean>`lower(l.usuariored) = lower(u.usuario)`),
@@ -377,39 +317,18 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
       .where(sql<boolean>`l.id::text = ${identidad.usuarioId}`)
       .orderBy("u.fecha", "desc")
       .orderBy("u.idultimoproyecto", "desc")
-      .limit(10)
-      .execute();
+      .limit(1)
+      .executeTakeFirst();
 
-    if (registros.length === 0) {
-      return { idProyecto: null, proyecto: null, nombreProyecto: null, fecha: null };
-    }
-
-    const verTodo = esDeCalidad(identidad);
-    const expedientesUsuario = verTodo
-      ? new Set<number>()
-      : await cargarResponsablesUsuario(db, identidad);
-
-    const elegido = registros.find(
-      (r) =>
-        verTodo ||
-        tecnicoAutorizadoEnProyecto(identidad, {
-          responsablesExpedienteIds:
-            r.idexpediente != null && expedientesUsuario.has(r.idexpediente)
-              ? [Number(identidad.usuarioId)]
-              : [],
-          cadenaNombreAutorizados: r.cadenanombreautorizados,
-        }),
-    );
-
-    if (!elegido) {
+    if (!ultimo) {
       return { idProyecto: null, proyecto: null, nombreProyecto: null, fecha: null };
     }
 
     return {
-      idProyecto: elegido.idproyecto,
-      proyecto: elegido.proyecto,
-      nombreProyecto: elegido.nombreproyecto,
-      fecha: fechaHoraIso(elegido.fecha),
+      idProyecto: ultimo.idproyecto,
+      proyecto: ultimo.proyecto,
+      nombreProyecto: ultimo.nombreproyecto,
+      fecha: fechaHoraIso(ultimo.fecha),
     };
   });
 
@@ -421,19 +340,15 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
     if (!body.success) return reply.code(400).send({ error: "La gestión indicada no es válida." });
     const { idProyecto } = body.data;
 
-    const proyecto = db
+    const proyecto = await db
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idexpediente", "cadenanombreautorizados"])
-      .where("idproyecto", "=", idProyecto);
-    if ((await proyecto.execute()).length === 0) {
+      .select("idproyecto")
+      .where("idproyecto", "=", idProyecto)
+      .executeTakeFirst();
+    if (!proyecto) {
       return reply
         .code(404)
         .send({ error: "No se ha encontrado la gestión de riesgo solicitada." });
-    }
-    if ((await soloVisibles(db, identidad, proyecto.execute())).length === 0) {
-      return reply
-        .code(403)
-        .send({ error: "No tiene permisos para consultar esta gestión de riesgo." });
     }
     await registrarUltimoProyecto(db, identidad.usuarioId, idProyecto);
     return reply.code(204).send();

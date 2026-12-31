@@ -11,7 +11,7 @@ export type RolRiesgos = Me["rol"];
 export const FUENTE_RUTAS = {
   tipo: "react-router",
   archivo: "src/web/App.tsx",
-  sinPermiso: ["SIN_PERMISO", "SIN_PERMISO_PROYECTO", "SIN_PERMISO_NUEVA_GESTION"],
+  sinPermiso: ["SIN_PERMISO", "SIN_PERMISO_NUEVA_GESTION"],
 } as const;
 
 export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
@@ -89,19 +89,19 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     pasos: [
       "Escriba un código de expediente, nombre de proyecto, jurídica, cliente o código documental en el campo Buscar.",
       "Filtre por estado («Todas», «Activas» o «Cerradas»), por responsable del expediente o por responsable de Calidad y pulse «Buscar» para actualizar la tabla.",
-      "Pulse «Limpiar» para quitar todos los filtros y ver todas las gestiones disponibles para su perfil.",
+      "Pulse «Limpiar» para quitar todos los filtros y ver todas las gestiones de riesgo.",
       "Pulse sobre el expediente o el nombre de cualquier fila para abrir su árbol de riesgos, o use «Exportar Excel» para descargar el listado filtrado.",
-      "Con perfil de Calidad o Administrador, pulse «Nueva gestión» para dar de alta una gestión o utilice «Editar» y «Eliminar» en cada fila.",
+      "Pulse «Consultar» en cualquier fila para ver los datos del proyecto. Con perfil de Calidad o Administrador, el botón es «Editar» y dispone además de «Eliminar» y de «Nueva gestión».",
     ],
     contenido: [
       "Al abrir la pantalla se muestran las gestiones activas. Con perfil Técnico, además, aquellas en las que consta como responsable del expediente; con perfil de Calidad, aquellas en las que figura como responsable de Calidad.",
-      "Cada lista de responsables ofrece los nombres que constan en las gestiones disponibles para su perfil; la de Calidad puede incluir a personas que ya no estén en activo.",
-      "Si accede con perfil Técnico, el listado muestra únicamente las gestiones de riesgo de los proyectos en los que consta como responsable o autorizado.",
+      "Cada lista de responsables ofrece los nombres que constan en las gestiones; la de Calidad puede incluir a personas que ya no estén en activo.",
+      "Si accede con perfil Técnico, puede quitar su filtro y consultar cualquier gestión de riesgo. Solo puede modificar aquellas en las que consta como responsable del expediente.",
       "La eliminación de una gestión solicita confirmación explícita y retira de forma permanente el proyecto y sus ediciones, riesgos y planes asociados.",
       "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
     ],
     revisado: {
-      "src/web/BuscadorGestiones.tsx": "a089103cc0f2",
+      "src/web/BuscadorGestiones.tsx": "26fe3b50af74",
       "src/web/UltimoProyecto.tsx": "f652146f348f",
     },
   },
@@ -162,18 +162,19 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     pasos: [
       "Seleccione la edición en el desplegable superior para alternar entre la edición activa y las ediciones históricas publicadas.",
       "Explore la jerarquía de cuatro niveles (Edición › Riesgo › Plan PM/PC › Acción) con el ratón o las teclas de flecha (↑ ↓ ← →).",
-      "Al seleccionar el nodo de la edición activa, pulse «Editar edición» para modificar las firmas (Elaborado, Revisado y Aprobado), la próxima publicación, la entrega a cliente o los comentarios.",
-      "Si accede con perfil Técnico autorizado y la edición activa aún no está propuesta para publicación, utilice el selector «¿Es última publicación?» para activar o desactivar el modo cierre.",
+      "Si puede modificar el proyecto, seleccione el nodo de la edición activa y pulse «Editar edición» para modificar las firmas (Elaborado, Revisado y Aprobado), la próxima publicación, la entrega a cliente o los comentarios.",
+      "Si accede con perfil Técnico, es responsable del expediente y la edición activa aún no está propuesta para publicación, utilice el selector «¿Es última publicación?» para activar o desactivar el modo cierre.",
       "Con perfil de Calidad o Administrador, puede reabrir la última edición publicada («Reabrir edición») o eliminar una edición activa posterior a la primera («Eliminar edición») previa confirmación explícita.",
     ],
     contenido: [
       "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura. Si se trata de la última edición del proyecto, Calidad o un administrador pueden reabrirla para devolverla al estado activo y restaurar las fechas de cierre de sus acciones.",
-      "La marca «¿Es última publicación?» solo puede modificarla un Técnico autorizado mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
+      "La marca «¿Es última publicación?» solo puede modificarla un Técnico responsable del expediente mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
       "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado, retirado o en modo cierre.",
+      "Con perfil Técnico puede consultar el árbol de cualquier proyecto. Si no es responsable del expediente, la cabecera indica «Activa · Solo lectura» y no se ofrecen acciones de modificación.",
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "4699083174e7",
+      "src/web/ArbolRiesgos.tsx": "8dc5168544ca",
     },
   },
   {
@@ -272,12 +273,11 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
   },
   {
     id: "consultar-datos-proyecto",
-    titulo: "Gestionar los datos del proyecto y los riesgos de oferta",
+    titulo: "Consultar y gestionar los datos del proyecto y los riesgos de oferta",
     resumen:
-      "Vista en cuatro pestañas reservada a Calidad y Administración para editar datos generales, recargar desde expediente, gestionar riesgos de oferta en edición 1 y consultar responsables y suministradores.",
+      "Vista en cuatro pestañas para consultar datos generales, responsables, riesgos de oferta y suministradores; Calidad y Administración pueden además editar los datos y gestionar los riesgos de oferta en edición 1.",
     categoria: "como-hacer",
     rutas: ["/gestiones/:id/proyecto"],
-    roles: ["calidad", "administrador"],
     palabrasClave: [
       "proyecto",
       "datos generales",
@@ -290,18 +290,18 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "trasladado",
     ],
     pasos: [
-      "Desde el árbol de riesgos o desde el listado de gestiones, acceda a «Datos del proyecto».",
-      "En «Datos generales», actualice los campos del proyecto o pulse «Actualizar desde expediente» y confirme con «Guardar cambios».",
-      "En «Riesgos de oferta», cuando la edición activa sea la edición 1 sin publicar, utilice «Nuevo riesgo de oferta», «Editar» o «Eliminar» para gestionar los riesgos y elegir su riesgo tipo desde la biblioteca.",
+      "Desde el listado de gestiones, pulse «Consultar» o «Editar» en la fila del proyecto. Calidad y los administradores disponen también de «Datos del proyecto» en el árbol de riesgos.",
+      "Con perfil de Calidad o Administrador, en «Datos generales» actualice los campos del proyecto o pulse «Actualizar desde expediente» y confirme con «Guardar cambios».",
+      "Con esos mismos perfiles, en «Riesgos de oferta», cuando la edición activa sea la edición 1 sin publicar, utilice «Nuevo riesgo de oferta», «Editar» o «Eliminar» para gestionar los riesgos y elegir su riesgo tipo desde la biblioteca.",
       "Pulse «Ir al árbol de riesgos» para regresar a la gestión de riesgo.",
     ],
     contenido: [
-      "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas.",
+      "Con perfil Técnico, la pantalla es solo de consulta en cualquier proyecto, también en aquellos de los que es responsable: solo Calidad y los administradores pueden modificar estos datos. En modo «Ver como» también se muestra únicamente para consulta.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "70e217cad705",
+      "src/web/DatosProyecto.tsx": "df021959305c",
     },
   },
   {
@@ -319,7 +319,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "El listado muestra hasta los 200 cambios más recientes ordenados por fecha de registro en modo de solo lectura.",
-      "Si accede con perfil Técnico, únicamente se muestran los cambios correspondientes a los proyectos en los que consta como responsable o autorizado.",
+      "Se muestran los cambios de todos los proyectos, sea cual sea su perfil.",
     ],
     revisado: {
       "src/web/CambiosGlobal.tsx": "34e60e0c2a1e",
@@ -333,11 +333,11 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     rutas: ["/", "/ayuda"],
     palabrasClave: ["perfiles", "roles", "permisos", "tecnico", "calidad", "administrador"],
     contenido: [
-      "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, las gestiones de riesgo autorizadas y el control de cambios.",
-      "Calidad y los administradores disponen además de los datos del proyecto, el alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
+      "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, el control de cambios y cualquier gestión de riesgo, incluidos los datos del proyecto. Solo puede modificar las gestiones en las que consta como responsable del expediente; el resto se muestra en solo lectura.",
+      "Calidad y los administradores pueden modificar cualquier gestión y sus datos principales. Disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
     ],
     revisado: {
-      "src/web/App.tsx": "79edcbcad936",
+      "src/web/App.tsx": "1695047ce840",
     },
   },
 ];
@@ -358,6 +358,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Consulta de todas las gestiones con perfil Técnico",
+    resumen:
+      "El perfil Técnico puede consultar cualquier gestión de riesgo y sus datos principales, y modificar aquellas en las que consta como responsable del expediente.",
+  },
   {
     fecha: "2026-12",
     titulo: "Más filtros en el buscador de gestiones",

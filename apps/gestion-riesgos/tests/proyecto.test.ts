@@ -122,24 +122,17 @@ describe("guardias de rol y errores sin base de datos en proyecto y cambios glob
     await app.close();
   });
 
-  it("deniega 403 a Técnico en GET /api/gestiones/1/proyecto ANTES de comprobar BD o existencia (HR-2)", async () => {
-    const paseTecnico = await firmarPase(claves, { EsUsuarioTecnico: true });
-    const res = await app.inject({
-      url: "/api/gestiones/1/proyecto",
-      headers: { [CABECERA_PASE]: paseTecnico },
-    });
-    expect(res.statusCode).toBe(403);
-    expect(res.json().error).toContain("Calidad y Administrador");
-  });
-
-  it("devuelve 503 sin base de datos para Calidad en /api/gestiones/1/proyecto y /api/cambios", async () => {
-    const paseCalidad = await firmarPase(claves, { EsUsuarioCalidad: true });
-    for (const url of ["/api/gestiones/1/proyecto", "/api/cambios"]) {
-      const res = await app.inject({
-        url,
-        headers: { [CABECERA_PASE]: paseCalidad },
-      });
-      expect(res.statusCode).toBe(503);
-    }
-  });
+  it.each(["EsUsuarioCalidad", "EsUsuarioTecnico"])(
+    "devuelve 503 sin base de datos en /proyecto y /api/cambios con %s",
+    async (permiso) => {
+      const pase = await firmarPase(claves, { [permiso]: true });
+      for (const url of ["/api/gestiones/1/proyecto", "/api/cambios"]) {
+        const res = await app.inject({
+          url,
+          headers: { [CABECERA_PASE]: pase },
+        });
+        expect(res.statusCode).toBe(503);
+      }
+    },
+  );
 });

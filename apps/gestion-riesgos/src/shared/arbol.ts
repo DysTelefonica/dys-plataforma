@@ -155,6 +155,8 @@ export const arbolRespuestaSchema = z.object({
   riesgos: z.array(riesgoArbolSchema),
   publicabilidad: resumenPublicabilidadSchema,
   totalAnexosProyecto: z.number().int(),
+  /** Whether the person may write in this project; the edition state is checked apart. */
+  puedeModificar: z.boolean().optional(),
   firmantes: z.array(z.string()).optional(),
 });
 export type ArbolRespuesta = z.infer<typeof arbolRespuestaSchema>;

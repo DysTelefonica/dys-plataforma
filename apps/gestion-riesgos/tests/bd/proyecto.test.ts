@@ -56,7 +56,7 @@ const cabecerasTecnicoSinProyecto = async () => ({
 });
 
 describe("datos del proyecto y control de cambios global (BD)", () => {
-  it("devuelve datos generales, responsables, riesgos de oferta y suministradores para Calidad y 403 para Técnico", async () => {
+  it("devuelve datos generales, responsables, riesgos de oferta y suministradores para Calidad y, en solo lectura, para Técnico", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbriesgosaintegrar
         (idriesgoext, codriesgo, idriesgo, origen, idedicion, descripcion, causaraiz, fechadetectado, motivonointegrado, trasladar, codriesgobiblioteca)
@@ -88,15 +88,16 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
 
     const resTecnico = await app.inject({
       url: "/api/gestiones/1/proyecto",
-      headers: await cabecerasTecnicoAutorizado(),
+      headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(resTecnico.statusCode).toBe(403);
+    expect(datos.puedeModificar).toBe(true);
+    expect(resTecnico.json()).toEqual({ ...datos, puedeModificar: false });
 
     const resTecnicoInexistente = await app.inject({
       url: "/api/gestiones/99999/proyecto",
       headers: await cabecerasTecnicoAutorizado(),
     });
-    expect(resTecnicoInexistente.statusCode).toBe(403);
+    expect(resTecnicoInexistente.statusCode).toBe(404);
 
     const resCalidad404 = await app.inject({
       url: "/api/gestiones/99999/proyecto",
@@ -105,7 +106,7 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
     expect(resCalidad404.statusCode).toBe(404);
   });
 
-  it("consulta /api/cambios con filtro de texto y acotado por autorización para Técnico", async () => {
+  it("consulta /api/cambios con filtro de texto, igual para Calidad y para un Técnico ajeno", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbcambios
         (idcambio, idproyecto, edicioninicial, edicionfinal, riesgo, nombrecampo, descripcion, fecharegistro)
@@ -130,18 +131,10 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
     expect(resFiltrado.json().total).toBe(1);
     expect(resFiltrado.json().elementos[0]?.riesgo).toBe("R001");
 
-    const resTecnicoAutorizado = await app.inject({
-      url: "/api/cambios",
-      headers: await cabecerasTecnicoAutorizado(),
-    });
-    expect(resTecnicoAutorizado.statusCode).toBe(200);
-    expect(resTecnicoAutorizado.json().total).toBe(2);
-
     const resTecnicoSinProyecto = await app.inject({
       url: "/api/cambios",
       headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(resTecnicoSinProyecto.statusCode).toBe(200);
-    expect(resTecnicoSinProyecto.json().total).toBe(0);
+    expect(resTecnicoSinProyecto.json()).toEqual(resCalidad.json());
   });
 });

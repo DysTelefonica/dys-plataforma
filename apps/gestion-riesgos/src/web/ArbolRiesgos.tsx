@@ -520,6 +520,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   }
 
   const verComo = me.suplantacion?.modo === "ver";
+  const puedeModificar = data.puedeModificar === true;
   const esCalidad = me.rol !== "tecnico";
   const esUltimaEdicion =
     data.edicion.esUltimaEdicion ?? data.ediciones[0]?.idEdicion === data.edicion.idEdicion;
@@ -529,10 +530,11 @@ export function ArbolRiesgos({ me }: { me: Me }) {
   const esActiva = data.edicion.esActiva ?? (esUltimaEdicion && !publicada);
   const propuestaEsUltimaEdicion = data.edicion.propuestaEsUltimaEdicion ?? false;
   const hayPropuesta = Boolean(data.edicion.fechaPreparadaParaPublicar);
-  const puedeEditarMetadatos = esActiva && !verComo;
-  const puedeCambiarUltimaMarca = me.rol === "tecnico" && !verComo && esActiva && !hayPropuesta;
-  const puedeReabrirEdicion = esCalidad && !verComo && publicada && esUltimaEdicion;
-  const puedeEliminarEdicion = esCalidad && !verComo && esActiva && !esPrimeraEdicion;
+  const puedeEditarMetadatos = esActiva && puedeModificar;
+  const puedeCambiarUltimaMarca =
+    me.rol === "tecnico" && puedeModificar && esActiva && !hayPropuesta;
+  const puedeReabrirEdicion = esCalidad && puedeModificar && publicada && esUltimaEdicion;
+  const puedeEliminarEdicion = esCalidad && puedeModificar && esActiva && !esPrimeraEdicion;
 
   const abrirEditorEdicion = () => {
     setFormEdicion({
@@ -569,11 +571,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     ? "En modo «Ver como» solo se permite consultar; no puede modificar datos."
     : esCalidad
       ? "Solo el técnico puede cambiar si es la última publicación. Calidad puede rechazar la propuesta de publicación indicando que no es la última."
-      : !esActiva
-        ? "La edición no está activa: ya no se puede cambiar si es la última publicación."
-        : hayPropuesta
-          ? "La edición está propuesta para publicación: para cambiar si es la última publicación, quite antes la propuesta (o que Calidad la rechace)."
-          : "Si marca «Sí», se evalúa en modo cierre (no se exigen planes ni priorización) y al publicar se cerrará el proyecto.";
+      : !puedeModificar
+        ? "Solo una persona responsable del expediente puede cambiar si es la última publicación."
+        : !esActiva
+          ? "La edición no está activa: ya no se puede cambiar si es la última publicación."
+          : hayPropuesta
+            ? "La edición está propuesta para publicación: para cambiar si es la última publicación, quite antes la propuesta (o que Calidad la rechace)."
+            : "Si marca «Sí», se evalúa en modo cierre (no se exigen planes ni priorización) y al publicar se cerrará el proyecto.";
 
   const encontrado = buscarConRuta(raiz, seleccionadoId) ?? { nodo: raiz, ruta: [raiz] };
   const nodoActual = encontrado.nodo;
@@ -720,7 +724,9 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                 ? "Publicada · Solo lectura"
                 : verComo
                   ? "Activa · Solo lectura (Ver como)"
-                  : "Activa"}
+                  : puedeModificar
+                    ? "Activa"
+                    : "Activa · Solo lectura"}
             </span>
           </div>
         </div>

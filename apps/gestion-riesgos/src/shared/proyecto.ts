@@ -75,6 +75,8 @@ export const edicionActivaResumenSchema = z.object({
 export type EdicionActivaResumen = z.infer<typeof edicionActivaResumenSchema>;
 
 export const datosProyectoRespuestaSchema = z.object({
+  /** Whether the person may change the main data and the offer risks. */
+  puedeModificar: z.boolean().optional(),
   datosGenerales: datosGeneralesProyectoSchema,
   edicionActiva: edicionActivaResumenSchema.nullable().optional(),
   firmantes: z.array(z.string()).optional(),

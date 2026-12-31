@@ -16,7 +16,8 @@ import type {
   RiesgoArbol,
 } from "../shared/arbol.js";
 import type { Database } from "./db.js";
-import { esDeCalidad, type Identidad } from "./identidad.js";
+import type { Identidad } from "./identidad.js";
+import { puedeModificarGestion } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import {
   esAccionVencida,
@@ -29,7 +30,6 @@ import {
   fechaIso,
   ordenarRiesgos,
   resumirPublicabilidad,
-  tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
@@ -61,10 +61,7 @@ const LIBRO_RIESGOS: LibroXlsx = {
   ],
 };
 
-type ResultadoCarga =
-  | { estado: 200; datos: ArbolRespuesta }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string };
+type ResultadoCarga = { estado: 200; datos: ArbolRespuesta } | { estado: 404; error: string };
 
 /** Loads the 4-level risk tree for a project edition using 4 batched queries (no legacy cache tables). */
 async function cargarArbol(
@@ -74,7 +71,7 @@ async function cargarArbol(
   edicionSolicitada?: number,
   edicionIdSolicitada?: number,
 ): Promise<ResultadoCarga> {
-  // Batch 1: project header, editions list, and expediente responsibles (for Técnico authorization).
+  // Batch 1: project header and editions list.
   const [proyecto, ediciones] = await Promise.all([
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
@@ -92,27 +89,6 @@ async function cargarArbol(
 
   if (!proyecto) {
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
-  }
-
-  if (!esDeCalidad(identidad)) {
-    const responsables =
-      proyecto.idexpediente != null
-        ? await db
-            .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-            .select("idusuario")
-            .where("idexpediente", "=", proyecto.idexpediente)
-            .execute()
-        : [];
-    const autorizado = tecnicoAutorizadoEnProyecto(identidad, {
-      responsablesExpedienteIds: responsables.map((r) => r.idusuario),
-      cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-    });
-    if (!autorizado) {
-      return {
-        estado: 403,
-        error: "No tiene permisos para consultar esta gestión de riesgo.",
-      };
-    }
   }
 
   const edicionActiva =
@@ -519,6 +495,7 @@ async function cargarArbol(
       riesgos,
       publicabilidad,
       totalAnexosProyecto: anexosProyecto.length,
+      puedeModificar: await puedeModificarGestion(db, identidad, proyecto.idexpediente),
       firmantes,
     },
   };

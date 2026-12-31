@@ -150,12 +150,13 @@ test(titulo("PR01"), async ({ page: p, abrir }) => {
   await expect(panelResponsables.getByText("Persona Prueba01")).toBeVisible();
   await expect(panelResponsables.getByText("Persona Prueba02")).toBeVisible();
 
-  // Técnico must be blocked from /gestiones/1/proyecto.
+  // A Técnico reads the same data.
   const puertaTecnico = await abrir({ permisos: { EsUsuarioTecnico: true } });
+  puertaTecnico.interceptarApi = puertaCalidad.interceptarApi;
   await p.goto(`${puertaTecnico.url}/riesgos/gestiones/1/proyecto`);
-  await expect(p.getByRole("alert")).toContainText(
-    "No tiene permisos para consultar los datos del proyecto",
-  );
+  await expect(p.getByText("GR-EXP-PRUEBA-01")).toBeVisible();
+  await p.getByRole("tab", { name: /Responsables/ }).click();
+  await expect(panelResponsables.getByText("Persona Prueba02")).toBeVisible();
 });
 
 test(titulo("PR02"), async ({ page: p, abrir }) => {

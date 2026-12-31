@@ -1,5 +1,7 @@
 import { expect } from "@playwright/test";
 import type { ArbolRespuesta } from "../src/shared/arbol.js";
+import type { GestionResumen } from "../src/shared/gestiones.js";
+import type { DatosProyectoRespuesta } from "../src/shared/proyecto.js";
 import { captura, test, titulo } from "./ayudas.js";
 
 function crearArbolBase(overrides: Partial<ArbolRespuesta["edicion"]> = {}): ArbolRespuesta {
@@ -77,6 +79,7 @@ function crearArbolBase(overrides: Partial<ArbolRespuesta["edicion"]> = {}): Arb
       planesIncompletos: 0,
     },
     totalAnexosProyecto: 2,
+    puedeModificar: true,
     firmantes: ["Persona Prueba01", "Persona Prueba02", "Persona Prueba03", "Persona Prueba04"],
   };
 }
@@ -299,4 +302,134 @@ test(titulo("F207"), async ({ page: p, abrir }) => {
   ).toBeVisible();
   await expect(p.getByRole("heading", { name: "Edición 2 · Activa", level: 2 })).toBeVisible();
   await captura(p, "F207", "-tras-eliminar");
+});
+
+const GESTION_AJENA: GestionResumen = {
+  idProyecto: 1,
+  idExpediente: 1,
+  proyecto: "EXP-PRUEBA-01",
+  nombreProyecto: "Renovación troncal fibra Norte",
+  juridica: "Jurídica Prueba A",
+  cliente: "Organismo Prueba",
+  codigoDocumento: "GR-EXP-PRUEBA-01",
+  responsableCalidad: "Persona Prueba03",
+  elaborado: "Persona Prueba02",
+  cerrado: false,
+  fechaCierre: null,
+  fechaPrevistaCierre: "2027-09-30",
+  fechaMaxProximaPublicacion: "2027-03-01",
+  edicionActual: 1,
+  idEdicionActual: 2,
+  edicionActivaPublicada: false,
+  ultimaPublicada: null,
+  totalEdiciones: 1,
+  riesgosActivos: 0,
+  fechaUltimoCambio: null,
+  usuarioUltimoCambio: null,
+};
+
+/** Edition 1 not published: the only state in which Calidad could change the offer risks. */
+const DATOS_AJENOS: DatosProyectoRespuesta = {
+  puedeModificar: false,
+  datosGenerales: {
+    idProyecto: 1,
+    idExpediente: 1,
+    codExp: "EXP-PRUEBA-01",
+    nombreProyecto: "Renovación troncal fibra Norte",
+    titulo: "Expediente sintético de prueba uno",
+    juridica: "Jurídica Prueba A",
+    cliente: "Organismo Prueba",
+    responsableCalidad: "Persona Prueba03",
+    fechaInicioContrato: "2026-07-02",
+    fechaFinContrato: "2027-06-27",
+    fechaCierre: null,
+    fechaMaxProximaPublicacion: "2027-03-01",
+    paraInformeAvisos: true,
+    enUte: false,
+    codigoDocumento: "GR-EXP-PRUEBA-01",
+    correoRac: "prueba-rac@empresa.test",
+    elaborado: "Persona Prueba02",
+    revisado: "Persona Prueba03",
+    aprobado: "Persona Prueba04",
+  },
+  edicionActiva: { idEdicion: 2, edicion: 1, publicada: false },
+  responsables: [
+    { nombre: "Persona Prueba02", correoSiempre: true, esJefeProyecto: true, esPreventa: false },
+  ],
+  riesgosOferta: [
+    {
+      idRiesgoExt: 10,
+      codRiesgo: "OF-01",
+      idEdicion: 2,
+      edicion: 1,
+      origen: "Oferta",
+      descripcion: "Retraso potencial del suministrador principal.",
+      causaRaiz: "Hitos ajustados.",
+      fechaDetectado: "2026-09-15",
+      motivoNoIntegrado: null,
+      trasladar: true,
+      codRiesgoBiblioteca: "BIB-001",
+      idRiesgoTrasladado: null,
+      codigoRiesgoTrasladado: null,
+    },
+  ],
+  suministradores: [],
+};
+
+test(titulo("F208"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
+  const escrituras: string[] = [];
+  puerta.interceptarApi = (rutaApp, metodo) => {
+    const { pathname, searchParams } = new URL(rutaApp, puerta.url);
+    if (metodo !== "GET" && pathname !== "/api/ultimo-proyecto") escrituras.push(pathname);
+    if (pathname === "/api/gestiones/opciones-filtro") {
+      return { estado: 200, cuerpo: { responsables: ["Persona Prueba02"], calidad: [] } };
+    }
+    if (pathname === "/api/gestiones") {
+      const gestiones = searchParams.get("responsable") ? [] : [GESTION_AJENA];
+      return { estado: 200, cuerpo: { total: gestiones.length, gestiones } };
+    }
+    if (pathname === "/api/gestiones/1/arbol") {
+      return { estado: 200, cuerpo: { ...crearArbolBase(), puedeModificar: false } };
+    }
+    if (pathname === "/api/gestiones/1/proyecto") return { estado: 200, cuerpo: DATOS_AJENOS };
+    return undefined;
+  };
+
+  await p.goto(`${puerta.url}/riesgos/gestiones`);
+  await expect(p.getByText(/No se han encontrado gestiones/)).toBeVisible();
+  await p.getByLabel("Responsable del expediente").selectOption("");
+  await p.getByRole("button", { name: "Buscar", exact: true }).click();
+  const fila = p.locator(".tabla-gestiones tbody tr");
+  await expect(fila).toHaveCount(1);
+  await expect(fila.getByRole("button")).toHaveCount(0);
+  await expect(p.getByRole("link", { name: "Nueva gestión", exact: true })).toHaveCount(0);
+  await captura(p, "F208", "-1-buscador");
+
+  await p.getByRole("link", { name: "EXP-PRUEBA-01", exact: true }).click();
+  await expect(p.getByRole("heading", { name: "Edición 3 · Activa", level: 2 })).toBeVisible();
+  await expect(p.getByText("Edición 3 activa de seguimiento.")).toBeVisible();
+  await expect(p.getByText("Activa · Solo lectura", { exact: true })).toBeVisible();
+  await expect(
+    p.getByRole("button", { name: /Editar|Nuevo riesgo|Reabrir|Eliminar edición/ }),
+  ).toHaveCount(0);
+  await expect(p.getByLabel("¿Es última publicación?")).toBeDisabled();
+  await captura(p, "F208", "-2-arbol");
+
+  await p.goBack();
+  await fila.getByRole("link", { name: "Consultar" }).click();
+  await expect(p.getByRole("heading", { name: "Datos del proyecto", level: 1 })).toBeVisible();
+  const generales = p.getByRole("tabpanel", { name: "Datos generales" });
+  await expect(generales.getByLabel("Elaborado")).toHaveValue("Persona Prueba02");
+  await expect(generales.locator("input:enabled, select:enabled, textarea:enabled")).toHaveCount(0);
+  await expect(generales.getByRole("button")).toHaveCount(0);
+  await captura(generales, "F208", "-3-datos-principales");
+
+  await p.getByRole("tab", { name: /Riesgos de oferta/ }).click();
+  await expect(p.getByText("OF-01").first()).toBeVisible();
+  await expect(
+    p.getByRole("button", { name: /Nuevo riesgo de oferta|Editar|Eliminar/ }),
+  ).toHaveCount(0);
+  await captura(p, "F208", "-4-riesgos-oferta");
+  expect(escrituras).toEqual([]);
 });

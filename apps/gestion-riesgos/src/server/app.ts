@@ -22,6 +22,7 @@ import { registrarRutasEdicionesEscritura } from "./ediciones-escritura.js";
 import { registrarRutasFichaRiesgo } from "./ficha-riesgo.js";
 import { registrarRutasGestiones } from "./gestiones.js";
 import { crearResolverIdentidad, esDeCalidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { puedeConsultarGestiones } from "./permisos.js";
 import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
 import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
@@ -112,7 +113,7 @@ export async function buildApp(
   registrarAcceso(app, resolverIdentidad, []);
   if (db) registrarControlSuplantacion(app, db);
   app.addHook("onRequest", async (request, reply) => {
-    if (!request.identidad || request.identidad.tieneAcceso) return;
+    if (!request.identidad || puedeConsultarGestiones(request.identidad)) return;
     if (request.routeOptions.url === RUTA_SALUD) return;
     return reply.code(403).send({ error: SIN_ACCESO });
   });

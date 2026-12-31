@@ -57,7 +57,7 @@ const cabecerasTecnicoSinProyecto = async () => ({
 });
 
 describe("gestiones y árbol de riesgos (BD)", () => {
-  it("lista gestiones con filtros y respeta el alcance por perfil", async () => {
+  it("lista gestiones con filtros y muestra a un Técnico todos los proyectos", async () => {
     const resCalidad = await app.inject({
       url: "/api/gestiones?q=EXP-PRUEBA&estado=activas",
       headers: await cabecerasCalidad(),
@@ -80,12 +80,11 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     expect(resTecOk.statusCode).toBe(200);
     expect(resTecOk.json().total).toBe(1);
 
-    const resTecVacio = await app.inject({
+    const resTecAjeno = await app.inject({
       url: "/api/gestiones",
       headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(resTecVacio.statusCode).toBe(200);
-    expect(resTecVacio.json()).toEqual({ total: 0, gestiones: [] });
+    expect(resTecAjeno.json()).toEqual(resTecOk.json());
   });
 
   it("exporta gestiones a Excel (.xlsx)", async () => {
@@ -132,10 +131,8 @@ describe("gestiones y árbol de riesgos (BD)", () => {
           SELECT idproyecto, usuario FROM gestion_riesgos_legacy.tbultimoproyecto`.execute(bd.db)
       ).rows;
     const otro = await sql<{ idproyecto: number }>`
-      INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto, cadenanombreautorizados)
-      VALUES ('EXP-PRUEBA-90', ${REPARTO_PROPIO.tecnico1.nombre}) RETURNING idproyecto`.execute(
-      bd.db,
-    );
+      INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto)
+      VALUES ('EXP-PRUEBA-90') RETURNING idproyecto`.execute(bd.db);
     const idOtro = otro.rows[0]?.idproyecto;
 
     const restringida = await conectarConRolRestringido(bd);
@@ -166,7 +163,6 @@ describe("gestiones y árbol de riesgos (BD)", () => {
       const res = await appRol.inject({ url: "/api/ultimo-proyecto", headers: tecnico });
       expect(res.json().idProyecto).toBe(idOtro);
 
-      expect(await registrar(1, await cabecerasTecnicoSinProyecto())).toBe(403);
       expect(await registrar(99999, tecnico)).toBe(404);
       expect(await registrar("x", tecnico)).toBe(400);
       const verComo = {
@@ -192,7 +188,7 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     }
   });
 
-  it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y deniega 403 a técnico no autorizado", async () => {
+  it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y lo muestra igual a un Técnico ajeno", async () => {
     const resActiva = await app.inject({
       url: "/api/gestiones/1/arbol",
       headers: await cabecerasCalidad(),
@@ -220,12 +216,11 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     expect(pub.edicion.incompleto).toBe(false);
     expect(pub.publicabilidad.totalIncompletos).toBe(0);
 
-    // Unauthorized Técnico -> 403.
-    const res403 = await app.inject({
+    const resAjeno = await app.inject({
       url: "/api/gestiones/1/arbol",
       headers: await cabecerasTecnicoSinProyecto(),
     });
-    expect(res403.statusCode).toBe(403);
+    expect(resAjeno.json()).toEqual({ ...arbol, puedeModificar: false });
   });
 
   it("exporta el árbol de riesgos a Excel (.xlsx)", async () => {
@@ -241,7 +236,7 @@ describe("gestiones y árbol de riesgos (BD)", () => {
 });
 
 describe("filtros y columnas del buscador de gestiones (BD)", () => {
-  /** Project 2: closed, tecnico2, calidad2. Project 3: active, tecnico1 only in the authorized names. */
+  /** Project 2: closed, tecnico2, calidad2. Project 3: active, without expediente. */
   beforeEach(async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbproyectos
@@ -283,13 +278,14 @@ describe("filtros y columnas del buscador de gestiones (BD)", () => {
     expect(await ids("responsable=Persona%25", calidad)).toEqual([]);
   });
 
-  it("un Técnico solo ve sus proyectos con cualquier combinación de filtros", async () => {
+  it("un Técnico ve todos los proyectos y los filtros los acotan como a Calidad", async () => {
     const tecnico = await cabecerasTecnicoAutorizado();
-    expect(await ids("", tecnico)).toEqual([1, 3]);
-    expect(await ids("responsable=&calidad=&estado=todas", tecnico)).toEqual([1, 3]);
-    expect(await ids("responsable=Persona Prueba02", tecnico)).toEqual([1]);
-    expect(await ids("calidad=Persona Prueba04", tecnico)).toEqual([]);
-    expect(await ids("q=EXP-PRUEBA-02&estado=cerradas", tecnico)).toEqual([]);
+    expect(await ids("", tecnico)).toEqual([1, 2, 3]);
+    expect(await ids("responsable=&calidad=&estado=todas", tecnico)).toEqual([1, 2, 3]);
+    expect(await ids("responsable=Persona Prueba01", tecnico)).toEqual([1]);
+    expect(await ids("responsable=Persona Prueba02", tecnico)).toEqual([1, 2]);
+    expect(await ids("calidad=Persona Prueba04", tecnico)).toEqual([2]);
+    expect(await ids("q=EXP-PRUEBA-02&estado=cerradas", tecnico)).toEqual([2]);
     for (const consulta of ["responsable=a&responsable=b", `calidad=${"x".repeat(256)}`]) {
       const res = await app.inject({ url: `/api/gestiones?${consulta}`, headers: tecnico });
       expect([res.statusCode, res.json()]).toEqual([
@@ -299,7 +295,7 @@ describe("filtros y columnas del buscador de gestiones (BD)", () => {
     }
   });
 
-  it("ofrece en cada lista solo los nombres de los proyectos visibles, con el rol restringido", async () => {
+  it("ofrece a todos los perfiles los nombres de todos los proyectos, con el rol restringido", async () => {
     const { db, retirarRol } = await conectarConRolRestringido(bd);
     const restringida = await buildApp(
       loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }),
@@ -308,18 +304,12 @@ describe("filtros y columnas del buscador de gestiones (BD)", () => {
     try {
       const opciones = async (headers: Record<string, string>) =>
         (await restringida.inject({ url: "/api/gestiones/opciones-filtro", headers })).json();
-      expect(await opciones(await cabecerasCalidad())).toEqual({
-        responsables: ["Persona Prueba01", "Persona Prueba02"],
-        calidad: ["Persona Prueba03", "Persona Prueba04"],
-      });
-      expect(await opciones(await cabecerasTecnicoAutorizado())).toEqual({
-        responsables: ["Persona Prueba01", "Persona Prueba02"],
-        calidad: ["Persona Prueba03"],
-      });
-      expect(await opciones(await cabecerasTecnicoSinProyecto())).toEqual({
-        responsables: [],
-        calidad: [],
-      });
+      for (const cabeceras of [cabecerasCalidad, cabecerasTecnicoSinProyecto]) {
+        expect(await opciones(await cabeceras())).toEqual({
+          responsables: ["Persona Prueba01", "Persona Prueba02"],
+          calidad: ["Persona Prueba03", "Persona Prueba04"],
+        });
+      }
       const lista = await restringida.inject({
         url: "/api/gestiones?responsable=Persona Prueba02&calidad=Persona Prueba04",
         headers: await cabecerasCalidad(),

@@ -106,7 +106,7 @@ const payloadRiesgoValido = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrado y GR-153 (BD)", () => {
-  it("expone GET /opciones según autorización y deniega 403 a técnico no asignado", async () => {
+  it("expone GET /opciones y dice a un Técnico ajeno que no puede editar", async () => {
     const resTecOk = await app.inject({
       url: "/api/gestiones/1/riesgos/opciones",
       headers: await cabecerasTecnicoAutorizado(),
@@ -130,11 +130,15 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(opciones.riesgosEliminablesIds).not.toContain(3);
     expect(opciones.riesgosEliminablesIds).toContain(4);
 
-    const resTec403 = await app.inject({
+    const resAjeno = await app.inject({
       url: "/api/gestiones/1/riesgos/opciones",
       headers: await cabecerasTecnicoAjeno(),
     });
-    expect(resTec403.statusCode).toBe(403);
+    expect(resAjeno.json()).toEqual({
+      ...opciones,
+      puedeEditar: false,
+      riesgosEliminablesIds: [],
+    });
   });
 
   it("crea un riesgo con biblioteca, R-PR-30 retipificación, valoración, IDENTITY nativo y GR-153", async () => {

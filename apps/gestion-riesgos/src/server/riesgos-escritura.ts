@@ -14,7 +14,8 @@ import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
+import { puedeModificarGestion } from "./permisos.js";
+import { esRiesgoRetirado, esSi, fechaIso } from "./publicabilidad.js";
 import {
   calcularCodigoUnico,
   calcularEstadoRetipificacion,
@@ -28,7 +29,7 @@ import {
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
-  "En modo «Ver como» o suplantación solo se permite consultar; no puede modificar riesgos.";
+  "En modo «Ver como» solo se permite consultar; no puede modificar riesgos.";
 export const ERROR_SIN_PERMISO_RIESGO =
   "No tiene permisos para modificar riesgos en esta gestión de riesgo.";
 export const ERROR_EDICION_NO_ACTIVA =
@@ -51,10 +52,10 @@ function parsearFechaLocal(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Rejects any impersonation / "Ver como" session on write routes BEFORE touching DB. */
+/** Rejects "Ver como" on write routes BEFORE touching DB. */
 function obtenerIdentidadEscritura(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
-  if (request.identidad.suplantacion) {
+  if (request.identidad.suplantacion?.modo === "ver") {
     reply.code(403).send({ error: ERROR_SUPLANTACION_RIESGO, codigo: SUPLANTACION });
     return null;
   }
@@ -88,11 +89,12 @@ type ContextoProyecto =
       ultimaEdicion: EdicionRow | null;
       esEdicionActiva: boolean;
       responsablesAutorizados: string[];
+      puedeModificar: boolean;
     }
-  | { estado: 403 | 404; error: string };
+  | { estado: 404; error: string };
 
-/** Verifies role & project authorization (Calidad/Admin or Técnico assigned via `tbexpedientesresponsables`). */
-async function cargarContextoAutorizado(
+/** Loads the project with its editions and whether the person may write in it. */
+async function cargarContexto(
   db: Kysely<Database>,
   identidad: Identidad,
   idProyecto: number,
@@ -128,19 +130,6 @@ async function cargarContextoAutorizado(
           .execute()
       : [];
 
-  if (!esDeCalidad(identidad)) {
-    const autorizado =
-      responsablesRows.length > 0
-        ? responsablesRows.some((r) => String(r.idusuario) === identidad.usuarioId)
-        : tecnicoAutorizadoEnProyecto(identidad, {
-            responsablesExpedienteIds: [],
-            cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-          });
-    if (!autorizado) {
-      return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
-    }
-  }
-
   const nombresResponsables = Array.from(
     new Set(responsablesRows.map((r) => r.nombre?.trim() ?? "").filter((n) => n.length > 0)),
   );
@@ -163,6 +152,7 @@ async function cargarContextoAutorizado(
     ultimaEdicion,
     esEdicionActiva,
     responsablesAutorizados,
+    puedeModificar: await puedeModificarGestion(db, identidad, proyecto.idexpediente),
   };
 }
 
@@ -272,8 +262,8 @@ async function cargarOpcionesRiesgo(
   db: Kysely<Database>,
   identidad: Identidad,
   idProyecto: number,
-): Promise<{ estado: 200; datos: OpcionesRiesgoRespuesta } | { estado: 403 | 404; error: string }> {
-  const ctx = await cargarContextoAutorizado(db, identidad, idProyecto);
+): Promise<{ estado: 200; datos: OpcionesRiesgoRespuesta } | { estado: 404; error: string }> {
+  const ctx = await cargarContexto(db, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
@@ -371,7 +361,7 @@ async function cargarOpcionesRiesgo(
     riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
   );
 
-  const puedeEditar = esEdicionActiva && !identidad.suplantacion;
+  const puedeEditar = esEdicionActiva && ctx.puedeModificar;
 
   const riesgosEliminablesIds = puedeEditar
     ? riesgosEdicion
@@ -458,8 +448,9 @@ async function crearRiesgoDb(
 ): Promise<
   { estado: 201; datos: RiesgoMutadoResponse } | { estado: 400 | 403 | 404 | 409; error: string }
 > {
-  const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
+  const ctx = await cargarContexto(trx, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
+  if (!ctx.puedeModificar) return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
   if (!esEdicionActiva || !ultimaEdicion) {
