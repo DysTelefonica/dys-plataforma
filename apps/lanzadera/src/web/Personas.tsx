@@ -50,6 +50,7 @@ import {
 import { FormularioMotivo } from "./FormularioMotivo";
 import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
+import { BotonPermisosLectura } from "./PermisosLectura";
 import { FilasSinCuenta } from "./PersonasSinCuenta";
 import { iniciales } from "./personas-lista";
 import { SinAcceso } from "./SinAcceso";
@@ -1371,6 +1372,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                               Ficha<span className="sr"> de {p.nombre}</span>
                             </button>
                           </div>
+                          {(!p.activa || p.esAdmin) && <BotonPermisosLectura persona={p} />}
                           {p.activa && !p.esAdmin && (
                             <div className="vwrap">
                               <button

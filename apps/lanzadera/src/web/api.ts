@@ -25,12 +25,14 @@ import {
   type OpcionesAlta,
   opcionesAltaSchema,
   type Perfil,
+  type PermisosLectura,
   type PermisosMarcados,
   type PermisosPersona,
   type PersonaRegistrada,
   type PersonaSinCuenta,
   perfilSchema,
   permisosGuardadosSchema,
+  permisosLecturaSchema,
   permisosPersonaSchema,
   personaRegistradaSchema,
   personasSinCuentaSchema,
@@ -177,6 +179,17 @@ export async function fetchFichaSinCuenta(idAccess: number): Promise<FichaPerson
   return fichaPersonaSchema.parse(
     await (await enviar(`/api/admin/personas-sin-cuenta/${idAccess}/ficha`)).json(),
   );
+}
+
+/** Los permisos guardados, solo para verlos. Sin cuenta en la web, `id` es el de su fila de Access. */
+export async function fetchPermisosLectura(
+  id: number,
+  sinCuenta: boolean,
+): Promise<PermisosLectura> {
+  const ruta = sinCuenta
+    ? `/api/admin/personas-sin-cuenta/${id}/permisos`
+    : `/api/admin/personas/${id}/permisos-guardados`;
+  return permisosLecturaSchema.parse(await (await enviar(ruta)).json());
 }
 
 export async function fetchAplicaciones(): Promise<ResumenAplicacion[]> {
