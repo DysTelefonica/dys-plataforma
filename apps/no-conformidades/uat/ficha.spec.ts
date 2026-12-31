@@ -79,7 +79,10 @@ test(titulo("FI02"), async ({ page: p, abrirConBase }) => {
   await expect(aviso).toContainText(
     "Vinculada a NC0007, cuyo estado es: En ejecución fuera de plazo",
   );
+  await expect(p.locator("main .ph .badge").first()).toHaveText("En ejecución fuera de plazo");
   await captura(p, "FI02", "-a-vinculada");
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p).getByRole("link", { name: "NC0007" })).toBeVisible();
   await pestana(p, "Notas").click();
   await expect(panel(p)).toContainText("Nota de prueba de la NC 7.");
   await aviso.getByRole("link", { name: "NC0007" }).click();

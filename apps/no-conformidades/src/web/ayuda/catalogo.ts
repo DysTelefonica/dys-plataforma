@@ -96,6 +96,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Al entrar salen solo las abiertas y, si es técnico, solo aquellas en las que es jefe de proyecto. Si no encuentra una, quite los filtros que aparecen encima de la lista.",
+      "De una vinculada se ven el estado y el cierre de la original. Los filtros, el orden y el Excel siguen usando los que tiene ella, que pueden ser otros.",
       "El informe Word admite hasta 1.000 no conformidades; si el resultado tiene más, acote la búsqueda.",
     ],
     revisado: {
@@ -130,10 +131,11 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
-      "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
+      "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir.",
+      "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
     ],
     revisado: {
-      "src/web/Ficha.tsx": "3e933949d140",
+      "src/web/Ficha.tsx": "8728c93f8b68",
       "src/web/FichaPartes.tsx": "3dc33a4356eb",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
@@ -157,7 +159,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Edicion.tsx": "51e3aec5fa63",
-      "src/web/EdicionAcciones.tsx": "a2517eb365a6",
+      "src/web/EdicionAcciones.tsx": "f6fd7b765ba5",
       "src/web/EdicionDocumentos.tsx": "906b81b96707",
       "src/web/EdicionEficacia.tsx": "ef522a960f9b",
       "src/web/EdicionNotas.tsx": "249cf94c7f4b",
@@ -210,7 +212,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Pulse «Grabar».",
     ],
     contenido: [
-      "La causa raíz, la tipología, la entidad responsable y el control de eficacia son los de la original. La original no cambia.",
+      "La causa raíz, la tipología, la entidad responsable, las acciones con sus tareas y el control de eficacia son los de la original: si cambian allí, la vinculada enseña lo nuevo. La original no cambia.",
     ],
     revisado: {
       "src/web/Vinculada.tsx": "effc863d2c99",

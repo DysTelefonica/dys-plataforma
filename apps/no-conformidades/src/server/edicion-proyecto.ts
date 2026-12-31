@@ -35,7 +35,7 @@ import {
   textoHistorialNc,
 } from "./historial.js";
 import { esDeCalidad, firmante } from "./identidad.js";
-import { dia } from "./nc-proyecto.js";
+import { CON_FUENTE, dia } from "./nc-proyecto.js";
 
 /*
  * La edición de los datos generales de una no conformidad de proyecto. Las citas `fichero:línea` son del código del
@@ -108,14 +108,11 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
         'requiereControlEficacia', ${siNo(sql`f.requierecontroleficacia`)},
         'fechaPrevistaControlEficacia', ${texto(dia(sql`f.fechaprevistacontroleficacia`))},
         'controlEficacia', ${texto(sql`f.controleficacia`)},
-        -- El motivo es siempre el suyo (Form_FormNCProyectoGeneral.cls:670-678).
-        'motivoNoRequiereControlEficacia', ${texto(sql`n.motivonorequierecontroleficacia`)},
+        'motivoNoRequiereControlEficacia', ${texto(sql`f.motivonorequierecontroleficacia`)},
         'vehiculo', ${texto(sql`f.vehiculo`)},
         'concesion', ${texto(sql`n.codconcesionasociada`)}) AS valores
     FROM noconformidades_legacy.tbnoconformidades n
-    LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
-    JOIN noconformidades_legacy.tbnoconformidades f
-      ON f.idnoconformidad = coalesce(o.idnoconformidad, n.idnoconformidad)
+    ${CON_FUENTE}
     JOIN ${calculoProyecto(hoyEnMadrid())} ON calculo.id = n.idnoconformidad
     WHERE n.idnoconformidad = ${id}`.execute(db);
   return rows[0];

@@ -587,7 +587,7 @@ describe.each<[caso: string, escribir: (id: number | string, quien?: Quien) => P
     await rechazada(
       await conAccion({ idncasociada: original }),
       409,
-      `Está vinculada a ${codigonoconformidad}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`,
+      `Está vinculada a ${codigonoconformidad}: las acciones y tareas son las de la original y se cambian allí.`,
     );
     const suelta = await conAccion({ idncasociada: 88_888 });
     expect(await escribir(suelta)).toMatchObject({ cuerpo: { estado: "ACSSINTAREAS" } });
