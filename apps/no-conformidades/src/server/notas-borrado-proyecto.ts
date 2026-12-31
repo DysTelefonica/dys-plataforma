@@ -11,10 +11,10 @@ import {
 } from "../shared/notas-borrado-proyecto.js";
 import { textoEscrito } from "../shared/texto.js";
 import { type ClaseNc, cambiarNc, type FilaComun, guardada, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn, impedida } from "./confirmar.js";
 import { type ColumnasNc, DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
-  BORRADA,
   conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
@@ -58,10 +58,15 @@ const escribir = (
   id: number,
   persona: number,
   decidir: Decidir,
+  /** Si lo que se cambia es la nota. */
+  confirmado?: string,
 ): Promise<Respuesta> =>
   enTransaccion(db, [], async (trx) => {
     const antes = await clase.leer(trx, id);
     if (!antes) return rechazo(404, NO_EXISTE);
+    const rechazada =
+      confirmado !== undefined && impedida(clase, antes, "nota", clase.sinNota(antes), confirmado);
+    if (rechazada) return rechazada;
     const cambio = await decidir(antes, clase, trx, id);
     if ("cuerpo" in cambio) return cambio;
     const { fila, recalcula, titulo, linea } = cambio;
@@ -81,9 +86,7 @@ const SIN_LA_BASE: Respuesta = { estado: 400, cuerpo: { error: PETICION_NO_VALID
 /** Poner la nota o, con `nueva` nula, quitarla. */
 const cambiarNota =
   (base: string, nueva: string | null): Decidir =>
-  async (nc, { origen, sinNota, textoHistorial }, trx, id) => {
-    const motivo = nc.borrado !== 0 ? BORRADA : sinNota(nc);
-    if (motivo) return rechazo(409, motivo);
+  async (nc, { origen, textoHistorial }, trx, id) => {
     const nota = String(nc.notas ?? "");
     if (textoEscrito.parse(nota) !== textoEscrito.parse(base)) {
       const { log } = origen;
@@ -193,15 +196,16 @@ export function rutasNotaBorrado(
     rutas.route({
       method,
       url: `${raiz}/:id/${que}`,
-      handler: async ({ identidad, params, body }, reply) => {
+      handler: async ({ identidad, params, body, headers }, reply) => {
         if (!db) return reply.code(503).send({ error: SIN_BASE });
         if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
         const id = idSchema.safeParse((params as { id: string }).id);
         if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
         const leido = leer(body);
+        const si = que === "nota" ? confirmadoEn(headers) : undefined;
         const { estado, cuerpo } =
           typeof leido === "function"
-            ? await escribir(db, clase, id.data, firmante(identidad), leido)
+            ? await escribir(db, clase, id.data, firmante(identidad), leido, si)
             : leido;
         return reply.code(estado).send(cuerpo);
       },
