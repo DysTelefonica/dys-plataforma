@@ -254,7 +254,7 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
         codRiesgoBiblioteca: "R-PR-30",
         descripcion: "Cambio menor en el formato de actas de seguimiento.",
         causaRaiz: "Actualización de plantilla administrativa.",
-        mitigacion: "Mitigar",
+        mitigacion: "Reducir",
         priorizacion: 3,
       }),
     });
