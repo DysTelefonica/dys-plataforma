@@ -90,3 +90,21 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* On narrow screens the application name wins over the fallback link, whose accessible name stays whole. */
+@media (max-width: 480px) {
+  .top .brand {
+    flex: none;
+  }
+  .top nav {
+    margin-left: 6px;
+    font-size: 12px;
+  }
+  .enlace-largo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
