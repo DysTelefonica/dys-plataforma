@@ -13,6 +13,104 @@ export type Database = {
     ruta: string;
     correlacion: string;
   };
+  "hpst_legacy.tbhps": {
+    idusuario: number;
+    tipohps: string;
+    f_concesion: Date | null;
+    f_caducidad: Date | null;
+    grado: string | null;
+    f_baja: Date | null;
+    renovacion: string | null;
+    f_solicitud: Date | null;
+    especialidad: string | null;
+  };
+  "hpst_legacy.tbhpssubcontratas": {
+    idsubcontrata: number;
+    tipohps: string;
+    f_concesion: Date | null;
+    f_caducidad: Date | null;
+    grado: string | null;
+    f_baja: Date | null;
+    renovacion: string | null;
+    f_solicitud: Date | null;
+    especialidad: string | null;
+  };
+  "hpst_legacy.tbusuarios": {
+    id: number;
+    dni: string;
+    nombre: string;
+    apellido_1: string;
+    apellido_2: string;
+    correo_e: string | null;
+    idexpediente: number | null;
+    idempresausuario: number | null;
+    idempresahps: number | null;
+    motivo_hps: string | null;
+    f_curso: Date | null;
+    cursoenvigor: string | null;
+    requiere_curso: string | null;
+    f_baja: Date | null;
+    referenciabaja: string | null;
+  };
+  "hpst_legacy.tbusuarioshistoricos": {
+    id: number;
+    dni: string;
+    nombre: string;
+    apellido_1: string;
+    apellido_2: string;
+    correo_e: string | null;
+    idexpediente: number | null;
+    idempresausuario: number | null;
+    motivo_hps: string | null;
+    f_curso: Date | null;
+    cursoenvigor: string | null;
+    requiere_curso: string | null;
+    referenciabaja: string | null;
+  };
+  "hpst_legacy.tbusuariossica": {
+    id: string;
+    idhps: number | null;
+    nombre: string;
+    apellido_1: string;
+    apellido_2: string;
+    correo_e: string | null;
+    tramitacionexterna: string | null;
+    observaciones: string | null;
+  };
+  "hpst_legacy.tbusuariossubcontratas": {
+    idsubcontrata: number;
+    dni: string;
+    nombre: string;
+    apellido1: string;
+    apellido2: string;
+    email: string | null;
+    idexpediente: number | null;
+    idempresausuario: number | null;
+    motivo_hps: string | null;
+    observaciones: string | null;
+    fechacursotlf: Date | null;
+    idusuariohps: number | null;
+  };
+  "hpst_legacy.tbobservaciones": {
+    idobservacion: number;
+    id: number;
+    fecha: Date;
+    observacion: string;
+    tipo: string | null;
+  };
+  "expedientes_legacy.tbexpedientes": {
+    idexpediente: number;
+    nemotecnico: string;
+    titulo: string | null;
+    ambito: string | null;
+    estado: string | null;
+  };
+  "expedientes_legacy.tbsuministradores": {
+    idsuministrador: number;
+    nombre: string;
+    cif: string | null;
+    tramitadorahps: string | null;
+  };
 };
 
 /** The server uses `Database`; migrations that create schemas and tables use `unknown`. */

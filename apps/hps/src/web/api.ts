@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { type Me, meSchema } from "../shared/me";
 
 /** An API error response. */
@@ -34,3 +35,54 @@ export const pedir = async <T>(
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
+
+/** One table result from a rail query preset (`src/server/consultas.ts`). */
+export type ResultadoConsulta = {
+  titulo: string;
+  columnas: { id: string; etiqueta: string }[];
+  filas: Record<string, unknown>[];
+};
+
+const esquemaResultado = z.object({
+  titulo: z.string(),
+  columnas: z.array(z.object({ id: z.string(), etiqueta: z.string() })),
+  filas: z.array(z.record(z.string(), z.unknown())),
+});
+
+/** Runs one read-only rail query preset; `params` carries the rail form values. */
+export const fetchConsulta = (
+  preset: string,
+  params: Record<string, string>,
+): Promise<ResultadoConsulta> =>
+  pedir(
+    `/api/consultas/${encodeURIComponent(preset)}?${new URLSearchParams(params)}`,
+    esquemaResultado,
+  );
+
+/** Returns the relative API route to export one rail query preset as `.xlsx`. */
+export const rutaExportarConsulta = (preset: string, params: Record<string, string>): string => {
+  const qs = new URLSearchParams(params).toString();
+  const base = `/api/consultas/${encodeURIComponent(preset)}/exportar.xlsx`;
+  return qs ? `${base}?${qs}` : base;
+};
+
+/** Downloads an `.xlsx` file from an API route, surfacing JSON error messages cleanly. */
+export async function descargarExcel(ruta: string, nombrePorDefecto: string): Promise<void> {
+  const respuesta = await responder(ruta);
+  const blob = await respuesta.blob();
+  const disposicion = respuesta.headers.get("content-disposition") ?? "";
+  const matchNombre = /filename="([^"]+)"/i.exec(disposicion);
+  const nombre = matchNombre?.[1] ?? nombrePorDefecto;
+
+  const urlObjeto = URL.createObjectURL(blob);
+  try {
+    const enlace = document.createElement("a");
+    enlace.href = urlObjeto;
+    enlace.download = nombre;
+    document.body.append(enlace);
+    enlace.click();
+    enlace.remove();
+  } finally {
+    URL.revokeObjectURL(urlObjeto);
+  }
+}

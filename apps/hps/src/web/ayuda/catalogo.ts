@@ -66,7 +66,55 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "92bcb0311cbb",
+      "src/web/App.tsx": "e3ee9948a74f",
+    },
+  },
+  {
+    id: "consultas-especializadas",
+    titulo: "Consultas especializadas",
+    resumen:
+      "Ejecute las nueve consultas de HPS por grado, caducidad, persona, expediente, empresa, curso, observaciones o búsqueda global.",
+    categoria: "como-hacer",
+    rutas: ["/consultas"],
+    palabrasClave: [
+      "consultas",
+      "grado",
+      "ambito",
+      "caducidades",
+      "dni",
+      "expediente",
+      "empresa",
+      "cursos",
+      "observaciones",
+      "busqueda global",
+      "indicadores",
+      "excel",
+    ],
+    capturas: [
+      captura(
+        "consultas.webp",
+        "Pantalla de consultas con el rail lateral de nueve presets y la tabla de resultados",
+        "La pantalla «Consultas», con el selector de consulta en el lateral, los parámetros debajo y la tabla de resultados a la derecha.",
+      ),
+    ],
+    pasos: [
+      "Seleccione en el lateral la consulta que necesita; las «Indicadores agregados» se ejecutan de inmediato y las demás piden parámetros.",
+      "Complete los parámetros debajo del selector (población, grados, días, texto o número) y pulse «Ejecutar consulta».",
+      "Lea los resultados en la tabla de la derecha: el título recuerda los filtros aplicados y el contador indica los registros hallados.",
+      "Use «Copiar filtros (URL)» para compartir la consulta exacta por correo o mensajería.",
+    ],
+    contenido: [
+      "Las consultas son de solo lectura y están disponibles para los perfiles Administrador y Calidad por igual.",
+      "La consulta «Por grado y ámbito» filtra las habilitaciones por cada tipo (Nacional, OTAN, UE y ESA) según el catálogo certificado de grados, y admite además un filtro por ámbito del expediente.",
+      "La consulta «Caducidades próximas» muestra las habilitaciones que caducan dentro de la ventana de días elegida, ordenadas de la más próxima a la más lejana, y no incluye las dadas de baja.",
+      "El estado del curso de seguridad se toma del propio registro de la persona: «Vigente» si el curso está en vigor, «Caducado» si tiene fecha de curso sin vigor y «Pendiente» si lo requiere sin haberlo realizado.",
+      "Las búsquedas de texto no distinguen mayúsculas de minúsculas ni acentos iniciales; puede buscar por fragmentos de nombre, apellidos o DNI.",
+      "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
+    ],
+    revisado: {
+      "src/web/PaginaConsultas.tsx": "9940f7a8d20e",
+      "src/web/consultas.ts": "43e3ac1d8345",
+      "src/web/api.ts": "d0bce334a53c",
     },
   },
   {
