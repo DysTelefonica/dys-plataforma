@@ -84,8 +84,6 @@ it.each([
   "UPDATE gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa SET estado = 'x' WHERE idedicion = -1",
   "INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa (idaccioncontingencia) VALUES (1)",
   "UPDATE gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa SET estado = 'x' WHERE idedicion = -1",
-  "INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto) VALUES (1)",
-  "UPDATE gestion_riesgos_legacy.tbultimoproyecto SET usuario = 'x' WHERE idproyecto = -1",
   "INSERT INTO gestion_riesgos_legacy.tbanexos (titulo) VALUES ('X')",
   "UPDATE gestion_riesgos_legacy.tbanexos SET titulo = 'X' WHERE idproyecto = -1",
   "INSERT INTO gestion_riesgos_legacy.tbproyectoedicionescorreorevision (idedicion) VALUES (1)",

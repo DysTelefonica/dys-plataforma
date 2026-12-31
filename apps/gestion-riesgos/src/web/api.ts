@@ -128,6 +128,14 @@ export const fetchGestiones = (
 export const urlExportarGestiones = (q: string, estado: EstadoGestion): string =>
   urlApi(`/api/gestiones/excel${consultaGestiones(q, estado)}`);
 
+export async function registrarUltimoProyecto(idProyecto: number): Promise<void> {
+  await responder("/api/ultimo-proyecto", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ idProyecto }),
+  });
+}
+
 export const fetchUltimoProyecto = (signal?: AbortSignal): Promise<UltimoProyecto> =>
   pedir("/api/ultimo-proyecto", ultimoProyectoSchema, signal);
 
