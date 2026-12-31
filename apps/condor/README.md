@@ -25,3 +25,5 @@ pnpm --filter condor-web uat
 `DATABASE_URL=… pnpm --filter condor-web db:migrate` crea o actualiza el esquema propio `condor`. No toca los esquemas `*_legacy`.
 
 `DATABASE_URL=… pnpm --filter condor-web db:migrate:replica` crea además una réplica vacía de las tablas legacy que usa Condor. Solo vale para bases desechables: se niega si la base lleva la marca `condor.base_comun` o si esos esquemas ya tienen tablas.
+
+`DATABASE_URL=… pnpm --filter condor-web db:seed` llena esa réplica con datos inventados. Los estados y las transiciones son provisionales: no están copiados del catálogo real y no sirven para comprobar la paridad con el Access.
