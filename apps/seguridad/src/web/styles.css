@@ -115,6 +115,20 @@ a.btn {
   color: var(--amb);
   overflow-wrap: anywhere;
 }
+/* Blue: neither the yellow nor the red of the impersonation strip, under which it stays. */
+.aviso-pruebas {
+  position: sticky;
+  top: var(--bh, 0px);
+  z-index: 50;
+  padding: 4px 18px;
+  border-bottom: 1px solid var(--blu-b);
+  background: var(--blu-t);
+  color: var(--blu);
+  text-align: center;
+}
+.aviso-pruebas ~ .shell :is(.ficha-lateral, .vista-rapida) {
+  top: 46px;
+}
 .me,
 .me-datos {
   min-width: 0;
@@ -1012,6 +1026,13 @@ a.tarjeta:hover {
   border-top: 1px solid var(--line);
 }
 
+.documentos-ayuda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Modal catálogo de tipos */
 .modal-fondo {
   position: fixed;
@@ -1021,6 +1042,10 @@ a.tarjeta:hover {
   place-items: center;
   padding: 20px;
   background: color-mix(in srgb, var(--navy) 55%, transparent);
+}
+/* It only has the focus until the first Tab: the open dialog itself shows it. */
+.modal-fondo:focus-visible {
+  outline: none;
 }
 
 .modal-caja {

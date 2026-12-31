@@ -30,6 +30,10 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     await expect(tarjeta).toHaveAttribute("href", href);
   }
   await expect(p.getByText("Próximamente")).toHaveCount(0);
+  // Without storage the number is not known, and none is told.
+  const anexos = p.getByRole("main").getByRole("link", { name: /Anexos inalcanzables/ });
+  await expect(anexos).toContainText("No se ha podido comprobar cuántos hay.");
+  await expect(anexos).not.toContainText(/\(\d/);
   await expect(menu(p).getByRole("link", { name: "Ayuda", exact: true })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Catálogo de funciones" })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Mejoras y propuestas" })).toBeVisible();

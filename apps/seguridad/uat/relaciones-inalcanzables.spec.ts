@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import pg from "pg";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -321,4 +322,78 @@ testConBase(titulo("RL05"), async ({ page: p, abrir }) => {
     .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
   await captura(p, "RL05");
+});
+
+testConBase(titulo("RL06"), async ({ page: p, abrir, servidorConBase }) => {
+  const { url } = await abrir({});
+  const suplantacion = { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "ver" };
+  const viendo = await abrir({ cambios: { suplantacion } });
+  const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+  await base.connect();
+  let peticiones = 0;
+  let soltar = () => {};
+  const retenida = new Promise<void>((sigue) => {
+    soltar = sigue;
+  });
+  await p.route("**/api/anexos-inalcanzables/recuento", async (ruta) => {
+    peticiones += 1;
+    await retenida;
+    await ruta.continue();
+  });
+  const tarjeta = p.getByRole("main").getByRole("link", { name: /Anexos inalcanzables/ });
+  const nombre = tarjeta.locator("b");
+  const menu = p.getByRole("navigation", { name: "Menú principal de Seguridad" });
+  const ir = (seccion: string) => menu.getByRole("link", { name: seccion, exact: true }).click();
+  try {
+    await p.clock.install();
+    await p.goto(`${url}/seguridad/`);
+    await expect(nombre).toHaveText("Anexos inalcanzables");
+    await expect.poll(() => peticiones).toBe(1);
+    soltar();
+    await expect(nombre).toHaveText("Anexos inalcanzables (1)");
+    await captura(p, "RL06", "-claro");
+
+    // Coming back within ten minutes does not ask again, although it is out of sight most of them.
+    await ir("Ayuda");
+    await p.clock.fastForward("09:00");
+    await ir("Inicio");
+    await expect(nombre).toHaveText("Anexos inalcanzables (1)");
+    expect(peticiones).toBe(1);
+
+    // After the check of its page, the number is that one.
+    await base.query(`INSERT INTO seguridad_legacy.tb0adjuntos
+      (idregistro, idtiporegistro, fechaadjunto, nombreadjuntolocal, nombreadjunto, adjuntoencriptado)
+      VALUES (1, 13, now(), 'prueba-rl06.pdf', '13_99999.pdf', 'No')`);
+    await ir("Anexos inalcanzables");
+    await p.getByRole("button", { name: "Comprobar anexos ahora" }).click();
+    await expect(resumenKpi(p).locator(".kpi-valor")).toHaveText(["5", "3", "2"]);
+    await ir("Inicio");
+    await expect(nombre).toHaveText("Anexos inalcanzables (2)");
+    expect(peticiones).toBe(1);
+    await base.query(
+      "DELETE FROM seguridad_legacy.tb0adjuntos WHERE nombreadjunto = '13_99999.pdf'",
+    );
+    await ir("Ayuda");
+    await p.clock.fastForward("11:00");
+    await ir("Inicio");
+    await expect(nombre).toHaveText("Anexos inalcanzables (1)");
+    expect(peticiones).toBe(2);
+
+    // Viewing as another person there is a number, but nothing to create.
+    await expect(p.getByRole("button", { name: "Nuevo registro", exact: true })).toBeVisible();
+    await p.goto(`${viendo.url}/seguridad/`);
+    await expect(nombre).toHaveText("Anexos inalcanzables (1)");
+    await expect(p.getByRole("button", { name: "Nuevo registro", exact: true })).toHaveCount(0);
+    await p.evaluate(() => {
+      document.documentElement.dataset.tema = "oscuro";
+    });
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "RL06", "-oscuro-movil");
+  } finally {
+    await base.query(
+      "DELETE FROM seguridad_legacy.tb0adjuntos WHERE nombreadjunto = '13_99999.pdf'",
+    );
+    await base.end();
+  }
 });

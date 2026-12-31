@@ -193,4 +193,35 @@ describe("related records overview and unreachable attachments over PostgreSQL",
     expect(filas).toHaveLength(2);
     expect(JSON.stringify(filas)).not.toContain(dirAnexos);
   });
+
+  it("counts the unreachable attachments, also while viewing as another person, and never makes a number up", async () => {
+    const url = "/api/anexos-inalcanzables/recuento";
+    const viendo = {
+      [CABECERA_PASE]: await firmarPase(claves, undefined, {
+        suplantacion: {
+          actor_id_lanzadera: "7",
+          actor_nombre: "Persona Prueba09",
+          modo: "ver",
+        },
+      }),
+    };
+    for (const headers of [await cabeceras(), viendo]) {
+      const res = await app.inject({ url, headers });
+      expect([res.statusCode, res.json()]).toEqual([
+        200,
+        { totalRevisados: 4, totalAccesibles: 3, totalInalcanzables: 1 },
+      ]);
+    }
+
+    await writeFile(join(dirAnexos, "21_00004.pdf"), Buffer.from("ok4", "utf8"));
+    const ninguno = await app.inject({ url, headers: viendo });
+    expect(ninguno.json()).toMatchObject({ totalInalcanzables: 0 });
+
+    await rm(dirAnexos, { recursive: true });
+    const caido = await app.inject({ url, headers: viendo });
+    expect([caido.statusCode, caido.json()]).toEqual([
+      503,
+      { error: "El almacén de documentos no está disponible temporalmente." },
+    ]);
+  });
 });

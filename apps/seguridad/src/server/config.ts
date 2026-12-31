@@ -41,6 +41,8 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value?.trim() || undefined),
+    /** `1` where the data are not real: every page says so. */
+    ENTORNO_PRUEBAS: z.enum(["0", "1"]).default("0"),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -63,6 +65,8 @@ export type Config = {
   databaseUrl: string | undefined;
   /** Optional: without it, the server starts normally and file-backed endpoints return 503. */
   raizAnexos: string | undefined;
+  /** The data are not real, and every page says so. */
+  entornoPruebas: boolean;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -75,6 +79,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
     raizAnexos: e.ANEXOS_FS_RAIZ,
+    entornoPruebas: e.ENTORNO_PRUEBAS === "1",
   };
 }
 

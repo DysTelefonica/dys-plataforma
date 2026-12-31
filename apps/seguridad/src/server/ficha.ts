@@ -90,6 +90,29 @@ export async function leerRegistroEditable(
   return registro ? { ...datosDe(registro), camposEspecificos: camposDe(tipo, registro) } : null;
 }
 
+/** The help documents of these forms, each file once, comparing names without capital letters or outer blanks. */
+export async function leerDocumentosAyuda(
+  db: Kysely<Database>,
+  formularios: readonly (string | null | undefined)[],
+): Promise<DocumentoAyuda[]> {
+  const nombres = new Set(formularios.map((v) => v?.trim().toLowerCase()).filter(Boolean));
+  const { rows } = await sql<DocumentoAyuda>`
+    SELECT
+      btrim(nombreformulario) AS formulario,
+      btrim(nombrearchivoayuda) AS archivo
+    FROM seguridad_legacy.tb0herramientadocayuda
+    WHERE lower(btrim(nombreformulario)) = ANY(${[...nombres]}::text[])
+    ORDER BY nombrearchivoayuda ASC, nombreformulario ASC`.execute(db);
+
+  const archivosVistos = new Set<string>();
+  return rows.filter(({ archivo }) => {
+    const clave = archivo.toLowerCase();
+    if (archivosVistos.has(clave)) return false;
+    archivosVistos.add(clave);
+    return true;
+  });
+}
+
 export async function cargarFichaRegistro(
   db: Kysely<Database>,
   tipo: DefinicionTipo,
@@ -145,14 +168,6 @@ export async function cargarFichaRegistro(
   ]);
 
   const tipoBd = tipoBdRes.rows[0];
-  const formulariosLower = [
-    ...new Set(
-      [tipoBd?.nombreformulario, tipo.nombreFormulario]
-        .filter((v): v is string => typeof v === "string" && v.trim() !== "")
-        .map((v) => v.trim().toLowerCase()),
-    ),
-  ];
-
   const destinos = relacionesRes.rows
     .map((rel) => {
       const esOrigen = rel.tipo_a === tipo.id && rel.reg_a === id;
@@ -178,16 +193,8 @@ export async function cargarFichaRegistro(
 
   const detallesDestino = new Map<string, { asunto: string | null; fecha: string | null }>();
 
-  const [ayudaRes] = await Promise.all([
-    formulariosLower.length > 0
-      ? sql<{ formulario: string; archivo: string }>`
-          SELECT
-            btrim(nombreformulario) AS formulario,
-            btrim(nombrearchivoayuda) AS archivo
-          FROM seguridad_legacy.tb0herramientadocayuda
-          WHERE lower(btrim(nombreformulario)) = ANY(${formulariosLower}::text[])
-          ORDER BY nombrearchivoayuda ASC, nombreformulario ASC`.execute(db)
-      : Promise.resolve({ rows: [] as { formulario: string; archivo: string }[] }),
+  const [documentosAyuda] = await Promise.all([
+    leerDocumentosAyuda(db, [tipoBd?.nombreformulario, tipo.nombreFormulario]),
     ...[...porTipoDestino.entries()].map(async ([idTipoDest, ids]) => {
       const tipoDest = obtenerTipo(idTipoDest);
       if (!tipoDest || ids.size === 0) return;
@@ -228,16 +235,6 @@ export async function cargarFichaRegistro(
       direccion: d.direccion,
     };
   });
-
-  // Deduplicate contextual help documents by filename (case-insensitive) across DB and canonical form names.
-  const archivosVistos = new Set<string>();
-  const documentosAyuda: DocumentoAyuda[] = [];
-  for (const doc of ayudaRes.rows) {
-    const clave = doc.archivo.toLowerCase();
-    if (archivosVistos.has(clave)) continue;
-    archivosVistos.add(clave);
-    documentosAyuda.push({ formulario: doc.formulario, archivo: doc.archivo });
-  }
 
   return {
     id: Number(registro.id),

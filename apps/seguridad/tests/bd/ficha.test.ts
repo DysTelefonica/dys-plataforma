@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
@@ -12,6 +13,31 @@ import { sembrar } from "../../src/server/seed-datos.js";
 import { fichaRegistroSchema } from "../../src/shared/ficha.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
+
+/** The search form of each type, as it is called in the legacy application. */
+const FORMULARIOS_BUSQUEDA: readonly [number, string][] = [
+  [1, "FormMatClasificadoSIntegracionBusqueda"],
+  [2, "FormMatClasificadoReciboEntregaBusqueda"],
+  [3, "FormMatClasificadoReciboTransporteBusqueda"],
+  [4, "FormSOlDocClasBusqueda"],
+  [5, "FormBuzonTEBusqueda"],
+  [6, "FormNombramientoJSBusqueda"],
+  [7, "FormHSEMHSESBusqueda"],
+  [8, "FormSeguridadEdificioBusqueda"],
+  [9, "FormInformeBusqueda"],
+  [10, "FormAcreditacionSistemaBusqueda"],
+  [11, "FormFichaContratistaBusqueda"],
+  [12, "FormInventarioDocumentacionClasificadaBusqueda"],
+  [13, "FormCorrespondenciaBusqueda"],
+  [15, "FormFormacionBusqueda"],
+  [16, "FormCriptoBusqueda"],
+  [17, "FormInspeccionesAuditoriasSeguridadBusqueda"],
+  [18, "FormCertificadosBusqueda"],
+  [19, "FormPoderesSeguridadBusqueda"],
+  [20, "FormPlanesSeguridadBusqueda"],
+  [21, "FormENSBusqueda"],
+  [22, "FormNormativaBusqueda"],
+];
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
@@ -107,5 +133,40 @@ describe("typed record detail, attachments and contextual help over PostgreSQL",
     expect(resAyuda.headers["content-disposition"]).toContain(
       'filename="guia-correspondencia-prueba.pdf"',
     );
+  });
+
+  it("offers the help documents of the advanced search, of the search of each type and of a new record", async () => {
+    const headers = await cabeceras();
+    const pedir = async (consulta: string) => {
+      const res = await app.inject({ url: `/api/ayuda-documental?${consulta}`, headers });
+      return [res.statusCode, res.json()];
+    };
+    expect(await pedir("pantalla=busqueda&tipo=13")).toEqual([200, { documentos: [] }]);
+
+    // Capital letters and outer blanks do not count.
+    const alta = (formulario: string, archivo: string) =>
+      sql`INSERT INTO seguridad_legacy.tb0herramientadocayuda VALUES (${formulario}, ${archivo})`.execute(
+        bd.db,
+      );
+    await alta("Form0RegistrosBusquedaAvanzada", "avanzada.pdf");
+    for (const [id, formulario] of FORMULARIOS_BUSQUEDA)
+      await alta(` ${formulario.toUpperCase()} `, `busqueda-${id}.pdf`);
+
+    const propia = { formulario: "Form0RegistrosBusquedaAvanzada", archivo: "avanzada.pdf" };
+    expect(await pedir("pantalla=busqueda")).toEqual([200, { documentos: [propia] }]);
+    for (const [id, formulario] of FORMULARIOS_BUSQUEDA) {
+      const delTipo = { formulario: formulario.toUpperCase(), archivo: `busqueda-${id}.pdf` };
+      expect(await pedir(`pantalla=busqueda&tipo=${id}`)).toEqual([
+        200,
+        { documentos: [propia, delTipo] },
+      ]);
+    }
+
+    const guia = { formulario: "FormCorrespondencia", archivo: "guia-correspondencia-prueba.pdf" };
+    expect(await pedir("pantalla=registro&tipo=13")).toEqual([200, { documentos: [guia] }]);
+    expect(await pedir("pantalla=registro&tipo=1")).toEqual([200, { documentos: [] }]);
+
+    for (const mala of ["", "pantalla=otra", "pantalla=registro", "pantalla=busqueda&tipo=14"])
+      expect((await pedir(mala))[0], mala).toBe(400);
   });
 });

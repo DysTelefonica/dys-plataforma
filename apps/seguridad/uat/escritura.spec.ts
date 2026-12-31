@@ -1151,3 +1151,68 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     await borrarRegistroApi(p, actuar.url, 18, copiaId, true);
   }
 });
+
+testConBase(titulo("ES11"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const fondo = p.locator(".modal-fondo");
+  const dentro = () => fondo.evaluate((e) => e.contains(document.activeElement));
+  const boton = (name: string | RegExp) => p.getByRole("button", { name, exact: true }).first();
+  /** Goes round from the first control backwards to the last one, and forwards to the first one again. */
+  const darLaVuelta = async () => {
+    await expect(fondo).toBeVisible();
+    expect(await dentro()).toBe(true);
+    await p.keyboard.press("Tab");
+    const primero = await p.evaluateHandle(() => document.activeElement);
+    const esElPrimero = () => primero.evaluate((e) => e === document.activeElement);
+    await p.keyboard.press("Shift+Tab");
+    expect(await dentro()).toBe(true);
+    expect(await esElPrimero()).toBe(false);
+    await p.keyboard.press("Tab");
+    expect(await esElPrimero()).toBe(true);
+  };
+
+  for (const [ruta, nombres] of [
+    ["", ["Nuevo registro"]],
+    ["buscador", ["Catálogo de tipos", "Nuevo registro"]],
+    [
+      "registros/13/1",
+      [
+        "Copiar registro",
+        "Eliminar",
+        "Subir adjunto",
+        "Quitar adjunto oficio-entrada-01.pdf",
+        "Añadir relación",
+        "Quitar relación con Buzón TE #1",
+      ],
+    ],
+  ] as const) {
+    await p.goto(`${url}/seguridad/${ruta}`);
+    for (const nombre of nombres) {
+      await boton(nombre).press("Enter");
+      await darLaVuelta();
+      await p.keyboard.press("Escape");
+      await expect(fondo).toHaveCount(0);
+      await expect(boton(nombre)).toBeFocused();
+    }
+  }
+
+  // From the catalogue to a new record, and out through the question: back to where it all began.
+  await p.goto(`${url}/seguridad/buscador`);
+  await boton("Catálogo de tipos").press("Enter");
+  await p.getByRole("button", { name: "Nuevo registro de Certificados" }).press("Enter");
+  const modal = dialogoRegistro(p);
+  await darLaVuelta();
+  await modal.getByLabel("Asunto").fill("Prueba UAT teclado");
+  await p.keyboard.press("Escape");
+  await responder(p, "Salir sin guardar");
+  await expect(fondo).toHaveCount(0);
+  await expect(boton("Catálogo de tipos")).toBeFocused();
+
+  // From Inicio no type comes chosen.
+  await p.goto(`${url}/seguridad/`);
+  await boton("Nuevo registro").click();
+  await expect(modal.getByLabel("Tipo de registro").locator("option:checked")).toHaveText(
+    "Seleccione un tipo",
+  );
+  await captura(p, "ES11");
+});

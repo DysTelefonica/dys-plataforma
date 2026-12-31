@@ -22,10 +22,17 @@ import {
   adjuntoFichaSchema,
   type FichaRegistro,
   fichaRegistroSchema,
+  type PantallaConAyuda,
   type RelacionFicha,
+  type RespuestaAyudaDocumental,
   relacionFichaSchema,
+  respuestaAyudaDocumentalSchema,
 } from "../shared/ficha";
-import { type RespuestaInalcanzables, respuestaInalcanzablesSchema } from "../shared/inalcanzables";
+import {
+  type RespuestaInalcanzables,
+  recuentoInalcanzablesSchema,
+  respuestaInalcanzablesSchema,
+} from "../shared/inalcanzables";
 import { type Me, meSchema } from "../shared/me";
 import {
   type ConsultaRelaciones,
@@ -264,6 +271,17 @@ export const urlDescargaAdjunto = (idTipo: number, id: number, idAdjunto: number
 export const urlDescargaAyuda = (formulario: string, archivo: string): string =>
   urlApi(`/api/ayuda-documental/${encodeURIComponent(formulario)}/${encodeURIComponent(archivo)}`);
 
+export const fetchAyudaDocumental = (
+  pantalla: PantallaConAyuda,
+  tipo: number | undefined,
+  signal?: AbortSignal,
+): Promise<RespuestaAyudaDocumental> =>
+  pedir(
+    `/api/ayuda-documental?pantalla=${pantalla}${tipo === undefined ? "" : `&tipo=${tipo}`}`,
+    respuestaAyudaDocumentalSchema,
+    signal,
+  );
+
 export function rutaExportarRegistros(filtros: Partial<ConsultaRegistros>): string {
   const query = construirQueryRegistros(filtros, false).toString();
   return query ? `/api/registros/exportar.xlsx?${query}` : "/api/registros/exportar.xlsx";
@@ -299,6 +317,14 @@ export const rutaExportarRelacionesDetalle = (idTipo: number, id: number): strin
 export const comprobarAnexosInalcanzables = async (): Promise<RespuestaInalcanzables> =>
   respuestaInalcanzablesSchema.parse(
     await (await responder("/api/anexos-inalcanzables/comprobar", { method: "POST" })).json(),
+  );
+
+export const CLAVE_RECUENTO_INALCANZABLES = ["anexos-inalcanzables-recuento"];
+/** How many attachments are unreachable, or `null` if it cannot be known. */
+export const fetchRecuentoInalcanzables = (): Promise<number | null> =>
+  pedir("/api/anexos-inalcanzables/recuento", recuentoInalcanzablesSchema).then(
+    (recuento) => recuento.totalInalcanzables,
+    () => null,
   );
 
 export const RUTA_EXPORTAR_INALCANZABLES = "/api/anexos-inalcanzables/exportar.xlsx";

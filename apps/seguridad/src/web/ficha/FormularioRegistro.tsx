@@ -34,6 +34,7 @@ import {
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
+import { DocumentosAyuda } from "../DocumentosAyuda";
 import { type AdjuntosElegidos, ListaAdjuntosElegidos } from "./AdjuntosElegidos";
 import { PreguntaSalir } from "./PreguntaSalir";
 
@@ -427,6 +428,9 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                   </span>
                 </div>
               </>
+            )}
+            {modo !== "editar" && elegido && (
+              <DocumentosAyuda pantalla="registro" tipo={elegido.id} />
             )}
           </div>
 

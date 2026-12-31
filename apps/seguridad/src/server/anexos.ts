@@ -2,9 +2,16 @@ import { createHash } from "node:crypto";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
-import { paramsAdjuntoRegistroSchema, paramsAyudaDocumentalSchema } from "../shared/ficha.js";
+import {
+  consultaAyudaDocumentalSchema,
+  paramsAdjuntoRegistroSchema,
+  paramsAyudaDocumentalSchema,
+  type RespuestaAyudaDocumental,
+} from "../shared/ficha.js";
+import { obtenerTipo } from "../shared/tipos.js";
 import { errorDeConsulta, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
+import { leerDocumentosAyuda } from "./ficha.js";
 
 const SIN_ALMACEN = "El almacén de documentos no está disponible temporalmente.";
 const ADJUNTO_NO_ENCONTRADO = "No se ha encontrado el documento adjunto.";
@@ -136,6 +143,22 @@ export function registrarAnexos(
         .send(resultado.leido.flujo);
     },
   );
+
+  // SEG-062: Help documents of a screen, by the names its legacy forms have in `tb0herramientadocayuda`.
+  app.get("/api/ayuda-documental", async (request, reply): Promise<RespuestaAyudaDocumental> => {
+    const parsed = consultaAyudaDocumentalSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
+    if (!db) return reply.code(503).send({ error: SIN_BD });
+    if (!almacen) return reply.code(503).send({ error: SIN_ALMACEN });
+
+    const { pantalla, tipo } = parsed.data;
+    const ficha = tipo === undefined ? undefined : obtenerTipo(tipo)?.nombreFormulario;
+    const formularios =
+      pantalla === "registro"
+        ? [ficha]
+        : ["Form0RegistrosBusquedaAvanzada", ficha && `${ficha}Busqueda`];
+    return { documentos: await leerDocumentosAyuda(db, formularios) };
+  });
 
   // SEG-062: Stream contextual help document verified against `tb0herramientadocayuda`.
   app.get<{ Params: { formulario: string; archivo: string } }>(

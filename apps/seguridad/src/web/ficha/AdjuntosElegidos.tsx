@@ -25,6 +25,8 @@ type Elegido = {
   archivo: File;
   estado: keyof typeof ESTADOS;
   motivo?: string | undefined;
+  /** The connection was lost with it once: it may have arrived. */
+  sinRespuesta?: boolean;
 };
 /** `rechazado`: it did not even pass the checks here, so it was not sent. */
 export type ArchivoFallido = { nombre: string; motivo: string; rechazado?: boolean };
@@ -39,17 +41,22 @@ function formatearTamano(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2).replace(".", ",")} MB`;
 }
 
+/** The name the server gives it, to compare with others without capital letters; empty if it is not valid. */
+function nombreComparable({ name }: File): string {
+  const saneado = sanearNombreLocalAdjunto(name);
+  return saneado.ok ? saneado.nombre.toLowerCase() : "";
+}
+
 /** Why each file cannot be uploaded, by its key. It depends on the rest: removing one may make another valid. */
 function rechazar(
   elegidos: readonly Elegido[],
-  existentes: readonly AdjuntoFicha[],
+  enRegistro: ReadonlySet<string | undefined>,
 ): Map<number, string> {
-  const enRegistro = new Set(existentes.map((a) => a.nombreLocal?.trim().toLowerCase()));
   const vistos = new Set<string>();
   const rechazos = new Map<number, string>();
   for (const { clave, archivo, estado } of elegidos) {
     const saneado = sanearNombreLocalAdjunto(archivo.name);
-    const nombre = saneado.ok ? saneado.nombre.toLowerCase() : "";
+    const nombre = nombreComparable(archivo);
     let motivo: string | undefined;
     if (estado === "subido") motivo = undefined;
     else if (archivo.size === 0) motivo = "El archivo está vacío.";
@@ -67,8 +74,16 @@ function rechazar(
 
 /** The files chosen to be attached to a record, and their upload one after another. */
 export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[] = SIN_EXISTENTES) {
-  const [elegidos, setElegidos] = useState<readonly Elegido[]>([]);
-  const rechazos = rechazar(elegidos, existentes);
+  const [lista, setElegidos] = useState<readonly Elegido[]>([]);
+  const enRegistro = new Set(existentes.map((a) => a.nombreLocal?.trim().toLowerCase()));
+  // Those already there when chosen were rejected, not sent: one that was sent and now appears had arrived.
+  const elegidos = lista.map((e): Elegido => {
+    const llego = e.estado === "fallido" && e.sinRespuesta;
+    return llego && enRegistro.has(nombreComparable(e.archivo))
+      ? { ...e, estado: "subido", motivo: undefined }
+      : e;
+  });
+  const rechazos = rechazar(elegidos, enRegistro);
   const pendientes = elegidos.filter((e) => e.estado !== "subido" && !rechazos.has(e.clave));
 
   const anadir = (archivos: FileList | null) => {
@@ -83,26 +98,30 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[] = SIN_EX
 
   /** Uploads what is not uploaded yet. It never throws: a failure does not stop the rest, and is told at the end. */
   const subir = async (idTipo: number, idRegistro: number, confirmado: boolean) => {
-    const marcar = (clave: number, estado: Elegido["estado"], motivo?: string) =>
-      setElegidos((prev) => prev.map((e) => (e.clave === clave ? { ...e, estado, motivo } : e)));
+    const marcar = (clave: number, cambios: Pick<Elegido, "estado"> & Partial<Elegido>) =>
+      setElegidos((prev) =>
+        prev.map((e) => (e.clave === clave ? { ...e, motivo: undefined, ...cambios } : e)),
+      );
     let subidos = elegidos.filter((e) => e.estado === "subido").length;
     const fallidos = elegidos.flatMap(({ clave, archivo }): ArchivoFallido[] => {
       const motivo = rechazos.get(clave);
       return motivo ? [{ nombre: archivo.name, motivo, rechazado: true }] : [];
     });
     for (const { clave, archivo } of pendientes) {
-      marcar(clave, "subiendo");
+      marcar(clave, { estado: "subiendo" });
       try {
         await subirAdjunto(idTipo, idRegistro, archivo, confirmado);
         subidos += 1;
-        marcar(clave, "subido");
+        marcar(clave, { estado: "subido" });
       } catch (error) {
         const motivo =
           error instanceof ErrorApi
             ? (error.texto ?? "No se ha podido subir el documento adjunto. Inténtelo de nuevo.")
             : "Se ha perdido la conexión y no se sabe si el archivo ha llegado. Compruébelo en «Documentos adjuntos».";
         fallidos.push({ nombre: archivo.name, motivo });
-        marcar(clave, "fallido", motivo);
+        // An error without text is of the gateway: the server has not answered either.
+        const sinRespuesta = !(error instanceof ErrorApi && error.texto);
+        marcar(clave, { estado: "fallido", motivo, ...(sinRespuesta && { sinRespuesta }) });
       }
     }
     return { subidos, fallidos };

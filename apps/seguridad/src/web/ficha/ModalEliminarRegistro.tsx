@@ -5,6 +5,7 @@ import { CODIGO_CONFLICTO_DEPENDENCIAS, type RecuentosBaja } from "../../shared/
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { ErrorApi, eliminarRegistro } from "../api";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
 type Props = {
@@ -96,10 +97,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
   };
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-eliminar-registro"
       onClick={(e) => {
         if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
@@ -223,6 +221,6 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
           </button>
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }

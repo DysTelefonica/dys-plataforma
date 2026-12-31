@@ -955,6 +955,11 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     // Meanwhile nobody leaves: the files still waiting would be lost without a word.
     await expect(fila("uno.pdf")).toContainText("Subiendo…");
     await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeDisabled();
+    // Nor with the keyboard, although nothing can be used inside.
+    for (const tecla of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+      await p.keyboard.press(tecla);
+      expect(await modal.evaluate((e) => e.contains(document.activeElement))).toBe(true);
+    }
     // It holds from the paint after that one on: sooner than any person, but not than this test.
     await p.evaluate(
       () => new Promise((sigue) => requestAnimationFrame(() => requestAnimationFrame(sigue))),
@@ -1150,5 +1155,60 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
   } finally {
     for (const [idTipo, id] of creados) await limpiarDependenciasYRegistroApi(p, url, idTipo, id);
+  }
+});
+
+testConBase(titulo("FA09"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const contenido = Buffer.from("%PDF-1.4\nPrueba\n%%EOF\n");
+  const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: contenido });
+  // With the accent apart from its letter: the server stores them together.
+  const LLEGA = "lleg\u00f3.pdf".normalize("NFD");
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT adjunto sin respuesta",
+      fecha: "2026-04-28",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    await subirAdjuntoApi(p, url, 18, id, "previo.pdf", contenido);
+    // The answer is lost once with each one: with the first, and with the one that the gateway answers, once stored.
+    const enviados: string[] = [];
+    await p.route(`**/api/registros/18/${id}/adjuntos`, async (ruta) => {
+      const nombre = decodeURIComponent(ruta.request().headers()["x-nombre-archivo"] ?? "");
+      enviados.push(nombre);
+      if (nombre === LLEGA) await ruta.fetch();
+      else if (nombre === "puerta.pdf") {
+        await ruta.fetch();
+        return ruta.fulfill({ status: 502, contentType: "text/html", body: "Bad Gateway" });
+      } else if (enviados.filter((n) => n === nombre).length > 1) return ruta.continue();
+      return ruta.abort();
+    });
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    await modal
+      .getByLabel(/Seleccionar archivos/)
+      .setInputFiles([pdf(LLEGA), pdf("perdido.pdf"), pdf("previo.pdf"), pdf("puerta.pdf")]);
+    await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (3)");
+    const filas = modal.getByRole("listitem");
+    for (const llegado of [filas.nth(0), filas.nth(3)]) {
+      await expect(llegado).toContainText("· Subido");
+      await expect(llegado.locator(".campo-error")).toHaveCount(0);
+      await expect(llegado.getByRole("button")).toHaveCount(0);
+    }
+    await expect(filas.nth(1)).toContainText("Se ha perdido la conexión");
+    await expect(filas.nth(2)).toContainText("No se ha subido");
+    await expect(filas.nth(2)).toContainText("Ya existe un archivo adjunto con el mismo nombre");
+    await captura(p, "FA09");
+
+    await modal.getByRole("button", { name: "Quitar previo.pdf", exact: true }).click();
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (4)");
+    expect(enviados).toEqual([LLEGA, "perdido.pdf", "puerta.pdf", "perdido.pdf"]);
+  } finally {
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
   }
 });

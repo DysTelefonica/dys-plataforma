@@ -25,6 +25,7 @@ import { construirChipsFiltros } from "./buscador/formato";
 import { ModalCatalogoTipos } from "./buscador/ModalCatalogoTipos";
 import { PanelVistaRapida } from "./buscador/PanelVistaRapida";
 import { TablaResultados } from "./buscador/TablaResultados";
+import { DocumentosAyuda } from "./DocumentosAyuda";
 import { ModalRegistro } from "./ficha/ModalRegistro";
 import { Icon } from "./Icon";
 
@@ -347,6 +348,8 @@ export function PaginaBuscador({ me }: { me: Me }) {
         onAbrirCatalogo={() => setCatalogoAbierto(true)}
         destacarTipo={modoAvanzada}
       />
+
+      {modoAvanzada && <DocumentosAyuda pantalla="busqueda" tipo={filtros.tipo} />}
 
       {errorConsulta && (
         <p className="note red" role="alert">

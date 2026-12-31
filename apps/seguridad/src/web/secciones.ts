@@ -8,6 +8,8 @@ export type Entrada = {
   ruta: string;
 };
 
+export const RUTA_INALCANZABLES = "/anexos-inalcanzables";
+
 export const CONSULTA_SEGURIDAD: readonly Entrada[] = [
   {
     nombre: "Buscador unificado",
@@ -35,6 +37,6 @@ export const CONSULTA_SEGURIDAD: readonly Entrada[] = [
     descripcion:
       "Compruebe bajo demanda qué documentos adjuntos no están accesibles en el almacén y exporte el informe.",
     icono: "alert",
-    ruta: "/anexos-inalcanzables",
+    ruta: RUTA_INALCANZABLES,
   },
 ];

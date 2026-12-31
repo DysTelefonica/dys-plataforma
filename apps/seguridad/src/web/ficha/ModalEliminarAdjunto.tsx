@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { ErrorApi, eliminarAdjunto } from "../api";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
 type Props = {
@@ -73,10 +74,7 @@ export function ModalEliminarAdjunto({
     : null;
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-eliminar-adjunto"
       onClick={(e) => {
         if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
@@ -167,6 +165,6 @@ export function ModalEliminarAdjunto({
           </button>
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }

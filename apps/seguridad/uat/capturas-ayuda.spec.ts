@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { EVIDENCIAS, test, testConBase, titulo } from "./ayudas.js";
+import { EVIDENCIAS, testConBase, titulo } from "./ayudas.js";
 
-test(titulo("CA01"), async ({ page: p, abrir }) => {
+testConBase(titulo("CA01"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.goto(`${url}/seguridad/`);
   await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
+  await expect(p.getByText("Anexos inalcanzables (1)")).toBeVisible();
   await p.screenshot({
     path: join(EVIDENCIAS, "inicio.webp"),
     animations: "disabled",

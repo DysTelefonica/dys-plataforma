@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { captura, DESPLIEGUE_UAT, test, titulo } from "./ayudas.js";
+import { captura, DESPLIEGUE_UAT, test, testConBase, titulo } from "./ayudas.js";
 
 const cambio = (p: Page) =>
   p.getByRole("button", { name: "Cambiar de aplicación. Está en Seguridad" });
@@ -111,4 +111,55 @@ test(titulo("MA06"), async ({ page: p, abrir }) => {
   await captura(p, "MA06");
   await p.reload();
   await expect.poll(() => p.evaluate(() => document.documentElement.dataset.tema)).toBe("oscuro");
+});
+
+testConBase(titulo("MA07"), async ({ page: p, abrir }) => {
+  const suplantacion = {
+    actor_id_lanzadera: "7",
+    actor_nombre: "Persona Prueba09",
+    modo: "ver",
+  };
+  const [normal, viendo] = [await abrir({}), await abrir({ cambios: { suplantacion } })];
+  const aviso = p.getByRole("note", { name: "Entorno de pruebas" });
+  await p.goto(`${normal.url}/seguridad/`);
+  await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
+  await expect(aviso).toHaveCount(0);
+
+  // As the server answers with ENTORNO_PRUEBAS=1, which tests/config.test.ts proves.
+  await p.route("**/seguridad/api/me", async (ruta) => {
+    const respuesta = await ruta.fetch();
+    await ruta.fulfill({
+      response: respuesta,
+      json: { ...(await respuesta.json()), entornoPruebas: true },
+    });
+  });
+  for (const ruta of ["", "buscador", "relaciones", "anexos-inalcanzables", "ayuda"]) {
+    await p.goto(`${normal.url}/seguridad/${ruta}`);
+    await expect(aviso).toHaveText("Entorno de pruebas: los datos no son reales.");
+  }
+  await p.goto(`${normal.url}/seguridad/registros/13/1`);
+  await expect(p.locator(".ficha-lateral")).toBeVisible();
+  await captura(p, "MA07", "-claro");
+
+  // Both strips at once, one under the other, also after scrolling.
+  await p.goto(`${viendo.url}/seguridad/registros/13/1`);
+  const franja = p.getByRole("region", { name: "Suplantación activa: solo lectura" });
+  await expect(p.locator(".ficha-lateral")).toBeVisible();
+  for (const [sufijo, tema, width] of [
+    ["-ver-como-claro", "claro", 1366],
+    ["-ver-como-oscuro", "oscuro", 1366],
+    ["-ver-como-movil", "oscuro", 390],
+  ] as const) {
+    await p.evaluate((valor) => {
+      document.documentElement.dataset.tema = valor;
+    }, tema);
+    await p.setViewportSize({ width, height: 500 });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await captura(p, "MA07", sufijo);
+    await p.evaluate(() => window.scrollTo(0, 400));
+    await expect(aviso).toBeInViewport({ ratio: 1 });
+    const [arriba, abajo] = [await franja.boundingBox(), await aviso.boundingBox()];
+    expect(abajo?.y).toBeGreaterThanOrEqual((arriba?.y ?? 0) + (arriba?.height ?? 0));
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });

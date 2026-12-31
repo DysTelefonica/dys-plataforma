@@ -1,6 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+  CLAVE_RECUENTO_INALCANZABLES,
   comprobarAnexosInalcanzables,
   descargarExcel,
   ErrorApi,
@@ -26,9 +27,10 @@ function formatearFechaHora(iso: string): string {
 
 /**
  * On-demand Unreachable Attachments Check (`SEG-003`), Option A KPI Cards + table.
- * Strictly user-triggered: NEVER executes any network call on mount.
+ * User-triggered: this page asks for nothing on mount. Only the count of the home page is asked on opening it.
  */
 export function PaginaInalcanzables() {
+  const queryClient = useQueryClient();
   const [exportando, setExportando] = useState(false);
   const [errorExportacion, setErrorExportacion] = useState<string | null>(null);
 
@@ -36,6 +38,11 @@ export function PaginaInalcanzables() {
     mutationFn: comprobarAnexosInalcanzables,
     onMutate: () => {
       setErrorExportacion(null);
+    },
+    onSuccess: async ({ totalInalcanzables }) => {
+      // The home page tells this one, not an earlier count still on its way.
+      await queryClient.cancelQueries({ queryKey: CLAVE_RECUENTO_INALCANZABLES });
+      queryClient.setQueryData(CLAVE_RECUENTO_INALCANZABLES, totalInalcanzables);
     },
   });
 

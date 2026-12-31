@@ -99,10 +99,16 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
   },
   {
+    id: "MA07",
+    titulo: "Aviso de entorno de pruebas, también junto a la franja de «Ver como»",
+    criterio:
+      "Con ENTORNO_PRUEBAS=1 todas las páginas dicen bajo la cabecera que los datos no son reales, también al desplazarse, en oscuro y en 390 px, sin tapar ni confundirse con la franja de suplantación; sin ella no aparece.",
+  },
+  {
     id: "MU01",
     titulo: "Menú lateral y tarjetas activas de las cuatro secciones de Consulta",
     criterio:
-      "Muestra Inicio, las cuatro secciones de Consulta como enlaces activos sin «Próximamente», Ayuda y módulos comunes.",
+      "Muestra Inicio, las cuatro secciones de Consulta como enlaces activos sin «Próximamente», Ayuda y módulos comunes; sin almacén, la tarjeta de anexos dice que no se sabe cuántos faltan, sin número.",
   },
   {
     id: "MU02",
@@ -159,6 +165,12 @@ export const CASOS: readonly CasoUat[] = [
     id: "BU06",
     titulo: "Buscador en modo oscuro y en pantalla móvil (390 px)",
     criterio: "Buscador en modo oscuro y en pantalla móvil (390 px) sin desbordamiento horizontal.",
+  },
+  {
+    id: "BU07",
+    titulo: "Documentos de ayuda en la búsqueda avanzada y en el alta",
+    criterio:
+      "La búsqueda avanzada ofrece su documento y, con un tipo elegido, el de la búsqueda de ese tipo; el alta, el de la ficha del tipo elegido; se descargan, y donde no hay documento no se muestra nada.",
   },
   {
     id: "FI01",
@@ -220,6 +232,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Registros con relaciones y Anexos inalcanzables en modo oscuro y móvil (390 px)",
     criterio:
       "Registros con relaciones y Anexos inalcanzables en modo oscuro y móvil (390 px) sin desbordamiento horizontal.",
+  },
+  {
+    id: "RL06",
+    titulo: "Recuento de anexos inalcanzables en Inicio, sin retrasar la página",
+    criterio:
+      "Inicio se ve antes de que llegue el recuento; después la tarjeta dice «Anexos inalcanzables (1)», también en «Ver como»; no se vuelve a pedir en 10 minutos, y tras comprobar en su página el número es el de esa comprobación.",
   },
   {
     id: "ES01",
@@ -284,6 +302,12 @@ export const CASOS: readonly CasoUat[] = [
       "Elegir archivos cuenta como cambio sin guardar; al crear se guarda el registro y después sus archivos; mientras suben nadie sale; si uno falla, el registro se crea una sola vez y su ficha dice qué archivo no se ha adjuntado y por qué; en modo actuar la misma confirmación cubre todos los envíos.",
   },
   {
+    id: "ES11",
+    titulo: "Los diálogos retienen el foco del teclado y lo devuelven al cerrarse",
+    criterio:
+      "En los ocho diálogos el foco entra al abrir, Tab y Mayús+Tab dan la vuelta dentro y al cerrar vuelve al botón que lo abrió, también tras «Salir sin guardar»; el alta se abre desde Inicio sin tipo elegido.",
+  },
+  {
     id: "FA01",
     titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
     criterio:
@@ -330,6 +354,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Elegir el registro que se relaciona entre varias páginas y ver cuál es el origen",
     criterio:
       "Filtra por una entidad jurídica, sola o con tipo y texto; recorre todas las páginas; abre un candidato en otra pestaña sin perder el diálogo; exporta a Excel todos los resultados; vincula uno de la segunda página y los dos registros dicen cuál es el origen y permiten quitar la relación.",
+  },
+  {
+    id: "FA09",
+    titulo: "Adjunto guardado cuya respuesta se pierde",
+    criterio:
+      "Si se pierde la conexión y el archivo había llegado, su fila dice «Subido», sin motivo ni reintento; si no había llegado, lo dice y se puede reintentar; uno que ya estaba antes de elegirlo no se da por subido.",
   },
   {
     id: "CA01",

@@ -1,6 +1,6 @@
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import {
   type ElementoInalcanzable,
@@ -252,20 +252,42 @@ export function registrarInalcanzables(
   almacen?: PuertoAlmacenAnexos,
   ahora: () => Date = () => new Date(),
 ): void {
-  // SEG-003: Strictly on-demand check of unreachable attachments. Never runs on login or mount.
-  app.post("/api/anexos-inalcanzables/comprobar", async (request, reply) => {
-    if (!db) return reply.code(503).send({ error: SIN_BD });
-    if (!almacen) return reply.code(503).send({ error: SIN_ALMACEN });
-
-    const resultado = await comprobarAnexosInalcanzables(db, almacen, ahora);
-    if (resultado.estado === 503) return reply.code(503).send({ error: SIN_ALMACEN });
-    if (resultado.estado === 502) {
-      request.log.error(
-        { err: resultado.error },
-        "Failed to verify attachments in storage due to read error",
-      );
-      return reply.code(502).send({ error: ERROR_LECTURA_ALMACEN });
+  /** Checks every attachment; when it cannot be known, it answers why and returns nothing. */
+  const comprobar = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<RespuestaInalcanzables | undefined> => {
+    if (!db) {
+      reply.code(503).send({ error: SIN_BD });
+      return;
     }
+    const resultado = almacen
+      ? await comprobarAnexosInalcanzables(db, almacen, ahora)
+      : { estado: 503 as const };
+    if (resultado.estado === 200) return resultado.datos;
+    if (resultado.estado === 503) {
+      reply.code(503).send({ error: SIN_ALMACEN });
+      return;
+    }
+    request.log.error(
+      { err: resultado.error },
+      "Failed to verify attachments in storage due to read error",
+    );
+    reply.code(502).send({ error: ERROR_LECTURA_ALMACEN });
+  };
+
+  // SEG-003: Only the counts, for the home page, which asks for them apart on opening.
+  app.get("/api/anexos-inalcanzables/recuento", async (request, reply) => {
+    const datos = await comprobar(request, reply);
+    if (!datos) return reply;
+    const { totalRevisados, totalAccesibles, totalInalcanzables } = datos;
+    return { totalRevisados, totalAccesibles, totalInalcanzables };
+  });
+
+  // SEG-003: The full check, with every unreachable attachment. Only when the person asks for it in its page.
+  app.post("/api/anexos-inalcanzables/comprobar", async (request, reply) => {
+    const datos = await comprobar(request, reply);
+    if (!datos) return reply;
 
     // D106: Audit log with aggregate counts only; never log filenames or server paths.
     app.observability.audit({
@@ -274,31 +296,21 @@ export function registrarInalcanzables(
       resource: { type: "anexos_inalcanzables", id: "comprobacion" },
       message: "Seguridad unreachable attachments check completed",
       details: {
-        total_revisados: resultado.datos.totalRevisados,
-        total_accesibles: resultado.datos.totalAccesibles,
-        total_inalcanzables: resultado.datos.totalInalcanzables,
+        total_revisados: datos.totalRevisados,
+        total_accesibles: datos.totalAccesibles,
+        total_inalcanzables: datos.totalInalcanzables,
       },
     });
 
-    return resultado.datos;
+    return datos;
   });
 
   // SEG-003: On-demand Excel export of unreachable attachments without exposing server paths.
   app.get("/api/anexos-inalcanzables/exportar.xlsx", async (request, reply) => {
-    if (!db) return reply.code(503).send({ error: SIN_BD });
-    if (!almacen) return reply.code(503).send({ error: SIN_ALMACEN });
+    const datos = await comprobar(request, reply);
+    if (!datos) return reply;
 
-    const resultado = await comprobarAnexosInalcanzables(db, almacen, ahora);
-    if (resultado.estado === 503) return reply.code(503).send({ error: SIN_ALMACEN });
-    if (resultado.estado === 502) {
-      request.log.error(
-        { err: resultado.error },
-        "Failed to export unreachable attachments due to storage read error",
-      );
-      return reply.code(502).send({ error: ERROR_LECTURA_ALMACEN });
-    }
-
-    const { elementos, totalRevisados } = resultado.datos;
+    const { elementos, totalRevisados } = datos;
     if (elementos.length > MAX_FILAS_EXPORTACION) {
       return reply.code(400).send({ error: errorDeTope(elementos.length, "anexos inalcanzables") });
     }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import pg from "pg";
 import { IDS_TIPOS_CERTIFICADOS } from "../src/shared/tipos.js";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
@@ -306,4 +307,54 @@ testConBase(titulo("BU06"), async ({ page: p, abrir }) => {
     .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(390);
   await captura(p, "BU06");
+});
+
+testConBase(titulo("BU07"), async ({ page: p, abrir, servidorConBase }) => {
+  const { url } = await abrir({});
+  const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+  await base.connect();
+  try {
+    await base.query(`INSERT INTO seguridad_legacy.tb0herramientadocayuda VALUES
+      ('Form0RegistrosBusquedaAvanzada', 'manual-seguridad-prueba.pdf'),
+      ('FormCorrespondenciaBusqueda', 'guia-correspondencia-prueba.pdf')`);
+    const ayuda = p.getByRole("main").getByRole("region", { name: "Documentación de ayuda" });
+    const enlaces = ayuda.getByRole("link");
+    await p.goto(`${url}/seguridad/buscador?modo=avanzada`);
+    await expect(enlaces).toHaveText(["manual-seguridad-prueba.pdf"]);
+    await p.locator("#buscador-tipo").selectOption("13");
+    await expect(enlaces).toHaveText([
+      "guia-correspondencia-prueba.pdf",
+      "manual-seguridad-prueba.pdf",
+    ]);
+    const [descarga] = await Promise.all([p.waitForEvent("download"), enlaces.first().click()]);
+    expect(descarga.suggestedFilename()).toBe("guia-correspondencia-prueba.pdf");
+    expect(await descarga.failure()).toBeNull();
+    await captura(p, "BU07", "-claro");
+
+    // New record: the document of the record form of the chosen type, and nothing where there is none.
+    await p.goto(`${url}/seguridad/buscador`);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = p.getByRole("dialog", { name: "Nuevo registro de Seguridad" });
+    const respuesta = (tipo: number) =>
+      p.waitForResponse((r) =>
+        r.url().endsWith(`/ayuda-documental?pantalla=registro&tipo=${tipo}`),
+      );
+    await Promise.all([respuesta(18), modal.getByLabel("Tipo de registro").selectOption("18")]);
+    await expect(modal.getByLabel("Referencia", { exact: true })).toBeVisible();
+    await expect(ayuda).toHaveCount(0);
+    await modal.getByLabel("Tipo de registro").selectOption("13");
+    await expect(enlaces).toHaveText(["guia-correspondencia-prueba.pdf"]);
+    await p.evaluate(() => {
+      document.documentElement.dataset.tema = "oscuro";
+    });
+    await captura(p, "BU07", "-alta-oscuro");
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "BU07", "-alta-movil");
+  } finally {
+    await base.query(
+      "DELETE FROM seguridad_legacy.tb0herramientadocayuda WHERE nombreformulario LIKE '%Busqueda%'",
+    );
+    await base.end();
+  }
 });

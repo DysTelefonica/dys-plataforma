@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TipoCatalogo } from "../../shared/buscador";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
 type Props = {
@@ -53,10 +54,7 @@ export function ModalCatalogoTipos({
     : tipos;
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-catalogo-tipos"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCerrar();
@@ -166,6 +164,6 @@ export function ModalCatalogoTipos({
           </table>
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }

@@ -45,6 +45,32 @@ it("ANEXOS_FS_RAIZ is optional, trimmed, and undefined when blank", () => {
   );
 });
 
+describe("ENTORNO_PRUEBAS", () => {
+  it.each([
+    [undefined, false],
+    ["0", false],
+    ["1", true],
+  ])("con %j, entornoPruebas es %j", (ENTORNO_PRUEBAS, esperado) => {
+    expect(loadConfig({ NODE_ENV: "test", ENTORNO_PRUEBAS }).entornoPruebas).toBe(esperado);
+  });
+
+  it("con otro valor no arranca", () => {
+    expect(() => loadConfig({ NODE_ENV: "test", ENTORNO_PRUEBAS: "true" })).toThrow();
+  });
+
+  it("con «1» lo dice /api/me; con «0», la respuesta es la de siempre", async () => {
+    const persona = { nombre: "Persona de desarrollo", rol: "administrador", tablero: true };
+    for (const [ENTORNO_PRUEBAS, esperado] of [
+      ["1", { ...persona, entornoPruebas: true }],
+      ["0", persona],
+    ] as const) {
+      const app = await arrancar({ NODE_ENV: "test", ENTORNO_PRUEBAS });
+      expect((await app.inject({ url: "/api/me" })).json()).toEqual(esperado);
+      await app.close();
+    }
+  });
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();

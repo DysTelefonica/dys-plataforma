@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 import { ListaAdjuntosElegidos, RetenerSubida, useAdjuntosElegidos } from "./AdjuntosElegidos";
 
@@ -78,10 +79,7 @@ export function ModalSubirAdjunto({
   else if (pendientes.length > 1) textoSubir = `Subir ${pendientes.length} adjuntos`;
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-subir-adjunto"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isPending) onCerrar();
@@ -153,6 +151,6 @@ export function ModalSubirAdjunto({
           </button>
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }

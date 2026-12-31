@@ -4,6 +4,7 @@ import type { RelacionFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { ErrorApi, eliminarRelacion } from "../api";
 import { textoOrigen } from "../buscador/formato";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 
 export type RelacionParaEliminar = {
@@ -81,10 +82,7 @@ export function ModalEliminarRelacion({
     : null;
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-eliminar-relacion"
       onClick={(e) => {
         if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
@@ -178,6 +176,6 @@ export function ModalEliminarRelacion({
           </button>
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }

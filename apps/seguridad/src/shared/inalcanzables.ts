@@ -33,4 +33,10 @@ export const respuestaInalcanzablesSchema = z.object({
   totalInalcanzables: z.number().int().min(0),
   elementos: z.array(elementoInalcanzableSchema),
 });
+/** Response payload for `GET /api/anexos-inalcanzables/recuento`. */
+export const recuentoInalcanzablesSchema = respuestaInalcanzablesSchema.pick({
+  totalRevisados: true,
+  totalAccesibles: true,
+  totalInalcanzables: true,
+});
 export type RespuestaInalcanzables = z.infer<typeof respuestaInalcanzablesSchema>;

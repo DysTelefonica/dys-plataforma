@@ -6,6 +6,7 @@ import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { crearRegistro } from "../api";
+import { FondoModal } from "../FondoModal";
 import { Icon } from "../Icon";
 import { useAdjuntosElegidos } from "./AdjuntosElegidos";
 import { FormularioRegistro } from "./FormularioRegistro";
@@ -95,10 +96,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       : "Seleccione el tipo de registro y complete los campos obligatorios.";
 
   return (
-    <div
-      className="modal-fondo"
-      role="dialog"
-      aria-modal="true"
+    <FondoModal
       aria-labelledby="titulo-modal-registro"
       onClick={(e) => {
         if (e.target === e.currentTarget) salirRef.current?.();
@@ -149,6 +147,6 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
           />
         </div>
       </div>
-    </div>
+    </FondoModal>
   );
 }
