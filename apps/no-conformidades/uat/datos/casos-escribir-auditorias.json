@@ -75,8 +75,8 @@
     "id": "AE10",
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
-    "titulo": "Añadir acciones a la que no las requiere",
-    "criterio": "DADA una que dice que no requiere acciones, CUANDO se le añade una, ENTONCES se guarda y avisa de que sigue cerrada.",
+    "titulo": "Las acciones de la que no las requiere",
+    "criterio": "DADA una con una acción, CUANDO se dice que no requiere acciones, ENTONCES avisa de que la que tiene no se podrá cambiar, y su pestaña la enseña, dice por qué y no ofrece añadir ni cambiar nada.",
     "ref": "src/web/EdicionAcciones.tsx"
   },
   {
@@ -110,5 +110,13 @@
     "titulo": "Eliminar acciones y tareas",
     "criterio": "DADA una acción de auditoría con dos tareas terminadas, CUANDO se elimina una tarea y después la acción, ENTONCES se pregunta antes diciendo qué se conserva, y sus documentos pasan a la no conformidad, con el fichero en su carpeta.",
     "ref": "D-61; src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AE15",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Eliminar la única evidencia de una tarea terminada",
+    "criterio": "DADA una tarea de auditoría terminada con un solo documento, CUANDO se elimina, ENTONCES se pregunta otra vez diciendo que la tarea se queda sin evidencia; si no se sigue, no cambia nada, y si se sigue, se elimina y queda en el historial de la tarea.",
+    "ref": "NC-176; src/web/api.ts"
   }
 ]
