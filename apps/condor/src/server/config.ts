@@ -32,6 +32,10 @@ const envSchema = z
           .pipe(z.looseObject({ keys: z.array(z.looseObject({})).min(1, "sin claves") }))
           .optional(),
       ),
+    DATABASE_URL: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -50,6 +54,8 @@ export type Config = {
   despliegue: string | undefined;
   /** Without JWKS, simulated identity is used (development and test only). */
   jwks: { keys: Record<string, unknown>[] } | undefined;
+  /** Optional: without it, the server starts normally but impersonation is rejected. */
+  databaseUrl: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -60,6 +66,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     commit: e.APP_COMMIT,
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
+    databaseUrl: e.DATABASE_URL,
   };
 }
 
