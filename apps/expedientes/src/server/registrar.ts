@@ -25,10 +25,9 @@ import {
   type RespuestaRegistrar,
   registrarSchema,
 } from "../shared/registrar.js";
-import { cargarCombos } from "./catalogo-combos.js";
+import { cargarCatalogos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
-import { sincronizarRespDesdeCabecera } from "./entidades-ficha.js";
 import { errorDeConsulta } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
@@ -54,6 +53,10 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * IDExpedientePadre y EsAM, EsLote, EsBasado, EsExpediente (:112-157, con valor vacío van a NULL, pero
  * tras MotivoNoOK las banderas son «Sí»/«No» y el padre es el guardado). AplicaTareaS4H solo se
  * escribe si tiene valor (:398-400), como el legacy.
+ *
+ * Los responsables de calidad y de seguridad no se escriben nunca aquí (`Registrar`, :259-267 de la
+ * versión 2026-013: en una edición conservan el valor guardado): ni sus columnas ni sus tablas. Solo
+ * los cambia la pestaña Entidades (`entidades-ficha.ts`); la regla de PECAL usa el guardado.
  *
  * ContratistaPrincipal es la única columna que Registrar escribe sin «vacío = NULL»: se guarda tal como
  * llega en el DTO, incluida la cadena vacía (:402-406, comentario del operador 2026-10-16). El DTO la
@@ -111,8 +114,6 @@ const COMPARADOS = [
   "idorganocontratacion",
   "idejercito",
   "idoficinaprograma",
-  "idresponsablecalidad",
-  "idresponsableseguridad",
   "cods4h",
   "npedido",
   "codproyecto",
@@ -210,21 +211,16 @@ export function registrarRegistrar(
 
     // Los combos limitan lo que se puede elegir (`LimitToList`): lo que no figura en ellos es un
     // cuerpo mal formado. El valor que el expediente ya tenía vale aunque el catálogo lo haya perdido.
-    const combos = await cargarCombos(trx, {
-      calidad: guardada.idresponsablecalidad as number | null,
-      seguridad: guardada.idresponsableseguridad as number | null,
-    });
+    const combos = await cargarCatalogos(trx);
     const elegibles: [keyof CuerpoRegistrar, { id: number }[]][] = [
       ["idgradoclasificacion", combos.grados],
       ["idorganocontratacion", combos.organos],
       ["idejercito", combos.ejercitos],
       ["idoficinaprograma", combos.oficinas],
-      ["idresponsablecalidad", combos.calidad],
-      ["idresponsableseguridad", combos.seguridad],
     ];
     const invalidos = elegibles.filter(([campo, lista]) => {
       const elegido = cuerpo[campo] as number | null;
-      if (elegido === null || (campo === "idresponsableseguridad" && elegido === 0)) return false;
+      if (elegido === null) return false;
       return !lista.some((o) => o.id === elegido) && elegido !== guardada[campo];
     });
     if (invalidos[0]) {
@@ -252,8 +248,6 @@ export function registrarRegistrar(
       idorganocontratacion: cuerpo.idorganocontratacion,
       idejercito: cuerpo.idejercito,
       idoficinaprograma: cuerpo.idoficinaprograma,
-      idresponsablecalidad: cuerpo.idresponsablecalidad,
-      idresponsableseguridad: cuerpo.idresponsableseguridad,
       cods4h: cuerpo.cods4h,
       npedido: cuerpo.npedido,
       codproyecto: cuerpo.codproyecto,
@@ -374,8 +368,6 @@ export function registrarRegistrar(
       sql`observaciones = ${dia("observaciones")}`,
       sql`ambito = ${dia("ambito")}`,
       sql`npedido = ${dia("npedido")}`,
-      sql`idresponsablecalidad = ${nulo(cuerpo.idresponsablecalidad)}`,
-      sql`idresponsableseguridad = ${c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad)}`,
       sql`tipo = ${dia("tipo")}`,
       sql`agedysaplica = ${dia("agedysaplica")}`,
       sql`agedysgenerico = ${dia("agedysgenerico")}`,
@@ -404,16 +396,6 @@ export function registrarRegistrar(
     ];
     await sql`UPDATE expedientes_legacy.tbexpedientes SET ${sql.join(asignaciones)}
       WHERE idexpediente = ${id}`.execute(trx);
-
-    const nuevoCalidad = nulo(cuerpo.idresponsablecalidad);
-    const nuevoSeguridad =
-      c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad);
-    if (Number(inicial.idresponsablecalidad ?? 0) !== Number(nuevoCalidad ?? 0)) {
-      await sincronizarRespDesdeCabecera(trx, id, "calidad", nuevoCalidad);
-    }
-    if (Number(inicial.idresponsableseguridad ?? 0) !== Number(nuevoSeguridad ?? 0)) {
-      await sincronizarRespDesdeCabecera(trx, id, "seguridad", nuevoSeguridad);
-    }
 
     return { estado: nulo(estado), avisos };
   }
