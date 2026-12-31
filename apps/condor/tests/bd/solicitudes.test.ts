@@ -6,7 +6,7 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { migrarReplica } from "../../src/server/migrator.js";
-import type { RespuestaSolicitudes } from "../../src/shared/solicitudes.js";
+import type { OpcionesFiltros, RespuestaSolicitudes } from "../../src/shared/solicitudes.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
@@ -156,6 +156,106 @@ it("un administrador que ve como un Técnico recibe la lista del Técnico", asyn
   expect(await ids("?soloMias=false", pase)).toEqual([1003, 1001, 1002, 1006]);
 });
 
+it("[CON-008/filtro-tipo] solo lista las del tipo exacto", async () => {
+  expect(await ids("?tipo=PC", admin())).toEqual([1001, 1005]);
+  expect(await ids("?tipo=PC_SUB", calidad())).toEqual([1003]);
+  expect(await ids("?tipo=CD_CA", admin())).toEqual([1002, 1006]);
+  expect(await ids("?tipo=CD_CA_SUB", admin())).toEqual([1004]);
+});
+
+it("[CON-008/filtro-estado] admite uno o varios estados y no se aplica con «solo pendientes»", async () => {
+  expect(await ids("?estado=8", admin())).toEqual([1005]);
+  expect(await ids("?estado=3,8", calidad())).toEqual([1003, 1005]);
+  expect(await ids("?estado=99", admin())).toEqual([]);
+  expect(await ids("?estado=8&soloPendientes=true", admin())).toEqual([1004, 1001, 1002, 1006]);
+  expect(await ids("?estado=8&soloPendientes=true", tecnico())).toEqual([1003]);
+});
+
+it("[CON-008/filtro-responsable-tecnico] vale cualquier responsable y no se aplica con «solo mis solicitudes»", async () => {
+  expect(await ids("?responsableTecnico=900001", admin())).toEqual([1004]);
+  await insertarResponsable(305, 900001, "No");
+  expect(await ids("?responsableTecnico=900001", calidad())).toEqual([1004, 1005]);
+  expect(await ids("?responsableTecnico=999999", admin())).toEqual([]);
+  const suyas = [1003, 1001, 1002, 1006, 1005];
+  expect(await ids("?responsableTecnico=900001&soloMias=true", calidad())).toEqual(suyas);
+});
+
+it("[CON-008/filtro-responsable-calidad] es el del expediente y no se aplica con «solo mis solicitudes»", async () => {
+  expect(await ids("?responsableCalidad=900004", admin())).toEqual([1004]);
+  expect(await ids("?responsableCalidad=999999", admin())).toEqual([]);
+  const suyas = [1003, 1001, 1002, 1006, 1005];
+  expect(await ids("?responsableCalidad=900004&soloMias=true", calidad())).toEqual(suyas);
+});
+
+it("[CON-008/filtro-suministrador] vale cualquier suministrador del expediente, también con las casillas", async () => {
+  expect(await ids("?suministrador=1", admin())).toEqual([1003, 1001, 1005]);
+  expect(await ids("?suministrador=3", admin())).toEqual([1003, 1001]);
+  expect(await ids("?suministrador=999", admin())).toEqual([]);
+  expect(await ids("?suministrador=4&soloMias=true", calidad())).toEqual([]);
+  expect(await ids("?suministrador=1&soloPendientes=true", calidad())).toEqual([1001]);
+});
+
+it("combina todos los filtros y cuenta solo lo filtrado", async () => {
+  const filtros = "tipo=CD_CA&estado=5,8&responsableTecnico=900003&responsableCalidad=900002";
+  const { filas, total } = await listar(`?${filtros}&suministrador=2&q=cdca`, admin());
+  expect([filas.map((f) => f.id), total]).toEqual([[1002], 1]);
+});
+
+it("ningún filtro amplía la lista del Técnico, y los de responsable no se le aplican", async () => {
+  const suyas = [1003, 1001, 1002, 1006];
+  expect(await ids("?responsableTecnico=900001&soloMias=false", tecnico())).toEqual(suyas);
+  expect(await ids("?responsableCalidad=900004&soloMias=false", tecnico())).toEqual(suyas);
+  expect(await ids("?suministrador=4", tecnico())).toEqual([]);
+  expect(await ids("?tipo=CD_CA_SUB", tecnico())).toEqual([]);
+  expect(await ids("?estado=4,8", tecnico())).toEqual([]);
+});
+
+const pedirOpciones = (pase: Promise<string>, servidor = app) => pedir("/opciones", pase, servidor);
+
+it("ofrece las opciones de los filtros con el origen y el orden del Access, solo con número y nombre", async () => {
+  await sql`UPDATE condor_legacy.tbestados SET orden = 5 WHERE idestado = 9`.execute(bd.db);
+  await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'Persona Prueba09'
+    WHERE id = 900003`.execute(bd.db);
+  // Left out: no longer active, or not a project manager. 900001 manages only an expediente without PECAL.
+  await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = '2026-01-01'
+    WHERE id = 900002`.execute(bd.db);
+  await insertarResponsable(412, 900002, "Sí");
+  await insertarResponsable(412, 900001, "No");
+  await sql`UPDATE expedientes_legacy.tbsuministradores SET nombre = 'Suministrador Prueba Z'
+    WHERE idsuministrador = 1`.execute(bd.db);
+  await sql`UPDATE expedientes_legacy.tbsuministradores SET nemotecnico = ''
+    WHERE idsuministrador = 3`.execute(bd.db);
+  const res = await pedirOpciones(calidad());
+  expect(res.statusCode, res.body).toBe(200);
+  const opciones: OpcionesFiltros = res.json();
+  expect(opciones.estados.map((e) => e.id)).toEqual([9, 1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(opciones).toEqual({
+    tipos: [
+      { id: "PC", nombre: "Propuesta de Cambio" },
+      { id: "PC_SUB", nombre: "Propuesta de Cambio de subcontratista" },
+      { id: "CD_CA", nombre: "Concesión/Desviación" },
+      { id: "CD_CA_SUB", nombre: "Concesión/Desviación de subcontratista" },
+    ],
+    estados: expect.arrayContaining([{ id: 9, nombre: "Rechazado" }]),
+    responsablesTecnicos: [
+      { id: 900004, nombre: "Persona Prueba04" },
+      { id: 900003, nombre: "Persona Prueba09" },
+    ],
+    suministradores: [
+      { id: 3, nombre: "Subcontratista Prueba C" },
+      { id: 4, nombre: "SUB-D" },
+      { id: 2, nombre: "SUM-B" },
+      { id: 1, nombre: "SUM-A" },
+    ],
+  });
+});
+
+it("no da las opciones al Técnico, que en el Access no tiene filtros avanzados", async () => {
+  const res = await pedirOpciones(tecnico());
+  const error = "Los filtros avanzados no están disponibles para el perfil Técnico.";
+  expect([res.statusCode, res.json()]).toEqual([403, { error }]);
+});
+
 it("pagina el resultado e informa del total", async () => {
   const pagina = await listar("?porPagina=4&pagina=2", admin());
   expect(pagina.filas.map((f) => f.id)).toEqual([1006, 1005]);
@@ -164,7 +264,14 @@ it("pagina el resultado e informa del total", async () => {
 
 it.each([
   ["tipo=OTRO", "tipo"],
-  ["estado=99", "estado"],
+  ["tipo=pc", "tipo"],
+  ["estado=3,x", "estado"],
+  ["estado=", "estado"],
+  ["estado=1,2,3,4,5,6,7,8,9,10", "estado"],
+  ["responsableTecnico=1e3", "responsableTecnico"],
+  ["responsableCalidad=-1", "responsableCalidad"],
+  ["suministrador=2147483648", "suministrador"],
+  ["otro=1", "otro"],
   ["soloPendientes=quizas", "soloPendientes"],
   ["pagina=0", "pagina"],
   ["porPagina=101", "porPagina"],
@@ -183,8 +290,8 @@ it("sin pase responde 401, y sin acceso a Condor, 403", async () => {
 
 it("sin base de datos responde 503", async () => {
   const sinBd = await buildApp(config(), { logger });
-  const res = await pedir("", admin(), sinBd);
+  const respuestas = [await pedir("", admin(), sinBd), await pedirOpciones(admin(), sinBd)];
   await sinBd.close();
   const error = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
-  expect([res.statusCode, res.json()]).toEqual([503, { error }]);
+  for (const res of respuestas) expect([res.statusCode, res.json()]).toEqual([503, { error }]);
 });

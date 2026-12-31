@@ -33,6 +33,13 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const pase = await firmarPase(claves, { EsUsuarioTecnico: true }, { sub: "900003" });
   const res = await app.inject({ url: "/api/solicitudes", headers: { [CABECERA_PASE]: pase } });
   expect([res.statusCode, res.json().total]).toEqual([200, 4]);
+  const filtro = "/api/solicitudes?suministrador=1";
+  const filtrada = await app.inject({ url: filtro, headers: { [CABECERA_PASE]: pase } });
+  expect([filtrada.statusCode, filtrada.json().total]).toEqual([200, 2]);
+  const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
+  const deCalidad = { [CABECERA_PASE]: calidad };
+  const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
+  expect(opciones.statusCode, opciones.body).toBe(200);
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -75,12 +82,20 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     GROUP BY c.oid, p`.execute(db);
   expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
     "INSERT condor.auditoria": "actor_id correlacion metodo modo momento ruta sujeto_id",
-    "SELECT condor_legacy.tbestados": "idestado nombreestado",
+    "SELECT condor_legacy.tbestados": "idestado nombreestado orden",
     "SELECT condor_legacy.tbsolicitudes":
       "codigosolicitud fechacreacion idestadointerno idexpediente idsolicitud tiposolicitud",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp idexpediente idresponsablecalidad nemotecnico",
+      "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
-    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "id nombre",
+    "SELECT expedientes_legacy.tbexpedientessuministradores": "idexpediente idsuministrador",
+    "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "fechabaja id nombre",
   });
+  const otros = await sql`SELECT has_table_privilege('condor.auditoria', 'TRIGGER') AS disparador,
+    has_any_column_privilege('condor.auditoria', 'REFERENCES') AS referencias,
+    has_sequence_privilege('condor.auditoria_id_seq', 'USAGE, SELECT, UPDATE') AS secuencia`.execute(
+    db,
+  );
+  expect(otros.rows).toEqual([{ disparador: false, referencias: false, secuencia: false }]);
 });
