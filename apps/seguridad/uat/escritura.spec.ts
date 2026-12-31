@@ -653,6 +653,7 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
     );
     const antes = await fila();
 
+    await p.clock.install();
     await p.goto(`${url}/seguridad/registros/18/${id}`);
     await p.getByRole("button", { name: "Editar", exact: true }).click();
     const formulario = p.locator(".ficha-bloque-edicion");
@@ -664,6 +665,16 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
     await captura(p, "ES07", "-sin-cambios");
     expect(await fila()).toEqual(antes);
 
+    // Meanwhile somebody else changes another field and the page reads the record again.
+    await base.query(
+      "UPDATE seguridad_legacy.tbcertificados SET emisorautorcertificado = 'De otra persona' WHERE idcertificado = $1",
+      [id],
+    );
+    await p.clock.fastForward("01:00");
+    await Promise.all([
+      p.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/api/registros/18/${id}`)),
+      p.evaluate(() => window.dispatchEvent(new Event("visibilitychange"))),
+    ]);
     await formulario.getByLabel("Asunto").fill("Prueba UAT solo asunto");
     await guardar.click();
     await expect(avisoEstado(p)).toContainText("Cambios guardados correctamente.");
@@ -671,6 +682,7 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
     expect(despues).toEqual({
       ...antes,
       asuntocertificado: "Prueba UAT solo asunto",
+      emisorautorcertificado: "De otra persona",
       fecharegistro: despues.fecharegistro,
       usuarioregistra: despues.usuarioregistra,
     });

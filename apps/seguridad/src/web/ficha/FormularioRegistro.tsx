@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useId, useMemo, useState } from "react";
 import type { CuerpoEdicionRegistro, CuerpoEscrituraRegistro } from "../../shared/escritura";
-import { validarCuerpoParaTipo, validarEdicion } from "../../shared/escritura";
+import { longitudAlGuardar, validarCuerpoParaTipo, validarEdicion } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import {
@@ -94,13 +94,14 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const {
     modo,
     idTipoInicial,
-    fichaInicial,
     me,
     guardando,
     errorServidor,
     onCancelar,
     variante = "en-sitio",
   } = props;
+  // As it was on opening: if it is read again meanwhile, what others change is not taken for a change made here.
+  const [fichaInicial] = useState(props.fichaInicial);
   const prefijoId = useId();
   const primerTipo = TIPOS_CERTIFICADOS[0] as DefinicionTipo;
   const idTipoBase = fichaInicial?.idTipo ?? idTipoInicial ?? primerTipo.id;
@@ -163,7 +164,8 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const alertaSuperior = resumenLocal ?? mensajeErrorServidor;
   const limiteNotas = maxLongitudNotas(tipo);
   const mostrarContadorNotas = tipo.notasMax !== undefined;
-  const notasExcedidas = notas.length > limiteNotas;
+  const longitudNotas = longitudAlGuardar(notas);
+  const notasExcedidas = longitudNotas > limiteNotas;
 
   const limpiarErrorCampo = (clave: string) => {
     setErroresLocales((prev) => {
@@ -540,7 +542,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                 className={notasExcedidas ? "campo-contador excedido" : "campo-contador"}
                 aria-live="polite"
               >
-                {notas.length} / {limiteNotas} caracteres
+                {longitudNotas} / {limiteNotas} caracteres
               </span>
             )}
           </div>

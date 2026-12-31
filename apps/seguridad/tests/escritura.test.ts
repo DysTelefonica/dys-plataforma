@@ -19,6 +19,7 @@ import {
   CODIGO_CONFLICTO_DEPENDENCIAS,
   conflictoBajaSchema,
   esFechaCalendarioValida,
+  longitudAlGuardar,
   SIN_CAMBIOS,
   validarCuerpoParaTipo,
 } from "../src/shared/escritura.js";
@@ -236,6 +237,23 @@ describe("validarCuerpoParaTipo", () => {
         clasificacion: null,
       });
     }
+  });
+});
+
+describe("what is stored of a text", () => {
+  it("counts line breaks as they are stored, and drops the outer blanks of a list value", () => {
+    const buzon = tipoObligatorio(5);
+    const notas = `${"n".repeat(250)}\n\n`;
+    expect(longitudAlGuardar(notas)).toBe(254);
+    expect(validarCuerpoParaTipo(buzon, { ...CUERPO_MINIMO, notas }).ok).toBe(true);
+    expect(longitudAlGuardar(`${notas}\n`)).toBe(256);
+    expect(validarCuerpoParaTipo(buzon, { ...CUERPO_MINIMO, notas: `${notas}\n` }).ok).toBe(false);
+
+    const conLista = validarCuerpoParaTipo(tipoObligatorio(1), {
+      ...CUERPO_MINIMO,
+      camposEspecificos: { clasificacion: " Reservado " },
+    });
+    expect(conLista.ok && conLista.datos.camposEspecificos.clasificacion).toBe("Reservado");
   });
 });
 

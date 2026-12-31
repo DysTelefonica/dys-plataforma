@@ -390,6 +390,11 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     }
     expect(await filaDe(tipo, id)).toEqual(despues);
 
+    // Blanks where there is nothing change nothing.
+    await sql`UPDATE ${sql.table(`seguridad_legacy.${tipo.tabla}`)} SET ${sql.ref(tipo.notas)} = NULL
+      WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(bd.db);
+    expect((await editar({ notas: "   " })).json()).toMatchObject({ error: SIN_CAMBIOS });
+
     // What nobody has touched is not checked against the web limits.
     await sql`UPDATE ${sql.table(`seguridad_legacy.${tipo.tabla}`)}
       SET ${sql.ref(tipo.notas)} = ${"n".repeat(20_001)}, ${sql.ref(tipo.fecha)} = '1899-12-30'

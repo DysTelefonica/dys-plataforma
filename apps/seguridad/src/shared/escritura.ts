@@ -38,6 +38,9 @@ const conSaltosSimples = (texto: string) => texto.replace(/\r\n/g, "\n");
 const aGuardar = (texto: string): string | null =>
   texto.trim() === "" ? null : conSaltosSimples(texto).replace(/\n/g, "\r\n");
 
+/** The length that counts against the limit of the column. */
+export const longitudAlGuardar = (texto: string) => (aGuardar(texto) ?? "").length;
+
 /** Shared payload schema for `POST /api/registros/:idTipo`, also the shape of the edit form. */
 export const cuerpoEscrituraRegistroSchema = z.object({
   asunto: z
@@ -122,7 +125,9 @@ export function validarCuerpoParaTipo(
   const camposNormalizados: Record<string, string | null> = {};
   for (const campo of tipo.campos) {
     const crudo = base.camposEspecificos[campo.columna];
-    const texto = aGuardar(typeof crudo === "string" ? crudo : "");
+    const escrito = typeof crudo === "string" ? crudo : "";
+    // The filters look for the values of a list without outer blanks.
+    const texto = aGuardar(campo.tipo === "lista" ? escrito.trim() : escrito);
     if (texto === null) {
       camposNormalizados[campo.columna] = null;
       continue;
@@ -179,8 +184,10 @@ export type RegistroEditable = Pick<FichaRegistro, "asunto" | "fecha" | "juridic
   camposEspecificos: Pick<FichaRegistro["camposEspecificos"][number], "columna" | "valor">[];
 };
 
-const igual = (a: string | null | undefined, b: string | null | undefined) =>
-  conSaltosSimples(a ?? "") === conSaltosSimples(b ?? "");
+/** Also blanks where there is nothing. */
+const igual = (nuevo: string | null | undefined, actual: string | null | undefined) =>
+  conSaltosSimples(nuevo ?? "") === conSaltosSimples(actual ?? "") ||
+  (!actual && aGuardar(nuevo ?? "") === null);
 
 /** The fields of `edicion` that differ from `actual`. */
 function cambiosRespectoA(
@@ -191,7 +198,7 @@ function cambiosRespectoA(
   if (edicion.asunto !== undefined && !igual(edicion.asunto, actual.asunto)) {
     cambios.asunto = edicion.asunto;
   }
-  if (edicion.fecha !== undefined && !igual(edicion.fecha, actual.fecha)) {
+  if (edicion.fecha !== undefined && !igual(edicion.fecha?.trim(), actual.fecha)) {
     cambios.fecha = edicion.fecha;
   }
   if (edicion.notas !== undefined && !igual(edicion.notas, actual.notas)) {
