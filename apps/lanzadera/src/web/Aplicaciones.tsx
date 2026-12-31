@@ -10,6 +10,7 @@ import { SIN_DATOS } from "./ficha";
 import { filasDeAplicacion } from "./filas-aplicacion";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
+import { DialogoUso } from "./UsoAplicacion";
 
 const mensajeDe = (error: unknown, respaldo: string) =>
   error instanceof ApiError ? error.message : respaldo;
@@ -58,6 +59,7 @@ function ListaAplicaciones() {
   const campoBusqueda = useRef<HTMLInputElement>(null);
   const [busqueda, setBusqueda] = useState("");
   const [abierta, setAbierta] = useState<ResumenAplicacion | null>(null);
+  const [consultada, setConsultada] = useState<ResumenAplicacion | null>(null);
   const visibles = aplicaciones.data ? filtrarPorNombre(aplicaciones.data, busqueda) : [];
   // Con una búsqueda que deja una sola aplicación, esa queda elegida; no se abre sola.
   const unica = busqueda.trim() !== "" && visibles.length === 1 ? visibles[0] : undefined;
@@ -160,10 +162,16 @@ function ListaAplicaciones() {
                       <td data-l="Nombre corto">{a.nombreCorto}</td>
                       <td data-l="Título">{a.titulo ?? SIN_DATOS}</td>
                       <td className="r" data-l="Acciones">
-                        <button className="btn" type="button" onClick={() => setAbierta(a)}>
-                          <Icon nombre="file" />
-                          Ficha<span className="sr"> de {a.nombre}</span>
-                        </button>
+                        <div className="acciones">
+                          <button className="btn" type="button" onClick={() => setAbierta(a)}>
+                            <Icon nombre="file" />
+                            Ficha<span className="sr"> de {a.nombre}</span>
+                          </button>
+                          <button className="btn" type="button" onClick={() => setConsultada(a)}>
+                            <Icon nombre="users" />
+                            Quién la usa<span className="sr"> ({a.nombre})</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -174,6 +182,7 @@ function ListaAplicaciones() {
         </section>
       )}
       {abierta && <DialogoAplicacion aplicacion={abierta} onCerrar={() => setAbierta(null)} />}
+      {consultada && <DialogoUso aplicacion={consultada} onCerrar={() => setConsultada(null)} />}
     </>
   );
 }
