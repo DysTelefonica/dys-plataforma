@@ -45,7 +45,7 @@ function riesgoBase(overrides: Partial<FilaRiesgoTarea> = {}): FilaRiesgoTarea {
     idRiesgo: 100,
     codigoRiesgo: "R001",
     descripcion: "Riesgo de prueba",
-    mitigacion: "Mitigar",
+    mitigacion: "Reducir",
     codRiesgoBiblioteca: "BIB-001",
     fechaJustificacionAceptacion: null,
     fechaAprobacionAceptacion: null,
@@ -151,7 +151,7 @@ describe("bandeja de Técnico (4 categorías rc1)", () => {
       riesgoBase({
         idRiesgo: 202,
         codigoRiesgo: "R002",
-        mitigacion: "Mitigar",
+        mitigacion: "Reducir",
         fechaJustificacionAceptacion: "2026-12-10",
         fechaRechazoAceptacion: "2026-12-12",
       }),

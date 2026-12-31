@@ -21,9 +21,11 @@ import {
 } from "../shared/ediciones-escritura";
 import { type FichaRiesgoRespuesta, fichaRiesgoRespuestaSchema } from "../shared/ficha-riesgo";
 import {
-  type EstadoGestion,
+  type FiltrosGestiones,
   type ListaGestiones,
   listaGestionesSchema,
+  type OpcionesFiltro,
+  opcionesFiltroSchema,
   type UltimoProyecto,
   ultimoProyectoSchema,
 } from "../shared/gestiones";
@@ -110,23 +112,35 @@ async function enviar<T>(
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
 
-function consultaGestiones(q: string, estado: EstadoGestion): string {
+function consultaGestiones({ q, estado, responsable, calidad }: FiltrosGestiones): string {
   const params = new URLSearchParams();
   if (q.trim()) params.set("q", q.trim());
   if (estado !== "todas") params.set("estado", estado);
+  if (responsable) params.set("responsable", responsable);
+  if (calidad) params.set("calidad", calidad);
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }
 
 export const fetchGestiones = (
-  q: string,
-  estado: EstadoGestion,
+  filtros: FiltrosGestiones,
   signal?: AbortSignal,
 ): Promise<ListaGestiones> =>
-  pedir(`/api/gestiones${consultaGestiones(q, estado)}`, listaGestionesSchema, signal);
+  pedir(`/api/gestiones${consultaGestiones(filtros)}`, listaGestionesSchema, signal);
 
-export const urlExportarGestiones = (q: string, estado: EstadoGestion): string =>
-  urlApi(`/api/gestiones/excel${consultaGestiones(q, estado)}`);
+export const fetchOpcionesFiltro = (signal?: AbortSignal): Promise<OpcionesFiltro> =>
+  pedir("/api/gestiones/opciones-filtro", opcionesFiltroSchema, signal);
+
+export const urlExportarGestiones = (filtros: FiltrosGestiones): string =>
+  urlApi(`/api/gestiones/excel${consultaGestiones(filtros)}`);
+
+export async function registrarUltimoProyecto(idProyecto: number): Promise<void> {
+  await responder("/api/ultimo-proyecto", {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ idProyecto }),
+  });
+}
 
 export const fetchUltimoProyecto = (signal?: AbortSignal): Promise<UltimoProyecto> =>
   pedir("/api/ultimo-proyecto", ultimoProyectoSchema, signal);

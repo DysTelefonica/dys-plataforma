@@ -6,10 +6,14 @@ export type CasoUat = {
 
 export const CASOS: readonly CasoUat[] = [
   {
+    id: "EU01",
+    titulo: "Entrada con pase válido de Técnico de APGEDYS",
+    criterio: "Entra con rol tecnico, ve Inicio y su nombre en la cabecera.",
+  },
+  {
     id: "EU02",
     titulo: "Entrada sin pase rechazada con 401",
-    criterio:
-      "Muestra aviso de sesión no iniciada, sin datos de usuario ni menú, y vuelve a la Lanzadera.",
+    criterio: "Muestra aviso de sesión no iniciada, sin datos de usuario, y vuelve a la Lanzadera.",
   },
   {
     id: "EU03",
@@ -27,8 +31,71 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Un pase de otra aplicación se rechaza con 401.",
   },
   {
+    id: "EU06",
+    titulo: "Sesión caducada al volver a la pestaña",
+    criterio:
+      "Conserva la pantalla visible, muestra aviso de sesión caducada y vuelve a la Lanzadera.",
+  },
+  {
+    id: "EU07",
+    titulo: "Error de conexión con el servidor y recuperación",
+    criterio: "Ante 502 muestra aviso de conexión y el botón Reintentar recupera la aplicación.",
+  },
+  {
+    id: "EU08",
+    titulo: "Entrada con pases agedys-eco (2) y agedys-tec (3) y roles unificados",
+    criterio:
+      "Admite pases agedys-eco y agedys-tec y muestra Administrador, Calidad, Economía y Secretaría.",
+  },
+  {
+    id: "EU09",
+    titulo: "Recarga en una ruta interna de la SPA",
+    criterio: "Recargar una subruta devuelve la aplicación sin 404.",
+  },
+  {
+    id: "EU10",
+    titulo: "Nombre largo sin desbordamiento horizontal",
+    criterio: "Un nombre de 200 caracteres no genera desplazamiento horizontal en 1366 ni en 360.",
+  },
+  {
+    id: "EU11",
+    titulo: "Suplantación (ver y actuar) rechazada con 403 suplantacion",
+    criterio: "En T5.1 ambos modos se rechazan con código suplantacion y mensaje específico.",
+  },
+  {
     id: "ED01",
     titulo: "Petición HTTP/1.1 en forma absoluta sin pase",
     criterio: "Responde 401 sin pasar por la aplicación.",
+  },
+  {
+    id: "MA01",
+    titulo: "Selector de aplicaciones en la cabecera",
+    criterio: "Abre el panel, marca APGEDYS como actual y permite navegar a otra aplicación.",
+  },
+  {
+    id: "MA02",
+    titulo: "Manejo por teclado del selector de aplicaciones",
+    criterio: "Enter abre, Tab navega, Escape cierra devolviendo foco y clic fuera cierra.",
+  },
+  {
+    id: "MA03",
+    titulo: "Selector de aplicaciones adaptable en escritorio y móvil",
+    criterio: "El panel cabe dentro del viewport en 1366 y 390 sin desbordamiento horizontal.",
+  },
+  {
+    id: "MA04",
+    titulo: "Respaldo si /api/marco falla o no responde",
+    criterio:
+      "Muestra la marca de APGEDYS y el enlace Volver a la Lanzadera sin alertas de error; el nombre se lee entero a 360, 390 y 1366.",
+  },
+  {
+    id: "MA05",
+    titulo: "Distintivo de despliegue (APP_DESPLIEGUE) en cabecera y selector",
+    criterio: "Muestra la fecha/hora de despliegue leída de /api/healthz.",
+  },
+  {
+    id: "MA06",
+    titulo: "Selector de modo oscuro compartido",
+    criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
   },
 ];

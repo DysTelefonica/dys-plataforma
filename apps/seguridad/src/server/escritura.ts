@@ -2,12 +2,18 @@ import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import { paramsTipoSchema } from "../shared/buscador.js";
-import { CODIGO_CONFLICTO_DEPENDENCIAS, validarCuerpoParaTipo } from "../shared/escritura.js";
+import {
+  CODIGO_CONFLICTO_DEPENDENCIAS,
+  type CuerpoEdicionRegistro,
+  cuerpoEdicionRegistroSchema,
+  validarCuerpoParaTipo,
+  validarEdicion,
+} from "../shared/escritura.js";
 import { type FichaRegistro, paramsFichaRegistroSchema } from "../shared/ficha.js";
 import { type CampoExtra, type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
 import { errorDeConsulta, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
-import { cargarFichaRegistro } from "./ficha.js";
+import { cargarFichaRegistro, leerRegistroEditable } from "./ficha.js";
 
 const SI = "Sí";
 const NO = "No";
@@ -35,6 +41,28 @@ function resolverUsuarioRegistra(request: FastifyRequest): string | null {
     ""
   ).slice(0, 255);
   return valor || null;
+}
+
+/** Only the columns that change, plus who and when. */
+function asignaciones(
+  tipo: DefinicionTipo,
+  { asunto, fecha, notas, juridicas = {}, camposEspecificos = {} }: CuerpoEdicionRegistro,
+  usuarioRegistra: string | null,
+): RawBuilder<unknown>[] {
+  const pone = (columna: string, valor: RawBuilder<unknown>) => sql`${sql.ref(columna)} = ${valor}`;
+  return [
+    pone("fecharegistro", sql`timezone('Europe/Madrid', now())::timestamp(0)`),
+    pone("usuarioregistra", sql`${usuarioRegistra}`),
+    ...(asunto === undefined ? [] : [pone(tipo.asunto, sql`${asunto}`)]),
+    ...(fecha === undefined ? [] : [pone(tipo.fecha, sql`${fecha}::timestamp(0)`)]),
+    ...(notas === undefined ? [] : [pone(tipo.notas, sql`${notas}`)]),
+    ...Object.entries(juridicas).map(([clave, activa]) =>
+      pone(`juridica${clave}`, sql`${marcaJuridica(activa === true)}`),
+    ),
+    ...tipo.campos
+      .filter((c) => c.columna in camposEspecificos)
+      .map((c) => pone(c.columna, valorCampoExtraSql(c, camposEspecificos[c.columna] ?? null))),
+  ];
 }
 
 function mensajeConflictoDependencias(adjuntos: number, relaciones: number): string {
@@ -154,41 +182,32 @@ export function registrarEscritura(
         return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
       }
 
-      const validacion = validarCuerpoParaTipo(tipo, request.body);
-      if (!validacion.ok) {
-        return reply.code(400).send({
-          error: validacion.error,
-          erroresCampo: validacion.erroresCampo,
-        });
+      const edicion = cuerpoEdicionRegistroSchema.safeParse(request.body);
+      if (!edicion.success) {
+        return reply.code(400).send({ error: errorDeConsulta(edicion.error) });
       }
-
-      const { datos } = validacion;
       const usuarioRegistra = resolverUsuarioRegistra(request);
 
-      const asignaciones: RawBuilder<unknown>[] = [
-        sql`${sql.ref("fecharegistro")} = timezone('Europe/Madrid', now())::timestamp(0)`,
-        sql`${sql.ref("usuarioregistra")} = ${usuarioRegistra}`,
-        sql`${sql.ref("juridicatde")} = ${marcaJuridica(datos.juridicas.tde)}`,
-        sql`${sql.ref("juridicatme")} = ${marcaJuridica(datos.juridicas.tme)}`,
-        sql`${sql.ref("juridicatsol")} = ${marcaJuridica(datos.juridicas.tsol)}`,
-        sql`${sql.ref("juridicatis")} = ${marcaJuridica(datos.juridicas.tis)}`,
-        sql`${sql.ref(tipo.asunto)} = ${datos.asunto}`,
-        sql`${sql.ref(tipo.fecha)} = ${datos.fecha}::timestamp(0)`,
-        sql`${sql.ref(tipo.notas)} = ${datos.notas}`,
-        ...tipo.campos.map(
-          (c) =>
-            sql`${sql.ref(c.columna)} = ${valorCampoExtraSql(c, datos.camposEspecificos[c.columna] ?? null)}`,
-        ),
-      ];
+      const resultado = await db.transaction().execute(async (trx) => {
+        // Locked: what changes is decided against what is stored now.
+        await sql`SELECT 1 FROM ${tablaLegacy(tipo)}
+          WHERE ${sql.ref(tipo.pk)} = ${id} FOR UPDATE`.execute(trx);
+        const actual = await leerRegistroEditable(trx, tipo, id);
+        if (!actual) return null;
+        const validacion = validarEdicion(tipo, actual, edicion.data);
+        if (validacion.ok) {
+          await sql`
+            UPDATE ${tablaLegacy(tipo)}
+            SET ${sql.join(asignaciones(tipo, validacion.cambios, usuarioRegistra), sql`, `)}
+            WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(trx);
+        }
+        return validacion;
+      });
 
-      const { rows } = await sql<{ id: number }>`
-        UPDATE ${tablaLegacy(tipo)}
-        SET ${sql.join(asignaciones, sql`, `)}
-        WHERE ${sql.ref(tipo.pk)} = ${id}
-        RETURNING ${sql.ref(tipo.pk)}::int AS id`.execute(db);
-
-      if (!rows[0]) {
-        return reply.code(404).send({ error: NO_ENCONTRADO });
+      if (!resultado) return reply.code(404).send({ error: NO_ENCONTRADO });
+      if (!resultado.ok) {
+        const { error, erroresCampo } = resultado;
+        return reply.code(400).send({ error, erroresCampo });
       }
 
       // D106: Audit log with opaque IDs only; never log asunto, notas, field values, names, or emails.

@@ -155,11 +155,13 @@ const sinPeticiones = async (p: Page, lecturas: Request[]) => {
   expect(lecturas.map((r) => r.url())).toEqual([]);
 };
 
-const ruta = (id: string) => join(import.meta.dirname, ".resultados", "capturas", `${id}.jpg`);
+const ruta = (id: string) => join(import.meta.dirname, ".resultados", "capturas", `${id}.webp`);
 /** Una captura completa de la página, en la carpeta de las capturas del informe. */
-const foto = (p: Page, id: string) => p.screenshot({ path: ruta(id), quality: 80, fullPage: true });
+const foto = (p: Page, id: string) =>
+  p.screenshot({ path: ruta(id), type: "webp", quality: 80, fullPage: true });
 /** Una captura del menú lateral. */
-const fotoMenu = (p: Page, id: string) => menu(p).screenshot({ path: ruta(id), quality: 80 });
+const fotoMenu = (p: Page, id: string) =>
+  menu(p).screenshot({ path: ruta(id), type: "webp", quality: 80 });
 
 caso("UAT-71", async ({ browser }) => {
   const { pagina, lecturas } = await abrir(browser, soloExpedientes);
