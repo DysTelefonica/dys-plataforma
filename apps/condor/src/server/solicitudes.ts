@@ -34,8 +34,18 @@ export function errorDeConsulta({ issues }: ZodError): string {
 /** Lower case without accents; `ñ` is kept. */
 const plegar = (texto: Condicion) =>
   sql`translate(lower(${texto}), 'áàâäéèêëíìîïóòôöúùûü', 'aaaaeeeeiiiioooouuuu')`;
-/** The words have no spaces, so none can match across two of the joined fields. */
-const TEXTO = plegar(sql`concat_ws(' ', s.codigosolicitud, e.nemotecnico, e.codexp)`);
+/** Every word of `q` is in some of the fields. The words have no spaces, so none can match across two of them. */
+export const conTexto = (q: string, campos: Condicion): Condicion[] =>
+  q
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(
+      (palabra) =>
+        sql`strpos(${plegar(sql`concat_ws(' ', ${campos})`)}, ${plegar(sql`${palabra}::text`)}) > 0`,
+    );
+
+export const CON_PECAL = sql`lower(e.pecal) = 'sí'`;
+export const ES_JEFE_PROYECTO = sql`lower(r.esjefeproyecto) = 'sí'`;
 
 /** Any responsable of the expediente, not only the project manager. */
 const conResponsable = (usuario: string): Condicion =>
@@ -73,17 +83,14 @@ function condiciones(consulta: ConsultaSolicitudes, identidad: Identidad): Condi
     lista.push(sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores es
       WHERE es.idexpediente = e.idexpediente AND es.idsuministrador = ${suministrador})`);
   }
-  for (const palabra of consulta.q.split(/\s+/).filter(Boolean)) {
-    lista.push(sql`strpos(${TEXTO}, ${plegar(sql`${palabra}::text`)}) > 0`);
-  }
-  return lista;
+  return [...lista, ...conTexto(consulta.q, sql`s.codigosolicitud, e.nemotecnico, e.codexp`)];
 }
 
 /** Project manager of the expediente `e`; with several, the one with the lowest user id. */
 export const RESPONSABLE_TECNICO = sql`(SELECT u.nombre
   FROM expedientes_legacy.tbexpedientesresponsables r
   JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
-  WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
+  WHERE r.idexpediente = e.idexpediente AND ${ES_JEFE_PROYECTO}
   ORDER BY u.id LIMIT 1)`;
 /** Quality manager of the expediente `e`. */
 export const RESPONSABLE_CALIDAD = sql`(SELECT u.nombre
@@ -139,7 +146,7 @@ async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
       WHERE u.fechabaja IS NULL AND EXISTS (
         SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
         JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = r.idexpediente
-        WHERE r.idusuario = u.id AND lower(r.esjefeproyecto) = 'sí' AND lower(e.pecal) = 'sí')
+        WHERE r.idusuario = u.id AND ${ES_JEFE_PROYECTO} AND ${CON_PECAL})
       ORDER BY u.nombre, u.id`.execute(db),
     listarResponsablesCalidad(db),
     // Shown by nemotécnico, but sorted by name.
