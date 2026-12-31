@@ -40,7 +40,7 @@ import { PreguntaSalir } from "./PreguntaSalir";
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
 
 type PropsComunes = {
-  /** Initial type ID for `crear`; ignored in `copiar`/`editar` where `fichaInicial.idTipo` is used. */
+  /** Type that comes chosen for `crear`, if any; ignored in `copiar`/`editar` where `fichaInicial.idTipo` is used. */
   idTipoInicial?: number;
   /** Source record when editing or copying verbatim. */
   fichaInicial?: FichaRegistro;
@@ -109,6 +109,8 @@ function combinarOpcionesLista(
   return [...conjunto].sort((a, b) => a.localeCompare(b, "es"));
 }
 
+const SIN_TIPO = "Seleccione un tipo de registro.";
+
 const JURIDICAS_VACIAS = { tde: false, tme: false, tsol: false, tis: false };
 
 /** Whether what is typed differs from the record of origin, or from an empty one. */
@@ -147,9 +149,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const [fichaInicial] = useState(props.fichaInicial);
   const prefijoId = useId();
   const primerTipo = TIPOS_CERTIFICADOS[0] as DefinicionTipo;
-  const idTipoBase = fichaInicial?.idTipo ?? idTipoInicial ?? primerTipo.id;
-
-  const [idTipoAlAbrir] = useState(() => (obtenerTipo(idTipoBase) ? idTipoBase : primerTipo.id));
+  const [idTipoAlAbrir] = useState(fichaInicial?.idTipo ?? idTipoInicial);
   const [idTipo, setIdTipo] = useState(idTipoAlAbrir);
   const [asunto, setAsunto] = useState<string>(() => fichaInicial?.asunto ?? "");
   const [fecha, setFecha] = useState<string>(() => aFechaInput(fichaInicial?.fecha));
@@ -167,8 +167,10 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   );
   const [confirmarActuar, setConfirmarActuar] = useState(false);
 
-  const tipo: DefinicionTipo = obtenerTipo(idTipo) ?? primerTipo;
-  const tieneListas = useMemo(() => tipo.campos.some(ofreceValoresUsados), [tipo]);
+  const elegido = idTipo === undefined ? undefined : obtenerTipo(idTipo);
+  // Until a type is chosen, the common fields work as in any other; nothing specific to it is shown.
+  const tipo: DefinicionTipo = elegido ?? primerTipo;
+  const tieneListas = useMemo(() => elegido?.campos.some(ofreceValoresUsados), [elegido]);
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const opcionesQuery = useQuery({
@@ -227,7 +229,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     setErroresLocales((prev) => {
       const copia: Record<string, string> = {};
       for (const [k, v] of Object.entries(prev)) {
-        if (!k.startsWith("camposEspecificos.") && k !== "notas") copia[k] = v;
+        if (!k.startsWith("camposEspecificos.") && k !== "notas" && k !== "tipo") copia[k] = v;
       }
       return copia;
     });
@@ -300,6 +302,12 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
       return;
     }
 
+    if (!elegido) {
+      setErroresLocales({ tipo: SIN_TIPO });
+      setResumenLocal(SIN_TIPO);
+      return;
+    }
+
     const validacion =
       modo === "editar" && fichaInicial
         ? validarEdicion(tipo, fichaInicial, cuerpo as CuerpoEdicionRegistro)
@@ -336,6 +344,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const idAsunto = `${prefijoId}-asunto`;
   const idFecha = `${prefijoId}-fecha`;
   const idNotas = `${prefijoId}-notas`;
+  const idErrTipo = `${prefijoId}-err-tipo`;
   const idErrAsunto = `${prefijoId}-err-asunto`;
   const idErrFecha = `${prefijoId}-err-fecha`;
   const idErrJuridicas = `${prefijoId}-err-juridicas`;
@@ -388,17 +397,26 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                 </label>
                 <select
                   id={idSelectTipo}
-                  value={tipo.id}
+                  value={elegido?.id ?? ""}
                   onChange={(e) => cambiarTipo(Number(e.target.value))}
+                  aria-invalid={erroresVisibles.tipo ? "true" : undefined}
+                  aria-describedby={erroresVisibles.tipo ? idErrTipo : undefined}
                   disabled={guardando}
+                  required
                 >
+                  {!elegido && <option value="">Seleccione un tipo</option>}
                   {TIPOS_CERTIFICADOS.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.id}. {t.nombre}
                     </option>
                   ))}
                 </select>
-                <span className="campo-ayuda">{tipo.descripcion}</span>
+                {elegido && <span className="campo-ayuda">{elegido.descripcion}</span>}
+                {erroresVisibles.tipo && (
+                  <span id={idErrTipo} className="campo-error" role="alert">
+                    {erroresVisibles.tipo}
+                  </span>
+                )}
               </>
             ) : (
               <>
@@ -442,7 +460,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
 
           <div className="campo-form">
             <label htmlFor={idFecha}>
-              {tipo.etiquetaFecha}{" "}
+              {elegido?.etiquetaFecha ?? "Fecha"}{" "}
               <span className="campo-obligatorio" aria-hidden="true">
                 *
               </span>
@@ -506,7 +524,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
         </div>
       </div>
 
-      {tipo.campos.length > 0 && (
+      {elegido && tipo.campos.length > 0 && (
         <div className="formulario-seccion">
           <h3 className="formulario-subtitulo">Campos específicos · {tipo.nombre}</h3>
           <div className="formulario-rejilla">

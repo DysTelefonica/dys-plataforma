@@ -1063,6 +1063,14 @@ a.tarjeta:hover {
   overflow-y: auto;
 }
 
+.modal-tabla .col-accion {
+  white-space: nowrap;
+}
+
+.modal-tabla .col-accion .btn + .btn {
+  margin-left: 6px;
+}
+
 @media (max-width: 1080px) {
   .buscador-split.con-detalle {
     grid-template-columns: minmax(0, 1fr);

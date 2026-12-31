@@ -13,7 +13,7 @@ import {
   type RespuestaRelaciones,
 } from "../shared/relaciones.js";
 import { type DefinicionTipo, obtenerTipo, TIPOS_CERTIFICADOS } from "../shared/tipos.js";
-import { contiene, dia, errorDeConsulta, SIN_BD } from "./buscador.js";
+import { contiene, dia, errorDeConsulta, fechaMostrada, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
 import { fechaHoyArchivo } from "./exportar.js";
 
@@ -106,7 +106,6 @@ function construirUnionRelacionados(consulta: ConsultaRelaciones): RawBuilder<un
   const ramas = tiposActivos(consulta).map((tipo) => {
     const colPk = refColumna("r", tipo.pk);
     const colAsunto = refColumna("r", tipo.asunto);
-    const colFecha = refColumna("r", tipo.fecha);
     const condiciones = construirCondicionesRelacion(tipo, consulta);
     const donde = condiciones.length ? sql`WHERE ${sql.join(condiciones, sql` AND `)}` : sql``;
 
@@ -116,7 +115,8 @@ function construirUnionRelacionados(consulta: ConsultaRelaciones): RawBuilder<un
         ${tipo.nombre}::text AS tipo,
         ${tipo.alias}::text AS tipo_alias,
         coalesce(${colAsunto}, '') AS asunto,
-        ${dia(colFecha)} AS fecha,
+        ${dia(fechaMostrada(tipo))} AS fecha,
+        r.juridicatde, r.juridicatme, r.juridicatsol, r.juridicatis,
         (lower(coalesce(r.juridicatde, '')) = 'sí') AS j_tde,
         (lower(coalesce(r.juridicatme, '')) = 'sí') AS j_tme,
         (lower(coalesce(r.juridicatsol, '')) = 'sí') AS j_tsol,
@@ -206,10 +206,10 @@ export type FilaExportacionRelacion = {
   c2: string;
   c3: string;
   c4: string | null;
-  c5: string;
-  c6: string;
-  c7: string;
-  c8: string;
+  c5: string | null;
+  c6: string | null;
+  c7: string | null;
+  c8: string | null;
 };
 
 /** Builds the 9-column Excel export query (`IDRegistro`..`TIS`) for the master list. */
@@ -224,13 +224,13 @@ export function construirConsultaExportacionRelaciones(
     SELECT
       u.id AS c0,
       u.id_tipo AS c1,
-      u.tipo AS c2,
+      u.tipo_alias AS c2,
       u.asunto AS c3,
       u.fecha AS c4,
-      CASE WHEN u.j_tde THEN 'Sí' ELSE 'No' END AS c5,
-      CASE WHEN u.j_tme THEN 'Sí' ELSE 'No' END AS c6,
-      CASE WHEN u.j_tsol THEN 'Sí' ELSE 'No' END AS c7,
-      CASE WHEN u.j_tis THEN 'Sí' ELSE 'No' END AS c8
+      u.juridicatde AS c5,
+      u.juridicatme AS c6,
+      u.juridicatsol AS c7,
+      u.juridicatis AS c8
     FROM unificados u
     ORDER BY u.tipo_alias ASC, u.id_tipo ASC, u.id ASC
     LIMIT ${limite}`;
@@ -255,13 +255,19 @@ function mapearFila(f: FilaRelacionesDb): FilaRegistroRelacionado {
   };
 }
 
-/** Loads a record, its bidirectional related records (with full jurídicas), and its attachments. */
+/** The legal entities of a related record as they are stored, for Excel. */
+type JuridicasGuardadas = Pick<FilaExportacionRelacion, "c5" | "c6" | "c7" | "c8">;
+
+/**
+ * Loads a record, its bidirectional related records (with full jurídicas), and its attachments; apart, the stored
+ * jurídicas of each related record, by `idTipo:id`.
+ */
 async function cargarDetalleRelaciones(
   db: Kysely<Database>,
   tipo: DefinicionTipo,
   id: number,
   almacenDisponible: boolean,
-): Promise<DetalleRelaciones | null> {
+): Promise<{ detalle: DetalleRelaciones; guardadas: Map<string, JuridicasGuardadas> } | null> {
   const { rows } = await sql<{
     id: number;
     asunto: string;
@@ -273,7 +279,7 @@ async function cargarDetalleRelaciones(
   }>`SELECT
       ${refColumna("r", tipo.pk)}::int AS id,
       coalesce(${refColumna("r", tipo.asunto)}, '') AS asunto,
-      ${dia(refColumna("r", tipo.fecha))} AS fecha,
+      ${dia(fechaMostrada(tipo))} AS fecha,
       (lower(coalesce(r.juridicatde, '')) = 'sí') AS j_tde,
       (lower(coalesce(r.juridicatme, '')) = 'sí') AS j_tme,
       (lower(coalesce(r.juridicatsol, '')) = 'sí') AS j_tsol,
@@ -350,23 +356,27 @@ async function cargarDetalleRelaciones(
       juridicas: { tde: boolean; tme: boolean; tsol: boolean; tis: boolean };
     }
   >();
+  const guardadas = new Map<string, JuridicasGuardadas>();
 
   await Promise.all(
     [...porTipoDestino.entries()].map(async ([idTipoDest, ids]) => {
       const tipoDest = obtenerTipo(idTipoDest);
       if (!tipoDest || ids.size === 0) return;
-      const { rows: destRows } = await sql<{
-        id: number;
-        asunto: string | null;
-        fecha: string | null;
-        j_tde: boolean;
-        j_tme: boolean;
-        j_tsol: boolean;
-        j_tis: boolean;
-      }>`SELECT
+      const { rows: destRows } = await sql<
+        {
+          id: number;
+          asunto: string | null;
+          fecha: string | null;
+          j_tde: boolean;
+          j_tme: boolean;
+          j_tsol: boolean;
+          j_tis: boolean;
+        } & JuridicasGuardadas
+      >`SELECT
         ${refColumna("r", tipoDest.pk)}::int AS id,
         nullif(btrim(${refColumna("r", tipoDest.asunto)}), '') AS asunto,
-        ${dia(refColumna("r", tipoDest.fecha))} AS fecha,
+        ${dia(fechaMostrada(tipoDest))} AS fecha,
+        r.juridicatde AS c5, r.juridicatme AS c6, r.juridicatsol AS c7, r.juridicatis AS c8,
         (lower(coalesce(r.juridicatde, '')) = 'sí') AS j_tde,
         (lower(coalesce(r.juridicatme, '')) = 'sí') AS j_tme,
         (lower(coalesce(r.juridicatsol, '')) = 'sí') AS j_tsol,
@@ -375,6 +385,7 @@ async function cargarDetalleRelaciones(
       WHERE ${refColumna("r", tipoDest.pk)} = ANY(${[...ids]}::int[])`.execute(db);
 
       for (const r of destRows) {
+        guardadas.set(`${idTipoDest}:${r.id}`, { c5: r.c5, c6: r.c6, c7: r.c7, c8: r.c8 });
         detallesDestino.set(`${idTipoDest}:${r.id}`, {
           asunto: r.asunto,
           fecha: r.fecha,
@@ -413,7 +424,7 @@ async function cargarDetalleRelaciones(
     encriptado: Boolean(a.encriptado),
   }));
 
-  return {
+  const detalle: DetalleRelaciones = {
     registro: {
       id: Number(registro.id),
       idTipo: tipo.id,
@@ -432,6 +443,7 @@ async function cargarDetalleRelaciones(
     adjuntos,
     almacenDisponible,
   };
+  return { detalle, guardadas };
 }
 
 export function registrarRelaciones(
@@ -511,12 +523,12 @@ export function registrarRelaciones(
         return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
       }
 
-      const detalle = await cargarDetalleRelaciones(db, tipo, id, almacen !== undefined);
-      if (!detalle) {
+      const cargado = await cargarDetalleRelaciones(db, tipo, id, almacen !== undefined);
+      if (!cargado) {
         return reply.code(404).send({ error: "No se ha encontrado el registro." });
       }
 
-      return detalle;
+      return cargado.detalle;
     },
   );
 
@@ -534,11 +546,12 @@ export function registrarRelaciones(
         return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
       }
 
-      const detalle = await cargarDetalleRelaciones(db, tipo, id, almacen !== undefined);
-      if (!detalle) {
+      const cargado = await cargarDetalleRelaciones(db, tipo, id, almacen !== undefined);
+      if (!cargado) {
         return reply.code(404).send({ error: "No se ha encontrado el registro." });
       }
 
+      const { detalle, guardadas } = cargado;
       if (detalle.relacionados.length > MAX_FILAS_EXPORTACION) {
         return reply
           .code(400)
@@ -548,17 +561,14 @@ export function registrarRelaciones(
       const filas = detalle.relacionados.map((rel) => ({
         c0: rel.idRegistro,
         c1: rel.idTipo,
-        c2: rel.tipo,
+        c2: rel.tipoAlias,
         c3: rel.asunto ?? "",
         c4: rel.fecha,
-        c5: rel.juridicas.tde ? "Sí" : "No",
-        c6: rel.juridicas.tme ? "Sí" : "No",
-        c7: rel.juridicas.tsol ? "Sí" : "No",
-        c8: rel.juridicas.tis ? "Sí" : "No",
+        ...guardadas.get(`${rel.idTipo}:${rel.idRegistro}`),
         c9:
           rel.direccion === "origen"
-            ? `#${id} · ${tipo.nombre}`
-            : `#${rel.idRegistro} · ${rel.tipo}`,
+            ? `#${id} · ${tipo.alias}`
+            : `#${rel.idRegistro} · ${rel.tipoAlias}`,
       }));
 
       // D106: Audit log with IDs and counts only.

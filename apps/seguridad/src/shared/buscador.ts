@@ -223,6 +223,16 @@ export function tieneCriteriosActivos(c: ConsultaRegistros): boolean {
   );
 }
 
+/** Query of `GET /api/tipos/exportar.xlsx`: the types to export, separated by commas; all without it. */
+export const consultaExportarTiposSchema = z.object({
+  ids: z
+    .string()
+    .regex(/^\d+(,\d+)*$/)
+    .transform((v) => v.split(",").map(Number))
+    .refine((ids) => ids.every(esIdTipoValido))
+    .optional(),
+});
+
 /** Path parameters for `GET /api/tipos/:id/opciones`. */
 export const paramsTipoSchema = z.object({
   id: z

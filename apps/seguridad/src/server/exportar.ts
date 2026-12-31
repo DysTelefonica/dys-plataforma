@@ -1,12 +1,16 @@
 import { errorDeTope, type LibroXlsx, MAX_FILAS_EXPORTACION, responderXlsx } from "@dys/excel";
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql } from "kysely";
-import { consultaRegistrosSchema, tieneCriteriosActivos } from "../shared/buscador.js";
-import { IDS_TIPOS_CERTIFICADOS } from "../shared/tipos.js";
+import type { Kysely } from "kysely";
+import {
+  consultaExportarTiposSchema,
+  consultaRegistrosSchema,
+  tieneCriteriosActivos,
+} from "../shared/buscador.js";
 import {
   construirConsultaConteo,
   construirConsultaExportacion,
   errorDeConsulta,
+  leerTipos,
   SIN_BD,
 } from "./buscador.js";
 import type { Database } from "./db.js";
@@ -42,18 +46,16 @@ export function registrarExportaciones(
   db?: Kysely<Database>,
   ahora: () => Date = () => new Date(),
 ): void {
-  // SEG-011: Export the 21 certified record types catalogue to Excel.
-  app.get("/api/tipos/exportar.xlsx", async (_request, reply) => {
+  // SEG-011: Export the certified record types catalogue, or only the given ones, to Excel.
+  app.get("/api/tipos/exportar.xlsx", async (request, reply) => {
+    const parsed = consultaExportarTiposSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     if (!db) return reply.code(503).send({ error: SIN_BD });
 
-    const { rows } = await sql<{ c0: number; c1: string; c2: string }>`
-      SELECT
-        idtiporegistro::int AS c0,
-        tiporegistro AS c1,
-        coalesce("descripción", '') AS c2
-      FROM seguridad_legacy.tb0tiporegistros
-      WHERE idtiporegistro = ANY(${[...IDS_TIPOS_CERTIFICADOS]}::int[])
-      ORDER BY idtiporegistro`.execute(db);
+    const { ids } = parsed.data;
+    const rows = (await leerTipos(db))
+      .filter((t) => !ids || ids.includes(t.id))
+      .map((t) => ({ c0: t.id, c1: t.alias, c2: t.descripcion }));
 
     app.observability.audit({
       action: "seguridad.tipos.export_xlsx",

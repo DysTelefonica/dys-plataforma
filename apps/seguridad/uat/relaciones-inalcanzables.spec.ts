@@ -174,11 +174,11 @@ testConBase(titulo("RL02"), async ({ page: p, abrir }) => {
     expect.arrayContaining([
       1,
       5,
-      "BUZÓN TE_Seguridad_Industrial",
+      "Buzón TE",
       "Consulta buzón seguridad industrial prueba 01",
       "Sí",
       "No",
-      "#1 · BUZÓN TE_Seguridad_Industrial",
+      "#1 · Buzón TE",
     ]),
   );
 });

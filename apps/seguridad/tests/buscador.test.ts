@@ -303,9 +303,10 @@ describe("HTTP routes with simulated DB (empty-criteria rule, Excel limit & stre
         return {
           rows: [
             {
-              c0: 1,
-              c1: "Solicitud de integración",
-              c2: "Solicitudes de integración de material clasificado.",
+              idtiporegistro: 1,
+              tiporegistro: "Solicitud de integración",
+              aliastiporegistro: "Integración",
+              descripcion: "Solicitudes de integración de material clasificado.",
             },
           ],
         };
@@ -380,7 +381,7 @@ describe("HTTP routes with simulated DB (empty-criteria rule, Excel limit & stre
     expect(hojaTipos?.getRow(2).values).toEqual([
       undefined,
       1,
-      "Solicitud de integración",
+      "Integración",
       "Solicitudes de integración de material clasificado.",
     ]);
 

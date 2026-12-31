@@ -178,7 +178,8 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
     },
   );
 
-  // SEG-017: Delete a specific relation involving the given record (origin or destination).
+  // SEG-017: Delete a relation involving the given record (origin or destination), with every repeated row of the same
+  // origin and related record: with one left, the relation would still be there. The inverse one stays.
   app.delete<{ Params: { idTipo: string; id: string; idRelacion: string } }>(
     "/api/registros/:idTipo/:id/relaciones/:idRelacion",
     async (request, reply) => {
@@ -191,11 +192,17 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
       const { idTipo, id, idRelacion } = parsedParams.data;
       const { rows } = await sql<{ id: number }>`
         DELETE FROM seguridad_legacy.tb0registrosrelacionados
-        WHERE idregistrorelacion = ${idRelacion}
-          AND (
-            (idtiporegistroarelacionar = ${idTipo} AND idregistroarelacionar = ${id})
-            OR (idtiporegistrorelacionado = ${idTipo} AND idregistrorelacionado = ${id})
-          )
+        WHERE (idtiporegistroarelacionar, idregistroarelacionar,
+               idtiporegistrorelacionado, idregistrorelacionado) = (
+          SELECT idtiporegistroarelacionar, idregistroarelacionar,
+                 idtiporegistrorelacionado, idregistrorelacionado
+          FROM seguridad_legacy.tb0registrosrelacionados
+          WHERE idregistrorelacion = ${idRelacion}
+            AND (
+              (idtiporegistroarelacionar = ${idTipo} AND idregistroarelacionar = ${id})
+              OR (idtiporegistrorelacionado = ${idTipo} AND idregistrorelacionado = ${id})
+            )
+        )
         RETURNING idregistrorelacion::int AS id`.execute(db);
 
       if (!rows[0]) {
@@ -212,6 +219,7 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
           relacion_id: idRelacion,
           tipo_id: idTipo,
           registro_id: id,
+          filas: rows.length,
         },
       });
 

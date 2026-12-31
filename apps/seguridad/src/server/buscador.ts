@@ -16,6 +16,7 @@ import {
   type RespuestaRegistros,
   type RespuestaTipos,
   type ResumenRegistro,
+  type TipoCatalogo,
   tieneCriteriosActivos,
 } from "../shared/buscador.js";
 import {
@@ -42,6 +43,20 @@ export const contiene = (columna: RawBuilder<unknown>, valor: string) =>
   sql<SqlBool>`strpos(${plegar(sql`coalesce(${columna}, '')`)}, ${plegar(sql`${valor}::text`)}) > 0`;
 
 export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YYYY-MM-DD')`;
+
+/** Text without the blanks around it, also those that come with pasted text, as the query parameters arrive. */
+const sinBlancos = (columna: RawBuilder<unknown>) =>
+  sql`btrim(${columna}, ${" \t\r\n\u00a0"}::text)`;
+
+/**
+ * The date of a record (alias `r`) in lists, quick view and Excel files: the main one; when it is empty, the first of
+ * the other dates of its type and, without any, the registration date.
+ */
+export function fechaMostrada(tipo: DefinicionTipo): RawBuilder<unknown> {
+  const otras = tipo.campos.filter((c) => c.tipo === "fecha").map((c) => c.columna);
+  const columnas = [tipo.fecha, ...otras, "fecharegistro"].map((c) => refColumna("r", c));
+  return sql`coalesce(${sql.join(columnas)})`;
+}
 
 export const errorDeConsulta = (error: ZodError): string =>
   `Parámetros no válidos: ${[...new Set(error.issues.map((i) => i.path.join(".") || "consulta"))].join(", ")}.`;
@@ -127,7 +142,7 @@ export function construirCondicionesTipo(
         }
       } else if (campo.tipo === "lista") {
         condiciones.push(
-          sql<SqlBool>`${plegar(sql`coalesce(${colExtra}, '')`)} = ${plegar(sql`${valor}::text`)}`,
+          sql<SqlBool>`${plegar(sinBlancos(colExtra))} = ${plegar(sql`${valor}::text`)}`,
         );
       } else {
         condiciones.push(contiene(colExtra, valor));
@@ -165,7 +180,7 @@ function construirUnionRegistros(consulta: ConsultaRegistros): RawBuilder<unknow
   const ramas = tiposActivos(consulta).map((tipo) => {
     const colPk = refColumna("r", tipo.pk);
     const colAsunto = refColumna("r", tipo.asunto);
-    const colFecha = refColumna("r", tipo.fecha);
+    const colFecha = fechaMostrada(tipo);
     const colSubtipo = tipo.subtipo ? sql`${refColumna("r", tipo.subtipo)}::text` : sql`NULL::text`;
     const condiciones = construirCondicionesTipo(tipo, consulta);
     const donde = condiciones.length ? sql`WHERE ${sql.join(condiciones, sql` AND `)}` : sql``;
@@ -275,7 +290,7 @@ export function construirConsultaExportacion(
     SELECT
       u.id AS c0,
       u.id_tipo AS c1,
-      u.tipo AS c2,
+      u.tipo_alias AS c2,
       u.asunto AS c3,
       u.fecha AS c4
     FROM unificados u
@@ -303,6 +318,37 @@ function mapearFila(f: FilaDb): FilaRegistro {
   };
 }
 
+/** The certified types, with the names stored in the catalogue. */
+export async function leerTipos(db: Kysely<Database>): Promise<TipoCatalogo[]> {
+  const { rows } = await sql<{
+    idtiporegistro: number;
+    tiporegistro: string;
+    aliastiporegistro: string | null;
+    descripcion: string | null;
+  }>`SELECT idtiporegistro, tiporegistro, aliastiporegistro, "descripción" AS descripcion
+      FROM seguridad_legacy.tb0tiporegistros
+      WHERE idtiporegistro = ANY(${[...IDS_TIPOS_CERTIFICADOS]}::int[])
+      ORDER BY idtiporegistro`.execute(db);
+
+  const porId = new Map(rows.map((r) => [r.idtiporegistro, r]));
+  return TIPOS_CERTIFICADOS.map((def) => {
+    const bd = porId.get(def.id);
+    return {
+      id: def.id,
+      nombre: bd?.tiporegistro?.trim() || def.nombre,
+      alias: bd?.aliastiporegistro?.trim() || def.alias,
+      descripcion: bd?.descripcion?.trim() || def.descripcion,
+      subtipo: def.subtipo,
+      campos: def.campos.map((c) => ({
+        columna: c.columna,
+        etiqueta: c.etiqueta,
+        tipo: c.tipo,
+        ...(c.opcionesEstaticas ? { opcionesEstaticas: [...c.opcionesEstaticas] } : {}),
+      })),
+    };
+  });
+}
+
 export function registrarBuscador(
   app: FastifyInstance,
   db?: Kysely<Database>,
@@ -311,35 +357,7 @@ export function registrarBuscador(
   app.get("/api/tipos", async (_request, reply): Promise<RespuestaTipos> => {
     if (!db) return reply.code(503).send({ error: SIN_BD });
 
-    const { rows } = await sql<{
-      idtiporegistro: number;
-      tiporegistro: string;
-      aliastiporegistro: string | null;
-      descripcion: string | null;
-    }>`SELECT idtiporegistro, tiporegistro, aliastiporegistro, "descripción" AS descripcion
-      FROM seguridad_legacy.tb0tiporegistros
-      WHERE idtiporegistro = ANY(${[...IDS_TIPOS_CERTIFICADOS]}::int[])
-      ORDER BY idtiporegistro`.execute(db);
-
-    const porId = new Map(rows.map((r) => [r.idtiporegistro, r]));
-    return {
-      tipos: TIPOS_CERTIFICADOS.map((def) => {
-        const bd = porId.get(def.id);
-        return {
-          id: def.id,
-          nombre: bd?.tiporegistro?.trim() || def.nombre,
-          alias: bd?.aliastiporegistro?.trim() || def.alias,
-          descripcion: bd?.descripcion?.trim() || def.descripcion,
-          subtipo: def.subtipo,
-          campos: def.campos.map((c) => ({
-            columna: c.columna,
-            etiqueta: c.etiqueta,
-            tipo: c.tipo,
-            ...(c.opcionesEstaticas ? { opcionesEstaticas: [...c.opcionesEstaticas] } : {}),
-          })),
-        };
-      }),
-    };
+    return { tipos: await leerTipos(db) };
   });
 
   app.get("/api/tipos/:id/opciones", async (request, reply): Promise<RespuestaOpcionesTipo> => {
@@ -357,10 +375,9 @@ export function registrarBuscador(
     await Promise.all(
       listas.map(async (campo) => {
         const { rows } = await sql<{ valor: string }>`
-          SELECT DISTINCT btrim(${sql.ref(campo.columna)}) AS valor
+          SELECT DISTINCT ${sinBlancos(sql.ref(campo.columna))} AS valor
           FROM ${tablaLegacy(tipo)}
-          WHERE ${sql.ref(campo.columna)} IS NOT NULL
-            AND btrim(${sql.ref(campo.columna)}) <> ''`.execute(db);
+          WHERE ${sinBlancos(sql.ref(campo.columna))} <> ''`.execute(db);
 
         const combinados = new Set<string>(campo.opcionesEstaticas ?? []);
         for (const row of rows) {
@@ -424,7 +441,7 @@ export function registrarBuscador(
       const selectComunes = [
         sql`${refColumna("r", tipo.pk)}::int AS id`,
         sql`coalesce(${refColumna("r", tipo.asunto)}, '') AS asunto`,
-        sql`${dia(refColumna("r", tipo.fecha))} AS fecha`,
+        sql`${dia(fechaMostrada(tipo))} AS fecha`,
         sql`${dia(sql`r.fecharegistro`)} AS fecha_registro`,
         sql`nullif(btrim(r.usuarioregistra), '') AS usuario_registra`,
         sql`nullif(btrim(${refColumna("r", tipo.notas)}::text), '') AS notas`,
@@ -524,7 +541,7 @@ export function registrarBuscador(
           }>`SELECT
             ${refColumna("r", tipoDest.pk)}::int AS id,
             nullif(btrim(${refColumna("r", tipoDest.asunto)}), '') AS asunto,
-            ${dia(refColumna("r", tipoDest.fecha))} AS fecha
+            ${dia(fechaMostrada(tipoDest))} AS fecha
           FROM ${tablaLegacy(tipoDest)} r
           WHERE ${refColumna("r", tipoDest.pk)} = ANY(${[...ids]}::int[])`.execute(db);
           for (const r of destRows) {

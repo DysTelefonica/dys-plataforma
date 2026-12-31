@@ -203,19 +203,23 @@ testConBase(titulo("BU04"), async ({ page: p, abrir }) => {
   await expect(dialogo.locator("tbody")).toContainText("Normativas");
 
   // Export catalog to Excel and validate ZIP/XLSX signature, headers, and rows.
-  const [descarga, respuesta] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse((r) => new URL(r.url()).pathname === "/seguridad/api/tipos/exportar.xlsx"),
-    dialogo.getByRole("button", { name: "Exportar Excel" }).click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
-  expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
-  expect(descarga.suggestedFilename()).toMatch(/^tipos-registro-seguridad-\d{8}\.xlsx$/);
+  const exportar = async () => {
+    const [descarga, respuesta] = await Promise.all([
+      p.waitForEvent("download"),
+      p.waitForResponse((r) => new URL(r.url()).pathname === "/seguridad/api/tipos/exportar.xlsx"),
+      dialogo.getByRole("button", { name: "Exportar Excel" }).click(),
+    ]);
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
+    expect(descarga.suggestedFilename()).toMatch(/^tipos-registro-seguridad-\d{8}\.xlsx$/);
 
-  const rutaDescarga = await descarga.path();
-  expect(rutaDescarga).toBeTruthy();
-  const { libro } = await leerLibroDescargado(rutaDescarga as string);
-  const hoja = libro.getWorksheet("Tipos de registro");
+    const rutaDescarga = await descarga.path();
+    expect(rutaDescarga).toBeTruthy();
+    const { libro } = await leerLibroDescargado(rutaDescarga as string);
+    return libro.getWorksheet("Tipos de registro");
+  };
+  await dialogo.locator("#filtro-catalogo-tipos").fill("");
+  const hoja = await exportar();
   expect(hoja?.rowCount).toBe(22);
   const idsExportados: number[] = [];
   hoja?.eachRow((fila, num) => {
@@ -223,6 +227,24 @@ testConBase(titulo("BU04"), async ({ page: p, abrir }) => {
   });
   expect(idsExportados).toEqual([...IDS_TIPOS_CERTIFICADOS]);
   expect(idsExportados).not.toContain(14);
+
+  // Filtered, only the types that are seen, with their short name.
+  await dialogo.locator("#filtro-catalogo-tipos").fill("nombramiento");
+  await expect(dialogo.locator("tbody tr")).toHaveCount(1);
+  const filtrada = await exportar();
+  expect(filtrada?.rowCount).toBe(2);
+  expect(filtrada?.getRow(2).getCell(1).value).toBe(6);
+  expect(filtrada?.getRow(2).getCell(2).value).toBe("Nombramiento JS");
+  await captura(p, "BU04", "-filtrado");
+
+  // Start a new record of a type from its row.
+  await dialogo.getByRole("button", { name: "Nuevo registro de Nombramiento JS" }).click();
+  await expect(dialogo).toHaveCount(0);
+  const alta = p.getByRole("dialog", { name: "Nuevo registro de Seguridad" });
+  await expect(alta.getByLabel("Tipo de registro")).toHaveValue("6");
+  await expect(alta.getByRole("heading", { name: /^Campos específicos/ })).toBeVisible();
+  await alta.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(alta).toHaveCount(0);
 });
 
 testConBase(titulo("BU05"), async ({ page: p, abrir }) => {

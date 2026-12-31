@@ -17,8 +17,8 @@ import {
   fetchRegistros,
   fetchResumenRegistro,
   fetchTipos,
-  RUTA_EXPORTAR_TIPOS,
   rutaExportarRegistros,
+  rutaExportarTipos,
 } from "./api";
 import { BarraFiltros, type BorradorFiltros } from "./buscador/BarraFiltros";
 import { construirChipsFiltros } from "./buscador/formato";
@@ -117,7 +117,8 @@ export function PaginaBuscador({ me }: { me: Me }) {
       modoAvanzada || Boolean(filtros.asunto || filtros.notas || filtros.desde || filtros.hasta),
   );
   const [catalogoAbierto, setCatalogoAbierto] = useState(false);
-  const [crearAbierto, setCrearAbierto] = useState(false);
+  /** The new record form, with the type that comes chosen, if any. */
+  const [alta, setAlta] = useState<{ idTipo: number | undefined } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<{ idTipo: number; id: number } | null>(null);
   const [exportandoRegistros, setExportandoRegistros] = useState(false);
@@ -268,11 +269,11 @@ export function PaginaBuscador({ me }: { me: Me }) {
     }
   };
 
-  const alExportarTipos = async () => {
+  const alExportarTipos = async (ids: number[]) => {
     setErrorExportacion(null);
     setExportandoTipos(true);
     try {
-      await descargarExcel(RUTA_EXPORTAR_TIPOS, "tipos-registro-seguridad.xlsx");
+      await descargarExcel(rutaExportarTipos(ids), "tipos-registro-seguridad.xlsx");
     } catch (error) {
       setErrorExportacion(mensajeError(error));
     } finally {
@@ -300,7 +301,7 @@ export function PaginaBuscador({ me }: { me: Me }) {
             <button
               type="button"
               className="btn pri btn-compacto"
-              onClick={() => setCrearAbierto(true)}
+              onClick={() => setAlta({ idTipo: filtros.tipo ?? seleccion?.idTipo })}
             >
               <Icon nombre="plus" tam="sm" />
               <span>Nuevo registro</span>
@@ -393,16 +394,17 @@ export function PaginaBuscador({ me }: { me: Me }) {
         exportando={exportandoTipos}
         onCerrar={() => setCatalogoAbierto(false)}
         onElegirTipo={alSeleccionarTipo}
-        onExportarTipos={() => void alExportarTipos()}
+        onNuevoRegistro={soloLectura ? undefined : (idTipo) => setAlta({ idTipo })}
+        onExportarTipos={(ids) => void alExportarTipos(ids)}
       />
 
       {!soloLectura && (
         <ModalRegistro
-          abierto={crearAbierto}
+          abierto={alta !== null}
           modo="crear"
-          idTipoInicial={filtros.tipo}
+          idTipoInicial={alta?.idTipo}
           me={me}
-          onCerrar={() => setCrearAbierto(false)}
+          onCerrar={() => setAlta(null)}
         />
       )}
     </div>

@@ -147,7 +147,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "BU04",
     titulo: "Catálogo de los 21 tipos certificados (SEG-011), filtro y exportación a Excel",
     criterio:
-      "Catálogo de tipos (SEG-011) muestra los 21 tipos certificados (sin ID 14), filtra por nombre y exporta a Excel.",
+      "Catálogo de tipos (SEG-011) muestra los 21 tipos certificados (sin ID 14), filtra por nombre, exporta a Excel los que se ven, con su nombre corto, y permite crear un registro del tipo elegido.",
   },
   {
     id: "BU05",
@@ -251,7 +251,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "ES05",
     titulo: "Validación de formulario y tope legacy de 255 caracteres en notas de Buzón TE",
     criterio:
-      "El alta vacía exige asunto, fecha principal y al menos una entidad jurídica, y Buzón TE aplica el contador y tope de 255 caracteres en notas tanto en cliente como en servidor.",
+      "El alta sin tipo elegido no muestra campos específicos ni se guarda, y con una fila seleccionada trae su tipo; vacía exige asunto, fecha principal y al menos una entidad jurídica, y Buzón TE aplica el contador y tope de 255 caracteres en notas tanto en cliente como en servidor.",
   },
   {
     id: "ES06",

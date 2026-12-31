@@ -8,7 +8,9 @@ type Props = {
   exportando: boolean;
   onCerrar: () => void;
   onElegirTipo: (idTipo: number) => void;
-  onExportarTipos: () => void;
+  /** Only for who can write. */
+  onNuevoRegistro: ((idTipo: number) => void) | undefined;
+  onExportarTipos: (ids: number[]) => void;
 };
 
 function normalizar(texto: string): string {
@@ -24,6 +26,7 @@ export function ModalCatalogoTipos({
   exportando,
   onCerrar,
   onElegirTipo,
+  onNuevoRegistro,
   onExportarTipos,
 }: Props) {
   const [filtro, setFiltro] = useState("");
@@ -67,7 +70,8 @@ export function ModalCatalogoTipos({
           <div>
             <h2 id="titulo-catalogo-tipos">Catálogo de tipos de registro ({tipos.length})</h2>
             <p className="intro">
-              Consulte la descripción de cada categoría de Seguridad o seleccione una para buscar.
+              Consulte la descripción de cada categoría de Seguridad o seleccione una para buscar
+              {onNuevoRegistro && " o para crear un registro"}.
             </p>
           </div>
           <button
@@ -94,8 +98,8 @@ export function ModalCatalogoTipos({
           <button
             type="button"
             className="btn btn-compacto"
-            disabled={exportando || tipos.length === 0}
-            onClick={onExportarTipos}
+            disabled={exportando || visibles.length === 0}
+            onClick={() => onExportarTipos(visibles.map((t) => t.id))}
           >
             <Icon nombre="download" tam="sm" />
             <span>{exportando ? "Exportando…" : "Exportar Excel"}</span>
@@ -135,6 +139,19 @@ export function ModalCatalogoTipos({
                     >
                       Buscar
                     </button>
+                    {onNuevoRegistro && (
+                      <button
+                        type="button"
+                        className="btn btn-compacto"
+                        aria-label={`Nuevo registro de ${t.alias}`}
+                        onClick={() => {
+                          onCerrar();
+                          onNuevoRegistro(t.id);
+                        }}
+                      >
+                        Nuevo registro
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

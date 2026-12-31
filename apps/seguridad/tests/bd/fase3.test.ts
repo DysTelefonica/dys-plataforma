@@ -483,6 +483,43 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       });
     });
 
+    it("removes every repeated row of the ordered pair, keeps the inverse one and audits it once", async () => {
+      // Seeded relation 2: 5/1 is the origin and 13/1 the related record.
+      const { rows } = await sql<{
+        id: number;
+      }>`INSERT INTO seguridad_legacy.tb0registrosrelacionados
+        (idtiporegistroarelacionar, idregistroarelacionar, idtiporegistrorelacionado, idregistrorelacionado)
+        VALUES (5, 1, 13, 1), (13, 1, 5, 1), (5, 1, 13, 2), (5, 2, 13, 1), (5, 1, 18, 1)
+        RETURNING idregistrorelacion::int AS id`.execute(bd.db);
+      const repetida = rows[0]?.id;
+      const antes = await estado();
+      const { lineas, registro } = registroConCaptura();
+      const otra = await conAlmacen(undefined, registro);
+      try {
+        const quitar = async (url: string) =>
+          (await otra.inject({ method: "DELETE", url, headers: await cabeceras() })).statusCode;
+        // From a record that is not in the relation, nothing is removed.
+        expect(await quitar(`/api/registros/18/1/relaciones/${repetida}`)).toBe(404);
+        expect(await estado()).toEqual(antes);
+        // From the related record, too.
+        expect(await quitar(`/api/registros/13/1/relaciones/${repetida}`)).toBe(204);
+      } finally {
+        await otra.close();
+      }
+      expect(await estado()).toEqual({
+        ...antes,
+        relaciones: antes.relaciones.filter(
+          (r) => r.idregistrorelacion !== 2 && r.idregistrorelacion !== repetida,
+        ),
+      });
+      const bajas = lineas
+        .map((l) => JSON.parse(l))
+        .filter((l) => l.event?.action === "seguridad.relacion.delete");
+      expect(bajas.map((l) => l.details)).toEqual([
+        { relacion_id: repetida, tipo_id: 13, registro_id: 1, filas: 2 },
+      ]);
+    });
+
     it("deletes nothing and answers 409 with the real counts unless both are the confirmed ones", async () => {
       await preparar();
       const antes = await estado();

@@ -460,6 +460,10 @@ describe("relaciones HTTP routes with simulated DB and Excel exports", () => {
               j_tme: false,
               j_tsol: false,
               j_tis: true,
+              c5: "Sí",
+              c6: "No",
+              c7: "No",
+              c8: "Sí",
             },
           ],
         };
@@ -518,19 +522,8 @@ describe("relaciones HTTP routes with simulated DB and Excel exports", () => {
         "TIS",
         "Origen",
       ]);
-      expect(filasDetalle[1]?.slice(0, 4)).toEqual([
-        1,
-        5,
-        "BUZÓN TE_Seguridad_Industrial",
-        "Consulta buzón prueba 01",
-      ]);
-      expect(filasDetalle[1]?.slice(5)).toEqual([
-        "Sí",
-        "No",
-        "No",
-        "Sí",
-        "#1 · BUZÓN TE_Seguridad_Industrial",
-      ]);
+      expect(filasDetalle[1]?.slice(0, 4)).toEqual([1, 5, "Buzón TE", "Consulta buzón prueba 01"]);
+      expect(filasDetalle[1]?.slice(5)).toEqual(["Sí", "No", "No", "Sí", "#1 · Buzón TE"]);
 
       // Detail export returns 404 when record does not exist, and detail marks almacenDisponible=false when almacen is omitted
       const resDetalleSinAlmacen = await app.inject({ url: "/api/relaciones/13/1", headers });

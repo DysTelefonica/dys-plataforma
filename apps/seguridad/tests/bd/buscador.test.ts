@@ -226,4 +226,102 @@ describe("buscador unificado, búsquedas avanzadas y exportación sobre PostgreS
     await libroReg.xlsx.load(Buffer.from(resReg.rawPayload) as never);
     expect(libroReg.worksheets[0]?.rowCount).toBe(3); // header + 2 seeded rows
   });
+
+  const celdas = async (url: string) => {
+    const res = await app.inject({ url, headers: await cabeceras() });
+    expect(res.statusCode, res.body).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(Buffer.from(res.rawPayload) as never);
+    const filas: unknown[][] = [];
+    libro.worksheets[0]?.eachRow((f) => filas.push((f.values as unknown[]).slice(1)));
+    return filas;
+  };
+  const buscar = async (query: string) =>
+    respuestaRegistrosSchema.parse(
+      (await app.inject({ url: `/api/registros?${query}`, headers: await cabeceras() })).json(),
+    ).filas;
+
+  it("si la fecha principal está vacía muestra otra del tipo y, si no hay, la de registro; el filtro mira la principal", async () => {
+    for (const { id, tabla, pk, fecha, campos } of TIPOS_CERTIFICADOS) {
+      const fechas = [fecha, ...campos.filter((c) => c.tipo === "fecha").map((c) => c.columna)];
+      await sql`UPDATE ${sql.table(`seguridad_legacy.${tabla}`)}
+        SET ${sql.join(fechas.map((f) => sql`${sql.ref(f)} = NULL`))},
+          fecharegistro = '2026-05-20 10:30:00'
+        WHERE ${sql.ref(pk)} = 1`.execute(bd.db);
+      const fila = (await buscar(`tipo=${id}`)).find((f) => f.id === 1);
+      expect(fila?.fecha, `tipo ${id}`).toBe("2026-05-20");
+    }
+    await sql`UPDATE seguridad_legacy.tbmatclasificadosintegracion
+      SET fecharecibidomatclasificadosintegracion = '2026-05-10'
+      WHERE idsmatclasificadosintegracion = 1`.execute(bd.db);
+    expect((await buscar("tipo=1")).find((f) => f.id === 1)?.fecha).toBe("2026-05-10");
+
+    await sql`UPDATE seguridad_legacy.tbacreditacionsistema SET
+        fechaacreditacionsistema = CASE idacreditacionsistema WHEN 1 THEN date '2026-06-01' END,
+        fechaentradaacreditacionsistema = CASE idacreditacionsistema WHEN 1 THEN date '2026-01-01' END,
+        fechasalidaacreditacionsistema = '2026-05-25'`.execute(bd.db);
+    const esperadas = [
+      [2, "2026-05-25"],
+      [1, "2026-06-01"],
+    ];
+    const asc = await buscar("tipo=10&orden=fecha_asc");
+    expect(asc.map((f) => [f.id, f.fecha])).toEqual(esperadas);
+    const [, ...excel] = await celdas("/api/registros/exportar.xlsx?tipo=10&orden=fecha_asc");
+    expect(excel.map((f) => [f[0], (f[4] as Date).toISOString().slice(0, 10)])).toEqual(esperadas);
+    expect((await buscar("tipo=10&desde=2026-05-01")).map((f) => f.id)).toEqual([1]);
+
+    const headers = await cabeceras();
+    const resumen = await app.inject({ url: "/api/registros/10/2/resumen", headers });
+    expect(resumen.json()).toMatchObject({ fecha: "2026-05-25", fechaRegistro: "2026-03-06" });
+    // The related record 10/1, seen from 18/1.
+    await sql`UPDATE seguridad_legacy.tbacreditacionsistema SET fechaacreditacionsistema = NULL
+      WHERE idacreditacionsistema = 1`.execute(bd.db);
+    const relacionado = await app.inject({ url: "/api/registros/18/1/resumen", headers });
+    expect(relacionado.json().relaciones).toMatchObject([{ idTipo: 10, fecha: "2026-01-01" }]);
+    // The record page shows what is stored.
+    const ficha = await app.inject({ url: "/api/registros/10/2", headers });
+    expect(ficha.json().fecha).toBeNull();
+    // But its related records are a list.
+    const panel = await app.inject({ url: "/api/registros/18/1", headers });
+    expect(panel.json().relaciones).toMatchObject([{ idTipo: 10, fecha: "2026-01-01" }]);
+  });
+
+  it("los Excel llevan el alias del tipo, y el del catálogo solo los tipos pedidos", async () => {
+    expect(await celdas("/api/registros/exportar.xlsx?tipo=5&q=01")).toEqual([
+      ["IDRegistro", "IDTipoRegistro", "Tipo", "Asunto", "Fecha"],
+      [1, 5, "Buzón TE", expect.any(String), expect.any(Date)],
+    ]);
+    const cabecera = ["IDTipoRegistro", "TipoRegistro", "Descripción"];
+    expect(await celdas("/api/tipos/exportar.xlsx?ids=6,1")).toEqual([
+      cabecera,
+      [1, "Integración", "Solicitudes de integración de material clasificado."],
+      [6, "Nombramiento JS", "Comunicaciones de nombramiento de Jefe de Seguridad."],
+    ]);
+    expect(await celdas("/api/tipos/exportar.xlsx")).toHaveLength(22);
+    for (const ids of ["14", "1,x", ""]) {
+      const res = await app.inject({
+        url: `/api/tipos/exportar.xlsx?ids=${ids}`,
+        headers: await cabeceras(),
+      });
+      expect(res.statusCode, ids).toBe(400);
+    }
+  });
+
+  it("encuentra un valor de desplegable guardado con blancos alrededor, y solo ese valor", async () => {
+    const guardar = (id: number, valor: string) =>
+      sql`UPDATE seguridad_legacy.tbnormativas SET soportenormativa = ${valor}
+        WHERE idnormativa = ${id}`.execute(bd.db);
+    const hallados = async (soportenormativa: string) => {
+      const campos = encodeURIComponent(JSON.stringify({ soportenormativa }));
+      return (await buscar(`tipo=22&campos=${campos}`)).map((f) => f.id);
+    };
+    await guardar(2, "Papel reciclado");
+    for (const guardado of ["  Papel", "Papel  ", "\t\u00a0Papel\r\n"]) {
+      await guardar(1, guardado);
+      const res = await app.inject({ url: "/api/tipos/22/opciones", headers: await cabeceras() });
+      expect(res.json().opciones.soportenormativa).toEqual(["Papel", "Papel reciclado"]);
+      expect(await hallados("Papel"), JSON.stringify(guardado)).toEqual([1]);
+    }
+    expect(await hallados("reciclado")).toEqual([]);
+  });
 });

@@ -11,7 +11,7 @@ import {
   type RelacionFicha,
 } from "../shared/ficha.js";
 import { type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
-import { dia, errorDeConsulta, SIN_BD } from "./buscador.js";
+import { dia, errorDeConsulta, fechaMostrada, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
 
 function refColumna(aliasTabla: string, columna: string): RawBuilder<unknown> {
@@ -198,7 +198,7 @@ export async function cargarFichaRegistro(
       }>`SELECT
         ${refColumna("r", tipoDest.pk)}::int AS id,
         nullif(btrim(${refColumna("r", tipoDest.asunto)}), '') AS asunto,
-        ${dia(refColumna("r", tipoDest.fecha))} AS fecha
+        ${dia(fechaMostrada(tipoDest))} AS fecha
       FROM ${tablaLegacy(tipoDest)} r
       WHERE ${refColumna("r", tipoDest.pk)} = ANY(${[...ids]}::int[])`.execute(db);
       for (const r of destRows) {

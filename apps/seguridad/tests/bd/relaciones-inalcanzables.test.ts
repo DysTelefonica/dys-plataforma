@@ -5,6 +5,7 @@ import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
 import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
@@ -114,8 +115,37 @@ describe("related records overview and unreachable attachments over PostgreSQL",
       expect(cabecera?.slice(8)).toEqual(["TIS", "Origen"]);
       expect(filas).toHaveLength(1);
       expect(filas[0]?.slice(0, 2)).toEqual(otro);
-      expect(filas[0]?.[9]).toBe("#1 · BUZÓN TE_Seguridad_Industrial");
+      expect(filas[0]?.[9]).toBe("#1 · Buzón TE");
     }
+  });
+
+  it("exports the alias, the legal entities as stored and the date shown in the lists", async () => {
+    await sql`UPDATE seguridad_legacy.tbbuzonte SET fechabuzonte = NULL,
+        fecharegistro = '2026-05-20 10:30:00',
+        juridicatde = NULL, juridicatme = '', juridicatsol = 'No', juridicatis = 'Sí'
+      WHERE idbuzonte = 1`.execute(bd.db);
+    const headers = await cabeceras();
+    for (const url of [
+      "/api/relaciones/exportar.xlsx?tipo=5",
+      "/api/relaciones/13/1/exportar.xlsx",
+    ]) {
+      const res = await app.inject({ url, headers });
+      const [, fila = []] = await leerHojaXlsx(res.rawPayload);
+      expect(Array.from(fila.slice(0, 9), (v) => v ?? null)).toEqual([
+        ...[1, 5, "Buzón TE", expect.any(String), new Date("2026-05-20T00:00:00Z")],
+        ...[null, null, "No", "Sí"],
+      ]);
+    }
+    const esperado = {
+      fecha: "2026-05-20",
+      juridicas: { tde: false, tme: false, tsol: false, tis: true },
+    };
+    const lista = await app.inject({ url: "/api/relaciones?tipo=5", headers });
+    expect(lista.json().filas).toMatchObject([esperado]);
+    const propio = await app.inject({ url: "/api/relaciones/5/1", headers });
+    expect(propio.json().registro).toMatchObject(esperado);
+    const relacionado = await app.inject({ url: "/api/relaciones/13/1", headers });
+    expect(relacionado.json().relacionados).toMatchObject([esperado]);
   });
 
   it("detects unreachable attachments on demand and exports Excel without server path leakage", async () => {

@@ -440,15 +440,32 @@ testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
 
   const modal = dialogoRegistro(p);
   await expect(modal).toBeVisible();
-  await modal.getByLabel("Tipo de registro").selectOption("5");
-
-  // The date starts empty, as in the legacy form: keep it, keep asunto empty and zero jurídicas selected, then submit.
   let enviosPost = 0;
   p.on("request", (req) => {
-    if (req.method() === "POST" && new URL(req.url()).pathname === "/seguridad/api/registros/5") {
+    if (
+      req.method() === "POST" &&
+      new URL(req.url()).pathname.startsWith("/seguridad/api/registros/")
+    ) {
       enviosPost += 1;
     }
   });
+
+  // No type is chosen for the person: until then there are no specific fields and nothing is saved.
+  const tipo = modal.getByLabel("Tipo de registro");
+  const especificos = modal.getByRole("heading", { name: /^Campos específicos/ });
+  await expect(tipo.locator("option:checked")).toHaveText("Seleccione un tipo");
+  await expect(especificos).toHaveCount(0);
+  await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+  await expect(
+    modal.locator(".campo-error", { hasText: "Seleccione un tipo de registro." }),
+  ).toBeVisible();
+  expect(enviosPost).toBe(0);
+  await captura(p, "ES05", "-sin-tipo");
+  await tipo.selectOption("5");
+  await expect(modal.locator(".campo-error")).toHaveCount(0);
+  await expect(especificos).toBeVisible();
+
+  // The date starts empty, as in the legacy form: keep it, keep asunto empty and zero jurídicas selected, then submit.
 
   await expect(modal.getByLabel(/^Fecha\b/)).toHaveValue("");
   await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
@@ -504,6 +521,17 @@ testConBase(titulo("ES05"), async ({ page: p, abrir }) => {
   await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
   await responder(p, "Salir sin guardar");
   await expect(modal).toHaveCount(0);
+
+  // With a row selected, its type comes chosen, and that alone is not a change to lose.
+  await p.locator("#buscador-q").fill("Oficio de entrada");
+  await p.getByRole("button", { name: "Buscar", exact: true }).click();
+  await p
+    .getByRole("button", { name: /Abrir vista rápida del registro 1 de Correspondencia/ })
+    .click();
+  await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+  await expect(tipo).toHaveValue("13");
+  await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(modal).toHaveCount(0);
 });
 
 testConBase(titulo("ES06"), async ({ page: p, abrir }) => {
@@ -521,6 +549,9 @@ testConBase(titulo("ES06"), async ({ page: p, abrir }) => {
   await expect(p.locator(".quien-mira")).toContainText("Persona Prueba09");
   await expect(p.getByRole("button", { name: "Nuevo registro", exact: true })).toHaveCount(0);
   await captura(p, "ES06", "-ver-buscador");
+  await p.getByRole("button", { name: "Catálogo de tipos", exact: true }).click();
+  await expect(p.getByRole("button", { name: "Buscar", exact: true })).toHaveCount(22);
+  await expect(p.getByRole("button", { name: /^Nuevo registro/ })).toHaveCount(0);
 
   await p.goto(`${puertaVer.url}/seguridad/registros/13/1`);
   await expect(

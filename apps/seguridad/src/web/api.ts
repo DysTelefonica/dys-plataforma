@@ -269,7 +269,8 @@ export function rutaExportarRegistros(filtros: Partial<ConsultaRegistros>): stri
   return query ? `/api/registros/exportar.xlsx?${query}` : "/api/registros/exportar.xlsx";
 }
 
-export const RUTA_EXPORTAR_TIPOS = "/api/tipos/exportar.xlsx";
+export const rutaExportarTipos = (ids: readonly number[]): string =>
+  `/api/tipos/exportar.xlsx?ids=${ids.join(",")}`;
 
 export const fetchRelaciones = (
   filtros: Partial<ConsultaRelaciones>,
