@@ -23,6 +23,7 @@ const GESTIONES_UAT: ListaGestiones = {
       edicionActual: 3,
       idEdicionActual: 2,
       edicionActivaPublicada: false,
+      ultimaPublicada: { edicion: 2, fecha: "2026-11-15" },
       totalEdiciones: 2,
       riesgosActivos: 3,
       fechaUltimoCambio: "2026-12-28 16:40",
@@ -45,6 +46,7 @@ const GESTIONES_UAT: ListaGestiones = {
       edicionActual: 2,
       idEdicionActual: 5,
       edicionActivaPublicada: true,
+      ultimaPublicada: { edicion: 2, fecha: "2026-10-10" },
       totalEdiciones: 2,
       riesgosActivos: 0,
       fechaUltimoCambio: "2026-10-15 11:20",
@@ -115,7 +117,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       codigoUnico: "EXP-PRUEBA-01-R001",
       descripcion: "Retraso en permisos municipales de zanja en tramo norte",
       causaRaiz: "Tramitación concurrente con tres ayuntamientos",
-      estado: "Abierto",
+      estado: "Detectado",
       fechaEstado: "2026-12-02",
       priorizacion: 1,
       impactoGlobal: "Alto",
@@ -124,7 +126,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       plazo: "Alto",
       calidad: "Medio",
       coste: "Bajo",
-      mitigacion: "Mitigar",
+      mitigacion: "Reducir",
       contingencia: "Definida",
       requierePlanContingencia: true,
       fechaDetectado: "2026-10-14",
@@ -141,8 +143,8 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       anexos: 2,
       historico: [
         { edicion: 1, fecha: "2026-10-15", estado: "Identificado", valoracion: "Medio" },
-        { edicion: 2, fecha: "2026-11-15", estado: "Abierto", valoracion: "Alto" },
-        { edicion: 3, fecha: "2026-12-02", estado: "Abierto", valoracion: "Alto" },
+        { edicion: 2, fecha: "2026-11-15", estado: "Detectado", valoracion: "Alto" },
+        { edicion: 3, fecha: "2026-12-02", estado: "Detectado", valoracion: "Alto" },
       ],
       planes: [
         {
@@ -232,7 +234,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       codigoUnico: "EXP-PRUEBA-01-R002",
       descripcion: "Desabastecimiento puntual de empalmes ópticos sellados",
       causaRaiz: "Concentración en un único fabricante homologado",
-      estado: "Abierto",
+      estado: "Detectado",
       fechaEstado: "2026-12-05",
       priorizacion: 2,
       impactoGlobal: "Medio",
@@ -241,7 +243,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       plazo: "Medio",
       calidad: "Bajo",
       coste: "Medio",
-      mitigacion: "Mitigar",
+      mitigacion: "Reducir",
       contingencia: "No requerida",
       requierePlanContingencia: false,
       fechaDetectado: "2026-11-03",
@@ -258,7 +260,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
       anexos: 1,
       historico: [
         { edicion: 2, fecha: "2026-11-15", estado: "Identificado", valoracion: "Medio" },
-        { edicion: 3, fecha: "2026-12-05", estado: "Abierto", valoracion: "Medio" },
+        { edicion: 3, fecha: "2026-12-05", estado: "Detectado", valoracion: "Medio" },
       ],
       planes: [
         {

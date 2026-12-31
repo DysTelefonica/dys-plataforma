@@ -15,10 +15,10 @@ export const crearBd = () =>
 export type BdTemporal = Awaited<ReturnType<typeof crearBd>>;
 
 /** Runs `src/server/<guion>` against this database, matching package `db:*` commands. */
-export function ejecutar(bd: BdTemporal, guion: string) {
+export function ejecutar(bd: BdTemporal, guion: string, ...opciones: string[]) {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
-    ["--conditions=development", "--import", "tsx", join("src", "server", guion)],
+    ["--conditions=development", "--import", "tsx", join("src", "server", guion), ...opciones],
     {
       cwd: join(import.meta.dirname, "..", ".."),
       encoding: "utf8",

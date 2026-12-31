@@ -111,10 +111,10 @@ describe("esquemas compartidos de ficha, biblioteca, anexos y cambios", () => {
         impactoGlobal: "Alto",
         vulnerabilidad: "Medio",
         valoracion: "Alto",
-        mitigacion: "Mitigar",
+        mitigacion: "Reducir",
         contingencia: "Definida",
         requierePlanContingencia: true,
-        estado: "Abierto",
+        estado: "Detectado",
         fechaEstado: "2026-12-15",
         fechaDetectado: "2026-09-30",
         detectadoPor: "Persona Prueba01",
@@ -142,7 +142,7 @@ describe("esquemas compartidos de ficha, biblioteca, anexos y cambios", () => {
       materializaciones: [],
       ncsVinculadas: [],
       anexos: anexos.anexos,
-      historico: [{ edicion: 2, fecha: "2026-10-30", estado: "Abierto", valoracion: "Alto" }],
+      historico: [{ edicion: 2, fecha: "2026-10-30", estado: "Detectado", valoracion: "Alto" }],
     });
     expect(ficha.riesgo.codigo).toBe("R001");
   });
@@ -180,6 +180,7 @@ describe("guardias de rol y errores sin base de datos", () => {
       "/api/gestiones/1/riesgos/3",
       "/api/gestiones/1/anexos",
       "/api/gestiones/1/cambios",
+      "/api/gestiones/opciones-filtro",
     ]) {
       const res = await app.inject({
         url,

@@ -5,6 +5,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
+import { pipeline } from "node:stream";
 
 const PREFIJO = "/apgedys";
 const PUERTO_CERRADO = 1;
@@ -64,7 +65,8 @@ export async function abrirPuerta(
       (r) => {
         const { "set-cookie": _s, "x-lanzadera-pase": _p, ...salida } = r.headers;
         res.writeHead(r.statusCode ?? 502, salida);
-        r.pipe(res);
+        // Destroys the browser response when the application dies halfway.
+        pipeline(r, res, () => {});
       },
     );
     destino.on("error", () => {
@@ -73,7 +75,9 @@ export async function abrirPuerta(
     });
     req.pipe(destino);
   };
-  const servidor = createServer((req, res) => void atender(req, res));
+  const servidor = createServer((req, res) => {
+    atender(req, res).catch(() => res.writeHead(502).end());
+  });
   await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
   const puerta: Puerta = {
     url: `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`,

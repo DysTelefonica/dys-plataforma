@@ -1,0 +1,78 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px / 1.45 var(--letra);
+  min-height: 100vh;
+}
+main {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+a {
+  color: var(--pri);
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid var(--pri);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.intro {
+  color: var(--muted);
+}
+.note {
+  display: block;
+  font-size: inherit;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+.note.amb {
+  background: var(--amb-t);
+  border-color: var(--amb-b);
+  color: var(--amb);
+}
+.note.red {
+  background: var(--red-t);
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.note.blu {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  color: var(--blu);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pri);
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--pri);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--blu-t);
+  border-color: var(--pri-hover);
+  color: var(--pri-hover);
+}
