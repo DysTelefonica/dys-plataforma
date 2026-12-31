@@ -44,6 +44,14 @@ const alta = (id: number | string, cuerpo: unknown, headers: Record<string, stri
 const baja = (id: number | string, fecha: string, headers: Record<string, string> = cookie) =>
   app.inject({ method: "DELETE", url: `${urlHitos(id)}/${fecha}`, headers });
 
+/** Los hitos de un día tal como los lista la ficha: lo que la persona ve y confirma antes de sustituirlos. */
+async function enPantalla(id: number, dia: string) {
+  const res = await app.inject({ method: "GET", url: `/api/expedientes/${id}`, headers: cookie });
+  return (res.json() as Ficha).hitos
+    .filter((h) => h.instante === `${dia}T00:00:00`)
+    .map(({ id, descripcion, importe }) => ({ id, descripcion, importe }));
+}
+
 const HITO = {
   descripcion: "Entrega parcial",
   fecha: "2026-05-04",
@@ -258,6 +266,7 @@ describe("«upsert» por fecha (RegistrarHito :1790-1823)", () => {
       descripcion: "Inicio corregido",
       fecha: "2026-03-05",
       importe: 250,
+      sustituir: await enPantalla(EXP, "2026-03-05"),
     });
     expect(res.statusCode, res.body).toBe(204);
     const despues = await hitos(EXP);
@@ -281,7 +290,9 @@ describe("«upsert» por fecha (RegistrarHito :1790-1823)", () => {
       VALUES (${EXP}, 'Repetido 1', '2026-09-09'), (${EXP}, 'Repetido 2', '2026-09-09')`.execute(
       bd.db,
     );
-    const res = await alta(EXP, { descripcion: "Único", fecha: "2026-09-09" });
+    const sustituir = await enPantalla(EXP, "2026-09-09");
+    expect(sustituir).toHaveLength(2);
+    const res = await alta(EXP, { descripcion: "Único", fecha: "2026-09-09", sustituir });
     expect(res.statusCode, res.body).toBe(204);
     expect(resumen((await hitos(EXP)).slice(2))).toEqual([
       ["Único", "2026-09-09T00:00:00", null, null],
@@ -297,6 +308,87 @@ describe("«upsert» por fecha (RegistrarHito :1790-1823)", () => {
       ["Con hora", "2026-09-09T10:30:00", null, null],
       ["A medianoche", "2026-09-09T00:00:00", null, null],
     ]);
+  });
+});
+
+describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
+  const DIA = "2026-09-09";
+  const NUEVO = { descripcion: "El nuevo", fecha: DIA, importe: 9 };
+  const MENSAJE =
+    "Los hitos de esa fecha no son los que se han confirmado. Revíselos y vuelva a confirmar.";
+  const insertar = (descripcion: string | null, importe: number | null, fecha = DIA) =>
+    sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito, importe)
+      VALUES (${EXP}, ${descripcion}, ${fecha}::timestamp, ${importe})`.execute(bd.db);
+
+  /** El 409 no cambia nada, trae los hitos de ahora y, al confirmar esos, el alta se guarda. */
+  async function vuelveAPreguntar(sustituir: unknown) {
+    const ahora = await enPantalla(EXP, DIA);
+    const antes = await instantanea();
+    const res = await alta(EXP, { ...NUEVO, sustituir });
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json()).toEqual({ error: MENSAJE, hitos: ahora });
+    expect(await instantanea()).toBe(antes);
+    expect(avisos).toEqual([]);
+
+    const otra = await alta(EXP, { ...NUEVO, sustituir: res.json().hitos });
+    expect(otra.statusCode, otra.body).toBe(204);
+    expect((await enPantalla(EXP, DIA)).map((h) => [h.descripcion, h.importe])).toEqual([
+      ["El nuevo", 9],
+    ]);
+    expect(avisos).toHaveLength(1);
+  }
+
+  beforeEach(async () => {
+    // Como los deja el Access: la misma descripción dos veces, un importe vacío y otro hito con hora ese día.
+    await insertar("Repetido", null);
+    await insertar("Repetido", 0.1);
+    await insertar("Con hora", 5, `${DIA} 10:30:00`);
+  });
+
+  it("sin decir cuáles se sustituyen no se borra nada", async () => {
+    await vuelveAPreguntar(undefined);
+    expect(resumen(await hitos(EXP))).toContainEqual(["Con hora", "2026-09-09T10:30:00", null, 5]);
+  });
+
+  it("si aparece un tercero, se vuelve a preguntar con los tres", async () => {
+    const vistos = await enPantalla(EXP, DIA);
+    await insertar(null, null);
+    await vuelveAPreguntar(vistos);
+  });
+
+  it.each([
+    ["la descripción", sql`descripcion = 'Otra'`],
+    ["el importe, que queda vacío", sql`importe = NULL`],
+    ["la fecha: ya no es de ese día", sql`fechahito = '2026-09-10'`],
+  ])("si de uno cambia %s, se vuelve a preguntar", async (_que, cambio) => {
+    const vistos = await enPantalla(EXP, DIA);
+    await sql`UPDATE expedientes_legacy.tbexpedienteshitos SET ${cambio}
+      WHERE idhitoexpediente = ${vistos[1]?.id}`.execute(bd.db);
+    await vuelveAPreguntar(vistos);
+  });
+
+  it("si han desaparecido todos, se vuelve a preguntar con la lista vacía", async () => {
+    const vistos = await enPantalla(EXP, DIA);
+    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
+      WHERE idexpediente = ${EXP} AND fechahito = ${DIA}::timestamp`.execute(bd.db);
+    await vuelveAPreguntar(vistos);
+  });
+
+  it("un cambio de otra aplicación a medio guardar se espera y después se vuelve a preguntar", async () => {
+    const vistos = await enPantalla(EXP, DIA);
+    const antes = await hitos(EXP);
+    const { respuesta } = await bd.db.transaction().execute(async (trx) => {
+      await sql`UPDATE expedientes_legacy.tbexpedienteshitos SET importe = 77
+        WHERE idhitoexpediente = ${vistos[0]?.id}`.execute(trx);
+      const enCurso = alta(EXP, { ...NUEVO, sustituir: vistos }).then((r) => r);
+      await new Promise((seguir) => setTimeout(seguir, 300));
+      return { respuesta: enCurso };
+    });
+    const res = await respuesta;
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json().hitos[0].importe).toBe(77);
+    expect(await hitos(EXP)).toHaveLength(antes.length);
+    expect(avisos).toEqual([]);
   });
 });
 
@@ -475,11 +567,11 @@ describe("validaciones: mensajes literales del legacy y nada cambia al rechazar"
 });
 
 describe("concurrencia", () => {
-  it("tres altas simultáneas en la misma fecha dejan exactamente un hito", async () => {
+  it("de tres altas simultáneas en la misma fecha se guarda una y las otras preguntan antes de sustituirla", async () => {
     const respuestas = await Promise.all(
       ["Uno", "Dos", "Tres"].map((descripcion) => alta(EXP, { descripcion, fecha: "2026-10-10" })),
     );
-    expect(respuestas.map((r) => r.statusCode)).toEqual([204, 204, 204]);
+    expect(respuestas.map((r) => r.statusCode).sort()).toEqual([204, 409, 409]);
     const ese = (await hitos(EXP)).filter((h) => h.fechahito === "2026-10-10T00:00:00");
     expect(ese).toHaveLength(1);
     expect(["Uno", "Dos", "Tres"]).toContain(ese[0]?.descripcion);

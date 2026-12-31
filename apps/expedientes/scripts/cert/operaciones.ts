@@ -1226,12 +1226,19 @@ async function hitos(run: Run, id: number): Promise<void> {
     fin: null,
     importe: null,
   };
+  const cuerpoH1b = { descripcion: h1b.descripcion, fecha: h1b.fecha };
+  const sustituir = await filas(
+    run.db,
+    sql`SELECT idhitoexpediente AS id, descripcion, importe::float8 AS importe
+      FROM expedientes_legacy.tbexpedienteshitos
+      WHERE idexpediente = ${id} AND fechahito = ${h1b.fecha}::timestamp`,
+  );
   await ejecutar(
     run,
     S,
     "POST hito en la misma fecha (sobrescribe)",
     id,
-    () => peticion(run, "POST", url, { descripcion: h1b.descripcion, fecha: h1b.fecha }),
+    () => peticion(run, "POST", url, { ...cuerpoH1b, sustituir }),
     204,
     "registra",
   );
