@@ -6,6 +6,7 @@ on:
       - apps/gestion-riesgos/src/web/**
       - apps/gestion-riesgos/uat/**
       - apps/gestion-riesgos/src/shared/**
+      - apps/gestion-riesgos/src/server/**
       - paquetes/ui/**
       - package.json
       - pnpm-lock.yaml
@@ -37,6 +38,11 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.sha || github.sha }}
+      - name: Anotar los commits probados
+        env:
+          SHA_PR: ${{ inputs.sha || github.event.pull_request.head.sha }}
+        run: |
+          printf -- '- Commit de la PR o indicado a mano: `%s`\n- Commit probado (en una PR, su mezcla con main): `%s`\n' "$SHA_PR" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -54,6 +60,7 @@ jobs:
           printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' '<fontconfig>' '<match target="pattern"><test qual="any" name="family"><string>system-ui</string></test><edit name="family" mode="assign" binding="strong"><string>Roboto</string></edit></match>' '<match target="pattern"><test qual="any" name="family"><string>sans-serif</string></test><edit name="family" mode="assign" binding="strong"><string>Roboto</string></edit></match>' '</fontconfig>' > "$HOME/.config/fontconfig/fonts.conf"
           fc-cache -f
           fc-match system-ui
+          fc-match system-ui | grep -q '"Roboto"'
       - run: pnpm --filter gestion-riesgos-web uat
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
