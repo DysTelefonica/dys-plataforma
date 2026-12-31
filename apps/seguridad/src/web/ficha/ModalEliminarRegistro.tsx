@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { CODIGO_CONFLICTO_DEPENDENCIAS } from "../../shared/escritura";
+import { CODIGO_CONFLICTO_DEPENDENCIAS, type RecuentosBaja } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { ErrorApi, eliminarRegistro } from "../api";
@@ -25,21 +25,37 @@ function describirDependencias(adjuntos: number, relaciones: number): string {
   return partes.join(" y ");
 }
 
-/** Safe-delete confirmation modal with client pre-check and HTTP 409 dependency conflict handling. */
+const esConflicto = (error: unknown): error is ErrorApi =>
+  error instanceof ErrorApi &&
+  error.estado === 409 &&
+  error.codigo === CODIGO_CONFLICTO_DEPENDENCIAS;
+
+/** Confirms the deletion of a record with the attachments and relations that go with it. */
 export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmarActuar, setConfirmarActuar] = useState(false);
+  /** The counts of the last 409: they replace those of the record as it was opened. */
+  const [recuentosNuevos, setRecuentosNuevos] = useState<RecuentosBaja | null>(null);
 
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const mutacion = useMutation({
-    mutationFn: (confirmado: boolean) => eliminarRegistro(ficha.idTipo, ficha.id, confirmado),
+    mutationFn: ({ confirmado, ...recuentos }: RecuentosBaja & { confirmado: boolean }) =>
+      eliminarRegistro(ficha.idTipo, ficha.id, recuentos, confirmado),
+    onError: (error) => {
+      if (!esConflicto(error)) return;
+      const { adjuntos = 0, relaciones = 0 } = error.detalles ?? {};
+      setRecuentosNuevos({ adjuntos, relaciones });
+    },
     onSuccess: async () => {
       queryClient.removeQueries({ queryKey: ["registro-ficha", ficha.idTipo, ficha.id] });
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["registro-ficha"] }),
+        queryClient.invalidateQueries({ queryKey: ["registro-resumen"] }),
         queryClient.invalidateQueries({ queryKey: ["registros"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones"] }),
+        queryClient.invalidateQueries({ queryKey: ["relaciones-detalle"] }),
       ]);
       onCerrar();
       navigate(`/buscador?tipo=${ficha.idTipo}`, {
@@ -54,6 +70,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
     if (!abierto) {
       reset();
       setConfirmarActuar(false);
+      setRecuentosNuevos(null);
       return;
     }
     const alTecla = (evento: KeyboardEvent) => {
@@ -67,16 +84,10 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
   if (!abierto) return null;
 
   const errorApi = mutacion.error instanceof ErrorApi ? mutacion.error : null;
-  const esConflicto409 =
-    errorApi?.estado === 409 && errorApi.codigo === CODIGO_CONFLICTO_DEPENDENCIAS;
-
-  const adjuntos = esConflicto409
-    ? (errorApi.detalles?.adjuntos ?? ficha.adjuntos.length)
-    : ficha.adjuntos.length;
-  const relaciones = esConflicto409
-    ? (errorApi.detalles?.relaciones ?? ficha.relaciones.length)
-    : ficha.relaciones.length;
-  const tieneDependencias = adjuntos > 0 || relaciones > 0;
+  const { adjuntos, relaciones } = recuentosNuevos ?? {
+    adjuntos: ficha.adjuntos.length,
+    relaciones: ficha.relaciones.length,
+  };
 
   return (
     <div
@@ -121,25 +132,27 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
             </p>
           </div>
 
-          {tieneDependencias ? (
-            <div className="note amb" role="alert">
+          <div className="note red" role="alert">
+            {recuentosNuevos && (
               <p>
-                <b>No se puede eliminar este registro</b> porque tiene{" "}
-                {describirDependencias(adjuntos, relaciones)}.
+                Los documentos adjuntos o las relaciones de este registro han cambiado desde que
+                abrió la ficha. Revise los recuentos antes de eliminarlo.
               </p>
-              <p className="detalle-conflicto-baja">
-                Para evitar elementos huérfanos, retire primero esas dependencias antes de
-                eliminarlo (documentos adjuntos: {adjuntos}; relaciones: {relaciones}).
-              </p>
-            </div>
-          ) : (
-            <div className="note red" role="alert">
+            )}
+            <p>
               <b>Esta acción es irreversible.</b> El registro #{ficha.id} se eliminará
               permanentemente y no podrá recuperarse.
-            </div>
-          )}
+            </p>
+            {adjuntos + relaciones > 0 && (
+              <p className="detalle-conflicto-baja">
+                {adjuntos + relaciones === 1 ? "Se eliminará" : "Se eliminarán"} también{" "}
+                <b>{describirDependencias(adjuntos, relaciones)}</b>.
+                {relaciones > 0 && " Los registros relacionados se conservan."}
+              </p>
+            )}
+          </div>
 
-          {mutacion.error && !esConflicto409 && (
+          {mutacion.error && !esConflicto(mutacion.error) && (
             <p className="note red" role="alert">
               {errorApi
                 ? (errorApi.texto ?? "No se ha podido eliminar el registro. Inténtelo de nuevo.")
@@ -147,7 +160,7 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
             </p>
           )}
 
-          {!tieneDependencias && modoActuar && (
+          {modoActuar && (
             <div className="confirmacion-actuar">
               <label className="confirmacion-actuar-label">
                 <input
@@ -176,8 +189,10 @@ export function ModalEliminarRegistro({ abierto, ficha, me, onCerrar }: Props) {
           <button
             type="button"
             className="btn dng btn-compacto"
-            disabled={tieneDependencias || mutacion.isPending || (modoActuar && !confirmarActuar)}
-            onClick={() => mutacion.mutate(modoActuar && confirmarActuar)}
+            disabled={mutacion.isPending || (modoActuar && !confirmarActuar)}
+            onClick={() =>
+              mutacion.mutate({ adjuntos, relaciones, confirmado: modoActuar && confirmarActuar })
+            }
           >
             <Icon nombre="trash" tam="sm" />
             <span>{mutacion.isPending ? "Eliminando…" : "Eliminar definitivamente"}</span>

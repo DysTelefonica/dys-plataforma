@@ -5,6 +5,7 @@ import { paramsTipoSchema } from "../shared/buscador.js";
 import {
   CODIGO_CONFLICTO_DEPENDENCIAS,
   type CuerpoEdicionRegistro,
+  consultaBajaRegistroSchema,
   cuerpoEdicionRegistroSchema,
   SIN_USUARIO_DE_RED,
   validarCuerpoParaTipo,
@@ -12,6 +13,12 @@ import {
 } from "../shared/escritura.js";
 import { type FichaRegistro, paramsFichaRegistroSchema } from "../shared/ficha.js";
 import { type CampoExtra, type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
+import {
+  borrarFicheroAdjunto,
+  CLAVE_COMPROBACION,
+  comprobarAlmacen,
+  SIN_ALMACEN,
+} from "./adjuntos-escritura.js";
 import { errorDeConsulta, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
 import { cargarFichaRegistro, leerRegistroEditable } from "./ficha.js";
@@ -60,6 +67,16 @@ function asignaciones(
   ];
 }
 
+/** Undoes the deletion: there was something the person had not confirmed. */
+class RecuentosDistintos extends Error {
+  constructor(
+    readonly adjuntos: number,
+    readonly relaciones: number,
+  ) {
+    super("Attachments or relations changed while deleting");
+  }
+}
+
 function mensajeConflictoDependencias(adjuntos: number, relaciones: number): string {
   const partes: string[] = [];
   if (adjuntos > 0) {
@@ -68,7 +85,11 @@ function mensajeConflictoDependencias(adjuntos: number, relaciones: number): str
   if (relaciones > 0) {
     partes.push(relaciones === 1 ? "1 relación" : `${relaciones} relaciones`);
   }
-  return `No se puede eliminar el registro porque tiene ${partes.join(" y ")}. Retire primero esas dependencias antes de eliminarlo.`;
+  const tiene =
+    partes.length > 0
+      ? `tiene ${partes.join(" y ")}`
+      : "no tiene documentos adjuntos ni relaciones";
+  return `El registro ${tiene}. Para eliminarlo, confirme esos recuentos.`;
 }
 
 export function registrarEscritura(
@@ -228,13 +249,17 @@ export function registrarEscritura(
     },
   );
 
-  // Safe delete: locks the row, rejects with 409 if attachments or relations exist, otherwise deletes.
-  app.delete<{ Params: { idTipo: string; id: string } }>(
+  // Deletes the record with its attachments and relations, only if they are as many as the person confirmed.
+  app.delete<{ Params: { idTipo: string; id: string }; Querystring: Record<string, unknown> }>(
     "/api/registros/:idTipo/:id",
     async (request, reply) => {
       const parsedParams = paramsFichaRegistroSchema.safeParse(request.params);
       if (!parsedParams.success) {
         return reply.code(400).send({ error: errorDeConsulta(parsedParams.error) });
+      }
+      const confirmados = consultaBajaRegistroSchema.safeParse(request.query);
+      if (!confirmados.success) {
+        return reply.code(400).send({ error: errorDeConsulta(confirmados.error) });
       }
       if (!db) return reply.code(503).send({ error: SIN_BD });
 
@@ -244,7 +269,7 @@ export function registrarEscritura(
         return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
       }
 
-      const resultado = await db.transaction().execute(async (trx) => {
+      const borrar = db.transaction().execute(async (trx) => {
         const { rows: existentes } = await sql<{ id: number }>`
           SELECT ${sql.ref(tipo.pk)}::int AS id
           FROM ${tablaLegacy(tipo)}
@@ -270,15 +295,48 @@ export function registrarEscritura(
 
         const adjuntos = Number(adjRes.rows[0]?.total ?? 0);
         const relaciones = Number(relRes.rows[0]?.total ?? 0);
-        if (adjuntos > 0 || relaciones > 0) {
+        if (adjuntos !== confirmados.data.adjuntos || relaciones !== confirmados.data.relaciones) {
           return { estado: "conflicto" as const, adjuntos, relaciones };
+        }
+
+        if (adjuntos > 0) {
+          const fallo = almacen
+            ? await comprobarAlmacen(almacen, CLAVE_COMPROBACION, request.log, {
+                tipo_id: tipo.id,
+                registro_id: id,
+              })
+            : { estado: 503, error: SIN_ALMACEN };
+          if (fallo) return { estado: "sin_almacen" as const, fallo };
+        }
+
+        const { rows: adjuntosBorrados } = await sql<{ id: number; nombre_almacen: string | null }>`
+          DELETE FROM seguridad_legacy.tb0adjuntos
+          WHERE idtiporegistro = ${tipo.id} AND idregistro = ${id}
+          RETURNING idadjunto::int AS id, nullif(btrim(nombreadjunto), '') AS nombre_almacen`.execute(
+          trx,
+        );
+
+        const { rows: relacionesBorradas } = await sql`
+          DELETE FROM seguridad_legacy.tb0registrosrelacionados
+          WHERE (idtiporegistroarelacionar = ${tipo.id} AND idregistroarelacionar = ${id})
+             OR (idtiporegistrorelacionado = ${tipo.id} AND idregistrorelacionado = ${id})
+          RETURNING 1`.execute(trx);
+
+        // The legacy application writes without taking the lock above.
+        if (adjuntosBorrados.length !== adjuntos || relacionesBorradas.length !== relaciones) {
+          throw new RecuentosDistintos(adjuntosBorrados.length, relacionesBorradas.length);
         }
 
         await sql`
           DELETE FROM ${tablaLegacy(tipo)}
           WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(trx);
 
-        return { estado: "borrado" as const };
+        return { estado: "borrado" as const, adjuntos, relaciones, adjuntosBorrados };
+      });
+      const resultado = await borrar.catch((error: unknown) => {
+        if (!(error instanceof RecuentosDistintos)) throw error;
+        const { adjuntos, relaciones } = error;
+        return { estado: "conflicto" as const, adjuntos, relaciones };
       });
 
       if (resultado.estado === "no_encontrado") {
@@ -292,6 +350,20 @@ export function registrarEscritura(
           relaciones: resultado.relaciones,
         });
       }
+      if (resultado.estado === "sin_almacen") {
+        return reply.code(resultado.fallo.estado).send({ error: resultado.fallo.error });
+      }
+
+      // Only now that the database has confirmed: a file cannot be brought back.
+      for (const { id: idAdjunto, nombre_almacen: clave } of resultado.adjuntosBorrados) {
+        if (almacen && clave) {
+          await borrarFicheroAdjunto(almacen, clave, request.log, {
+            tipo_id: tipo.id,
+            registro_id: id,
+            adjunto_id: idAdjunto,
+          });
+        }
+      }
 
       // D106: Audit log with opaque IDs only; never log asunto, notas, field values, names, or emails.
       app.observability.audit({
@@ -302,6 +374,8 @@ export function registrarEscritura(
         details: {
           tipo_id: tipo.id,
           registro_id: id,
+          adjuntos: resultado.adjuntos,
+          relaciones: resultado.relaciones,
         },
       });
 

@@ -62,6 +62,7 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
           return { estado: "sin_origen" as const };
         }
 
+        // Locked: it cannot be deleted before this relation is stored.
         const destinoRes = await sql<{
           id: number;
           asunto: string | null;
@@ -72,7 +73,7 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
             ${dia(sql.ref(tipoDestino.fecha))} AS fecha
           FROM ${tablaLegacy(tipoDestino)}
           WHERE ${sql.ref(tipoDestino.pk)} = ${idRegistroDestino}
-          LIMIT 1`.execute(trx);
+          FOR KEY SHARE`.execute(trx);
         const destino = destinoRes.rows[0];
         if (!destino) {
           return { estado: "sin_destino" as const };
