@@ -143,6 +143,8 @@ export const panelColaSchema = z.object({
       auto: z.number().int().nonnegative(),
       manual: z.number().int().nonnegative(),
     }),
+    /** Minutos que lleva esperando la fila «Pendiente» más antigua de toda la cola; nulo si no hay ninguna. */
+    esperaMinutos: z.number().int().nonnegative().nullable(),
     filas: z.array(filaColaAhoraSchema),
   }),
 });

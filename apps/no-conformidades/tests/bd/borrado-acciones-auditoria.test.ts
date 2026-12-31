@@ -22,7 +22,8 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
  * Borrar una acción o una tarea de una NC de auditoría, y lo que pasa con los ficheros de los documentos que se conservan.
- * Lo que hace el código igual en las de proyecto se prueba entero en borrado-acciones-proyecto.
+ * Lo que hace el código igual en las de proyecto se prueba entero en borrado-acciones-proyecto. Al final, los ficheros de
+ * la que cambia de número al cambiar de tipo, que también cambian de carpeta.
  */
 
 type Fila = Record<string, unknown>;
@@ -992,5 +993,57 @@ describe("borrar una tarea mientras otra persona da por conforme el control de e
       cuerpo: { estadoAntes: "Cerrada", estado: "Cerrada" },
     });
     await quedaCerrada(ids);
+  });
+});
+
+describe("cambiar el tipo con otro número", () => {
+  /** Con un documento suyo y dos de su tarea; el 1 de «OB» está ocupado. */
+  const preparar = async () => {
+    const ids = await conDocumentos();
+    const deNc = { documento: "Acta", nombreanexo: "NC01_01.pdf" };
+    const acta = await nuevoDocumento({ ...deNc, idnoconformidad: ids.id }, ids.deNc);
+    const otra = await nuevaNc({ idauditoria: ids.auditoria, tipo: "OB" });
+    // La otra usa el mismo fichero.
+    await nuevoDocumento({ ...deNc, idnoconformidad: otra.id });
+    const { valores: base } = (await llamar("GET", `${RAIZ}/${ids.id}/edicion`)).cuerpo;
+    const cuerpo = { base, valores: { ...base, tipo: "OB" }, numero: "2" };
+    const confirmar = (en = app) => llamar("PUT", `${RAIZ}/${ids.id}`, cuerpo, {}, en);
+    return { ...ids, acta, confirmar };
+  };
+
+  it("sus ficheros y los de sus tareas pasan a la carpeta del número nuevo; el que usa otra, además, se queda", async () => {
+    const { carpeta, deNc, deTarea, uno, dos, acta, accion, confirmar } = await preparar();
+    // Una tarea antigua sin número: su fichero no se puede encontrar, ni antes ni después.
+    const sinNumero = await nuevaTarea(accion, { naccion: null });
+    await nuevoDocumento({ idaccionrealizada: sinNumero, nombreanexo: "Antiguo.pdf" });
+    const antes = await todo();
+    expect(await confirmar()).toMatchObject({ estado: 200, cuerpo: { tipo: "OB", numero: "2" } });
+    const nueva = `${carpeta}/NC02`;
+    expect(await enCarpeta()).toEqual({
+      ...movidos(antes, {
+        [`${deTarea}/AR01_01.pdf`]: `${nueva}/AR01/AR01_w${uno}.pdf`,
+        [`${deTarea}/AR01_02.pdf`]: `${nueva}/AR01/AR01_w${dos}.pdf`,
+      }),
+      [`${nueva}/NC02_w${acta}.pdf`]: `${deNc}/NC01_01.pdf`,
+    });
+    for (const [id, contenido] of [
+      [acta, `${deNc}/NC01_01.pdf`],
+      [uno, `${deTarea}/AR01_01.pdf`],
+    ]) {
+      const url = `${RAIZ}/documentos/${id}`;
+      expect((await app.inject({ url, headers: await cabeceras() })).body).toBe(contenido);
+    }
+  });
+
+  it("si no se pueden mover, no se guarda nada", async () => {
+    const { confirmar } = await preparar();
+    const sinCarpeta = await crearApp(join(raiz, "no-montada"));
+    await seRechaza(() => confirmar(sinCarpeta), 503, SIN_ALMACEN);
+    await sinCarpeta.close();
+    const antes = await todo();
+    await alConfirmar("RAISE EXCEPTION 'falla al confirmar';", async () => {
+      expect((await confirmar()).estado).toBe(500);
+    });
+    expect(await todo()).toEqual(antes);
   });
 });

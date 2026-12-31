@@ -1,13 +1,19 @@
 import { execFileSync } from "node:child_process";
 import type { APIResponse, Browser, Page } from "@playwright/test";
 import { expect, iniciarSesion, test, titulo } from "./ayudas";
-import { aplicarPreparacion, lineasDeRegistro, psql, Registro, vitest } from "./desarrollo";
+import {
+  aplicarPreparacion,
+  entregarPendientes,
+  lineasDeRegistro,
+  psql,
+  Registro,
+  vitest,
+} from "./desarrollo";
 
 /*
  * UAT de la edición de empresas: casos de desarrollo (MD*). Datos de uat/datos/preparacion-empresas.sql (empresas
  * 99700001-99700028 y expedientes 99701-99709 y 99720-99726). Cada caso crea sus propias empresas por la API; los que usan las del
- * fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`, porque la aplicación del UAT
- * lleva `E2E_CARPETA_ENTRADA` (adaptador real).
+ * fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`.
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-empresas.sql"));
@@ -544,8 +550,9 @@ test(titulo("MD07"), async ({ page }) => {
     ]);
   }
   reg.nota(
-    "El nemotécnico no va en el JSON de E2E (solo el nombre de la empresa): la huella no cambia y no se encola nada",
+    "El nemotécnico no va en el JSON de E2E (solo el nombre de la empresa): entregado lo pendiente, la huella no cambia y no se encola nada",
   );
+  entregarPendientes(reg, 99706, 99707);
   for (const [que, cambio] of [
     ["nemotécnico", { nemotecnico: "UATE17B" }],
     ["CIF", { cif: "UATN-MD07" }],

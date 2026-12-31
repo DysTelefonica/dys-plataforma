@@ -66,5 +66,5 @@ export const fetchEdicionNcAuditoria = (id: number, signal?: AbortSignal) =>
 export const guardarNcAuditoria = (
   me: Me,
   id: number,
-  cambio: { base: ValoresNcAuditoria; valores: ValoresNcAuditoria },
+  cambio: { base: ValoresNcAuditoria; valores: ValoresNcAuditoria; numero?: string },
 ) => escribir(me, "PUT", `/api/nc-auditoria/${id}`, cambio, ncGuardada);

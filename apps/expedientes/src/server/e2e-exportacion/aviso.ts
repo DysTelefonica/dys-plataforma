@@ -3,11 +3,11 @@ import type { Database } from "../db.js";
 import { asignarOrdinalesFaltantes, CLAVE_BLOQUEO_E2E, familiaDe, type Trx } from "../e2e.js";
 import { generarJsonE2E } from "../e2e-json/index.js";
 import type { PuertoAvisoCambioE2E, SolicitudAvisoE2E } from "../notificar-e2e.js";
-import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
+import { insertarFilaColaE2E } from "./exportar.js";
 
 /**
- * Adaptador real de `PuertoAvisoCambioE2E` (odd/tasks/e2e-exportador.md T7): calca
- * `NotifyChange` (modNotifyChangeE2E.bas:50-135) con el contrato de entrega de L13-L16.
+ * Adaptador real de `PuertoAvisoCambioE2E`: calca `NotifyChange`
+ * (modNotifyChangeE2E.bas:50-135).
  *
  *  1. Si el expediente avisado no está enlazado a E2E (`EstaVinculado`: un enlace sin `FechaBaja`), no
  *     hace nada (:61).
@@ -18,38 +18,32 @@ import { exportarFamiliaE2E, type OpcionesExportacionE2E } from "./exportar.js";
  *     cambie; después JSON y hash con ordinal 0 (:88-96): el hash no depende del `meta`, así que sirve
  *     para comparar sin gastar un valor de la secuencia.
  *  3. Si `HashUltimaExportacion` de la raíz no está vacío y es igual al hash, no hace nada (:111).
- *  4. Si no, exporta como Enlazar (`exportarFamiliaE2E`: ordinal de la secuencia, fila `Enviado`/`Auto`
- *     con `IDUsuarioOrigen` Null, `HashUltimaExportacion`, entrega) y, ya registrada la fila, escribe
- *     `HashActual` de la raíz (:118-132). Si falla la entrega, se deshace todo y `HashActual` no cambia.
+ *  4. Si no, encola la familia como Enlazar (`insertarFilaColaE2E`: fila `Auto`/`Pendiente`, con
+ *     `IDUsuarioOrigen` Null) y, solo entonces, escribe `HashActual` de la raíz (:118-132). La entrega y
+ *     `HashUltimaExportacion` son de Automatización: hasta que entrega, cada aviso deja otra fila.
  *
  * Transacción propia, DESPUÉS del COMMIT del negocio (como el legacy, que lo llama tras `CommitTrans`):
  * lo guardado nunca se deshace. Ordena los bloqueos igual que Enlazar (las filas de la familia por id y
- * después el bloqueo de aviso de E2E) para no interbloquearse con él, y el bloqueo de aviso serializa
- * dos avisos de la misma familia: el segundo lee ya el `HashUltimaExportacion` del primero y no exporta
- * otra vez. Nunca lanza (el legacy: `On Error GoTo ErrorHandler` sin propagar, :56 y :135-138): cualquier
- * fallo se registra con nivel ERROR y se deja pasar.
- *
- * Diferencia con el legacy, a favor de la paridad de resultado: `NotifyChange` lee `HashUltimaExportacion`
- * y escribe `HashActual` del expediente avisado (:105, :128), pero el drainer del legacy anota
- * `HashUltimaExportacion` en la raíz (odd/tasks/e2e-exportador.md L3-L4); avisando por un miembro que no
- * es la raíz, el legacy no encontraba nunca el hash y encolaba en cada aviso. Aquí ambos van a la raíz.
+ * después el bloqueo de aviso de E2E) para no interbloquearse con él. Nunca lanza (el legacy: `On Error
+ * GoTo ErrorHandler` sin propagar, :56 y :135-138): cualquier fallo se registra con nivel ERROR y se deja
+ * pasar.
  */
 
 /** Usuario del `meta` del JSON cuando quien avisa no lo da; no entra en el hash. */
 const USUARIO_POR_DEFECTO = "expedientes-web";
 
-export type OpcionesAvisoE2E = OpcionesExportacionE2E & { db: Kysely<Database> };
+export type OpcionesAvisoE2E = { db: Kysely<Database>; ahora: () => Date };
 
-/** `NotifyChange` dentro de la transacción; devuelve si exportó. */
+/** `NotifyChange` dentro de la transacción. */
 async function notificarCambio(
   trx: Trx,
-  opciones: OpcionesExportacionE2E,
+  ahora: () => Date,
   solicitud: SolicitudAvisoE2E,
-): Promise<boolean> {
+): Promise<void> {
   const { expediente } = solicitud;
   const enlazado = await sql`SELECT 1 FROM expedientes_legacy.tbe2eenlaces
     WHERE idexpediente = ${expediente} AND fechabaja IS NULL`.execute(trx);
-  if (enlazado.rows.length === 0) return false;
+  if (enlazado.rows.length === 0) return;
 
   const familia = await familiaDe(trx, expediente);
   const raiz = familia[0] as number;
@@ -63,7 +57,7 @@ async function notificarCambio(
 
   const usuario = solicitud.usuario ?? USUARIO_POR_DEFECTO;
   const { hash } = await generarJsonE2E(trx, familia, {
-    generadoEn: opciones.ahora(),
+    generadoEn: ahora(),
     usuario,
     ordinal: 0,
   });
@@ -71,37 +65,33 @@ async function notificarCambio(
     await sql<{ h: string | null }>`SELECT hashultimaexportacion AS h
       FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${raiz}`.execute(trx)
   ).rows[0]?.h;
-  if (ultimo && ultimo === hash) return false;
+  if (ultimo && ultimo === hash) return;
 
-  const resultado = await exportarFamiliaE2E(trx, opciones, {
+  const fila = await insertarFilaColaE2E(trx, ahora(), {
     raiz,
     ids: familia,
     tipoOrigen: "Auto",
     idUsuario: null,
     usuario,
-    escribirHashActual: true,
-    operacion: "la exportación",
     log: solicitud.log,
   });
+  await sql`UPDATE expedientes_legacy.tbexpedientes SET hashactual = ${fila.hash}
+    WHERE idexpediente = ${raiz}`.execute(trx);
   solicitud.log.info(
-    { expediente, raiz, ordinal: resultado.ordinal },
-    "Cambio de un expediente enlazado exportado a E2E",
+    { expediente, raiz, ordinal: fila.ordinal },
+    "Cambio de un expediente enlazado encolado para E2E",
   );
-  return true;
 }
 
-export function crearAdaptadorAvisoE2E({
-  db,
-  ...opciones
-}: OpcionesAvisoE2E): PuertoAvisoCambioE2E {
+export function crearAdaptadorAvisoE2E({ db, ahora }: OpcionesAvisoE2E): PuertoAvisoCambioE2E {
   return {
     async avisar(solicitud) {
       try {
-        await db.transaction().execute((trx) => notificarCambio(trx, opciones, solicitud));
+        await db.transaction().execute((trx) => notificarCambio(trx, ahora, solicitud));
       } catch (error) {
         solicitud.log.error(
           { expediente: solicitud.expediente, err: error },
-          "No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada",
+          "No se pudo encolar para E2E el cambio del expediente: lo guardado se mantiene",
         );
       }
     },

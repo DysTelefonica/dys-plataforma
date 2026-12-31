@@ -15,7 +15,7 @@ import { crearLanzadera } from "./pases.js";
  * aplicación (`DELETE /api/expedientes/:id`, src/server/eliminar.ts). «Eliminar» borra solo las 12 tablas del
  * expediente, como el legacy. El Gestor E2E
  * y los avisos a E2E escriben, además, en tablas compartidas que el recorrido no puede dejar con restos:
- * una fila Manual/Pendiente en `tbe2ecola` la recogería el drainer de PostgreSQL y la enviaría a E2E.
+ * una fila Pendiente en `tbe2ecola` la recogería el drainer de PostgreSQL y la enviaría a E2E.
  * Es limpieza de la prueba, no una función de la aplicación: SQL plano con parámetros, siempre con
  * `WHERE idexpediente = ANY(<ids capturados>)` (`run.creados`, que cada alta rellena al crearse).
  */

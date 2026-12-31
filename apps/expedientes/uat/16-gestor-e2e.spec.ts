@@ -65,7 +65,11 @@ async function contador(page: Page, nombre: "Pendiente" | "Enviado" | "Error") {
 
 const totalAhora = async (page: Page) =>
   Number(
-    ((await cola(page).locator(".ge-cn").textContent()) ?? "").match(/Total encolado = (\d+)/)?.[1],
+    (
+      (await cola(page)
+        .getByText(/^Total encolado = /)
+        .textContent()) ?? ""
+    ).match(/Total encolado = (\d+)/)?.[1],
   );
 
 async function empezarVerComo(page: Page, motivo: string) {
@@ -111,6 +115,12 @@ test(titulo("EU01"), async ({ page }) => {
   await expect(cola(page).getByRole("list", { name: "Resumen de la cola ahora" })).toContainText(
     /Pendiente\s*\d+\s*Enviado\s*\d+\s*Error\s*\d+/,
   );
+  // La fila 8003 espera desde ayer a las 18:00 (preparacion-gestor-e2e.sql).
+  await expect(
+    cola(page).getByText(
+      /^La fila pendiente más antigua espera desde hace (\d+ h( \d+ min)?|1 día( y \d+ h)?)\.$/,
+    ),
+  ).toBeVisible();
   await expect(cola(page).getByRole("button", { name: "Refrescar" })).toBeVisible();
   await expect(
     cola(page).getByText(/^Generado el \d\d\/\d\d\/\d{4} a las \d\d:\d\d:\d\d$/),

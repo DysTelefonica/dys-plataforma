@@ -158,5 +158,13 @@
     "titulo": "Dos filtros seguidos",
     "criterio": "DADA la búsqueda de no conformidades, CUANDO se eligen dos filtros, o un filtro y un enlace del recuento, antes de que la pantalla se repinte, ENTONCES se conservan los dos cambios; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
     "ref": "src/web/parametros.ts, src/web/ListaBusqueda.tsx"
+  },
+  {
+    "id": "BU21",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Buscar el expediente por el que se filtra",
+    "criterio": "DADO un técnico en la búsqueda, CUANDO busca un expediente por parte del título o del nemotécnico, o por su responsable de Calidad, ENTONCES ve el nemotécnico, el código y el título de los que coinciden; con uno solo por texto, o al elegirlo, la lista queda filtrada por él.",
+    "ref": "NC-023 y 102; src/web/BuscarExpediente.tsx"
   }
 ]

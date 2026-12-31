@@ -282,13 +282,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     contenido: [
       "La cabecera muestra el código, el título, el estado, el tipo y el enlace de vuelta a la pantalla desde la que llegó («Volver a la bandeja», «Volver a la búsqueda» o «Volver a la búsqueda simplificada»).",
       "Durante la edición de «General» y «Entidades» dispone de alta rápida para añadir valores a los catálogos sin salir de la ficha, así como el alta de usuario técnico en «Entidades».",
-      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos; el principal se sincroniza con la pestaña «General».",
+      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos. La pestaña «General» solo los muestra: registrar la cabecera no los cambia.",
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
       "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
-      "src/web/FichaEdicion.tsx": "42a7c1832641",
+      "src/web/FichaEdicion.tsx": "2e9c50bd58ad",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
       "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",
@@ -354,11 +354,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Para enlazar un expediente nuevo con E2E hágalo desde «Búsqueda de expedientes»; una vez enlazado aparece en «Gestor E2E».",
+      "Al enlazar una familia, al cambiar un expediente enlazado y al pulsar «Exportar a E2E ahora», la familia queda en la cola como «Pendiente». El proceso de Automatización la entrega a E2E y la pasa a «Enviado».",
+      "En «Ahora», bajo los totales, se indica cuánto lleva esperando la fila pendiente más antigua. Si no hay ninguna pendiente, no aparece.",
       "Solo las personas tramitadoras pueden abrir esta pantalla. En «Ver como» se consulta toda la información sin ejecutar acciones.",
     ],
     revisado: {
       "src/web/GestorE2e.tsx": "e81f7a4c088c",
-      "src/web/GestorE2eCola.tsx": "2149b743883e",
+      "src/web/GestorE2eCola.tsx": "1f748834775a",
     },
   },
   {

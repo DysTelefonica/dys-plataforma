@@ -60,8 +60,6 @@ const BASE = {
   idorganocontratacion: 9301,
   idejercito: 9301,
   idoficinaprograma: 9301,
-  idresponsablecalidad: null as number | null,
-  idresponsableseguridad: null as number | null,
   cods4h: "S4H-9314",
   npedido: "PED-9314",
   codproyecto: "PROY-9314",
@@ -409,8 +407,6 @@ describe("guardar la cabecera", () => {
       idorganocontratacion: 9302,
       idejercito: 9302,
       idoficinaprograma: 9302,
-      idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
-      idresponsableseguridad: ADMIN1_ID.lanzadera,
       cods4h: "S4H-NUEVO",
       npedido: "PED-NUEVO",
       codproyecto: "PROY-NUEVO",
@@ -444,8 +440,6 @@ describe("guardar la cabecera", () => {
       idorganocontratacion: 9302,
       idejercito: 9302,
       idoficinaprograma: 9302,
-      idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
-      idresponsableseguridad: ADMIN1_ID.lanzadera,
       cods4h: "S4H-NUEVO",
       npedido: "PED-NUEVO",
       codproyecto: "PROY-NUEVO",
@@ -537,7 +531,6 @@ describe("guardar la cabecera", () => {
       idorganocontratacion: null,
       idejercito: null,
       idoficinaprograma: null,
-      idresponsableseguridad: 0,
       fechainiciolicitacion: "",
       fechapreoferta: "",
       fechaoferta: "",
@@ -560,7 +553,6 @@ describe("guardar la cabecera", () => {
       "idorganocontratacion",
       "idejercito",
       "idoficinaprograma",
-      "idresponsableseguridad",
       "fechainiciolicitacion",
       "fechapreoferta",
       "fechaoferta",
@@ -697,13 +689,6 @@ describe("recálculos que guarda Registrar", () => {
     expect((await registrar(IND, { postagedo: "" })).statusCode).toBe(200);
     expect((await fila(IND)).postagedo).toBe("Sí");
   });
-
-  it("el responsable de seguridad N/A (0) se guarda como NULL", async () => {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${ADMIN1_ID.lanzadera}
-      WHERE idexpediente = ${IND}`.execute(bd.db);
-    expect((await registrar(IND, { idresponsableseguridad: 0 })).statusCode).toBe(200);
-    expect((await fila(IND)).idresponsableseguridad).toBeNull();
-  });
 });
 
 /** El cuerpo de VENCIDO sin tocar. */
@@ -793,7 +778,7 @@ describe("MotivoNoOK: lo que necesita la base de datos", () => {
     expect((await fila(IND)).agedysaplica).toBe("No");
   });
 
-  it("un expediente adjudicado con PECAL exige responsable de calidad; N/A no es PECAL", async () => {
+  it("un expediente adjudicado con PECAL exige un responsable de calidad guardado; N/A no es PECAL", async () => {
     await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
       VALUES (${IND}, 9301)`.execute(bd.db);
     await rechaza(
@@ -802,22 +787,19 @@ describe("MotivoNoOK: lo que necesita la base de datos", () => {
       409,
       "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
     );
-    expect(
-      (
-        await registrar(IND, {
-          observaciones: "x",
-          idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
-        })
-      ).statusCode,
-    ).toBe(200);
+    const guardar = (calidad: number | null) =>
+      sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${calidad}
+        WHERE idexpediente = ${IND}`.execute(bd.db);
+    await guardar(TRAMITADORA1_ID.lanzadera);
+    expect((await registrar(IND, { observaciones: "x" })).statusCode).toBe(200);
+    expect((await fila(IND)).idresponsablecalidad).toBe(TRAMITADORA1_ID.lanzadera);
+    await guardar(null);
     await sql`DELETE FROM expedientes_legacy.tbexpedientespecal WHERE idexpediente = ${IND}`.execute(
       bd.db,
     );
     await sql`INSERT INTO expedientes_legacy.tbexpedientespecal (idexpediente, idpecal)
       VALUES (${IND}, 9302)`.execute(bd.db);
-    expect(
-      (await registrar(IND, { observaciones: "y", idresponsablecalidad: null })).statusCode,
-    ).toBe(200);
+    expect((await registrar(IND, { observaciones: "y" })).statusCode).toBe(200);
   });
 
   it("con PECAL pero sin adjudicar no exige responsable de calidad", async () => {
@@ -952,8 +934,8 @@ describe("el aviso a E2E tras confirmar", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("el adaptador del MVP no escribe nada y no rompe el guardado", async () => {
-    const mvp = await buildApp({
+  it("con el aviso real, un expediente sin enlazar no encola nada ni escribe hashes", async () => {
+    const real = await buildApp({
       commit: "test",
       db: bd.db,
       sessionSecret: SESSION_SECRET,
@@ -962,11 +944,11 @@ describe("el aviso a E2E tras confirmar", () => {
     try {
       const antes = await sql`SELECT hashactual, hashultimaexportacion
         FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${IND}`.execute(bd.db);
-      const res = await mvp.inject({
+      const res = await real.inject({
         method: "PUT",
         url: url(IND),
-        headers: await sesionDe(mvp, TRAMITADORA),
-        payload: { ...BASE, titulo: "Con el MVP" },
+        headers: await sesionDe(real, TRAMITADORA),
+        payload: { ...BASE, titulo: "Con el aviso real" },
       });
       expect(res.statusCode, res.body).toBe(200);
       const despues = await sql`SELECT hashactual, hashultimaexportacion
@@ -975,7 +957,7 @@ describe("el aviso a E2E tras confirmar", () => {
       const cola = await sql`SELECT 1 FROM expedientes_legacy.tbe2ecola`.execute(bd.db);
       expect(cola.rows).toHaveLength(0);
     } finally {
-      await mvp.close();
+      await real.close();
     }
   });
 });
@@ -1081,7 +1063,6 @@ describe("el cuerpo es una frontera de confianza", () => {
 
   const malos: [string, Record<string, unknown> | null][] = [
     ["cuerpo vacío", null],
-    ["clave desconocida", { fechafingarantia: "2030-01-01" }],
     ["fecha imposible", { fechaoferta: "2026-02-30" }],
     ["fecha con otra forma", { fechaoferta: "01/02/2026" }],
     ["importe no numérico", { importelicitacion: "mucho" }],
@@ -1098,6 +1079,15 @@ describe("el cuerpo es una frontera de confianza", () => {
     });
   }
 
+  it("clave desconocida: 400, avisa de que la pantalla está desactualizada y no cambia nada", async () => {
+    await rechaza(
+      IND,
+      { fechafingarantia: "2030-01-01" },
+      400,
+      /^Esta pantalla está desactualizada/,
+    );
+  });
+
   it("un id de catálogo que no existe: 400 y no cambia nada", async () => {
     for (const campo of [
       "idgradoclasificacion",
@@ -1109,39 +1099,28 @@ describe("el cuerpo es una frontera de confianza", () => {
     }
   });
 
-  it("un responsable que no figura en el combo del rol: 400; el actual, aunque no tenga el rol, vale", async () => {
-    await rechaza(
-      IND,
-      { idresponsablecalidad: ADMIN1_ID.lanzadera },
-      400,
-      "Parámetros no válidos: idresponsablecalidad.",
-    );
-    await rechaza(
-      IND,
-      { idresponsableseguridad: TRAMITADORA1_ID.lanzadera },
-      400,
-      "Parámetros no válidos: idresponsableseguridad.",
-    );
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${ADMIN1_ID.lanzadera}
+  it("los campos retirados de responsables: 400 y no cambia nada; guardar otro dato conserva los guardados", async () => {
+    await sql`UPDATE expedientes_legacy.tbexpedientes
+      SET idresponsablecalidad = ${ADMIN1_ID.lanzadera}, idresponsableseguridad = 0
       WHERE idexpediente = ${IND}`.execute(bd.db);
-    const res = await registrar(IND, {
-      idresponsablecalidad: ADMIN1_ID.lanzadera,
+    for (const campo of ["idresponsablecalidad", "idresponsableseguridad"]) {
+      for (const valor of [null, 0, TRAMITADORA1_ID.lanzadera]) {
+        await rechaza(
+          IND,
+          { observaciones: "x", [campo]: valor },
+          400,
+          "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.",
+        );
+      }
+    }
+    // Ni siquiera el que no tiene el rol o el «N/A» (0) guardado cambian: la cabecera no los escribe.
+    await rechaza(IND, {}, 409, "Ningún cambio que guardar");
+    expect((await registrar(IND, { observaciones: "x" })).statusCode).toBe(200);
+    expect(await fila(IND)).toMatchObject({
       observaciones: "x",
+      idresponsablecalidad: ADMIN1_ID.lanzadera,
+      idresponsableseguridad: 0,
     });
-    expect(res.statusCode, res.body).toBe(200);
-  });
-
-  it("el responsable se identifica por el id de la Lanzadera: el id web se rechaza y el de la Lanzadera se guarda tal cual", async () => {
-    expect(TRAMITADORA1_ID.id).not.toBe(TRAMITADORA1_ID.lanzadera);
-    await rechaza(
-      IND,
-      { idresponsablecalidad: TRAMITADORA1_ID.id },
-      400,
-      "Parámetros no válidos: idresponsablecalidad.",
-    );
-    const res = await registrar(IND, { idresponsablecalidad: TRAMITADORA1_ID.lanzadera });
-    expect(res.statusCode, res.body).toBe(200);
-    expect((await fila(IND)).idresponsablecalidad).toBe(TRAMITADORA1_ID.lanzadera);
   });
 
   it("un id de catálogo que ya no existe, si no cambia, no impide guardar otro cambio", async () => {
@@ -1294,7 +1273,7 @@ describe("sondas del verificador independiente", () => {
 
   it("P5: una fecha imposible y una clave desconocida dan 400 sin cambiar nada", async () => {
     await sinEfecto(IND, { fechaoferta: "2026-02-30" }, 400, /^Parámetros no válidos: /);
-    await sinEfecto(IND, { clave_desconocida: 1 }, 400, /^Parámetros no válidos: /);
+    await sinEfecto(IND, { clave_desconocida: 1 }, 400, /^Esta pantalla está desactualizada/);
   });
 });
 

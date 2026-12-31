@@ -328,6 +328,22 @@ const total = async () =>
     ).rows[0]?.n,
   );
 
+/** Las columnas de responsables principales de un expediente y sus filas en las dos tablas. */
+async function responsablesDe(id: number) {
+  const c = await cabecera(id);
+  const filas = async (tabla: string) =>
+    (
+      await sql`SELECT idusuario, esprincipal FROM ${sql.table(`expedientes_legacy.${tabla}`)}
+        WHERE idexpediente = ${id}`.execute(bd.db)
+    ).rows;
+  return {
+    columnas: [c.idresponsablecalidad, c.idresponsableseguridad],
+    calidad: await filas("tbexpedientesrespcalidad"),
+    seguridad: await filas("tbexpedientesrespseguridad"),
+  };
+}
+const SIN_RESPONSABLES = { columnas: [null, null], calidad: [], seguridad: [] };
+
 describe("permisos", () => {
   it("una cuenta de consulta (Técnico) no puede dar de alta ni pedir la propuesta", async () => {
     const antes = await total();
@@ -806,7 +822,7 @@ describe("más reglas del alta", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("un derivado adjudicado que hereda PECAL exige Responsable de Calidad (defecto del legacy corregido)", async () => {
+  it("un derivado adjudicado que hereda PECAL exige Responsable de Calidad, y el mensaje dice cómo seguir", async () => {
     const { cuerpo } = (await propuesta(`tipo=lote&padre=${AM}`)).json();
     const antes = await total();
     const res = await alta({
@@ -816,11 +832,11 @@ describe("más reglas del alta", () => {
       npedido: "",
       codproyecto: "",
       fechaadjudicacion: "2026-11-01",
-      idresponsablecalidad: null,
     });
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({
-      error: "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
+      error:
+        "Expediente adjudicado con PECAL requiere un Responsable de Calidad. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.",
     });
     expect(await total()).toBe(antes);
   });
@@ -906,36 +922,22 @@ describe("más reglas del alta", () => {
     expect(await total()).toBe(antes);
     expect(avisos).toEqual([]);
   });
-  it("los responsables de calidad y seguridad del alta son los ids de la Lanzadera, no los de la web", async () => {
-    await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-      VALUES (9491, ${TRAMITADORA1_ID.lanzadera}, 'Calidad'), (9492, ${ADMIN1_ID.lanzadera}, 'Seguridad')`);
-    try {
-      expect(TRAMITADORA1_ID.id).not.toBe(TRAMITADORA1_ID.lanzadera);
-      const { edicion } = (await propuesta("tipo=am")).json();
-      expect(edicion.calidad.map((o: { id: number }) => o.id)).toEqual([TRAMITADORA1_ID.lanzadera]);
-      expect(edicion.seguridad.map((o: { id: number }) => o.id)).toEqual([ADMIN1_ID.lanzadera]);
-
-      const antes = await total();
-      const web = await alta({ ...AM_NUEVO, idresponsablecalidad: TRAMITADORA1_ID.id });
-      expect(web.statusCode).toBe(400);
-      expect(web.json()).toEqual({ error: "Parámetros no válidos: idresponsablecalidad." });
-      expect(await total()).toBe(antes);
-
-      const res = await alta({
-        ...AM_NUEVO,
-        idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
-        idresponsableseguridad: ADMIN1_ID.lanzadera,
+  it("un alta sin padre no lleva responsables de calidad ni de seguridad, y el cuerpo no los puede mandar", async () => {
+    const antes = await total();
+    for (const campo of ["idresponsablecalidad", "idresponsableseguridad"]) {
+      const res = await alta({ ...AM_NUEVO, [campo]: TRAMITADORA1_ID.lanzadera });
+      expect(res.statusCode, campo).toBe(400);
+      expect(res.json()).toEqual({
+        error:
+          "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.",
       });
-      expect(res.statusCode, res.body).toBe(201);
-      expect(await cabecera(res.json().id)).toMatchObject({
-        idresponsablecalidad: TRAMITADORA1_ID.lanzadera,
-        idresponsableseguridad: ADMIN1_ID.lanzadera,
-      });
-    } finally {
-      await q(
-        sql`DELETE FROM expedientes_legacy.tbresponsablesporrol WHERE idresponsableporrol IN (9491, 9492)`,
-      );
     }
+    expect(await total()).toBe(antes);
+    expect(avisos).toEqual([]);
+
+    const res = await alta({ ...AM_NUEVO, tipoAlta: "individual" });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await responsablesDe(res.json().id)).toEqual(SIN_RESPONSABLES);
   });
 });
 
@@ -995,67 +997,43 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
 
   afterEach(limpiarUsuariosPrueba);
 
-  it("padre con responsable de calidad de baja: la propuesta lo vacía, el combo lo omite y POST lo rechaza con 400", async () => {
+  it("padre con responsables de baja, con el rol o sin él: los combos no los ofrecen, pero el derivado los hereda", async () => {
     await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
-      VALUES (${BAJA_CALIDAD}, 'baja01@ejemplo.invalid', 'Persona Baja01', '2026-01-15')`);
+      VALUES (${BAJA_CALIDAD}, 'baja01@ejemplo.invalid', 'Persona Baja01', '2026-01-15'),
+             (${BAJA_SEGURIDAD}, 'baja02@ejemplo.invalid', 'Persona Baja02', '2026-01-15')`);
     await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-      VALUES (9451, ${BAJA_CALIDAD}, 'Calidad')`);
-    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsablecalidad = ${BAJA_CALIDAD}
+      VALUES (9451, ${BAJA_CALIDAD}, 'Calidad'), (9452, ${BAJA_SEGURIDAD}, 'Seguridad')`);
+    await q(sql`UPDATE expedientes_legacy.tbexpedientes
+      SET idresponsablecalidad = ${BAJA_CALIDAD}, idresponsableseguridad = ${BAJA_SEGURIDAD}
       WHERE idexpediente = ${AM}`);
 
     for (const tipo of ["lote", "basado"] as const) {
+      // El segundo, además, ya no tiene el rol.
+      if (tipo === "basado") {
+        await q(sql`DELETE FROM expedientes_legacy.tbresponsablesporrol
+          WHERE idresponsableporrol IN (9451, 9452)`);
+      }
       const { cuerpo, edicion } = (await propuesta(`tipo=${tipo}&padre=${AM}`)).json();
-      expect(cuerpo.idresponsablecalidad).toBeNull();
       expect(edicion.calidad.map((o: { id: number }) => o.id)).not.toContain(BAJA_CALIDAD);
-
-      const antes = await total();
-      const res = await alta({
-        ...cuerpo,
-        tipoAlta: tipo,
-        idexpedientepadre: AM,
-        npedido: "",
-        codproyecto: "",
-        codexp: `DER-CAL-${tipo}`,
-        idresponsablecalidad: BAJA_CALIDAD,
-      });
-      expect(res.statusCode, `${tipo}: ${res.body}`).toBe(400);
-      expect(res.json()).toEqual({ error: "Parámetros no válidos: idresponsablecalidad." });
-      expect(await total()).toBe(antes);
-      expect(avisos).toEqual([]);
-    }
-  });
-
-  it("padre con responsable de seguridad de baja: la propuesta usa el valor por defecto, el combo lo omite y POST lo rechaza con 400", async () => {
-    await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
-      VALUES (${BAJA_SEGURIDAD}, 'baja02@ejemplo.invalid', 'Persona Baja02', '2026-01-15')`);
-    await q(sql`INSERT INTO expedientes_legacy.tbresponsablesporrol (idresponsableporrol, idusuario, rol)
-      VALUES (9452, ${BAJA_SEGURIDAD}, 'Seguridad')`);
-    await q(sql`UPDATE expedientes_legacy.tbexpedientes SET idresponsableseguridad = ${BAJA_SEGURIDAD}
-      WHERE idexpediente = ${AM}`);
-
-    for (const tipo of ["lote", "basado"] as const) {
-      const { cuerpo, edicion } = (await propuesta(`tipo=${tipo}&padre=${AM}`)).json();
-      expect(cuerpo.idresponsableseguridad).toBe(CUERPO_VACIO.idresponsableseguridad);
       expect(edicion.seguridad.map((o: { id: number }) => o.id)).not.toContain(BAJA_SEGURIDAD);
-
-      const antes = await total();
       const res = await alta({
         ...cuerpo,
         tipoAlta: tipo,
         idexpedientepadre: AM,
         npedido: "",
         codproyecto: "",
-        codexp: `DER-SEG-${tipo}`,
-        idresponsableseguridad: BAJA_SEGURIDAD,
+        codexp: `DER-BAJA-${tipo}`,
       });
-      expect(res.statusCode, `${tipo}: ${res.body}`).toBe(400);
-      expect(res.json()).toEqual({ error: "Parámetros no válidos: idresponsableseguridad." });
-      expect(await total()).toBe(antes);
-      expect(avisos).toEqual([]);
+      expect(res.statusCode, `${tipo}: ${res.body}`).toBe(201);
+      expect(await responsablesDe(res.json().id)).toEqual({
+        columnas: [BAJA_CALIDAD, BAJA_SEGURIDAD],
+        calidad: [{ idusuario: BAJA_CALIDAD, esprincipal: -1 }],
+        seguridad: [{ idusuario: BAJA_SEGURIDAD, esprincipal: -1 }],
+      });
     }
   });
 
-  it("padre con responsables de calidad y seguridad activos sin rol: se heredan, salen en el combo y POST los acepta", async () => {
+  it("padre con responsables activos, aunque no tengan el rol: el derivado hereda los dos como principales", async () => {
     await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
       VALUES (${ACTIVA_CALIDAD}, 'activa01@ejemplo.invalid', 'Persona Activa01', NULL),
              (${ACTIVA_SEGURIDAD}, 'activa02@ejemplo.invalid', 'Persona Activa02', NULL)`);
@@ -1064,11 +1042,12 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
       WHERE idexpediente = ${AM}`);
 
     const { cuerpo, edicion } = (await propuesta(`tipo=basado&padre=${AM}`)).json();
-    expect(cuerpo.idresponsablecalidad).toBe(ACTIVA_CALIDAD);
-    expect(cuerpo.idresponsableseguridad).toBe(ACTIVA_SEGURIDAD);
+    expect(cuerpo).not.toHaveProperty("idresponsablecalidad");
+    expect(cuerpo).not.toHaveProperty("idresponsableseguridad");
     expect(edicion.calidad).toContainEqual({ id: ACTIVA_CALIDAD, nombre: "Persona Activa01" });
     expect(edicion.seguridad).toContainEqual({ id: ACTIVA_SEGURIDAD, nombre: "Persona Activa02" });
 
+    // Adjudicado y con el PECAL del padre: la regla se cumple con el responsable de calidad heredado.
     const res = await alta({
       ...cuerpo,
       tipoAlta: "basado",
@@ -1076,11 +1055,13 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
       npedido: "",
       codproyecto: "",
       codexp: "DER-ACT/1",
+      fechaadjudicacion: "2026-11-01",
     });
     expect(res.statusCode, res.body).toBe(201);
-    expect(await cabecera(res.json().id)).toMatchObject({
-      idresponsablecalidad: ACTIVA_CALIDAD,
-      idresponsableseguridad: ACTIVA_SEGURIDAD,
+    expect(await responsablesDe(res.json().id)).toEqual({
+      columnas: [ACTIVA_CALIDAD, ACTIVA_SEGURIDAD],
+      calidad: [{ idusuario: ACTIVA_CALIDAD, esprincipal: -1 }],
+      seguridad: [{ idusuario: ACTIVA_SEGURIDAD, esprincipal: -1 }],
     });
   });
 
@@ -1117,8 +1098,6 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
         idorganocontratacion: 9401,
         idejercito: 9401,
         idoficinaprograma: 9401,
-        idresponsablecalidad: BAJA_CALIDAD,
-        idresponsableseguridad: BAJA_SEGURIDAD,
         cods4h: "S4H-AM",
         npedido: "PED-AM",
         codproyecto: "PROY-AM",

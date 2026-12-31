@@ -155,16 +155,16 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Un derivado adjudicado que hereda PECAL exige Responsable de Calidad",
-    "criterio": "DADO el AM de pruebas con PECAL, CUANDO se da de alta un lote derivado con fecha de adjudicación y sin Responsable de Calidad, ENTONCES se rechaza (el legacy no aplica esta regla en el alta: defecto corregido por decisión del propietario).",
+    "criterio": "DADO el AM de pruebas con PECAL y sin Responsable de Calidad que heredar, CUANDO se da de alta un lote derivado con fecha de adjudicación, ENTONCES se rechaza, como en el Access, y el mensaje dice cómo seguir.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre (dirección del entorno)/expedientes/nuevo?tipo=lote&padre=9501.",
-      "Escribe el título «Lote UAT AU10», vacía «N.º de pedido» y «Código de proyecto» y deja «Responsable de calidad» sin elegir.",
+      "Escribe el título «Lote UAT AU10», y vacía «N.º de pedido» y «Código de proyecto».",
       "En la pestaña Fechas escribe la Adjudicación 01/11/2026.",
       "Pulsa «Registrar»."
     ],
-    "esperado": "Aparece «Expediente adjudicado con PECAL requiere un Responsable de Calidad» y no se crea nada.",
-    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1083 · 00_EXPEDIENTES modules/constructor.bas:4842-4843 · docs/defectos-legacy.md"
+    "esperado": "Aparece «Expediente adjudicado con PECAL requiere un Responsable de Calidad. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.» y no se crea nada.",
+    "ref": "00_EXPEDIENTES classes/ExpedienteOperaciones.cls:1171-1186"
   },
   {
     "id": "AU11",
