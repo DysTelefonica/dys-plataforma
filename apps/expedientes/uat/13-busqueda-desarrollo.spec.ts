@@ -567,7 +567,7 @@ test(titulo("BD11"), async () => {
   );
   expect(fks.filas[0]?.[0]).toBe("0");
   const salida = vitest(reg, "tests/eliminar-dependencias.test.ts", "-t", "bloquea solo lo vivo");
-  expect(salida).toMatch(/15 passed/);
+  expect(salida).toMatch(/16 passed/);
   expect(salida).not.toMatch(/failed/);
 });
 

@@ -23,6 +23,10 @@ WHERE NOT EXISTS (
 INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
 VALUES (9400001, 'DPD-UAT-0140-A', 140), (9400002, 'DPD-UAT-0140-B', 140)
 ON CONFLICT DO NOTHING;
+-- P4 (BU29): el lote 11, que tiene un basado, lo usa además AGEDYS: el rechazo dice los dos motivos.
+INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
+VALUES (9400003, 'DPD-UAT-0011-A', 11)
+ON CONFLICT DO NOTHING;
 INSERT INTO hpst_legacy.tbusuarios (id, nombre, apellido_1, apellido_2, idexpediente)
 VALUES (9400001, 'Usuaria', 'Hps', '01', 140)
 ON CONFLICT DO NOTHING;
