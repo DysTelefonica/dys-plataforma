@@ -272,6 +272,12 @@ export const CASOS: readonly CasoUat[] = [
       "El alta y el filtro por tipo sugieren los valores ya usados de las columnas de texto con desplegable, admiten uno nuevo y, tras guardarlo, también lo sugieren; el filtro sigue buscando por una parte del valor.",
   },
   {
+    id: "ES09",
+    titulo: "Pregunta antes de salir de un formulario con cambios sin guardar",
+    criterio:
+      "Con cambios en edición, copia o alta, Cancelar y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
+  },
+  {
     id: "ES12",
     titulo: "Sin usuario de red no se guarda, y se dice por qué",
     criterio:
