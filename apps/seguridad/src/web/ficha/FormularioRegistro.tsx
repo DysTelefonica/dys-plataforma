@@ -1,6 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { type RefObject, useEffect, useId, useImperativeHandle, useMemo, useState } from "react";
-import { type To, useBlocker } from "react-router";
+import {
+  type RefObject,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { type Location, useBlocker, useHref } from "react-router";
 import type {
   CuerpoEdicionRegistro,
   CuerpoEscrituraRegistro,
@@ -51,7 +59,11 @@ export type PropsFormularioRegistro = PropsComunes &
     | {
         modo: "editar";
         /** Only what the person has changed. */
-        onEditar: (cambios: CuerpoEdicionRegistro, confirmarActuar: boolean, destino?: To) => void;
+        onEditar: (
+          cambios: CuerpoEdicionRegistro,
+          confirmarActuar: boolean,
+          destino?: Location,
+        ) => void;
       }
     | {
         modo: "crear" | "copiar";
@@ -59,7 +71,7 @@ export type PropsFormularioRegistro = PropsComunes &
           idTipo: number,
           cuerpo: CuerpoEscrituraRegistro,
           confirmarActuar: boolean,
-          destino?: To,
+          destino?: Location,
         ) => void;
       }
   );
@@ -265,9 +277,16 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   };
   useImperativeHandle(salirRef, () => salir);
 
+  // `guardando` arrives on the next paint: until then, a second click would save again.
+  const enviado = useRef(false);
+  useEffect(() => {
+    if (!guardando) enviado.current = false;
+  }, [guardando]);
+  const raiz = useHref("/").replace(/\/$/, "");
+
   /** `destino`: where the person was going when asked; it goes on there once saved. */
-  const guardar = (destino?: To) => {
-    if (guardando) return;
+  const guardar = (destino?: Location) => {
+    if (guardando || enviado.current) return;
     if (modoActuar && !confirmarActuar) {
       setResumenLocal("Para guardar, marque antes la casilla de confirmación.");
       return;
@@ -287,6 +306,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     setResumenLocal(null);
     setCamposEditadosTrasError(new Set());
     const confirmado = modoActuar && confirmarActuar;
+    enviado.current = true;
     if (props.modo !== "editar") props.onGuardar(tipo.id, cuerpo, confirmado, destino);
     else if ("cambios" in validacion) props.onEditar(validacion.cambios, confirmado, destino);
   };
@@ -326,7 +346,9 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
         <PreguntaSalir
           onGuardar={() => {
             seguirEditando();
-            guardar(navegacion.location);
+            // The held address carries the base path, which `navigate` adds again.
+            const { location } = navegacion;
+            guardar(location && { ...location, pathname: location.pathname.slice(raiz.length) });
           }}
           onSalir={() => (retenida ? navegacion.proceed?.() : onCancelar())}
           onSeguir={seguirEditando}

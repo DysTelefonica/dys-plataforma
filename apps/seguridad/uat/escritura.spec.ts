@@ -824,18 +824,22 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await expect(asunto).toHaveValue("Prueba UAT salida cambiada");
 
     // If the record cannot be read again meanwhile (coming back to the tab), what is typed stays.
-    const lectura = `**/api/registros/18/${id}`;
-    await p.route(lectura, (ruta) => ruta.fulfill({ status: 500, json: { error: "Fallo" } }));
-    await Promise.all([
-      p.waitForResponse((r) => r.status() === 500),
-      p.evaluate(() => {
-        const ahora = Date.now;
-        Date.now = () => ahora() + 60_000;
-        window.dispatchEvent(new Event("visibilitychange"));
-      }),
-    ]);
+    const fallaAlReleer = async () => {
+      const lectura = `**/api/registros/18/${id}`;
+      await p.route(lectura, (ruta) => ruta.fulfill({ status: 500, json: { error: "Fallo" } }));
+      await Promise.all([
+        p.waitForResponse((r) => r.status() === 500),
+        p.evaluate(() => {
+          const ahora = Date.now;
+          Date.now = () => ahora() + 60_000;
+          window.dispatchEvent(new Event("visibilitychange"));
+        }),
+      ]);
+      await expect(p.getByRole("button", { name: "Reintentar", exact: true })).toBeVisible();
+      await p.unroute(lectura);
+    };
+    await fallaAlReleer();
     await expect(asunto).toHaveValue("Prueba UAT salida cambiada");
-    await p.unroute(lectura);
 
     // Changing page, with a link and with the buttons of the browser.
     await inicio.click();
@@ -883,15 +887,27 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await expect(formulario).toHaveCount(0);
     expect(escrituras).toEqual(["PUT"]);
 
-    // Asked on the way to another page, Guardar saves and goes there.
+    // Asked on the way to another page, Guardar saves once, even with a double click, and goes there.
     await editar.click();
     await asunto.fill("Prueba UAT salida guardada al irse");
-    await inicio.click();
-    await responder(p, "Guardar");
-    await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
+    await p.getByRole("link", { name: "Volver al buscador", exact: true }).click();
+    await pregunta.getByRole("button", { name: "Guardar", exact: true }).evaluate((boton) => {
+      (boton as HTMLButtonElement).click();
+      (boton as HTMLButtonElement).click();
+    });
+    await expect(p).toHaveURL(new RegExp(`^${url}/seguridad/buscador(\\?|$)`));
     expect(escrituras).toEqual(["PUT", "PUT"]);
     await abrirFicha();
     await expect(p.getByRole("heading", { level: 1 })).toContainText("guardada al irse");
+
+    // The dialogs of the left panel stay too when the record cannot be read again.
+    await p.getByRole("button", { name: "Añadir relación", exact: true }).click();
+    const relacion = p.getByRole("dialog", { name: "Añadir relación" });
+    await relacion.getByLabel(/^Buscar registro/).fill("Texto a medias");
+    await fallaAlReleer();
+    await expect(relacion.getByLabel(/^Buscar registro/)).toHaveValue("Texto a medias");
+    await p.keyboard.press("Escape");
+    await expect(relacion).toHaveCount(0);
 
     // Copy: only what changes over the copied data counts. The X, a click outside and Escape ask too.
     const modal = dialogoRegistro(p);

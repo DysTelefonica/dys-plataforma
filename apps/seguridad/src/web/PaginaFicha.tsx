@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link, type To, useLocation, useNavigate, useParams } from "react-router";
+import { Link, type Location, useLocation, useNavigate, useParams } from "react-router";
 import type { CuerpoEdicionRegistro } from "../shared/escritura";
 import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
@@ -59,7 +59,7 @@ export function PaginaFicha({ me }: { me: Me }) {
     }: {
       cuerpo: CuerpoEdicionRegistro;
       confirmarActuar: boolean;
-      destino?: To | undefined;
+      destino?: Location | undefined;
     }) => actualizarRegistro(idTipo as number, id as number, cuerpo, confirmarActuar),
     onSuccess: async (actualizada, { destino }) => {
       queryClient.setQueryData(["registro-ficha", idTipo, id], actualizada);
@@ -68,7 +68,7 @@ export function PaginaFicha({ me }: { me: Me }) {
       await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
       // The form goes before the page changes: while it is there, it holds the navigation.
       flushSync(() => setEditando(false));
-      if (destino) return navigate(destino);
+      if (destino) return navigate(destino, { state: destino.state });
       setAviso("Cambios guardados correctamente.");
     },
   });
@@ -127,9 +127,7 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
-  // A record that cannot be read again does not take away what is being done with it.
-  const enCurso = editando || copiarAbierto || eliminarAbierto;
-  if (!fichaQuery.data || (fichaQuery.error && !enCurso)) {
+  if (!fichaQuery.data) {
     return (
       <div className="ficha-pagina">
         <nav className="ficha-migas" aria-label="Ruta de navegación">
@@ -171,6 +169,20 @@ export function PaginaFicha({ me }: { me: Me }) {
         <span aria-hidden="true">›</span>
         <span aria-current="page">Registro #{ficha.id}</span>
       </nav>
+
+      {/* It could not be read again: what is being done with it is not taken away. */}
+      {fichaQuery.error && (
+        <div className="note red" role="alert">
+          <p>{mensajeError(fichaQuery.error)} Los datos que ve pueden no estar al día.</p>
+          <button
+            type="button"
+            className="btn btn-compacto"
+            onClick={() => void fichaQuery.refetch()}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {aviso && (
         <div className="note grn aviso-estado" role="status">

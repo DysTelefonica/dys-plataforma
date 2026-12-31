@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
-import { type To, useNavigate } from "react-router";
+import { type Location, useNavigate } from "react-router";
 import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
@@ -34,7 +34,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       idTipo: number;
       cuerpo: CuerpoEscrituraRegistro;
       confirmarActuar: boolean;
-      destino?: To | undefined;
+      destino?: Location | undefined;
     }) => crearRegistro(idTipo, cuerpo, confirmarActuar),
     onSuccess: async (creada, { destino }) => {
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
@@ -42,7 +42,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
       // The form goes before the page changes: while it is there, it holds the navigation.
       flushSync(onCerrar);
-      if (destino) return navigate(destino);
+      if (destino) return navigate(destino, { state: destino.state });
       navigate(`/registros/${creada.idTipo}/${creada.id}`, {
         state: {
           aviso:
