@@ -185,6 +185,17 @@ export type Database = {
   accesos_sesion: AccesosSesionTable;
   tokens_personales: TokensPersonalesTable;
   confirmaciones_pendientes: ConfirmacionesPendientesTable;
+  auditoria_aplicaciones: AuditoriaAplicacionesTable;
+};
+
+export type AuditoriaAplicacionesTable = {
+  id: Generated<number>;
+  momento: Date;
+  actor_id: number;
+  accion: "aplicacion_datos_cambiados";
+  idaplicacion: number;
+  /** Por cada columna cambiada, su valor anterior y el nuevo. */
+  detalle: Record<string, { anterior: string | null; nuevo: string | null }>;
 };
 
 export type CreateDbOptions = {

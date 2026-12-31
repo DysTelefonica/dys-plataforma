@@ -9,7 +9,7 @@ docker compose run --rm alta-admin      # da de alta a la primera persona admini
 
 Antes hay que definir en el entorno `POSTGRES_PASSWORD`, `SESSION_SECRET` (32 caracteres o más) y los datos de la persona administradora (`LANZADERA_ADMIN_EMAIL`, `LANZADERA_ADMIN_NOMBRE` y `LANZADERA_ADMIN_PASSWORD`); sin las dos primeras, `docker compose` no arranca. En Windows, `scripts/preparar-entorno.ps1` los pide y los deja en un fichero local que git ignora.
 
-Las aplicaciones de `config/aplicaciones.json` tienen que estar en `tbaplicaciones`, la tabla de Access: la web solo la lee, nunca crea ni completa sus filas.
+Las aplicaciones de `config/aplicaciones.json` tienen que estar en `tbaplicaciones`, la tabla de Access: la web nunca crea ni completa sus filas; solo modifica los datos de la ficha (véase `PUT /api/admin/aplicaciones/:id`).
 
 - **Base desechable** (este arranque rápido, con `MIGRAR_REPLICA=1`): las filas, ficticias, las pone la migración si la tabla está vacía. Con alguna fila no toca nada.
 - **Primera instalación sobre la base común:** vienen del traslado del Access, que va antes de `alta-admin`. Si falta alguna, `alta-admin` termina con código 1, dice cuáles (identificador y nombre) y no cambia nada: complete el traslado y repita la orden.
@@ -141,6 +141,20 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 ```
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
+
+## `PUT /api/admin/aplicaciones/:id`
+
+Modifica la ficha de una aplicación. Solo para la administración global con su propia sesión: ni con un token ni durante una suplantación (403). El cuerpo es `{ "anterior": {…}, "nuevo": {…} }`, los dos con los mismos quince datos (`datosAplicacionSchema`, en `src/shared/aplicaciones.ts`); `anterior` es lo que vio quien administra. Responde 200 con `{ "datos": {…} }`. Sin cambios responde igual, pero no escribe ni anota nada.
+
+| Rechazo                                                                                                               | Cuerpo, además de `error`                                        |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 400: falta un dato obligatorio, no cabe o lleva caracteres de control                                                 | `campos`, con un mensaje por dato                                |
+| 409: la fila ha cambiado desde que se mostró                                                                          | `actual`, con los datos de ahora                                 |
+| 409: nombre o nombre corto repetido, sin distinguir mayúsculas                                                        | `campos`; no va si otra conexión lo guarda en ese mismo instante |
+| 409: nombre de una de las cuatro aplicaciones que el Access busca por él (`NOMBRES_PROTEGIDOS`), o ese nombre en otra | `campos.nombre`, con el motivo                                   |
+| 503: otra conexión retiene la fila más de 5 segundos                                                                  | —                                                                |
+
+Las cuatro protegidas se reconocen por el identificador o por el nombre guardado; sus demás datos sí se modifican. `EFECTOS_APLICACION` dice qué datos piden confirmación y con qué texto: la pide la pantalla, el servidor no la comprueba. Cada cambio se anota en `lanzadera.auditoria_aplicaciones`, en la misma transacción, con los valores anteriores y nuevos de las columnas cambiadas.
 
 ## `GET /api/admin/aplicaciones/:id/uso`
 
