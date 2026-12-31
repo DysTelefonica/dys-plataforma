@@ -108,7 +108,7 @@ describe("regla E04-7 (4608419): marca ¿Es última publicación?", () => {
       evaluarPublicabilidadPlan({
         publicada: false,
         tipo: "PM",
-        estadoRiesgo: "Abierto",
+        estadoRiesgo: "Detectado",
         riesgoRetirado: false,
         totalAcciones: 0,
         esUltimaEdicion: true,

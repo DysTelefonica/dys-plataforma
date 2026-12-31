@@ -333,10 +333,6 @@ export type Database = {
     descripcion: string | null;
     ordinal: number | null;
   };
-  "gestion_riesgos_legacy.tbvaloresposiblesmitigacion": {
-    valores: string;
-    explicacion: string | null;
-  };
   "control_cambios_legacy.tbaplicacionesversiones": {
     idversion: number;
     idaplicacion: number | null;

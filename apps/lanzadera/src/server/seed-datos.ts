@@ -149,6 +149,9 @@ export async function registrarAplicaciones(db: Kysely<Database>): Promise<void>
 /**
  * Inserta una persona activa en `tbusuariosaplicaciones`, con cada NOT NULL asignado de forma explícita. El `id`
  * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. No comprueba si ya existe.
+ *
+ * `tienequecambiarlacontrasenia` va a -1, como en el alta de la Lanzadera de Access: la persona aún no tiene contraseña
+ * allí y debe obtener una.
  */
 export async function insertarPersonaLegacy(
   db: Kysely<Database>,
@@ -184,7 +187,7 @@ export async function insertarPersonaLegacy(
       (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable,
        esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
        paratareasprogramadas, fechabaja, fechabloqueo${sql.join(columnas, sql``)})
-    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, 0, 0, ${p.esAdministrador ? "Sí" : "No"},
+    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, -1, 0, ${p.esAdministrador ? "Sí" : "No"},
        ${p.permisosAsignados}, 0, 0, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
 }
 

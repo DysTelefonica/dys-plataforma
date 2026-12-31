@@ -89,7 +89,7 @@ describe("la siembra escribe el catálogo, las personas y los permisos en la ré
         esadministrador: u.esAdmin ? "Sí" : "No",
         password: null,
         passincialplana: null,
-        tienequecambiarlacontrasenia: 0,
+        tienequecambiarlacontrasenia: -1,
         usuarioimborrable: 0,
         passwordnuncacaduca: 0,
         mantenerlanzaderaabierta: 0,

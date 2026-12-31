@@ -8,6 +8,7 @@ import { calcularEstadoRiesgo } from "../../src/server/estado-riesgo.js";
 import { migrarWeb } from "../../src/server/migrator.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { repartir } from "../../src/server/seed-personas.js";
+import { ESTRATEGIAS_MITIGACION } from "../../src/shared/riesgos-escritura.js";
 import { type BdTemporal, crearBd, ejecutar, marcarComun } from "./pg.js";
 
 const HOY = "2026-12-29";
@@ -124,12 +125,9 @@ describe("en una réplica recién creada", () => {
     expect(await valores("gestion_riesgos_legacy.tbvaloresposiblesestadoriesgo")).toEqual(
       expect.arrayContaining(calculados),
     );
-    expect((await valores("gestion_riesgos_legacy.tbvaloresposiblesmitigacion")).sort()).toEqual([
-      "Aceptar",
-      "Evitar",
-      "Reducir",
-      "Transferir",
-    ]);
+    expect(ESTRATEGIAS_MITIGACION.map((e) => e.valor)).toEqual(
+      expect.arrayContaining(riesgos.flatMap((r) => r.mitigacion ?? [])),
+    );
   });
 
   it("las secuencias de identidad quedan sincronizadas para futuras altas", async () => {
