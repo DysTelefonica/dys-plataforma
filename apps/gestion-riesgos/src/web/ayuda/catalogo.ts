@@ -173,7 +173,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "23b117e15c59",
+      "src/web/ArbolRiesgos.tsx": "4699083174e7",
     },
   },
   {
