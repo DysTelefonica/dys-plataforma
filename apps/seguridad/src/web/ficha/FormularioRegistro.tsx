@@ -1,7 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, useId, useMemo, useState } from "react";
-import type { CuerpoEdicionRegistro, CuerpoEscrituraRegistro } from "../../shared/escritura";
-import { longitudAlGuardar, validarCuerpoParaTipo, validarEdicion } from "../../shared/escritura";
+import { type RefObject, useEffect, useId, useImperativeHandle, useMemo, useState } from "react";
+import { type To, useBlocker } from "react-router";
+import type {
+  CuerpoEdicionRegistro,
+  CuerpoEscrituraRegistro,
+  RegistroEditable,
+} from "../../shared/escritura";
+import {
+  longitudAlGuardar,
+  SIN_CAMBIOS,
+  validarCuerpoParaTipo,
+  validarEdicion,
+} from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import {
@@ -11,10 +21,12 @@ import {
   maxLongitudCampo,
   maxLongitudNotas,
   obtenerTipo,
+  ofreceValoresUsados,
   TIPOS_CERTIFICADOS,
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
+import { PreguntaSalir } from "./PreguntaSalir";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
 
@@ -27,7 +39,10 @@ type PropsComunes = {
   me: Me;
   guardando: boolean;
   errorServidor?: unknown;
+  /** Leaves the form, once there is nothing to lose. */
   onCancelar: () => void;
+  /** To ask to leave from outside the form, as its Cancelar button does. */
+  salirRef?: RefObject<(() => void) | null>;
   variante?: "en-sitio" | "modal";
 };
 
@@ -36,7 +51,7 @@ export type PropsFormularioRegistro = PropsComunes &
     | {
         modo: "editar";
         /** Only what the person has changed. */
-        onEditar: (cambios: CuerpoEdicionRegistro, confirmarActuar: boolean) => void;
+        onEditar: (cambios: CuerpoEdicionRegistro, confirmarActuar: boolean, destino?: To) => void;
       }
     | {
         modo: "crear" | "copiar";
@@ -44,6 +59,7 @@ export type PropsFormularioRegistro = PropsComunes &
           idTipo: number,
           cuerpo: CuerpoEscrituraRegistro,
           confirmarActuar: boolean,
+          destino?: To,
         ) => void;
       }
   );
@@ -78,6 +94,25 @@ function combinarOpcionesLista(
   return [...conjunto].sort((a, b) => a.localeCompare(b, "es"));
 }
 
+const JURIDICAS_VACIAS = { tde: false, tme: false, tsol: false, tis: false };
+
+/** Whether what is typed differs from the record of origin, or from an empty one. */
+function difiere(
+  tipo: DefinicionTipo,
+  origen: FichaRegistro | undefined,
+  cuerpo: CuerpoEscrituraRegistro,
+): boolean {
+  const vacio: RegistroEditable = {
+    asunto: "",
+    fecha: null,
+    juridicas: JURIDICAS_VACIAS,
+    notas: null,
+    camposEspecificos: tipo.campos.map(({ columna }) => ({ columna, valor: null })),
+  };
+  const resultado = validarEdicion(tipo, origen ?? vacio, cuerpo as CuerpoEdicionRegistro);
+  return resultado.ok || resultado.error !== SIN_CAMBIOS;
+}
+
 /**
  * Shared typed form for creating, copying, and inline editing records across all 21 certified
  * Seguridad types.
@@ -90,6 +125,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     guardando,
     errorServidor,
     onCancelar,
+    salirRef,
     variante = "en-sitio",
   } = props;
   // As it was on opening: if it is read again meanwhile, what others change is not taken for a change made here.
@@ -98,15 +134,12 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const primerTipo = TIPOS_CERTIFICADOS[0] as DefinicionTipo;
   const idTipoBase = fichaInicial?.idTipo ?? idTipoInicial ?? primerTipo.id;
 
-  const [idTipo, setIdTipo] = useState<number>(() =>
-    obtenerTipo(idTipoBase) ? idTipoBase : primerTipo.id,
-  );
+  const [idTipoAlAbrir] = useState(() => (obtenerTipo(idTipoBase) ? idTipoBase : primerTipo.id));
+  const [idTipo, setIdTipo] = useState(idTipoAlAbrir);
   const [asunto, setAsunto] = useState<string>(() => fichaInicial?.asunto ?? "");
   const [fecha, setFecha] = useState<string>(() => aFechaInput(fichaInicial?.fecha));
   const [juridicas, setJuridicas] = useState(() =>
-    fichaInicial
-      ? { ...fichaInicial.juridicas }
-      : { tde: false, tme: false, tsol: false, tis: false },
+    fichaInicial ? { ...fichaInicial.juridicas } : JURIDICAS_VACIAS,
   );
   const [notas, setNotas] = useState<string>(() => fichaInicial?.notas ?? "");
   const [camposEspecificos, setCamposEspecificos] = useState<Record<string, string>>(() =>
@@ -120,7 +153,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const [confirmarActuar, setConfirmarActuar] = useState(false);
 
   const tipo: DefinicionTipo = obtenerTipo(idTipo) ?? primerTipo;
-  const tieneListas = useMemo(() => tipo.campos.some((c) => c.tipo === "lista"), [tipo]);
+  const tieneListas = useMemo(() => tipo.campos.some(ofreceValoresUsados), [tipo]);
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const opcionesQuery = useQuery({
@@ -191,18 +224,54 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     limpiarErrorCampo("juridicas");
   };
 
-  const alEnviar = (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault();
-    if (guardando) return;
-    if (modoActuar && !confirmarActuar) return;
+  const cuerpo: CuerpoEscrituraRegistro = {
+    asunto,
+    fecha,
+    juridicas,
+    notas,
+    camposEspecificos,
+  };
+  const hayCambios = idTipo !== idTipoAlAbrir || difiere(tipo, fichaInicial, cuerpo);
 
-    const cuerpo: CuerpoEscrituraRegistro = {
-      asunto,
-      fecha,
-      juridicas,
-      notas,
-      camposEspecificos,
-    };
+  const [preguntando, setPreguntando] = useState(false);
+  const retener = hayCambios || guardando;
+  const navegacion = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      retener && currentLocation.pathname !== nextLocation.pathname,
+  );
+  const retenida = navegacion.state === "blocked";
+  // While saving, nobody leaves: the answer says what has happened.
+  useEffect(() => {
+    if (retenida && guardando) navegacion.reset?.();
+  }, [retenida, guardando, navegacion]);
+  useEffect(() => {
+    if (!retener) return;
+    // On closing or reloading the tab the browser asks, with its own text.
+    const preguntar = (evento: BeforeUnloadEvent) => evento.preventDefault();
+    window.addEventListener("beforeunload", preguntar);
+    return () => window.removeEventListener("beforeunload", preguntar);
+  }, [retener]);
+
+  const seguirEditando = () => {
+    setPreguntando(false);
+    navegacion.reset?.();
+  };
+  const salir = () => {
+    if (guardando) return;
+    // Escape reaches the form, not the question, when the focus is on neither.
+    if (preguntando || retenida) seguirEditando();
+    else if (hayCambios) setPreguntando(true);
+    else onCancelar();
+  };
+  useImperativeHandle(salirRef, () => salir);
+
+  /** `destino`: where the person was going when asked; it goes on there once saved. */
+  const guardar = (destino?: To) => {
+    if (guardando) return;
+    if (modoActuar && !confirmarActuar) {
+      setResumenLocal("Para guardar, marque antes la casilla de confirmación.");
+      return;
+    }
 
     const validacion =
       modo === "editar" && fichaInicial
@@ -218,8 +287,8 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     setResumenLocal(null);
     setCamposEditadosTrasError(new Set());
     const confirmado = modoActuar && confirmarActuar;
-    if (props.modo !== "editar") props.onGuardar(tipo.id, cuerpo, confirmado);
-    else if ("cambios" in validacion) props.onEditar(validacion.cambios, confirmado);
+    if (props.modo !== "editar") props.onGuardar(tipo.id, cuerpo, confirmado, destino);
+    else if ("cambios" in validacion) props.onEditar(validacion.cambios, confirmado, destino);
   };
 
   const textoBotonGuardar =
@@ -245,7 +314,24 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const idErrNotas = `${prefijoId}-err-notas`;
 
   return (
-    <form className="formulario-registro" onSubmit={alEnviar} noValidate>
+    <form
+      className="formulario-registro"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        guardar();
+      }}
+      noValidate
+    >
+      {(preguntando || retenida) && !guardando && (
+        <PreguntaSalir
+          onGuardar={() => {
+            seguirEditando();
+            guardar(navegacion.location);
+          }}
+          onSalir={() => (retenida ? navegacion.proceed?.() : onCancelar())}
+          onSeguir={seguirEditando}
+        />
+      )}
       {modo === "copiar" && (
         <p className="note blu" role="status">
           Se copian exactamente todos los campos de datos de este registro (sin documentos adjuntos
@@ -428,7 +514,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                 );
               }
 
-              if (campo.tipo === "lista") {
+              if (ofreceValoresUsados(campo)) {
                 const idLista = `${prefijoId}-lista-${campo.columna}`;
                 const opciones = combinarOpcionesLista(
                   campo,
@@ -575,12 +661,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
         )}
 
         <div className="formulario-pie-acciones">
-          <button
-            type="button"
-            className="btn btn-compacto"
-            onClick={onCancelar}
-            disabled={guardando}
-          >
+          <button type="button" className="btn btn-compacto" onClick={salir} disabled={guardando}>
             Cancelar
           </button>
           <button
