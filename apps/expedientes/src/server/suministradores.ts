@@ -26,10 +26,10 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
 /*
  * Escritura de las empresas de un expediente (pestaña Suministradores). Escribe en tablas legacy
  * EXACTAMENTE lo que escribe el Access, para que los datos sigan siendo válidos para él:
- *  - ExpedienteSuministradorServicio.cls: AgregarSuministrador (:18-85), MoverRelacion (:87-150),
- *    EliminarRelacion (:239-281), AsignarRolPorTipo (:421-429) y RecalcularFlagContratistaPrincipal
+ *  - ExpedienteSuministradorServicio.cls: AgregarSuministrador (:18-85), MoverRelacion (:96-162),
+ *    EliminarRelacion (:239-281), AsignarRolPorTipo (:371-392) y RecalcularFlagContratistaPrincipal
  *    (:284-311); ExpedienteSuministradorRepositorio.bas: InsertarRelacion (:37-83),
- *    ActualizarPadreRelacion (:222-254), ExisteSuministradorBajoPadre (:361-408).
+ *    ActualizarPadreRelacion (:221-261), ExisteSuministradorBajoPadre (:361-408).
  *  - La web no mantiene la caché desnormalizada `tbexpedientesconentidades` (Opción B, SANEAMIENTO).
  *
  * NC-1 (juridica-nc.ts): en la misma transacción se recalcula CadenaContratistas y se reescribe
@@ -323,11 +323,12 @@ export function registrarSuministradores(
           if (yaBajo(relaciones, actual.idsuministrador, idpadre, rel.data)) {
             throw new Rechazo(409, DUPLICADA);
           }
-          // ActualizarPadreRelacion: idpadre y los dos roles; la descripción no se toca.
+          // ActualizarPadreRelacion: idpadre, los dos roles y la descripción de la posición, sea cual sea la
+          // anterior. Solo la fila movida: sus dependientes no cambian.
           const rol = rolDe(idpadre);
           await sql`UPDATE expedientes_legacy.tbexpedientessuministradores
             SET idpadre = ${idpadre}, contratistaprincipal = ${rol.contratistaprincipal},
-                subcontratista = ${rol.subcontratista}
+                subcontratista = ${rol.subcontratista}, descripcon = ${rol.descripcon}
             WHERE idexpedientesuministrador = ${rel.data}`.execute(trx);
         },
         rel.data,
