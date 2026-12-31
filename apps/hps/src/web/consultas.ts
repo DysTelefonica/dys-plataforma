@@ -31,7 +31,7 @@ export const PRESETS_WEB: readonly PresetDef[] = [
     id: "caducidades",
     numero: 2,
     etiqueta: "Caducidades próximas",
-    descripcion: "Habilitaciones que caducan dentro de una ventana de días.",
+    descripcion: "Habilitaciones a punto de caducar, o las ya caducadas.",
     conFormulario: true,
   },
   {
