@@ -77,3 +77,25 @@ it("se niega si las tablas legacy no las ha creado la réplica, sin escribir nad
   expect(stderr).toContain("no consta que la réplica haya creado las tablas legacy");
   expect(await filas()).toEqual({});
 });
+
+it.each(["0001_condor_legacy", "0004_noconformidades_legacy"])(
+  "se niega si no consta %s, sin escribir nada",
+  async (migracion) => {
+    await replica();
+    await sql`DELETE FROM condor.kysely_migration_replica WHERE name = ${migracion}`.execute(bd.db);
+    const { status, stderr } = sembrar();
+    expect(status).toBe(1);
+    expect(stderr).toContain("no consta que la réplica haya creado las tablas legacy");
+    expect(await filas()).toEqual({});
+  },
+);
+
+it("si falla la última tabla, no queda nada escrito", async () => {
+  await replica();
+  await sql`ALTER TABLE noconformidades_legacy.tbnoconformidades
+    ADD CONSTRAINT falla CHECK (idnoconformidad < 0)`.execute(bd.db);
+  const { status, stderr } = sembrar();
+  expect(status).toBe(1);
+  expect(stderr).toContain("Database seed failed");
+  expect(await filas()).toEqual({});
+});
