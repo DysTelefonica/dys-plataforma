@@ -92,12 +92,13 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "Cuando no ha seleccionado ningún tipo ni ningún filtro, el buscador evita recorrer las 21 tablas completas y le pide indicar al menos un criterio o escoger un tipo concreto.",
       "La búsqueda de texto no distingue mayúsculas ni tildes. Los filtros de fechas incluyen el día completo indicado en «Fecha desde» y «Fecha hasta», excluyendo los registros sin fecha cuando alguno de los dos límites está activo.",
+      "En los filtros específicos de texto que suelen repetirse, como «Remitente», «Destinatario» o «Ubicación», se le sugieren los valores ya usados en ese tipo. Puede elegir uno o escribir solo una parte: se buscan los registros que la contienen.",
       "Al abrir «Nuevo registro» con un tipo ya filtrado, el formulario preselecciona ese tipo automáticamente. Si cambia de tipo dentro del formulario, los campos específicos se adaptan al instante.",
       "Desde el panel lateral de vista rápida puede descargar los archivos adjuntos, abrir directamente cualquier registro relacionado o pulsar «Abrir ficha completa» para consultar o editar el detalle íntegro.",
     ],
     revisado: {
-      "src/web/PaginaBuscador.tsx": "64572bf7b86a",
-      "src/web/buscador/BarraFiltros.tsx": "bab94850e2ed",
+      "src/web/PaginaBuscador.tsx": "33d36ba109b0",
+      "src/web/buscador/BarraFiltros.tsx": "06b787a109cb",
       "src/web/buscador/TablaResultados.tsx": "b1d828098c0c",
       "src/web/buscador/PanelVistaRapida.tsx": "88a5b717ae06",
       "src/web/buscador/ModalCatalogoTipos.tsx": "6f3791330e86",
@@ -148,6 +149,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     ],
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica). En un registro nuevo la fecha empieza vacía: indíquela usted.",
+      "Al rellenar campos que suelen repetirse, como «Remitente», «Destinatario» o «Ubicación», se le sugieren los valores ya usados en ese tipo de registro. Puede elegir uno o escribir otro; una vez guardado, también se sugerirá.",
       "En registros antiguos puede haber una entidad jurídica sin indicar. La ficha la muestra marcada; las listas y los filtros solo tienen en cuenta las que constan como «Sí», así que ahí no aparece.",
       "Cada registro guarda el usuario de red de quien lo crea o lo edita por última vez. Si su cuenta no lo tiene, la aplicación se lo dice y no guarda nada: pida a la administración de la Lanzadera que lo complete.",
       "Un registro no puede tener relacionados dos registros con el mismo número, aunque sean de distinto tipo. Si lo intenta, la aplicación le explica por qué no se añade la relación.",
@@ -156,11 +158,11 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "e2aa100ea3d2",
+      "src/web/PaginaFicha.tsx": "8252edafa781",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "04f65d6c9ada",
-      "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
+      "src/web/ficha/FormularioRegistro.tsx": "1dbfb47f98d9",
+      "src/web/ficha/ModalRegistro.tsx": "2ff5c9eb158d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "3f1a90f7c46a",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",
       "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",

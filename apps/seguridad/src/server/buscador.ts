@@ -23,6 +23,7 @@ import {
   IDS_TIPOS_CERTIFICADOS,
   obtenerCampoDeTipo,
   obtenerTipo,
+  ofreceValoresUsados,
   TIPOS_CERTIFICADOS,
 } from "../shared/tipos.js";
 import type { Database } from "./db.js";
@@ -350,7 +351,7 @@ export function registrarBuscador(
     if (!tipo)
       return reply.code(400).send({ error: "El tipo de registro no existe en el catálogo." });
 
-    const listas = tipo.campos.filter((c) => c.tipo === "lista");
+    const listas = tipo.campos.filter(ofreceValoresUsados);
     const opciones: Record<string, string[]> = {};
 
     await Promise.all(

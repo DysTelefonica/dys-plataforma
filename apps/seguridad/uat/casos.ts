@@ -266,6 +266,12 @@ export const CASOS: readonly CasoUat[] = [
       "Un registro con una entidad jurídica vacía, hora en las fechas, espacios y saltos de línea muestra marcada la entidad vacía; guardar sin cambios lo dice y no escribe; al cambiar solo el asunto, el resto queda igual en la base.",
   },
   {
+    id: "ES08",
+    titulo: "Valores ya usados como sugerencia en la ficha y en la búsqueda avanzada",
+    criterio:
+      "El alta y el filtro por tipo sugieren los valores ya usados de las columnas de texto con desplegable, admiten uno nuevo y, tras guardarlo, también lo sugieren; el filtro sigue buscando por una parte del valor.",
+  },
+  {
     id: "ES12",
     titulo: "Sin usuario de red no se guarda, y se dice por qué",
     criterio:
