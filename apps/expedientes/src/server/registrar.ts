@@ -327,7 +327,8 @@ export function registrarRegistrar(
       ...c,
       estado,
       fechafingarantia: fechaFinGarantia(c),
-      tipo: tipoCalculadoTexto(tipoCalculado(c, padre)),
+      // Sin tipo calculable (un basado que es su propio padre) queda el guardado: el Access lo vacía y no deja volver a guardar.
+      tipo: tipoCalculadoTexto(tipoCalculado(c, padre)) ?? c.tipo,
       tipoinforme: tipoInformeCalculado(c),
     };
 
