@@ -34,6 +34,13 @@ const YA_EN_LEGACY_CON_DATOS =
 const NO_ACTIVA =
   "Esa persona figura en Access, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
 
+/** Como en el alta del Access: ese dominio exacto y al menos un punto en lo que va delante. Sin dominio, no se comprueba. */
+function errorDeCorreo(correo: string, dominio: string | undefined): { correo?: string } {
+  if (dominio === undefined) return {};
+  if (correo.endsWith(`@${dominio}`) && correo.slice(0, -dominio.length).includes(".")) return {};
+  return { correo: `El correo debe ser corporativo, con el formato nombre.apellido@${dominio}.` };
+}
+
 const SIN_DATOS: DatosEditables = {
   nombre: null,
   matricula: null,
@@ -83,6 +90,7 @@ export function prepararDatosAlta(
 export async function comprobarPrecondicionesAlta(
   trx: Kysely<Database>,
   p: DatosAltaPreparados,
+  dominioCorreo: string | undefined,
 ): Promise<{ fila: { correousuario: string } | undefined }> {
   await bloquearEdiciones(trx);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${p.correo}`}))`.execute(trx);
@@ -108,15 +116,13 @@ export async function comprobarPrecondicionesAlta(
   }
   if (fila && p.dados.length > 0) throw new Rechazo(409, YA_EN_LEGACY_CON_DATOS);
   if (!fila) {
-    const faltan = obligatoriosQueFaltan(p.datos);
-    if (Object.keys(faltan).length > 0) throw rechazoDeCampos(400, faltan);
-    // Como al modificar: la matrícula y el usuario de red no se repiten; el nombre no tiene esa regla al registrar.
-    const repetidos = await camposRepetidos(
-      trx,
-      p.correo,
-      { ...p.datos, nombre: null },
-      () => true,
-    );
+    const errores = {
+      ...errorDeCorreo(p.correo, dominioCorreo),
+      ...obligatoriosQueFaltan(p.datos),
+    };
+    if (Object.keys(errores).length > 0) throw rechazoDeCampos(400, errores);
+    // Como al modificar: el nombre, la matrícula y el usuario de red no se repiten.
+    const repetidos = await camposRepetidos(trx, p.correo, p.datos, () => true);
     if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
     await resolverResponsable(trx, p.correo, p.datos, { responsable: null, usuarioRed: null });
   }
@@ -139,13 +145,14 @@ export async function registrarPersonaEnBd(
     /** El de la persona conectada: queda en las observaciones de la fila, como en el Access. */
     actorCorreo: string;
     momento: Date;
+    dominioCorreo: string | undefined;
     asistenteId?: number;
   },
 ): Promise<number> {
   const { alta, actorId, momento, asistenteId } = p;
   // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
   const inutilizable = await hash(randomBytes(32).toString("base64url"));
-  const { fila } = await comprobarPrecondicionesAlta(trx, alta);
+  const { fila } = await comprobarPrecondicionesAlta(trx, alta, p.dominioCorreo);
   if (!fila) {
     await insertarPersonaLegacy(trx, {
       correo: alta.correo,

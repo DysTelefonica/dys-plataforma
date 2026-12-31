@@ -207,7 +207,8 @@ const DECLARACIONES: readonly Declaracion[] = [
         tipo: "texto",
         requerido: true,
         donde: "cuerpo",
-        ayuda: "Dirección de correo electrónico de la persona.",
+        ayuda:
+          "Dirección de correo electrónico de la persona. Si esta instalación exige correo corporativo, el rechazo indica el formato esperado.",
         limites: { largoMax: CORREO_MAX },
       },
       {
@@ -215,7 +216,7 @@ const DECLARACIONES: readonly Declaracion[] = [
         tipo: "texto",
         requerido: true,
         donde: "cuerpo",
-        ayuda: "Nombre y apellidos de la persona.",
+        ayuda: "Nombre y apellidos de la persona. No puede coincidir con los de otra persona.",
         limites: { largoMin: 1, largoMax: NOMBRE_MAX },
       },
       {

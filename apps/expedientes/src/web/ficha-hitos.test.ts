@@ -32,11 +32,21 @@ describe("cuerpoHito", () => {
     });
   });
 
-  it("un importe que no es un número no se envía", () => {
-    expect(cuerpoHito({ ...HITO_VACIO, importe: "mucho" })).toEqual({
-      error: "El importe no es un número válido.",
+  it("el punto separa millares: «1.234» es 1234", () => {
+    expect(cuerpoHito({ ...HITO_VACIO, importe: "1.234" })).toMatchObject({
+      cuerpo: { importe: 1234 },
     });
   });
+
+  it.each(["mucho", "1234.56"])(
+    "el importe «%s» no se envía y se explica el formato",
+    (importe) => {
+      expect(cuerpoHito({ ...HITO_VACIO, importe })).toEqual({
+        error:
+          "El importe no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
+      });
+    },
+  );
 });
 
 describe("hitosConFecha", () => {

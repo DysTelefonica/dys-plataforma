@@ -42,13 +42,13 @@ async function administrar(ruta: string, cuerpo?: unknown) {
   return r.texto ? JSON.parse(r.texto) : undefined;
 }
 async function registrar(idAplicacion: number, permiso: Partial<typeof NINGUNO>) {
-  const correo = `p${randomBytes(8).toString("hex")}@ejemplo.invalid`;
+  const correo = `prueba.${randomBytes(8).toString("hex")}@ejemplo.invalid`;
   const password = `clave-${randomBytes(8).toString("hex")}`;
   const permisos = [{ idAplicacion, permisos: { ...NINGUNO, ...permiso } }];
   const unico = correo.split("@")[0];
   const { id } = await administrar("/api/admin/personas", {
     correo,
-    nombre: "Persona",
+    nombre: `Persona ${unico}`,
     matricula: unico,
     usuarioRed: unico,
     permisos,

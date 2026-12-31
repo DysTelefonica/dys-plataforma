@@ -89,7 +89,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "7cdd4d1c9780",
-      "src/server/auth.ts": "171721e200e5",
+      "src/server/auth.ts": "74e6564785b8",
       "src/server/sesiones.ts": "9cd14faa7495",
     },
   },
@@ -351,7 +351,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/web/Personas.tsx": "3744dfba43cc",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -373,11 +373,12 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "O se guarda todo o no se guarda nada. El correo admite hasta 254 caracteres y el nombre hasta 200; la matrícula, el teléfono y el móvil, hasta 255; el usuario de red, hasta 50. Cada fallo se explica bajo su campo y el cursor va al primero.",
+      "Salvo que la persona ya figure en la Lanzadera anterior, el nombre, la matrícula y el usuario de red no pueden ser los de otra persona y, si su instalación lo exige, el correo debe ser corporativo: el aviso indica el formato esperado.",
       "La persona entra por primera vez con el enlace de un solo uso y elige ella misma su contraseña. El correo no se puede cambiar después: si estuviera mal, registre la cuenta nueva y desactive la anterior.",
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/web/Personas.tsx": "3744dfba43cc",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/shared/personas.ts": "7bd9b7e9d6a4",
     },
@@ -414,7 +415,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/web/Personas.tsx": "3744dfba43cc",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/web/ficha.ts": "3f688420aefc",
     },
@@ -446,8 +447,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
-      "src/server/rutas-personas.ts": "2adcd651f8ce",
+      "src/web/Personas.tsx": "3744dfba43cc",
+      "src/server/rutas-personas.ts": "2cf5599f971c",
       "src/server/permisos-personas.ts": "24462423d7bd",
     },
   },
@@ -471,7 +472,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/web/Personas.tsx": "3744dfba43cc",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -506,7 +507,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/web/Personas.tsx": "3744dfba43cc",
       "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",

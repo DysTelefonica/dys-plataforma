@@ -189,7 +189,7 @@ export function registrarPersonas(
           token: { id: token.id, nombre: token.nombre },
           solicitud: { orden: "alta-persona", datos: entrada.data },
           comprobarPrecondiciones: async (trx) => {
-            await comprobarPrecondicionesAlta(trx, preparada.datos);
+            await comprobarPrecondicionesAlta(trx, preparada.datos, deps.dominioCorreo);
           },
         });
       } catch (error) {
@@ -206,6 +206,7 @@ export function registrarPersonas(
           actorId: identidad.actorId,
           actorCorreo: identidad.actorCorreo,
           momento,
+          dominioCorreo: deps.dominioCorreo,
         }),
       );
       const registrada: PersonaRegistrada = { id, correo, nombre };

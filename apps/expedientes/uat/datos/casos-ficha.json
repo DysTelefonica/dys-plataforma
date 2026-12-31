@@ -280,9 +280,10 @@
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
       "Escribe Descripción «Hito UAT 1», Fecha 01/03/2027, Fin de garantía 01/03/2028 e Importe «1.234,56».",
-      "Pulsa «Añadir hito»."
+      "Pulsa «Añadir hito».",
+      "Añade otro hito con Descripción «Hito UAT millares», Fecha 02/03/2027 e Importe «1.234»."
     ],
-    "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío.",
+    "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío. El segundo hito se guarda con el importe «1234,00 €»: el punto es de millares.",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (RegistrarHito) · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:9-88"
   },
   {
@@ -325,14 +326,14 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Un importe que no es un número, o un fin de garantía que no es fecha, se rechaza",
-    "criterio": "DADO el formulario de hitos, CUANDO el importe no es un número, ENTONCES se rechaza sin guardar el hito (el legacy lo descartaba sin avisar).",
+    "criterio": "DADO el formulario de hitos, CUANDO el importe no es un número o tiene un punto que no separa millares, ENTONCES se rechaza sin guardar el hito (el legacy descartaba sin avisar lo que no era un número).",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
-      "Escribe Descripción «Importe erróneo», Fecha 01/05/2027 e Importe «abc». Pulsa «Añadir hito».",
-      "Comprueba la tabla de hitos."
+      "Escribe Descripción «Importe erróneo», Fecha 01/05/2027 e Importe «abc». Pulsa «Añadir hito». Repítelo con el importe «1234.56».",
+      "Recarga la página y comprueba la tabla de hitos."
     ],
-    "esperado": "Aparece «El importe no es un número válido.» y no se añade ningún hito. El control de fecha del navegador no permite escribir una fecha de fin de garantía inválida; si se envía por otra vía, el servidor lo rechaza con «La fecha de fin de garantía del hito no es válida.» (caso cubierto por las pruebas automáticas de hitos).",
+    "esperado": "Las dos veces aparece «El importe no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y no se añade ningún hito. El control de fecha del navegador no permite escribir una fecha de fin de garantía inválida; si se envía por otra vía, el servidor lo rechaza con «La fecha de fin de garantía del hito no es válida.» (caso cubierto por las pruebas automáticas de hitos).",
     "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (IsDate/IsNumeric descartan sin avisar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1808-1813 · src/shared/hitos.ts (finGarantiaNoValida)"
   },
   {
@@ -1259,13 +1260,13 @@
       "Abre la ficha del expediente EXP-2024-0132: (dirección del entorno)/expedientes/132?pestana=entidades. En Anualidades pone «Ninguna».",
       "Escribe BI IVA «1000», deja el año vacío y pulsa «Añadir anualidad».",
       "Escribe solo el año «2026» y pulsa «Añadir anualidad».",
-      "Escribe año «2026» y BI IVA «mil»; después año «abc» y BI IVA «1000» (pulsando «Añadir anualidad» cada vez).",
+      "Escribe año «2026» y BI IVA «mil»; repítelo con BI IVA «1234.56»; después año «abc» y BI IVA «1000» (pulsando «Añadir anualidad» cada vez).",
       "Escribe año «2026», BI IVA «1000,50», BI IPSI «0» y BI exenta «200» y pulsa «Añadir anualidad».",
       "Escribe año «2026» y solo BI IGIC «300» y pulsa «Añadir anualidad».",
-      "Escribe año «26» y BI IVA «1000» y pulsa «Añadir anualidad».",
+      "Escribe año «26» y BI IVA «1.234» y pulsa «Añadir anualidad».",
       "Recarga la página."
     ],
-    "esperado": "Paso 3: el error «Se ha de incluir el año». Paso 4: «Se ha de incluir alguno de los cuatro importes». Paso 5: «Alguno de los importes no es un número válido.» y, con el año «abc», «Se ha de incluir el año» (el mismo mensaje que el Access para un año que no es numérico); la tabla sigue sin filas. Paso 6: aparece «Anualidad guardada.» y una fila 2026 con BI IVA «1000,50 €», BI IPSI «0,00 €» (el 0 cuenta como importe), BI IGIC vacío, BI exenta «200,00 €» y Presupuesto «1200,50 €». Paso 7: «Anualidad guardada.» y sigue habiendo una sola fila 2026, ahora con BI IGIC «300,00 €» y Presupuesto «300,00 €» (el resto vacío: la fila se sustituye entera, como el Access). Paso 8: «Anualidad guardada.» y aparece una fila con el año «26» (sin completarlo a cuatro cifras, como lo guarda el Access) y Presupuesto «1000,00 €»; la fila 2026 sigue ahí. Paso 9: las dos filas, 26 y 2026, siguen ahí.",
+    "esperado": "Paso 3: el error «Se ha de incluir el año». Paso 4: «Se ha de incluir alguno de los cuatro importes». Paso 5: con «mil» y con «1234.56», «Alguno de los importes no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y, con el año «abc», «Se ha de incluir el año» (el mismo mensaje que el Access para un año que no es numérico); la tabla sigue sin filas. Paso 6: aparece «Anualidad guardada.» y una fila 2026 con BI IVA «1000,50 €», BI IPSI «0,00 €» (el 0 cuenta como importe), BI IGIC vacío, BI exenta «200,00 €» y Presupuesto «1200,50 €». Paso 7: «Anualidad guardada.» y sigue habiendo una sola fila 2026, ahora con BI IGIC «300,00 €» y Presupuesto «300,00 €» (el resto vacío: la fila se sustituye entera, como el Access). Paso 8: «Anualidad guardada.» y aparece una fila con el año «26» (sin completarlo a cuatro cifras, como lo guarda el Access) y Presupuesto «1234,00 €» (el punto es de millares); la fila 2026 sigue ahí. Paso 9: las dos filas, 26 y 2026, siguen ahí.",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:41-44 (ComandoAltaAnualidad_Click: IsNumeric(año) → «Se ha de incluir el año») y :17-107 («Se ha de incluir alguno de los cuatro importes») · src/classes/ExpedienteOperaciones.cls:1275-1321 (RegistrarAnualidad: el año se escribe tal cual; si existe, borra la fila y la vuelve a insertar) · odd/tasks/ultimo-cambio-lectura.md S2 (L2) · src/shared/entidades-ficha.ts (anioNumerico) · src/server/entidades-ficha.ts · src/web/FichaEntidades.tsx · tests/entidades-ficha.test.ts «Anualidades» · uat/datos/preparacion-ficha.sql (P5)"
   },
   {
@@ -1292,7 +1293,7 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Responsables múltiples de calidad y de seguridad: primero principal automático, elección explícita del segundo, cambio de principal con confirmación y baja con promoción",
-    "criterio": "DADO un expediente sin responsables de calidad ni de seguridad, CUANDO la persona tramitadora añade el primero, añade el segundo eligiendo principal o secundario, promociona uno con «Hacer principal» y quita al principal, ENTONCES el primero pasa a principal automáticamente, el segundo exige elección explícita sin valor preseleccionado, cambiar el principal pide confirmación con el nombre del principal actual, y quitar al principal promociona al siguiente y actualiza la pestaña General.",
+    "criterio": "DADO un expediente sin responsables de calidad ni de seguridad, CUANDO la persona tramitadora añade el primero, añade el segundo eligiendo principal o secundario, promociona uno con «Hacer principal» y quita al principal, ENTONCES el primero pasa a principal automáticamente, el segundo exige elección explícita sin valor preseleccionado, cambiar el principal pide confirmación con el nombre del principal actual, y quitar al principal promociona al siguiente y actualiza la pestaña General; registrar la cabecera desde General no cambia ninguno.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0133: (dirección del entorno)/expedientes/133?pestana=entidades. En «Responsables de calidad» y «Responsables de seguridad» pone «Ninguno».",
@@ -1302,9 +1303,10 @@
       "Pulsa «Hacer principal» en la fila de «Tramitadora 02», cancela el diálogo y vuelve a pulsarlo confirmando con «Confirmar».",
       "Elige a «Tramitadora 03», marca «Principal», pulsa «Añadir responsable de calidad» y confirma el cambio de principal.",
       "Pulsa «Quitar» en la fila de «Tramitadora 03» (principal actual) y confirma con «Quitar». Abre la pestaña «General» para comprobar el responsable de calidad.",
-      "Vuelve a «Entidades» y repite en «Responsables de seguridad» con «Tramitadora 05» (primero automático), «Tramitadora 06» (secundario, luego «Hacer principal» con confirmación) y baja del principal «Tramitadora 06»."
+      "Vuelve a «Entidades» y repite en «Responsables de seguridad» con «Tramitadora 05» (primero automático), «Tramitadora 06» (secundario, luego «Hacer principal» con confirmación) y baja del principal «Tramitadora 06».",
+      "En la pestaña «General» pulsa «Editar», cambia «Observaciones», pulsa «Registrar» y vuelve a «Entidades»."
     ],
-    "esperado": "Paso 3: «Tramitadora 01» aparece con la marca «Principal» y desaparece del selector de candidatos. Paso 4: aparece el aviso del servidor «Hay que indicar si el nuevo responsable de calidad es principal o no.» y sigue solo 1 fila. Paso 5: «Tramitadora 02» se añade sin marca «Principal». Paso 6: al pulsar «Hacer principal» se abre el diálogo con «Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?»; al cancelar no cambia nada y al confirmar «Tramitadora 02» pasa a «Principal». Paso 7: pide confirmación con «Tramitadora 02» y al confirmar «Tramitadora 03» pasa a «Principal». Paso 8: al quitar «Tramitadora 03», «Tramitadora 01» (la primera fila restante) promociona automáticamente a «Principal» y en «General» aparece «Tramitadora 01». Paso 9: en «Responsables de seguridad» ocurre lo mismo: «Tramitadora 05» queda principal automáticamente, «Tramitadora 06» se añade como secundario y promociona tras confirmar, y al quitar «Tramitadora 06» vuelve a promocionar «Tramitadora 05».",
+    "esperado": "Paso 3: «Tramitadora 01» aparece con la marca «Principal» y desaparece del selector de candidatos. Paso 4: aparece el aviso del servidor «Hay que indicar si el nuevo responsable de calidad es principal o no.» y sigue solo 1 fila. Paso 5: «Tramitadora 02» se añade sin marca «Principal». Paso 6: al pulsar «Hacer principal» se abre el diálogo con «Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?»; al cancelar no cambia nada y al confirmar «Tramitadora 02» pasa a «Principal». Paso 7: pide confirmación con «Tramitadora 02» y al confirmar «Tramitadora 03» pasa a «Principal». Paso 8: al quitar «Tramitadora 03», «Tramitadora 01» (la primera fila restante) promociona automáticamente a «Principal» y en «General» aparece «Tramitadora 01». Paso 9: en «Responsables de seguridad» ocurre lo mismo: «Tramitadora 05» queda principal automáticamente, «Tramitadora 06» se añade como secundario y promociona tras confirmar, y al quitar «Tramitadora 06» vuelve a promocionar «Tramitadora 05». Paso 10: en edición, «General» no tiene los campos de responsable de calidad ni de seguridad; aparece «Expediente registrado.» y «Entidades» muestra los mismos responsables y los mismos principales.",
     "ref": "src/server/entidades-ficha.ts (rutas /entidades/calidad y /entidades/seguridad) · src/web/FichaEntidades.tsx (BloqueRespCalidadSeguridad) · uat/datos/preparacion-ficha.sql (P6)"
   },
   {
@@ -1393,14 +1395,16 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Editar los importes de licitación y contratación los valida, guarda y formatea en euros",
-    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora introduce importes de licitación y contratación válidos y pulsa «Registrar», ENTONCES se guardan y se muestran formateados en euros tras recargar; un importe no numérico se rechaza.",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora introduce importes de licitación y contratación válidos y pulsa «Registrar», ENTONCES se guardan y se muestran formateados en euros tras recargar; un importe no numérico o con un punto que no separa millares se rechaza, y registrar sin tocar nada no cambia los importes.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
       "Abre la ficha del expediente EXP-2026-0146: (dirección del entorno)/expedientes/146 y pulsa «Editar».",
-      "Escribe «abc» en «Importe de licitación (€)» y pulsa «Registrar».",
-      "Escribe «125.000,50» en «Importe de licitación (€)» y «98.500,25» en «Importe de contratación (€)», pulsa «Registrar» y recarga la página."
+      "Escribe «abc» en «Importe de licitación (€)» y pulsa «Registrar». Repítelo con «1234.56».",
+      "Escribe «125.000,50» en «Importe de licitación (€)» y «98.500,25» en «Importe de contratación (€)», pulsa «Registrar» y recarga la página.",
+      "Pulsa «Editar» y, sin tocar nada, «Registrar».",
+      "Escribe «1.234» en «Importe de licitación (€)» y pulsa «Registrar»."
     ],
-    "esperado": "El importe no numérico se rechaza con «El importe de licitación no es un número válido.». Con los importes válidos aparece «Expediente registrado.» y, tras recargar, General muestra «125.000,50 €» y «98.500,25 €».",
+    "esperado": "Paso 3: las dos veces se rechaza con «El importe de licitación no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y no se guarda nada. Paso 4: aparece «Expediente registrado.» y, tras recargar, General muestra «125.000,50 €» y «98.500,25 €». Paso 5: los campos muestran «125.000,5» y «98.500,25», y el aviso «Ningún cambio que guardar» confirma que los importes no cambian. Paso 6: «Expediente registrado.» y el importe de licitación guardado es 1234.",
     "ref": "EXP-086 · src/web/ficha-edicion.ts (parseImporte) · src/web/FichaEdicion.tsx · src/web/etiquetas.ts"
   },
   {

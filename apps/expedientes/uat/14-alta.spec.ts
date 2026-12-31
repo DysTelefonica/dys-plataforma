@@ -208,7 +208,7 @@ test(titulo("AU10"), async ({ page }) => {
   await campo(page, "Adjudicación").fill("2026-11-01");
   await registrar(page);
   await expect(errorAlta(page)).toContainText(
-    "Expediente adjudicado con PECAL requiere un Responsable de Calidad",
+    "Expediente adjudicado con PECAL requiere un Responsable de Calidad. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.",
   );
   await foto(page, "AU10", "pecal-sin-responsable-calidad");
 });

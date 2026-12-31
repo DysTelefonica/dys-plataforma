@@ -30,6 +30,15 @@ test(titulo("U17"), async ({ page }) => {
   await expect(celdas.nth(3)).toHaveText(/^1234,56\s*€$/);
   for (const campo of [descripcion, fecha, fin, importe]) await expect(campo(page)).toHaveValue("");
   await foto(page, "U17", "hito-anadido");
+
+  // El punto es de millares: «1.234» se guarda como 1234.
+  await descripcion(page).fill("Hito UAT millares");
+  await fecha(page).fill("2027-03-02");
+  await importe(page).fill("1.234");
+  await anadir(page);
+  await expect(filas(page)).toHaveCount(4);
+  await expect(fila(page, "Hito UAT millares").locator("td").nth(3)).toHaveText(/^1234,00\s*€$/);
+  await foto(page, "U17", "punto-de-millares");
 });
 
 test(titulo("U18"), async ({ page }) => {
@@ -91,11 +100,17 @@ test(titulo("U20"), async ({ page }) => {
   const antes = await filas(page).allInnerTexts();
   await descripcion(page).fill("Importe erróneo");
   await fecha(page).fill("2027-05-01");
-  await importe(page).fill("abc");
-  await anadir(page);
-  await expect(alerta(page)).toContainText("El importe no es un número válido.");
-  await foto(page, "U20", "importe-erroneo");
+  for (const mal of ["abc", "1234.56"]) {
+    await importe(page).fill(mal);
+    await anadir(page);
+    await expect(alerta(page)).toContainText(
+      "El importe no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
+    );
+    await foto(page, "U20", mal === "abc" ? "importe-erroneo" : "punto-mal-puesto");
+  }
   expect(await filas(page).allInnerTexts()).toEqual(antes);
+  await page.reload();
+  await expect(filas(page)).toHaveCount(antes.length);
   await expect(fila(page, "Importe erróneo")).toHaveCount(0);
 });
 

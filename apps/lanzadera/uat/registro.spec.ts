@@ -10,6 +10,7 @@ import {
   caso,
   claveNueva,
   conAcceso,
+  correoNuevo,
   crearEnlace,
   entrarPorLaPagina,
   guardados,
@@ -30,6 +31,7 @@ import {
   sesionAdmin,
   sql,
 } from "./comun.js";
+import { DOMINIO_CORREO } from "./global-setup.js";
 
 /*
  * Altas de personas y enlaces de acceso. Fallos que cuentan contra el límite de 50 por dirección (un enlace que no
@@ -41,6 +43,7 @@ const MENSAJE_PERMISOS =
   "Los permisos no son válidos: marque al menos uno por aplicación, no repita aplicaciones y use solo las del catálogo.";
 const MATRICULA_OBLIGATORIA = "La matrícula es obligatoria.";
 const USUARIO_OBLIGATORIO = "El usuario de red es obligatorio.";
+const NO_CORPORATIVO = `El correo debe ser corporativo, con el formato nombre.apellido@${DOMINIO_CORREO}.`;
 const YA_REGISTRADA = "Esa persona ya está registrada en la Lanzadera.";
 
 let normal: Persona;
@@ -98,7 +101,7 @@ caso("UAT-25", async ({ browser }) => {
   const quien = await sesionAdmin();
   const antes = (await personas(quien)).length;
   const { pagina } = await paginaConSesion(browser, admin(), "/admin/personas");
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = "Persona Prueba22";
 
   await botonRegistrar(pagina).click();
@@ -225,8 +228,20 @@ caso("UAT-27", async ({ browser }) => {
   await d.getByLabel("Correo electrónico").fill("uno@dos");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(d.getByRole("alert")).toHaveText(MENSAJE_CORREO);
+  // Uno que no es corporativo: sin punto o de otro dominio. El error sale junto a su campo.
+  for (const correo of [
+    `p${azar()}@${DOMINIO_CORREO}`,
+    `prueba.${azar()}@malo-${DOMINIO_CORREO}`,
+  ]) {
+    await d.getByLabel("Correo electrónico").fill(correo);
+    await d.getByRole("button", { name: "Registrar", exact: true }).click();
+    await expect(d.locator("p.err")).toHaveText([NO_CORPORATIVO]);
+    await expect(d.getByLabel("Correo electrónico")).toBeFocused();
+    await expect(d.getByLabel("Correo electrónico")).toHaveAttribute("aria-invalid", "true");
+  }
+  await captura(pagina, "UAT-27-corporativo");
   // Y un nombre que solo son espacios.
-  await d.getByLabel("Correo electrónico").fill(`p${azar()}@ejemplo.invalid`);
+  await d.getByLabel("Correo electrónico").fill(correoNuevo());
   await d.getByLabel("Nombre y apellidos").fill("   ");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(d.getByRole("alert")).toHaveText(MENSAJE_NOMBRE);
@@ -256,7 +271,7 @@ caso("UAT-27", async ({ browser }) => {
   for (const [correo, nombre, mensaje] of [
     ["no-es-un-correo", "Persona Prueba24", MENSAJE_CORREO],
     ["", "Persona Prueba24", MENSAJE_CORREO],
-    [`p${azar()}@ejemplo.invalid`, "", MENSAJE_NOMBRE],
+    [correoNuevo(), "", MENSAJE_NOMBRE],
     ["no-es-un-correo", " ", `${MENSAJE_CORREO} ${MENSAJE_NOMBRE}`],
   ] as const) {
     const r = await alta({ correo, nombre });
@@ -269,7 +284,7 @@ caso("UAT-27", async ({ browser }) => {
 
   // Quien no administra no registra a nadie; sin sesión, tampoco.
   const comun = await sesion(normal.email, normal.password);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const noAdmin = await comun.post("/api/admin/personas", {
     data: { correo, nombre: "Persona Prueba24" },
   });
@@ -290,7 +305,7 @@ caso("UAT-28", async ({ browser }) => {
   const alta = (data: unknown) => quien.post("/api/admin/personas", { data });
 
   // Permisos que no valen: no se crea a nadie.
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const base = { correo, nombre: "Persona Prueba25" };
   for (const [motivo, permisos] of [
     ["nada marcado", [{ idAplicacion: APLICACION.expedientes, permisos: marcar() }]],
