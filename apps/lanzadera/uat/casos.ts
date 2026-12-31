@@ -351,6 +351,12 @@ export const CASOS: readonly Caso[] = [
       "DADA una persona que ha enviado el cambio de contraseña y espera la respuesta, CUANDO pulsa «Cancelar», la cruz o Escape, a 1366 y a 390 píxeles, ENTONCES el diálogo sigue abierto y acaba diciendo si la contraseña se ha cambiado; después de la respuesta, también si es un error, se puede cerrar.",
   },
   {
+    id: "UAT-102",
+    titulo: "El cambio de contraseña sin conexión o sin respuesta",
+    criterio:
+      "DADA una persona que cambia su contraseña, a 1366 y a 390 píxeles, CUANDO no hay conexión, ENTONCES se dice al momento que no ha cambiado y no se envía nada tampoco al volver la red; y CUANDO la petición sale pero la puerta responde con un 503, se corta la conexión o la respuesta no llega en 20 segundos aunque el servidor haya hecho el cambio, ENTONCES se dice que no se sabe y con qué contraseñas probar, sin ofrecer repetirlo; en todos los casos la ventana se puede cerrar.",
+  },
+  {
     id: "UAT-71",
     titulo: "Los totales reales de Expedientes en su tarjeta",
     criterio:

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, type Locator, type Page, request, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, request, test } from "@playwright/test";
 import {
   admin,
   anonimo,
@@ -29,7 +29,7 @@ import {
 /*
  * Entrar, bloqueo, salir y cambiar la contraseña. Cada caso usa su propia persona, para que el bloqueo o el cambio de
  * contraseña de una no afecte a las demás. Fallos de contraseña que provocan, contra el límite de 50 por dirección:
- * UAT-20, 2; UAT-21, 3; UAT-22, 8; UAT-24, 2; UAT-57, 3; UAT-58, 1.
+ * UAT-20, 2; UAT-21, 3; UAT-22, 8; UAT-24, 2; UAT-57, 3; UAT-58, 1; UAT-102, 2.
  */
 const gente = {} as Record<
   | "entra"
@@ -42,7 +42,8 @@ const gente = {} as Record<
   | "caduca"
   | "vuelve"
   | "cancela"
-  | "envia",
+  | "envia"
+  | "duda",
   Persona
 >;
 
@@ -70,6 +71,7 @@ test.beforeAll(async () => {
     vuelve: "Persona Prueba19",
     cancela: "Persona Prueba27",
     envia: "Persona Prueba28",
+    duda: "Persona Prueba29",
   } as const;
   for (const [clave, nombre] of Object.entries(nombres) as [keyof typeof nombres, string][]) {
     gente[clave] = await conAcceso(quien, nombre);
@@ -600,4 +602,80 @@ caso("UAT-58", async ({ browser }) => {
   await expect(d).toHaveCount(0);
   await (await sesion(yo.email, nueva)).dispose();
   await contexto.close();
+});
+
+caso("UAT-102", async ({ browser }) => {
+  const yo = gente.duda;
+  const { contexto, pagina } = await paginaConSesion(browser, yo);
+  // El plazo de 20 segundos, acortado; los demás siguen igual.
+  await pagina.addInitScript(() => {
+    const original = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => original(ms === 20_000 ? 2_000 : ms);
+  });
+  await pagina.reload();
+  let enviadas = 0;
+  pagina.on("request", (r) => {
+    if (r.url().endsWith("/api/contrasena")) enviadas += 1;
+  });
+  const d = pagina.getByRole("dialog", { name: "Cambiar contraseña" });
+  const nueva = claveNueva();
+  const intentar = async (caso: string, ancho: number, mensaje: string) => {
+    await pagina.setViewportSize({ width: ancho, height: 844 });
+    await cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" }).click();
+    await d.getByLabel("Contraseña actual").fill(yo.password);
+    await d.getByLabel("Contraseña nueva", { exact: true }).fill(nueva);
+    await d.getByLabel("Repita la contraseña nueva").fill(nueva);
+    await d.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(d.getByRole("alert")).toHaveText(mensaje);
+    expect(await sobra(pagina), caso).toBe(0);
+    await captura(pagina, `UAT-102-${caso}-${ancho}`);
+  };
+  const cerrar = async () => {
+    await pagina.keyboard.press("Escape");
+    await expect(d).toHaveCount(0);
+  };
+  const sin = await anonimo();
+  const entrar = async (password: string) =>
+    (await sin.post("/api/auth/login", { data: { email: yo.email, password } })).status();
+
+  // Sin conexión: se dice al momento, y al volver la red no sale nada.
+  await contexto.setOffline(true);
+  await intentar("sin-conexion", 390, "No hay conexión. La contraseña no ha cambiado.");
+  await cerrar();
+  await contexto.setOffline(false);
+  await pagina.waitForTimeout(2_000);
+  expect(enviadas).toBe(0);
+  expect(await entrar(nueva)).toBe(401);
+  expect(await entrar(yo.password)).toBe(204);
+
+  // La petición sale y no se sabe qué ha pasado con ella. En la última, el servidor sí ha hecho el cambio.
+  let hecho = 0;
+  const finales: [string, number, (ruta: Route) => Promise<void>][] = [
+    ["puerta", 1366, (ruta) => ruta.fulfill({ status: 503, body: "Servicio no disponible" })],
+    ["corte", 390, (ruta) => ruta.abort("connectionreset")],
+    [
+      "plazo",
+      390,
+      async (ruta) => {
+        hecho = (await ruta.fetch()).status();
+      },
+    ],
+  ];
+  for (const [forma, ancho, responder] of finales) {
+    await pagina.route("**/api/contrasena", responder);
+    await intentar(
+      forma,
+      ancho,
+      "No sabemos si la contraseña ha cambiado. La próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior.",
+    );
+    await expect(d.getByRole("button", { name: "Cambiar contraseña" })).toHaveCount(0);
+    await cerrar();
+    await pagina.unroute("**/api/contrasena");
+  }
+  expect(enviadas).toBe(3);
+  expect(hecho).toBe(204);
+  expect(await entrar(yo.password)).toBe(401);
+  expect(await entrar(nueva)).toBe(204);
+  await contexto.close();
+  await sin.dispose();
 });

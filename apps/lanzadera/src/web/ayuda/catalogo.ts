@@ -275,10 +275,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "La contraseña nueva lleva entre 12 y 200 caracteres, debe ser distinta de la actual y las dos copias deben coincidir. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, el diálogo lo dice y puede escribir otra. Debajo de cada campo, un mensaje dice qué falla.",
       "Esta sesión sigue abierta; las que tuviera abiertas en otro sitio se cierran. Si se equivoca con la contraseña actual, el diálogo dice «La contraseña actual no es correcta.»; los fallos cuentan igual que al iniciar sesión y, si son muchos, bloquean el acceso un tiempo.",
-      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
+      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado, 20 segundos como mucho. Si no hay conexión, no se envía nada y la contraseña no cambia. Si la respuesta no llega, dice «No sabemos si la contraseña ha cambiado.»: la próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
     ],
     revisado: {
-      "src/web/CambiarContrasena.tsx": "7b37ab81c910",
+      "src/web/CambiarContrasena.tsx": "15e9c4859bf5",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
