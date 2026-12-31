@@ -140,7 +140,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     pasos: [
       "Abra cualquier registro desde «Abrir ficha completa» en la vista rápida del buscador o desde un registro relacionado.",
       "Revise en la cabecera el tipo, el número de registro, el asunto, las fechas, la persona que registró el apunte y el estado de las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
-      "Pulse «Editar» para modificar el asunto, la fecha principal, las entidades jurídicas, los campos específicos y las notas directamente en la columna derecha, manteniendo visibles a la izquierda los documentos adjuntos y las relaciones.",
+      "Pulse «Editar» para modificar el asunto, la fecha principal, las entidades jurídicas, los campos específicos y las notas directamente en la columna derecha, manteniendo visibles a la izquierda los documentos adjuntos y las relaciones. Solo se guarda lo que usted cambia; si no cambia nada, no se guarda nada.",
       "Pulse «Copiar registro» para crear un nuevo registro del mismo tipo con todos los campos de datos copiados literalmente (sin añadir prefijos al asunto ni copiar adjuntos ni relaciones).",
       "En el panel izquierdo de «Documentos adjuntos», pulse «Subir adjunto» para arrastrar o seleccionar un archivo (hasta 25 MB), «Descargar» para abrirlo o «Quitar» para eliminar definitivamente tanto sus metadatos como el archivo guardado en el almacén.",
       "En el panel izquierdo de «Registros relacionados», pulse «Añadir relación» para buscar registros en cualquiera de los 21 tipos y pulsar «Vincular», navegue a un registro relacionado pulsando su tarjeta o pulse «Quitar» para retirar el vínculo sin modificar los registros.",
@@ -153,10 +153,10 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
-      "src/web/PaginaFicha.tsx": "170ad315d994",
+      "src/web/PaginaFicha.tsx": "e2aa100ea3d2",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "63130c6524d0",
+      "src/web/ficha/FormularioRegistro.tsx": "fdf9ae286b0a",
       "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",

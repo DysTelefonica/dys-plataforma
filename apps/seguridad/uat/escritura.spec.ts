@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import pg from "pg";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
 const panelContexto = (p: Page) =>
@@ -623,5 +624,60 @@ testConBase(titulo("ES06"), async ({ page: p, abrir }) => {
     creadoActuarId = undefined;
   } finally {
     await borrarRegistroApi(p, puertaActuar.url, 18, creadoActuarId, true);
+  }
+});
+
+testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
+  const { url } = await abrir({});
+  const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+  await base.connect();
+  const fila = async () =>
+    (
+      await base.query(
+        "SELECT to_jsonb(r) AS fila FROM seguridad_legacy.tbcertificados r WHERE idcertificado = $1",
+        [id],
+      )
+    ).rows[0].fila as Record<string, unknown>;
+  const id = await crearRegistroApi(p, url, 18, {
+    asunto: "Prueba UAT sin alterar",
+    fecha: "2026-04-16",
+    juridicas: { tde: true, tme: false, tsol: false, tis: false },
+  });
+  try {
+    await base.query(
+      `UPDATE seguridad_legacy.tbcertificados SET fechacertificado = '2026-04-16 17:45:06',
+        juridicatme = NULL, emisorautorcertificado = '  Entidad Prueba ',
+        notascertificado = E'  Primera línea\\r\\nSegunda línea \\r\\n', usuarioregistra = 'anterior',
+        fecharegistro = '2020-01-02 03:04:05' WHERE idcertificado = $1`,
+      [id],
+    );
+    const antes = await fila();
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await p.getByRole("button", { name: "Editar", exact: true }).click();
+    const formulario = p.locator(".ficha-bloque-edicion");
+    await expect(juridicaCheckbox(formulario, "TME")).toBeChecked();
+    await expect(juridicaCheckbox(formulario, "TSOL")).not.toBeChecked();
+    const guardar = formulario.getByRole("button", { name: "Guardar cambios", exact: true });
+    await guardar.click();
+    await expect(formulario.getByRole("alert")).toHaveText("Ningún cambio que registrar.");
+    await captura(p, "ES07", "-sin-cambios");
+    expect(await fila()).toEqual(antes);
+
+    await formulario.getByLabel("Asunto").fill("Prueba UAT solo asunto");
+    await guardar.click();
+    await expect(avisoEstado(p)).toContainText("Cambios guardados correctamente.");
+    const despues = await fila();
+    expect(despues).toEqual({
+      ...antes,
+      asuntocertificado: "Prueba UAT solo asunto",
+      fecharegistro: despues.fecharegistro,
+      usuarioregistra: despues.usuarioregistra,
+    });
+    expect(despues.fecharegistro).not.toBe(antes.fecharegistro);
+    await captura(p, "ES07");
+  } finally {
+    await base.end();
+    await borrarRegistroApi(p, url, 18, id);
   }
 });
