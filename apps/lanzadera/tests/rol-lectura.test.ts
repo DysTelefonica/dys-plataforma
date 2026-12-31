@@ -11,6 +11,7 @@ import {
   permisosLegacyDe,
   personaLegacyDe,
 } from "../src/server/permisos-legacy.js";
+import { personasSinCuenta } from "../src/server/personas-access.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
@@ -111,6 +112,10 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       WHERE correousuario = ${LUCIA}`.execute(dueno);
     expect(await fichaDe(lector, cuenta)).toEqual(await fichaDe(dueno, cuenta));
     expect(await perfilDe(lector, cuenta)).toEqual(await perfilDe(dueno, cuenta));
+  });
+
+  it("las personas de Access sin cuenta en la web se leen con él", async () => {
+    await expect(personasSinCuenta(lector)).resolves.toEqual([]);
   });
 
   it.each([
