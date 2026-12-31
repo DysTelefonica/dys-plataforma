@@ -290,7 +290,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
       "src/web/FichaEdicion.tsx": "42a7c1832641",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
-      "src/web/FichaEntidades.tsx": "ebd8fa01bb00",
+      "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",
       "src/web/FichaAnexos.tsx": "4677531642d5",
       "src/web/FichaHitos.tsx": "60729dedd2ef",

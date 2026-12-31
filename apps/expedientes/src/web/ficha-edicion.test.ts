@@ -21,6 +21,7 @@ import {
   parseImporte,
   ponerHoy,
   reglasOrdinal,
+  textoImporte,
   tipoVista,
 } from "./ficha-edicion";
 
@@ -122,7 +123,7 @@ describe("formularioDe: lo guardado, como lo muestra el legacy", () => {
       hpsaplica: "No",
       codexp: "EXP/1",
       codexplargo: "LARGO/1",
-      importelicitacion: "1000.5",
+      importelicitacion: "1.000,5",
       importecontratacion: "900",
       titulo: "Un título",
       objetocontrato: "Objeto",
@@ -187,10 +188,12 @@ describe("cuerpoDe: el cuerpo del PUT", () => {
 
   it("rechaza un importe que no es un número, con el campo en el mensaje", () => {
     expect(cuerpoDe({ ...base(), importelicitacion: "mucho" })).toEqual({
-      error: "El importe de licitación no es un número válido.",
+      error:
+        "El importe de licitación no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
     });
     expect(cuerpoDe({ ...base(), importecontratacion: "1e" })).toEqual({
-      error: "El importe de contratación no es un número válido.",
+      error:
+        "El importe de contratación no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
     });
   });
 
@@ -206,17 +209,76 @@ describe("parseImporte", () => {
     ["", null],
     ["  ", null],
     ["1000", 1000],
-    ["1000.5", 1000.5],
     ["1000,5", 1000.5],
+    ["1.234", 1234],
+    ["1.234.567", 1234567],
     ["1.234,56", 1234.56],
     ["-3", -3],
-    [".5", 0.5],
+    ["+1.234,5", 1234.5],
+    [",5", 0.5],
+    ["1234,", 1234],
   ])("«%s» → %s", (texto, esperado) => {
     expect(parseImporte(texto)).toBe(esperado);
   });
 
-  it.each(["abc", "1,2,3", "12 €", "1e5", "--1"])("«%s» no es un número", (texto) => {
+  it.each(["abc", "1,2,3", "12 €", "1e5", "--1", ",", "1 234"])("«%s» no es un número", (texto) => {
     expect(parseImporte(texto)).toBeUndefined();
+  });
+
+  it.each([
+    "12.34",
+    "1.2345",
+    "1234.56",
+    "1234.567",
+    "1000.5",
+    ".5",
+    "1.",
+    "1..234",
+    "1.23,4",
+    "1,234.5",
+    "1,234,567",
+  ])("«%s» tiene un punto o una coma mal puestos y no se interpreta", (texto) => {
+    expect(parseImporte(texto)).toBeUndefined();
+  });
+});
+
+describe("textoImporte: el importe guardado, como se escribe", () => {
+  it.each([
+    [null, ""],
+    [0, "0"],
+    [900, "900"],
+    [1234, "1.234"],
+    [1234.56, "1.234,56"],
+    [-1234567.891, "-1.234.567,891"],
+    [0.0000001, "0,0000001"],
+    [1e15, "1.000.000.000.000.000"],
+  ])("%s → «%s»", (importe, esperado) => {
+    expect(textoImporte(importe)).toBe(esperado);
+  });
+
+  it.each([
+    0,
+    1,
+    999,
+    1000,
+    1234,
+    1234.5,
+    1234.56,
+    0.1,
+    0.1 + 0.2,
+    1000.005,
+    1234.56789,
+    1 / 3,
+    98765432.123456,
+    999999999999.99,
+    123456789012345.67,
+    1e15,
+  ])("abrir y guardar %s sin tocarlo no cambia el importe, tampoco en negativo", (importe) => {
+    const importes = { importelicitacion: importe, importecontratacion: importe && -importe };
+    expect(cuerpoDe(formularioDe(ficha(importes)))).toMatchObject({ cuerpo: importes });
+    expect(cuerpoDe(formularioDeCuerpo({ ...CUERPO_VACIO, ...importes }))).toMatchObject({
+      cuerpo: importes,
+    });
   });
 });
 
@@ -457,7 +519,13 @@ describe("formularioDeCuerpo (alta)", () => {
       ordinal: "03",
     };
     const f = formularioDeCuerpo(heredado);
-    expect(f).toMatchObject({ agedys: "normal", idorganocontratacion: "12", ordinal: "03" });
+    expect(f).toMatchObject({
+      agedys: "normal",
+      idorganocontratacion: "12",
+      importelicitacion: "1.000,5",
+      importecontratacion: "",
+      ordinal: "03",
+    });
     expect(cuerpoDe(f)).toEqual({ cuerpo: heredado });
   });
 });
