@@ -105,7 +105,7 @@ export async function contarIndicadores(
   }));
 }
 
-/** Companies in use in the filterable list, by short name; all but the user's must process HPS. */
+/** Companies in use in the filterable list, by short name; only «tramitadora» requires processing HPS. */
 async function opcionesEmpresa(db: Kysely<Database>, hoy: Date) {
   const pares = TIPOS_EMPRESA.map((t) => sql`(${sql.lit(t)}, ${sql.ref(COLUMNA_EMPRESA[t])})`);
   const { rows } = await sql<{ tipo: TipoEmpresa; empresa: string }>`
@@ -115,7 +115,7 @@ async function opcionesEmpresa(db: Kysely<Database>, hoy: Date) {
     LEFT JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = e.id
     WHERE ${INDICADORES[FILTRABLE].condicion}
       AND coalesce(nullif(s.nemotecnico, ''), s.nombre) <> ''
-      AND (e.tipo = 'usuario' OR lower(s.tramitadorahps) = 'sí')
+      AND (e.tipo <> 'tramitadora' OR lower(s.tramitadorahps) = 'sí')
     GROUP BY 1, 2 ORDER BY min(s.nombre), 2`.execute(db);
   const de = (tipo: TipoEmpresa) => rows.filter((r) => r.tipo === tipo).map((r) => r.empresa);
   return { usuario: de("usuario"), tramitadora: de("tramitadora"), juridica: de("juridica") };

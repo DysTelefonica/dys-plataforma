@@ -202,12 +202,12 @@ it("filtra pendientes de curso por el nombre exacto o el nemotécnico de cada em
   expect(await ids(PRIMERA, { tipoempresa: "usuario", empresa: "Alfa" })).toEqual([1, 2, 3]);
   expect((await contarIndicadores(db, HOY))[0]?.total).toBe(3);
 
-  // Options come from the unfiltered list, by company name; only the user company skips the
-  // «tramitadora» condition. Company 12 has no short name, so its full name is offered.
+  // Options come from the unfiltered list, by company name; only the processing company
+  // needs the «tramitadora» condition. Company 12 has no short name, so its full name is offered.
   const opciones = {
     usuario: ["Zeta 100%", "Alfa"],
     tramitadora: ["Zeta 100%", "Empresa Prueba 12"],
-    juridica: ["Zeta 100%", "Empresa Prueba 12"],
+    juridica: ["Zeta 100%", "Alfa", "Empresa Prueba 12"],
   };
   const filtrada = await listar(PENDIENTE, { tipoempresa: "usuario", empresa: "Alfa" });
   expect(filtrada.empresas).toEqual(opciones);
