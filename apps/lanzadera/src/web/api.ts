@@ -9,6 +9,7 @@ import {
 import { type Me, meSchema, type Opciones, opcionesSchema } from "../shared/auth";
 import {
   type AltaPersona,
+  type BajaVista,
   camposRechazadosSchema,
   conflictoDatosSchema,
   conflictoPermisosSchema,
@@ -366,12 +367,13 @@ export async function guardarDatos(
   personaId: number,
   anterior: DatosEditables,
   nuevo: DatosEditables,
+  bajaVista?: BajaVista,
 ): Promise<DatosEditables> {
   try {
     const res = await enviar(`/api/admin/personas/${personaId}/datos`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ anterior, nuevo }),
+      body: JSON.stringify({ anterior, nuevo, bajaVista }),
     });
     return datosGuardadosSchema.parse(await res.json()).datos;
   } catch (error) {

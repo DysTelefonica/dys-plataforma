@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
 import {
@@ -49,6 +49,7 @@ import {
 import { FormularioMotivo } from "./FormularioMotivo";
 import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
+import { ReactivarConBaja } from "./ReactivarConBaja";
 import { SinAcceso } from "./SinAcceso";
 
 const SUGERENCIAS = [
@@ -543,6 +544,7 @@ function DialogoConfirmar({
   enviando,
   onConfirmar,
   onCerrar,
+  children,
 }: {
   titulo: string;
   descripcion: string;
@@ -550,6 +552,7 @@ function DialogoConfirmar({
   enviando: boolean;
   onConfirmar: () => void;
   onCerrar: () => void;
+  children?: ReactNode;
 }) {
   const no = useRef<HTMLButtonElement>(null);
   // Al abrirse, el diálogo da el foco a la cruz: se pasa a «No» cuando ya está abierto.
@@ -558,6 +561,7 @@ function DialogoConfirmar({
   }, []);
   return (
     <Dialogo icono="alert" titulo={titulo} descripcion={descripcion} onCerrar={onCerrar}>
+      {children}
       <div className="dfoot">
         <button className="btn pri" type="button" ref={no} onClick={onCerrar}>
           No
@@ -946,8 +950,13 @@ function FormularioDatos({
   useEffect(() => setValores(formularioDe(anterior)), [anterior]);
   useEffect(() => document.getElementById(`${id}-nombre`)?.focus(), [id]);
 
+  const { fechaBaja, fechaBloqueo } = edicion;
+  const conBaja = !anterior.activado && fechaBaja !== null;
+  // Reactivar a quien tiene fecha de baja: la confirmación la enseña y el servidor comprueba que sigue siendo esa.
+  const bajaVista = conBaja && valores.activado ? { fechaBaja, fechaBloqueo } : undefined;
+
   const guardar = useMutation({
-    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores)),
+    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores), bajaVista),
     onSuccess: async (datos) => {
       await Promise.all(
         [["personas"], ["ficha", persona.id], ["me"], ["perfil"]].map((queryKey) =>
@@ -965,6 +974,8 @@ function FormularioDatos({
           ...edicion,
           datos: error.actual,
         });
+        // La respuesta no trae las fechas de baja y de bloqueo, que también pueden haber cambiado.
+        queryClient.invalidateQueries({ queryKey: ["edicion", persona.id] });
       } else if (error instanceof CamposRechazados) {
         setAviso(null);
         setErrores(error.campos);
@@ -996,7 +1007,6 @@ function FormularioDatos({
 
   const cambios = hayCambios(anterior, valores);
   const frases = confirmaciones(persona.nombre, anterior, valores);
-  const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
   const bloqueada = !anterior.activado && edicion.fechaBaja === null;
 
   return (
@@ -1064,12 +1074,12 @@ function FormularioDatos({
           nombre={`${id}-activado`}
           etiqueta="Activado"
           valor={valores.activado}
-          deshabilitado={esPropia || sinReactivar}
+          deshabilitado={esPropia}
           ayuda={
             esPropia
               ? "No puede cambiar su propia activación."
-              : sinReactivar && edicion.fechaBaja
-                ? `Tiene fecha de baja (${fechaLegible(edicion.fechaBaja)}): no se puede reactivar desde aquí.`
+              : conBaja
+                ? `Tiene fecha de baja (${fechaLegible(fechaBaja)}): para reactivarla, marque «Sí» y guarde.`
                 : !anterior.activado && edicion.fechaBloqueo
                   ? "Bloqueada: marque «Sí» y guarde para desbloquearla."
                   : undefined
@@ -1117,7 +1127,9 @@ function FormularioDatos({
             guardar.mutate();
           }}
           onCerrar={() => setConfirmando(false)}
-        />
+        >
+          {bajaVista && <ReactivarConBaja baja={bajaVista} />}
+        </DialogoConfirmar>
       )}
     </form>
   );
