@@ -27,6 +27,7 @@ import {
 } from "./ediciones-escritura-logica.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
+import { resolverUsuarioRed } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -176,7 +177,7 @@ async function actualizarEdicionDb(
       fechamaxproximapublicacion: fechaMaxFinal,
       propuestaesultimaedicion: propuestaFinal,
       fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
+      usuarioultimocambio: await resolverUsuarioRed(trx, identidad),
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -269,7 +270,7 @@ async function marcarUltimaPublicacionDb(
     .set({
       propuestaesultimaedicion: valorSql,
       fechaultimocambio: new Date(),
-      usuarioultimocambio: identidad.nombre,
+      usuarioultimocambio: await resolverUsuarioRed(trx, identidad),
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -435,7 +436,7 @@ async function reabrirEdicionDb(
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
       fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
+      usuarioultimocambio: await resolverUsuarioRed(trx, identidad),
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -593,7 +594,7 @@ async function eliminarEdicionDb(
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
       fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
+      usuarioultimocambio: await resolverUsuarioRed(trx, identidad),
     })
     .where("idedicion", "=", edicionAnterior.idedicion)
     .execute();

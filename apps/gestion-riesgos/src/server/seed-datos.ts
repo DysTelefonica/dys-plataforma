@@ -330,7 +330,7 @@ function datosDe(hoy: string, r: Reparto): Tablas {
         permitidoimprimirexcel: "Sí",
         fechamaxproximapublicacion: fecha(hoy, 30),
         fechaultimocambio: fecha(hoy, -60),
-        usuarioultimocambio: r.calidad1.nombre,
+        usuarioultimocambio: r.calidad1.usuariored,
         propuestaesultimaedicion: NO,
       },
       {
@@ -347,7 +347,7 @@ function datosDe(hoy: string, r: Reparto): Tablas {
         permitidoimprimirexcel: "Sí",
         fechamaxproximapublicacion: fecha(hoy, 30),
         fechaultimocambio: fecha(hoy, -2),
-        usuarioultimocambio: r.tecnico1.nombre,
+        usuarioultimocambio: r.tecnico1.usuariored,
         propuestaesultimaedicion: NO,
       },
     ],

@@ -24,6 +24,7 @@ import {
   siguienteCodigoRiesgoEnEdicion,
   validarRiesgo,
 } from "./riesgos-logica.js";
+import { resolverUsuarioRed } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
@@ -163,21 +164,6 @@ async function cargarContextoAutorizado(
     esEdicionActiva,
     responsablesAutorizados,
   };
-}
-
-/** Resolves `usuariored` from `lanzadera_legacy.tbusuariosaplicaciones` for edition update stamping. */
-async function resolverUsuarioRed(db: Kysely<Database>, identidad: Identidad): Promise<string> {
-  const idNum = Number(identidad.usuarioId);
-  if (Number.isInteger(idNum) && idNum > 0) {
-    const row = await db
-      .selectFrom("lanzadera_legacy.tbusuariosaplicaciones")
-      .select(["usuariored", "nombre"])
-      .where("id", "=", idNum)
-      .executeTakeFirst();
-    if (row?.usuariored?.trim()) return row.usuariored.trim();
-    if (row?.nombre?.trim()) return row.nombre.trim();
-  }
-  return identidad.nombre;
 }
 
 /** Lists supplier display names assigned to an edition. */

@@ -22,7 +22,7 @@ import {
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { type AccionPlan, calcularEstadoRiesgo } from "./estado-riesgo.js";
-import { esDeCalidad } from "./identidad.js";
+import { esDeCalidad, type Identidad } from "./identidad.js";
 import {
   calcularFechaMaxPrimeraEdicion,
   calcularNombreParaNodo,
@@ -37,6 +37,7 @@ import {
 } from "./proyectos-escritura-logica.js";
 import { escaparLike, esSi, fechaIso } from "./publicabilidad.js";
 import { calcularCodigoUnico } from "./riesgos-logica.js";
+import { resolverUsuarioRed } from "./usuario-red.js";
 
 const ID_APLICACION_RIESGOS = 5;
 const LIMITE_EXPEDIENTES = 50;
@@ -62,17 +63,17 @@ const paramsRiesgoOfertaSchema = z.object({
   idRiesgoExt: z.coerce.number().int().positive(),
 });
 
-function exigirEscrituraCalidad(request: FastifyRequest, reply: FastifyReply): boolean {
+function exigirEscrituraCalidad(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
   if (request.identidad.suplantacion?.modo === "ver") {
     reply.code(403).send({ error: SOLO_VER_COMO });
-    return false;
+    return null;
   }
   if (!esDeCalidad(request.identidad)) {
     reply.code(403).send({ error: SOLO_CALIDAD_PROYECTOS });
-    return false;
+    return null;
   }
-  return true;
+  return request.identidad;
 }
 
 function exigirConsultaCalidad(request: FastifyRequest, reply: FastifyReply): boolean {
@@ -326,7 +327,7 @@ async function obtenerDatosExpedienteDb(
 
 async function crearGestionDb(
   trx: Transaction<Database>,
-  usuarioNombre: string,
+  usuarioRed: string,
   body: CrearGestionBody,
 ): Promise<
   { estado: 201; datos: GestionMutadaResponse } | { estado: 400 | 404 | 409; error: string }
@@ -455,7 +456,7 @@ async function crearGestionDb(
       usuariocalidadrechazapropuesta: null,
       notascalidadparapublicar: null,
       fechaultimocambio: ahora,
-      usuarioultimocambio: usuarioNombre,
+      usuarioultimocambio: usuarioRed,
       propuestaesultimaedicion: 0,
     })
     .returning("idedicion")
@@ -474,7 +475,7 @@ async function crearGestionDb(
 
 async function actualizarGestionDb(
   trx: Transaction<Database>,
-  usuarioNombre: string,
+  usuarioRed: string,
   idProyecto: number,
   body: ActualizarGestionBody,
 ): Promise<
@@ -614,7 +615,7 @@ async function actualizarGestionDb(
         aprobado: body.aprobado,
         fechamaxproximapublicacion: fechaMaxDate,
         fechaultimocambio: ahora,
-        usuarioultimocambio: usuarioNombre,
+        usuarioultimocambio: usuarioRed,
       })
       .where("idedicion", "=", edicionActiva.idedicion)
       .execute();
@@ -793,7 +794,7 @@ async function cargarPlanesMitigacion(
 
 async function crearRiesgoOfertaDb(
   trx: Transaction<Database>,
-  usuarioNombre: string,
+  usuarioRed: string,
   idProyecto: number,
   body: CrearRiesgoOfertaBody,
 ): Promise<
@@ -898,7 +899,7 @@ async function crearRiesgoOfertaDb(
       causaraiz: body.causaRaiz?.trim() || null,
       fechadetectado: fechaDetectadoDate,
       fechaaltaregistro: ahora,
-      usuarioregistra: usuarioNombre,
+      usuarioregistra: usuarioRed,
       motivonointegrado: body.trasladar === "No" ? body.motivoNoIntegrado?.trim() || null : null,
       fechamotivo: body.trasladar === "No" ? ahora : null,
       trasladar: body.trasladar,
@@ -921,7 +922,7 @@ async function crearRiesgoOfertaDb(
 
   await trx
     .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
-    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioNombre })
+    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioRed })
     .where("idedicion", "=", edicion.idedicion)
     .execute();
 
@@ -940,7 +941,7 @@ async function crearRiesgoOfertaDb(
 
 async function actualizarRiesgoOfertaDb(
   trx: Transaction<Database>,
-  usuarioNombre: string,
+  usuarioRed: string,
   idProyecto: number,
   idRiesgoExt: number,
   body: ActualizarRiesgoOfertaBody,
@@ -1122,7 +1123,7 @@ async function actualizarRiesgoOfertaDb(
 
   await trx
     .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
-    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioNombre })
+    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioRed })
     .where("idedicion", "=", edicion.idedicion)
     .execute();
 
@@ -1141,7 +1142,7 @@ async function actualizarRiesgoOfertaDb(
 
 async function eliminarRiesgoOfertaDb(
   trx: Transaction<Database>,
-  usuarioNombre: string,
+  usuarioRed: string,
   idProyecto: number,
   idRiesgoExt: number,
 ): Promise<
@@ -1197,7 +1198,7 @@ async function eliminarRiesgoOfertaDb(
     .execute();
   await trx
     .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
-    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioNombre })
+    .set({ fechaultimocambio: ahora, usuarioultimocambio: usuarioRed })
     .where("idedicion", "=", edicion.idedicion)
     .execute();
 
@@ -1239,7 +1240,8 @@ export function registrarRutasProyectosEscritura(
   });
 
   app.post("/api/gestiones", async (request, reply) => {
-    if (!exigirEscrituraCalidad(request, reply)) return;
+    const identidad = exigirEscrituraCalidad(request, reply);
+    if (!identidad) return;
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const body = crearGestionBodySchema.safeParse(request.body);
     if (!body.success) {
@@ -1247,13 +1249,16 @@ export function registrarRutasProyectosEscritura(
     }
     const res = await db
       .transaction()
-      .execute((trx) => crearGestionDb(trx, request.identidad?.nombre ?? "", body.data));
+      .execute(async (trx) =>
+        crearGestionDb(trx, await resolverUsuarioRed(trx, identidad), body.data),
+      );
     if (res.estado !== 201) return reply.code(res.estado).send({ error: res.error });
     return reply.code(201).send(res.datos);
   });
 
   app.patch("/api/gestiones/:id", async (request, reply) => {
-    if (!exigirEscrituraCalidad(request, reply)) return;
+    const identidad = exigirEscrituraCalidad(request, reply);
+    if (!identidad) return;
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const params = paramsProyectoSchema.safeParse(request.params);
     if (!params.success) {
@@ -1263,8 +1268,8 @@ export function registrarRutasProyectosEscritura(
     if (!body.success) {
       return reply.code(400).send({ error: primerErrorZod(body.error) });
     }
-    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
-      actualizarGestionDb(trx, request.identidad?.nombre ?? "", params.data.id, body.data),
+    const res = await conProyectoBloqueado(db, params.data.id, async (trx) =>
+      actualizarGestionDb(trx, await resolverUsuarioRed(trx, identidad), params.data.id, body.data),
     );
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
@@ -1285,7 +1290,8 @@ export function registrarRutasProyectosEscritura(
   });
 
   app.post("/api/gestiones/:id/riesgos-oferta", async (request, reply) => {
-    if (!exigirEscrituraCalidad(request, reply)) return;
+    const identidad = exigirEscrituraCalidad(request, reply);
+    if (!identidad) return;
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const params = paramsProyectoSchema.safeParse(request.params);
     if (!params.success) {
@@ -1295,15 +1301,16 @@ export function registrarRutasProyectosEscritura(
     if (!body.success) {
       return reply.code(400).send({ error: primerErrorZod(body.error) });
     }
-    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
-      crearRiesgoOfertaDb(trx, request.identidad?.nombre ?? "", params.data.id, body.data),
+    const res = await conProyectoBloqueado(db, params.data.id, async (trx) =>
+      crearRiesgoOfertaDb(trx, await resolverUsuarioRed(trx, identidad), params.data.id, body.data),
     );
     if (res.estado !== 201) return reply.code(res.estado).send({ error: res.error });
     return reply.code(201).send(res.datos);
   });
 
   app.patch("/api/gestiones/:id/riesgos-oferta/:idRiesgoExt", async (request, reply) => {
-    if (!exigirEscrituraCalidad(request, reply)) return;
+    const identidad = exigirEscrituraCalidad(request, reply);
+    if (!identidad) return;
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const params = paramsRiesgoOfertaSchema.safeParse(request.params);
     if (!params.success) {
@@ -1315,10 +1322,10 @@ export function registrarRutasProyectosEscritura(
     if (!body.success) {
       return reply.code(400).send({ error: primerErrorZod(body.error) });
     }
-    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+    const res = await conProyectoBloqueado(db, params.data.id, async (trx) =>
       actualizarRiesgoOfertaDb(
         trx,
-        request.identidad?.nombre ?? "",
+        await resolverUsuarioRed(trx, identidad),
         params.data.id,
         params.data.idRiesgoExt,
         body.data,
@@ -1329,7 +1336,8 @@ export function registrarRutasProyectosEscritura(
   });
 
   app.delete("/api/gestiones/:id/riesgos-oferta/:idRiesgoExt", async (request, reply) => {
-    if (!exigirEscrituraCalidad(request, reply)) return;
+    const identidad = exigirEscrituraCalidad(request, reply);
+    if (!identidad) return;
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const params = paramsRiesgoOfertaSchema.safeParse(request.params);
     if (!params.success) {
@@ -1337,10 +1345,10 @@ export function registrarRutasProyectosEscritura(
         .code(400)
         .send({ error: "El identificador de proyecto o de riesgo de oferta no es válido." });
     }
-    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+    const res = await conProyectoBloqueado(db, params.data.id, async (trx) =>
       eliminarRiesgoOfertaDb(
         trx,
-        request.identidad?.nombre ?? "",
+        await resolverUsuarioRed(trx, identidad),
         params.data.id,
         params.data.idRiesgoExt,
       ),
