@@ -964,6 +964,7 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
 testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   const abiertas: ReturnType<typeof request>[] = [];
+  let terminada = false;
   let id: number | undefined;
   try {
     id = await crearRegistroApi(p, url, 18, {
@@ -977,12 +978,21 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
       "x-nombre-archivo": nombre,
       ...cabecerasBase(),
     });
-    for (const nombre of ["otra1.pdf", "otra2.pdf", "otra3.pdf"]) {
-      const peticion = request(ruta, { method: "POST", headers: cabeceras(nombre) });
-      peticion.on("error", () => undefined).on("response", (r) => r.resume());
+    const ocupar = (sitio: number) => {
+      if (terminada) return;
+      const headers = cabeceras(`otra${sitio}.pdf`);
+      const peticion = request(ruta, { method: "POST", headers });
+      peticion
+        .on("error", () => undefined)
+        .on("response", (r) => {
+          r.resume();
+          // The probe below also takes a place for a moment: whoever lost it to the probe asks again.
+          if (r.statusCode === 503) setTimeout(ocupar, 100, sitio);
+        });
       peticion.write("primera ");
-      abiertas.push(peticion);
-    }
+      abiertas[sitio] = peticion;
+    };
+    for (const sitio of [0, 1, 2]) ocupar(sitio);
     // An empty file is never stored: its answer only tells whether there is a place.
     const sonda = async () =>
       (await p.request.post(ruta, { headers: cabeceras("vacio.pdf"), data: "" })).status();
@@ -1024,6 +1034,7 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
       })
       .toBe(4);
   } finally {
+    terminada = true;
     for (const peticion of abiertas) peticion.destroy();
     await limpiarDependenciasYRegistroApi(p, url, 18, id);
   }
