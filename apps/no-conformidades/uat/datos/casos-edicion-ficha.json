@@ -92,7 +92,7 @@
     "area": "Control de eficacia",
     "audiencia": "usuario",
     "titulo": "No conforme y quitar el resultado",
-    "criterio": "DADA una pendiente de su control, CUANDO el resultado no es conforme, ENTONCES pregunta si se planifica una acción y abre su ventana; CUANDO se quita el resultado, ENTONCES lo pregunta y conserva la previsión.",
+    "criterio": "DADA una pendiente de su control, CUANDO el resultado no es conforme, ENTONCES pregunta si se planifica una acción y abre su ventana; CUANDO se quita el resultado, o se vacía la previsión y se graba, ENTONCES lo pregunta y conserva la previsión; sin resultado, vaciarla dice que no hay nada que guardar y que se conserva.",
     "ref": "src/web/EdicionEficacia.tsx"
   },
   {

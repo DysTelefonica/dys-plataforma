@@ -259,7 +259,6 @@ export const valoresControl = (e: FichaNc["eficacia"]): ValoresControl => ({
   resultado: e?.resultado ?? "",
   conforme: e?.conforme ?? "",
 });
-export const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
 const DEL_RESULTADO = ["fecha", "resultado", "conforme"] as const;
 export const conResultado = (v: ValoresControl): boolean => DEL_RESULTADO.some((c) => v[c] !== "");
 /** El Access pregunta por nuevas acciones al registrar un resultado no conforme. */
