@@ -32,6 +32,8 @@ export async function personasQueUsan(
     .where(sesionVigente(ahora, plazos))
     .where("e.aplicacion", "=", clave)
     .where("e.resultado", "=", "entrada")
+    // La de una suplantación ya terminada no es suya: entró con el acceso de la persona vista.
+    .where((eb) => eb.or([eb("e.suplantacion_id", "is", null), eb("p.id", "is not", null)]))
     .orderBy("e.momento", "desc")
     .orderBy("e.id", "desc")
     .execute();

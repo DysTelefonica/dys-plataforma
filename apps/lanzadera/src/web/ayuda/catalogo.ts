@@ -561,13 +561,13 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "La tabla muestra «Aplicación», «Nombre corto» y «Título». La ficha es de solo lectura: enseña nombre, carpetas, iconos, comando, función de publicación y las marcas «En pruebas», «En oficina» y «Con icono en la Lanzadera». Lo que no tiene valor sale como «Sin datos». Desde aquí no se modifica nada y la ficha no enseña ninguna contraseña.",
-      "«Quién la usa» enseña el nombre, el correo y la «Última entrada» (hora de Madrid) de cada persona con la sesión abierta en la Lanzadera que ha entrado en esa aplicación; no asegura que la esté usando en ese instante. La hora es la de la primera vez que entró con su sesión más reciente: volver a entrar con la misma sesión no la cambia. Quien ve o actúa como otra persona sale con su propio nombre y, debajo, «Viendo como …» o «Actuando por …». El uso con un token no cuenta. Si la aplicación todavía no está en la web, la pantalla dice dónde se consulta.",
+      "«Quién la usa» enseña el nombre, el correo y la «Última entrada» (hora de Madrid) de cada persona con la sesión abierta en la Lanzadera que ha entrado en esa aplicación; no asegura que la esté usando en ese instante. La hora es la de la primera vez que entró con su sesión más reciente: volver a entrar con la misma sesión no la cambia. Quien ve o actúa como otra persona sale con su propio nombre y, debajo, «Viendo como …» o «Actuando por …»; al dejar de hacerlo, lo que abrió así deja de contar. El uso con un token no cuenta. Si la aplicación todavía no está en la web, la pantalla dice dónde se consulta.",
       "Si el catálogo está vacío, la pantalla dice «No hay aplicaciones». Si no se puede cargar, la pantalla lo indica: recargue la página.",
     ],
     revisado: {
       "src/web/Aplicaciones.tsx": "f5da9408349b",
       "src/web/UsoAplicacion.tsx": "68c8485fd9a3",
-      "src/server/aplicaciones-uso.ts": "59f6d8e15c81",
+      "src/server/aplicaciones-uso.ts": "c1116085e369",
       "src/web/filas-aplicacion.ts": "723cf4744230",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
