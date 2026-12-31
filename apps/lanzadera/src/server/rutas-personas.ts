@@ -46,7 +46,7 @@ import {
 } from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { tieneAmbito } from "./ordenes.js";
-import { personaLegacyDe } from "./permisos-legacy.js";
+import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import {
   comprobarPrecondicionesPermisos,
   correoParaPermisos,
@@ -189,7 +189,7 @@ export function registrarPersonas(
           token: { id: token.id, nombre: token.nombre },
           solicitud: { orden: "alta-persona", datos: entrada.data },
           comprobarPrecondiciones: async (trx) => {
-            await comprobarPrecondicionesAlta(trx, preparada.datos);
+            await comprobarPrecondicionesAlta(trx, preparada.datos, deps.dominioCorreo);
           },
         });
       } catch (error) {
@@ -204,7 +204,9 @@ export function registrarPersonas(
         registrarPersonaEnBd(trx, {
           alta: preparada.datos,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           momento,
+          dominioCorreo: deps.dominioCorreo,
         }),
       );
       const registrada: PersonaRegistrada = { id, correo, nombre };
@@ -475,6 +477,7 @@ export function registrarPersonas(
         editarPersona(trx, {
           momento,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           sujetoId: ids.data.id,
           ...cuerpo.data,
         }),
@@ -553,6 +556,7 @@ export function registrarPersonas(
         const envio = await enviarEnlacePorCorreo(db, deps.correo, enlaceCorreo, {
           usuarioId: persona.id,
           actorId: identidad.actorId,
+          originador: (await fichaLegacyDe(db, identidad.actorCorreo))?.usuarioRed,
           ahora: ahora(),
         });
         if (envio.tipo === "limite") {

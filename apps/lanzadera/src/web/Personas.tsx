@@ -195,7 +195,7 @@ function DialogoRegistrar({
 
   /** El primer campo con error, en el orden de la pantalla. */
   function enfocarPrimero(campos: Record<string, string>) {
-    const orden = ["matricula", "usuarioRed", "telefono", "movil", "responsable"];
+    const orden = ["correo", ...CAMPOS_DE_TEXTO.map((c) => c.campo), "responsable"];
     const primero = orden.find((c) => campos[c]);
     if (primero) document.getElementById(`${id}-${primero}`)?.focus();
   }
@@ -242,8 +242,18 @@ function DialogoRegistrar({
               maxLength={CORREO_MAX}
               autoComplete="off"
               value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
+              aria-invalid={errores.correo !== undefined}
+              aria-describedby={errores.correo && `${id}-correo-error`}
+              onChange={(e) => {
+                setErrores(({ correo: _quitado, ...resto }) => resto);
+                setCorreo(e.target.value);
+              }}
             />
+            {errores.correo && (
+              <p className="err" id={`${id}-correo-error`} role="alert">
+                {errores.correo}
+              </p>
+            )}
           </div>
           <div className="fld">
             <label htmlFor={`${id}-nombre`}>Nombre y apellidos</label>
@@ -254,8 +264,15 @@ function DialogoRegistrar({
               maxLength={NOMBRE_MAX}
               autoComplete="off"
               value={datos.nombre}
+              aria-invalid={errores.nombre !== undefined}
+              aria-describedby={errores.nombre && `${id}-nombre-error`}
               onChange={(e) => cambiar("nombre", e.target.value)}
             />
+            {errores.nombre && (
+              <p className="err" id={`${id}-nombre-error`} role="alert">
+                {errores.nombre}
+              </p>
+            )}
           </div>
           {CAMPOS_DE_TEXTO.filter((c) => c.campo !== "nombre").map(
             ({ campo, etiqueta, obligatorio, maximo }) => (

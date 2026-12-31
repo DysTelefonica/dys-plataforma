@@ -109,8 +109,9 @@ try {
       (await registrarPersonaLegacy(trx, { correo: email, nombre, esAdministrador: true }));
     for (const { idaplicacion } of APLICACIONES_LEGACY) {
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
-          (correousuario, idaplicacion, esusuarioadministrador, esusuariosinacceso)
-        VALUES (${correo}, ${idaplicacion}, 'Sí', 'No')
+          (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia,
+           esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos)
+        VALUES (${correo}, ${idaplicacion}, 'Sí', 'No', 'No', 'No', 'No', 'No', 'No')
         ON CONFLICT (correousuario, idaplicacion) DO NOTHING`.execute(trx);
     }
   });

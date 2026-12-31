@@ -249,10 +249,26 @@ test(titulo("U67"), async ({ page }) => {
   await editar(page);
   const lic = page.getByLabel("Importe de licitación (€)", { exact: true });
   const cont = page.getByLabel("Importe de contratación (€)", { exact: true });
-  await lic.fill("abc");
-  await registrar(page);
-  await expect(alerta(page)).toContainText("El importe de licitación no es un número válido.");
-  await foto(page, "U67", "importe-no-valido");
+  const guardados = async () => {
+    const respuesta = await page.request.get("/api/expedientes/146");
+    expect(respuesta.status()).toBe(200);
+    const { general } = (await respuesta.json()) as {
+      general: { clave: string; valor: unknown }[];
+    };
+    return ["importelicitacion", "importecontratacion"].map(
+      (clave) => general.find((c) => c.clave === clave)?.valor,
+    );
+  };
+  const antes = await guardados();
+  for (const mal of ["abc", "1234.56"]) {
+    await lic.fill(mal);
+    await registrar(page);
+    await expect(alerta(page)).toContainText(
+      "El importe de licitación no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
+    );
+    await foto(page, "U67", mal === "abc" ? "importe-no-valido" : "punto-mal-puesto");
+  }
+  expect(await guardados()).toEqual(antes);
 
   await lic.fill("125.000,50");
   await cont.fill("98.500,25");
@@ -262,6 +278,21 @@ test(titulo("U67"), async ({ page }) => {
   await expect(valorCampo(page, "Importe de licitación")).toHaveText("125.000,50 €");
   await expect(valorCampo(page, "Importe de contratación")).toHaveText("98.500,25 €");
   await foto(page, "U67", "importes-guardados");
+
+  // Abrir y registrar sin tocar nada: los importes se muestran con coma y el servidor no ve ningún cambio.
+  await editar(page);
+  await expect(lic).toHaveValue("125.000,5");
+  await expect(cont).toHaveValue("98.500,25");
+  await registrar(page);
+  await expect(alerta(page)).toContainText("Ningún cambio que guardar");
+  expect(await guardados()).toEqual([125000.5, 98500.25]);
+  await foto(page, "U67", "sin-tocar-no-cambia");
+
+  await lic.fill("1.234");
+  await registrar(page);
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  expect(await guardados()).toEqual([1234, 98500.25]);
+  await foto(page, "U67", "punto-de-millares");
 });
 
 test(titulo("U72"), async ({ page }) => {

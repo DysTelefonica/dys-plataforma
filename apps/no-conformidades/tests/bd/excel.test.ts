@@ -106,7 +106,7 @@ it("lleva las diez columnas del Access, con lo calculado y no lo guardado", asyn
   expect(hoja.getCell("F2").numFmt).toBe("dd/mm/yyyy");
 });
 
-it("una vinculada lleva su propio estado, igual que en la lista", async () => {
+it("una vinculada lleva su propio estado, aunque la lista enseñe el de la original", async () => {
   const { fila } = await hojaDe("?codigo=NC0016");
   expect(fila(2)[4]).toBe("ENEJECUCION");
 });

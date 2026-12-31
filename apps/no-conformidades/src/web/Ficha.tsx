@@ -117,7 +117,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
       <div className="ph">
         <div className="titulo">
           <h1>{nc.codigo}</h1>
-          <Estado estado={nc.estado} />
+          <Estado estado={original && !borrada ? original.estado : nc.estado} />
         </div>
         {!editando && (
           <div className="acciones">
@@ -149,13 +149,20 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
         <div className="note amb">
           <p>
             <b>
-              Vinculada a <Link to={`/proyecto/${original.id}`}>{original.codigo}</Link>,
-            </b>{" "}
-            cuyo estado es: <Estado estado={original.estado} />
+              Vinculada a <Link to={`/proyecto/${original.id}`}>{original.codigo}</Link>
+              {borrada ? "." : ","}
+            </b>
+            {!borrada && (
+              <>
+                {" "}
+                cuyo estado es: <Estado estado={original.estado} />
+              </>
+            )}
           </p>
           <p>
-            Son de esa no conformidad la causa, el tipo, la entidad responsable, el vehículo, el
-            cierre, el control de eficacia, las replanificaciones, las notas y los documentos.
+            Son de esa no conformidad, tal como están ahora, la causa, el tipo, la entidad
+            responsable, el vehículo, las fechas de cierre, las acciones y tareas, el control de
+            eficacia, las replanificaciones, las notas y los documentos.
           </p>
         </div>
       )}

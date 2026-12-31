@@ -135,14 +135,15 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Los criterios se conservan en la dirección del navegador al recargar",
-    "criterio": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados.",
+    "criterio": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados; y si se cambian dos criterios muy seguidos, se aplican los dos.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
       "Espera a que la lista se refresque y anota el contador «TOT» (mayor que cero). Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
-      "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga."
+      "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga.",
+      "Cambia dos criterios lo más seguido posible. Repítelo quitando dos filtros en la bandeja y pulsando dos «Ver Todos» en la búsqueda simplificada."
     ],
-    "esperado": "La dirección refleja los criterios activos (q, estado, pecal) y, tras refrescarse la lista, al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados, mayor que cero.",
+    "esperado": "La dirección refleja los criterios activos (q, estado, pecal) y, tras refrescarse la lista, al recargar la página se mantienen seleccionados los mismos valores y el mismo número de resultados, mayor que cero. En las tres pantallas, los dos cambios seguidos quedan aplicados.",
     "ref": "src/web/busqueda-criterios.ts (leerCriterios, escribirUrl) · src/web/Busqueda.tsx"
   },
   {

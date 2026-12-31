@@ -18,6 +18,8 @@ export type MensajeLanzadera = {
   para: string;
   /** La dirección de quien lo provoca: en pruebas, el único destino. Sin ella, en pruebas no hay a quién enviarlo. */
   propio?: string;
+  /** El usuario de red de la persona conectada que lo provoca, como en el Access; sin él, la fila no lleva originador. */
+  originador?: string | null;
   asunto: string;
   cuerpo: string;
   /** Sin la copia oculta de la instalación: para lo que solo debe leer su destinatario, como un enlace de acceso. */
@@ -43,7 +45,7 @@ export async function encolarCorreo(
   db: Kysely<Database>,
   ajustes: AjustesCorreo,
   log: RegistroCorreo,
-  { para, propio = "", asunto, cuerpo, sinCopiaOculta = false }: MensajeLanzadera,
+  { para, propio = "", originador, asunto, cuerpo, sinCopiaOculta = false }: MensajeLanzadera,
 ): Promise<ResultadoCorreo> {
   const destino = direcciones(destinatarios(ajustes, para, "", propio).para);
   if (destino === "") {
@@ -61,7 +63,8 @@ export async function encolarCorreo(
   }
   await encolar(db, {
     aplicacion: APLICACION_CORREO,
-    originador: "",
+    // La columna admite 50 caracteres.
+    originador: originador?.trim().slice(0, 50) || null,
     para: destino,
     copia: "",
     oculta: ajustes.enPruebas || sinCopiaOculta ? "" : ajustes.copiaOculta,

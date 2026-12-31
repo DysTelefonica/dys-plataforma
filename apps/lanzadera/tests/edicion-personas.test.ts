@@ -16,6 +16,7 @@ import {
   limpiarSuplantaciones,
   login,
   MARTA,
+  nombreNuevo,
   obligatorios,
   ponerPersona,
   sesionDe,
@@ -243,6 +244,59 @@ async function esperarUnBloqueo(limiteMs = 4000): Promise<void> {
   throw new Error(`Ninguna conexión esperaba un bloqueo tras ${limiteMs} ms`);
 }
 
+/** Las dos fechas tal como están guardadas, sin pasar por la zona del proceso. */
+const fechas = (correo: string) =>
+  conBd(
+    async (db) =>
+      (
+        await sql<{ alta: string | null; bloqueo: string | null }>`
+          SELECT fechaalta::text AS alta, fechabloqueo::text AS bloqueo
+          FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(db)
+      ).rows[0],
+  );
+
+/** Vuelve a abrir la aplicación con otro reloj. */
+async function reabrir(reloj: () => Date) {
+  await app.close();
+  app = await crearApp(reloj);
+}
+
+describe("las fechas se guardan en hora de Madrid", () => {
+  const zonas = { TZ: process.env.TZ, PGOPTIONS: process.env.PGOPTIONS };
+  afterEach(() => {
+    for (const [clave, valor] of Object.entries(zonas)) {
+      if (valor === undefined) delete process.env[clave];
+      else process.env[clave] = valor;
+    }
+  });
+
+  it.each([
+    ["en invierno, en UTC", "2030-01-15T23:30:00Z", "2030-01-16 00:30:00", "UTC"],
+    ["en verano, en UTC", "2030-07-15T22:30:00Z", "2030-07-16 00:30:00", "UTC"],
+    ["en otra zona", "2030-07-15T22:30:00Z", "2030-07-16 00:30:00", "America/New_York"],
+  ])("%s, al registrar y al desactivar", async (_caso, instante, enMadrid, zona) => {
+    // La zona del proceso y la de la conexión con la base.
+    process.env.TZ = zona;
+    process.env.PGOPTIONS = `-c TimeZone=${zona}`;
+    await reabrir(() => new Date(instante));
+    const cookie = await comoMarta();
+    const correo = correoNuevo();
+    const alta = await app.inject({
+      method: "POST",
+      url: "/api/admin/personas",
+      headers: { cookie },
+      payload: { correo, nombre: nombreNuevo(), ...obligatorios() },
+    });
+    expect(alta.statusCode, alta.body).toBe(201);
+    expect(await fechas(correo)).toEqual({ alta: enMadrid, bloqueo: null });
+
+    const { id } = alta.json();
+    expect((await cambiar(cookie, id, { activado: false })).statusCode).toBe(200);
+    expect(await fechas(correo)).toEqual({ alta: enMadrid, bloqueo: enMadrid });
+    expect((await ver(cookie, id)).json().fechaBloqueo).toBe(enMadrid.slice(0, 10));
+  });
+});
+
 describe("S1 · quién puede", () => {
   it("sin sesión 401 y sin ser administradora global 403, también quien solo administra una aplicación", async () => {
     const id = await idDe(JORGE);
@@ -335,8 +389,10 @@ describe("S2 · S6 · qué se puede cambiar", () => {
       jefedelusuario: "uprueba02",
       esadministrador: "Sí",
       activado: -1,
+      observaciones: `Usuario actualizado por ${MARTA}`,
     });
     const editables = [
+      "observaciones",
       "nombre",
       "matricula",
       "usuariored",
@@ -350,6 +406,21 @@ describe("S2 · S6 · qué se puede cambiar", () => {
     // Contraseñas, correo, fecha de alta y el resto de la fila quedan como estaban.
     expect(sinEditables(despues)).toEqual(sinEditables(antes));
     expect(await nombreWeb(id)).toBe("Persona Pruebanueva");
+  });
+
+  it("deja en las observaciones quién ha hecho el último cambio, sea cual sea el dato", async () => {
+    const id = await idDe(LUCIA);
+    for (const [quien, cambios] of [
+      [MARTA, { telefono: "900 000 111" }],
+      [IVAN, { administrador: true }],
+      [MARTA, { administrador: false }],
+      [IVAN, { activado: false }],
+      [MARTA, { activado: true }],
+    ] as const) {
+      const { cookie } = await sesionDe(app, quien);
+      expect((await cambiar(cookie, id, cambios)).statusCode).toBe(200);
+      expect((await fila(LUCIA)).observaciones).toBe(`Usuario actualizado por ${quien}`);
+    }
   });
 
   it("guarda la administración como «Sí» o «No» y la activación como -1 o 0, tal como las leen otras aplicaciones", async () => {
@@ -767,6 +838,7 @@ describe("S7 · administrador global", () => {
             editarPersona(trx, {
               momento: AHORA,
               actorId: 0,
+              actorCorreo: IVAN,
               sujetoId: marta,
               anterior: actual,
               nuevo: { ...actual, ...cambios },
@@ -853,6 +925,7 @@ describe("S7 · administrador global", () => {
           editarPersona(trx, {
             momento: AHORA,
             actorId,
+            actorCorreo: MARTA,
             sujetoId,
             anterior: datos,
             nuevo: { ...datos, administrador: false },
@@ -910,10 +983,27 @@ describe("S8 · desactivar y reactivar", () => {
     ]);
   });
 
+  it("cada desactivación anota su propio momento, no el de una anterior", async () => {
+    let momento = new Date("2030-01-15T10:00:00Z");
+    await reabrir(() => momento);
+    const id = await idDe(LUCIA);
+    expect((await cambiar(await comoMarta(), id, { activado: false })).statusCode).toBe(200);
+    expect((await fechas(LUCIA))?.bloqueo).toBe("2030-01-15 11:00:00");
+    expect((await cambiar(await comoMarta(), id, { activado: true })).statusCode).toBe(200);
+    expect((await fechas(LUCIA))?.bloqueo).toBeNull();
+    momento = new Date("2030-07-15T10:00:00Z");
+    expect((await cambiar(await comoMarta(), id, { activado: false })).statusCode).toBe(200);
+    expect((await fechas(LUCIA))?.bloqueo).toBe("2030-07-15 12:00:00");
+  });
+
   it("guardar otra vez no renueva la fecha de bloqueo ni la anota", async () => {
     const id = await idDe(LUCIA);
     const cookie = await comoMarta();
-    await ponerPersona(LUCIA, { activado: 0, fechabloqueo: "2029-01-02 03:04:05" });
+    await ponerPersona(LUCIA, {
+      activado: 0,
+      fechabloqueo: "2029-01-02 03:04:05",
+      observaciones: "Nota previa",
+    });
     const antes = await fila(LUCIA);
     expect((await cambiar(cookie, id, { activado: false })).statusCode).toBe(200);
     expect(await auditoria()).toEqual([]);

@@ -1,0 +1,173 @@
+import type { Fila, TablaSemilla } from "./seed-datos.js";
+
+/* Invented solicitudes, at least one of each type, over the people and expedientes of `seed-datos.ts`. */
+
+const SOLICITUDES: readonly Fila[] = [
+  {
+    idsolicitud: 1001,
+    idexpediente: 412,
+    tiposolicitud: "PC",
+    codigosolicitud: "PC-2026-0142",
+    idncasociada: 41,
+    idestadointerno: 2,
+    fechacreacion: "2026-11-20 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-21 10:00:00",
+    usuariomodificacion: "Persona Prueba02",
+    revisioncalidadestado: "PENDIENTE",
+    revisioncalidadcomentarios: null,
+  },
+  {
+    idsolicitud: 1002,
+    idexpediente: 398,
+    tiposolicitud: "CD_CA",
+    codigosolicitud: "CDCA-2026-0089",
+    idncasociada: null,
+    idestadointerno: 5,
+    fechacreacion: "2026-11-10 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-16 12:00:00",
+    usuariomodificacion: "Persona Prueba03",
+    revisioncalidadestado: "APROBADO",
+    revisioncalidadcomentarios: "Revisión de calidad conforme (datos inventados).",
+  },
+  {
+    idsolicitud: 1003,
+    idexpediente: 412,
+    tiposolicitud: "PC_SUB",
+    codigosolicitud: "PCSUB-2026-0031",
+    idncasociada: null,
+    idestadointerno: 3,
+    fechacreacion: "2026-12-20 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-27 09:00:00",
+    usuariomodificacion: "Persona Prueba03",
+    revisioncalidadestado: "PENDIENTE",
+    revisioncalidadcomentarios: null,
+  },
+  {
+    idsolicitud: 1004,
+    idexpediente: 210,
+    tiposolicitud: "CD_CA_SUB",
+    codigosolicitud: "CDCASUB-2026-0019",
+    idncasociada: null,
+    idestadointerno: 4,
+    fechacreacion: "2026-12-01 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-24 09:00:00",
+    usuariomodificacion: "Persona Prueba01",
+    revisioncalidadestado: "RECHAZADO",
+    revisioncalidadcomentarios: "Se devuelve a subsanación técnica (datos inventados).",
+  },
+  {
+    idsolicitud: 1005,
+    idexpediente: 305,
+    tiposolicitud: "PC",
+    codigosolicitud: "PC-2026-0118",
+    idncasociada: null,
+    idestadointerno: 8,
+    fechacreacion: "2026-10-05 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-30 09:00:00",
+    usuariomodificacion: "Persona Prueba02",
+    revisioncalidadestado: "APROBADO",
+    revisioncalidadcomentarios: "Cerrada con documento firmado (datos inventados).",
+  },
+  {
+    idsolicitud: 1006,
+    idexpediente: 398,
+    tiposolicitud: "CD_CA",
+    codigosolicitud: "CDCA-2026-0074",
+    idncasociada: null,
+    idestadointerno: 9,
+    fechacreacion: "2026-10-20 09:00:00",
+    usuariocreacion: "Persona Prueba02",
+    fechamodificacion: "2026-12-28 09:00:00",
+    usuariomodificacion: "Persona Prueba02",
+    revisioncalidadestado: "PENDIENTE",
+    revisioncalidadcomentarios: null,
+  },
+];
+
+const DATOS_PC: readonly Fila[] = [
+  {
+    iddatospc: 1,
+    idsolicitud: 1001,
+    refcontratoinspeccionoficial: "CIO-PRUEBA-1",
+    refsuministrador: "SUM-A",
+    denominacioncontrato: "Suministro de conectores (datos inventados)",
+    objetocontrato: "Conector de alimentación serie B",
+    descripcionmaterialafectado: "Conector de alimentación serie B",
+    descripcionpropuestacambio: "Modificación del conector de alimentación serie B",
+    decisionfinal: null,
+  },
+  {
+    iddatospc: 2,
+    idsolicitud: 1005,
+    refcontratoinspeccionoficial: "CIO-PRUEBA-5",
+    refsuministrador: "SUM-A",
+    denominacioncontrato: "Cableado auxiliar (datos inventados)",
+    objetocontrato: "Lote de cableado auxiliar",
+    descripcionmaterialafectado: "Cableado auxiliar",
+    descripcionpropuestacambio: "Lote de cableado auxiliar",
+    decisionfinal: "APROBADO",
+  },
+];
+
+const DATOS_PC_SUB: readonly Fila[] = [
+  {
+    iddatospcsub: 1,
+    idsolicitud: 1003,
+    refcontratoinspeccionoficial: "CIO-PRUEBA-3",
+    refsubsuministrador: "SUB-C",
+    denominacioncontrato: "Carcasa exterior (datos inventados)",
+    objetocontrato: "Tolerancia mecánica de la carcasa",
+    descripcionmaterialafectado: "Carcasa exterior",
+    descripcionpropuestacambio: "Tolerancia mecánica de la carcasa exterior",
+    decisionfinal: null,
+  },
+];
+
+const DATOS_CDCA: readonly Fila[] = [
+  {
+    iddatoscdca: 1,
+    idsolicitud: 1002,
+    numcontrato: "CTO-PRUEBA-2",
+    refsuministrador: "SUM-B",
+    identificacionmaterial: "Unidad de telecontrol",
+    causanc: "Cambio de versión de firmware",
+    descripcionimpactonc: "Actualización de firmware de la unidad de telecontrol",
+    decisionfinal: null,
+  },
+  {
+    iddatoscdca: 2,
+    idsolicitud: 1006,
+    numcontrato: "CTO-PRUEBA-6",
+    refsuministrador: "SUM-B",
+    identificacionmaterial: "Embalaje de transporte",
+    causanc: "Cambio de embalaje de transporte",
+    descripcionimpactonc: "Sustitución del embalaje de transporte",
+    decisionfinal: "NO APROBADO",
+  },
+];
+
+const DATOS_CDCA_SUB: readonly Fila[] = [
+  {
+    iddatoscdcasub: 1,
+    idsolicitud: 1004,
+    refsuministrador: "SUM-B",
+    refsubsuministrador: "SUB-D",
+    identificacionmaterial: "Placa de control",
+    causanc: "Sustitución del proveedor de la placa de control",
+    descripcionimpactonc: "Cambio de proveedor de la placa de control",
+    decisionfinal: null,
+  },
+];
+
+export const TABLAS_SOLICITUDES: readonly TablaSemilla[] = [
+  { tabla: "condor_legacy.tbsolicitudes", filas: SOLICITUDES, identidad: "idsolicitud" },
+  { tabla: "condor_legacy.tbdatospc", filas: DATOS_PC, identidad: "iddatospc" },
+  { tabla: "condor_legacy.tbdatospcsub", filas: DATOS_PC_SUB, identidad: "iddatospcsub" },
+  { tabla: "condor_legacy.tbdatoscdca", filas: DATOS_CDCA, identidad: "iddatoscdca" },
+  { tabla: "condor_legacy.tbdatoscdcasub", filas: DATOS_CDCA_SUB, identidad: "iddatoscdcasub" },
+];

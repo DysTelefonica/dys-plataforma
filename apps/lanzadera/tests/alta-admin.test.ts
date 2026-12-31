@@ -32,6 +32,17 @@ const DATOS = {
   LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
 };
 
+/** Los siete indicadores de cada fila de permisos que crea la orden. */
+const SIETE_PERMISOS = {
+  esusuarioadministrador: "Sí",
+  esusuariocalidad: "No",
+  esusuarioeconomia: "No",
+  esusuariosecretaria: "No",
+  esusuariotecnico: "No",
+  esusuariosinacceso: "No",
+  esusuariocalidadavisos: "No",
+};
+
 function alta(variables: Record<string, string | undefined> = {}) {
   return spawnSync(process.execPath, ["--import", "tsx", "src/server/alta-admin.ts"], {
     env: { ...process.env, LANZADERA_ADMIN_EMAIL: nueva.toUpperCase(), ...DATOS, ...variables },
@@ -117,6 +128,8 @@ describe("alta de la persona administradora", () => {
         activado: -1,
         fechabaja: null,
         fechabloqueo: null,
+        mantenerlanzaderaabierta: -1,
+        observaciones: null,
         password: null,
         passincialplana: null,
       });
@@ -124,9 +137,7 @@ describe("alta de la persona administradora", () => {
       expect(suyos.map((f) => f.idaplicacion).sort()).toEqual(
         APLICACIONES_LEGACY.map((a) => a.idaplicacion).sort(),
       );
-      for (const f of suyos) {
-        expect(f).toMatchObject({ esusuarioadministrador: "Sí", esusuariosinacceso: "No" });
-      }
+      for (const f of suyos) expect(f).toMatchObject(SIETE_PERMISOS);
     },
   );
 
@@ -213,10 +224,7 @@ describe("alta de la persona administradora", () => {
       expect(suyos).toHaveLength(APLICACIONES_LEGACY.length);
       expect(suyos.find((f) => f.idaplicacion === primera?.idaplicacion)).toEqual(previos[0]);
       for (const { idaplicacion } of resto) {
-        expect(suyos.find((f) => f.idaplicacion === idaplicacion)).toMatchObject({
-          esusuarioadministrador: "Sí",
-          esusuariosinacceso: "No",
-        });
+        expect(suyos.find((f) => f.idaplicacion === idaplicacion)).toMatchObject(SIETE_PERMISOS);
       }
       expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(
         antes.permisos.filter((f) => f.correousuario !== nueva),
