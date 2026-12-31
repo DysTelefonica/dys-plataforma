@@ -1869,6 +1869,13 @@ fieldset.ct-op legend {
 .ct-nombre .badge {
   margin-left: 8px;
 }
+.ct-fn .badge,
+.ct-nombre .badge {
+  white-space: normal;
+}
+.ct-pregunta {
+  font-weight: 400;
+}
 .ct-coms {
   display: grid;
   gap: 4px;
@@ -2988,6 +2995,7 @@ tr.flag th[scope="row"] {
   flex-wrap: wrap;
   margin-left: auto;
 }
+.ct-pregunta summary,
 .ge-mm summary {
   cursor: pointer;
   color: var(--pri);

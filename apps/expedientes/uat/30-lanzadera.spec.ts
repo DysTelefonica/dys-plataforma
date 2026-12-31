@@ -319,7 +319,8 @@ test(titulo("LD02"), async ({ page }) => {
     reg,
     `INSERT INTO expedientes.catalogo_respuestas (usuario_id, funcion_id, decision, comentario, version, actualizada_en)
        VALUES (${persona}, 'EXP-008', 'queda', 'Comentario de prueba LD02', '2026-011', now()),
-              (${persona}, 'EXP-014', 'depreca', '', '2026-011', now());`,
+              (${persona}, 'EXP-014', 'depreca', '', '2026-011', now()),
+              (${persona}, 'EXP-083', 'nose', '', '2026-011', now());`,
   );
   psql(
     reg,
@@ -334,6 +335,16 @@ test(titulo("LD02"), async ({ page }) => {
   await expect(page.getByText("Se queda", { exact: true })).toBeVisible();
   await expect(page.getByText("Se depreca", { exact: true })).toBeVisible();
   await expect(page.getByText("Marcó el cuestionario como terminado")).toBeVisible();
+  await expect(page.getByText("Respondió 3 de 143 funciones (2 %).")).toBeVisible();
+  const retirada = "Ya no existe en el Access 2026-013";
+  await expect(page.locator("#u-EXP-083")).toContainText(retirada);
+  await expect(page.getByText(retirada)).toHaveCount(1);
+  const cambiada = "La descripción ha cambiado desde que se preguntó";
+  const textoDeAntes = page.getByText("cuyo código corto o nemotécnico la contienen.");
+  await expect(page.getByText(cambiada)).toHaveCount(1);
+  await expect(textoDeAntes).toBeHidden();
+  await page.locator("#u-EXP-014").getByText(cambiada).press("Enter");
+  await expect(textoDeAntes).toBeVisible();
   for (const control of [
     page.locator("textarea"),
     page.locator('input[type="radio"]'),
@@ -390,7 +401,33 @@ test(titulo("LD02"), async ({ page }) => {
   await abrir(page, "/catalogo/resultados");
   await expect(page.getByText("Administración · Catálogo de funciones")).toBeVisible();
   await expect(page.getByRole("button", { name: "Exportar a Excel" })).toBeVisible();
+  // El nombre sale también en el comentario de EXP-008, en la otra tabla.
+  const progreso = page.getByRole("region", { name: "Progreso por persona" });
+  await expect(progreso.getByRole("row", { name: TRAMITADORA.nombre })).toContainText("3 de 143");
+  await expect(page.getByText("143 de 143 funciones.")).toBeVisible();
+  const vieja = page.getByRole("row", { name: "EXP-083" });
+  const nueva = page.getByRole("row", { name: "EXP-186" });
+  await expect(vieja).toContainText(retirada);
+  await expect(nueva).toContainText("Añadida después del cierre");
+  await expect(nueva).toContainText("No se preguntó");
+  await expect(page.getByText("Añadida después del cierre")).toHaveCount(15);
+  await expect(page.getByText(cambiada)).toHaveCount(12);
+  await expect(page.getByText("El nombre ha cambiado desde que se preguntó")).toHaveCount(1);
   await foto(page, "LD02", "resultados");
+  await page.setViewportSize({ width: 360, height: 844 });
+  for (const fila of [vieja, nueva]) {
+    const caja = await fila.locator(".badge").boundingBox();
+    expect(caja && caja.x >= 0 && caja.x + caja.width <= 360).toBe(true);
+  }
+  await nueva.scrollIntoViewIfNeeded();
+  await foto(page, "LD02", "resultados-360");
+  const renombrada = page.getByRole("row", { name: "EXP-175" });
+  await renombrada.getByText(cambiada).press("Enter");
+  const deAntes = renombrada.getByText("responsables obligatorios y no quitar AGEDYS. Para");
+  await expect(deAntes).toBeVisible();
+  const caja = await deAntes.boundingBox();
+  expect(caja && caja.x >= 0 && caja.x + caja.width <= 360).toBe(true);
+  await foto(page, "LD02", "texto-preguntado-360");
 });
 
 test(titulo("LU11"), async ({ page }) => {
