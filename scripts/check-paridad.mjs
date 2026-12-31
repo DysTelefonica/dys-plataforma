@@ -1,12 +1,13 @@
 // Compuerta de paridad con el legacy, en construcción.
 // `apps/<app>/paridad.json` desglosa cada función del catálogo público en comportamientos, cada uno con su referencia
 // al legacy y, o las pruebas que lo cubren, o la issue donde está pendiente. El estado se calcula; no se escribe.
-// Comprueba el fichero, el catálogo y las etiquetas de las pruebas.
+// Comprueba el fichero, el catálogo, las etiquetas de las pruebas, los cambios respecto a la base y las issues que
+// cierra la PR.
 // En modo de aviso (por defecto) los hallazgos no hacen fallar; con PARIDAD_MODO=exigente, sí (código 1).
-// Lo que impide comprobar (sin Git, modo o argumentos incorrectos) sale con 2 en los dos modos.
+// Lo que impide comprobar (sin base de Git, evento ilegible, argumentos incorrectos) sale con 2 en los dos modos.
 //
-// Límites: todavía no compara con la base ni mira qué issues cierra la PR, y no comprueba que las pruebas se ejecutaran
-// ni que pasaran, solo que hay una con su etiqueta: el estado que muestra es el declarado.
+// Límites: todavía no comprueba que las pruebas se ejecutaran ni que pasaran, solo que hay una con su etiqueta: el
+// estado que muestra es el declarado. No detecta un comportamiento que nadie desglosó ni una prueba que no comprueba nada.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -29,6 +30,8 @@ const INTERCEPTA = /\.\s*(?:route|routeFromHAR|routeWebSocket)\s*\(/;
 const DE_VITEST = /\bfrom\s*["']vitest["']/;
 // Una cadena (se conserva: puede llevar `//` o `/*` dentro) o un comentario.
 const CADENA_O_COMENTARIO = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const CIERRE =
+  /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[\s:*_[(<]+(?:https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/|([\w.-]+\/[\w.-]+)#|#|GH-)(\d+)/gi;
 
 const esObjeto = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 const esTexto = (v) => typeof v === "string" && v.trim() !== "";
@@ -159,6 +162,84 @@ export function compararCatalogo(datos, textoCatalogo, fichero) {
   return hallazgos;
 }
 
+/** R5: cambios que hay que declarar, por etiqueta. Pasar de pendiente a probado es avanzar y no se declara. */
+export function cambiosDeDesglose(antes, ahora) {
+  const cambios = new Map();
+  for (const clave of new Set([...antes.keys(), ...ahora.keys()])) {
+    const a = antes.get(clave);
+    const b = ahora.get(clave);
+    const textos = [];
+    if (!b) textos.push(a.pruebas.length > 0 ? "estaba probado y desaparece" : "estaba pendiente y desaparece");
+    else if (!a) textos.push("comportamiento nuevo en el desglose");
+    else {
+      const perdidas = a.pruebas.filter((tipo) => !b.pruebas.includes(tipo));
+      if (perdidas.length > 0) textos.push(`deja de estar probado en: ${perdidas.join(", ")}`);
+      if (a.legacy !== b.legacy) textos.push("cambia la referencia al legacy");
+      if (a.pendiente && b.pendiente && a.pendiente !== b.pendiente) {
+        textos.push(`cambia de la issue #${a.pendiente} a la #${b.pendiente}`);
+      }
+    }
+    if (textos.length > 0) cambios.set(clave, textos.join("; "));
+  }
+  return cambios;
+}
+
+/** Declaraciones de paridad-cambios.json: `{ "cambios": [{ "funcion", "comportamiento", "motivo" }] }`. */
+export function leerDeclaraciones(texto) {
+  const json = leerJson(texto);
+  if (!esObjeto(json) || !Array.isArray(json.cambios) || Object.keys(json).length !== 1) {
+    throw new Error("debe ser un objeto con la lista «cambios» y nada más");
+  }
+  return json.cambios.map((entrada) => {
+    const campos = ["funcion", "comportamiento", "motivo"];
+    if (!esObjeto(entrada) || !campos.every((campo) => esTexto(entrada[campo]))) {
+      throw new Error("cada cambio lleva «funcion», «comportamiento» y «motivo», con texto");
+    }
+    const desconocido = Object.keys(entrada).find((campo) => !campos.includes(campo));
+    if (desconocido) throw new Error(`campo desconocido «${desconocido}»`);
+    return { clave: `${entrada.funcion}/${entrada.comportamiento}`, motivo: entrada.motivo };
+  });
+}
+
+/**
+ * R5 y R8: cruza los cambios con las declaraciones nuevas de la PR. Las que ya estaban en la base son historia: ni sobran
+ * ni autorizan otro cambio. Devuelve `{ hallazgos, avisos }`.
+ */
+export function cruzarDeclaraciones(cambios, declaradas, deLaBase, { fichero, ficheroCambios }) {
+  const huella = (d) => JSON.stringify([d.clave, d.motivo]);
+  const historia = new Set(deLaBase.map(huella));
+  const nuevas = declaradas.filter((d) => !historia.has(huella(d)));
+  const hallazgos = [];
+  const avisos = [];
+  const vistas = new Set();
+  for (const { clave, motivo } of nuevas) {
+    if (vistas.has(clave)) hallazgos.push(hallazgo("R5", ficheroCambios, clave, "declaración repetida"));
+    else if (!cambios.has(clave)) {
+      hallazgos.push(hallazgo("R5", ficheroCambios, clave, "la declaración no corresponde a ningún cambio de esta PR"));
+    } else {
+      const mensaje = `CAMBIO DECLARADO, necesita la conformidad de Coordinación: ${cambios.get(clave)}. Motivo: ${motivo}`;
+      avisos.push(hallazgo("R5", ficheroCambios, clave, mensaje));
+    }
+    vistas.add(clave);
+  }
+  for (const [clave, texto] of cambios) {
+    if (!vistas.has(clave)) {
+      hallazgos.push(hallazgo("R5", fichero, clave, `${texto}, sin declarar en ${ficheroCambios} (una entrada nueva)`));
+    }
+  }
+  return { hallazgos, avisos };
+}
+
+/** R6: issues de este repositorio que cierra un texto de la PR. Sin saber el repositorio, cuentan todas. */
+export function issuesQueCierra(texto, repositorio) {
+  const numeros = new Set();
+  for (const [, deUrl, deReferencia, numero] of texto.matchAll(CIERRE)) {
+    const otro = deUrl ?? deReferencia;
+    if (!otro || !repositorio || otro.toLowerCase() === repositorio.toLowerCase()) numeros.add(Number(numero));
+  }
+  return numeros;
+}
+
 /** Etiquetas de un texto, sin corchetes y tal como están escritas. */
 export const etiquetasDe = (texto) => [...new Set([...texto.matchAll(ETIQUETA)].map(([e]) => e.slice(1, -1)))];
 
@@ -204,6 +285,62 @@ function git(raiz, ...args) {
 }
 const lista = (salida) => salida.split("\0").filter(Boolean);
 
+function leerEvento(entorno) {
+  const esPr = (entorno.GITHUB_EVENT_NAME ?? "").startsWith("pull_request");
+  if (!esPr && entorno.GITHUB_EVENT_NAME !== "push") return { esPr, evento: null };
+  let evento;
+  try {
+    evento = JSON.parse(readFileSync(entorno.GITHUB_EVENT_PATH, "utf8"));
+  } catch {
+    throw new Error("no se puede leer el evento de GitHub (GITHUB_EVENT_PATH)");
+  }
+  const { title: titulo, body: cuerpo } = evento?.pull_request ?? {};
+  if (esPr && (typeof titulo !== "string" || (cuerpo !== null && typeof cuerpo !== "string"))) {
+    throw new Error("el evento de GitHub no trae el título y el cuerpo de la PR");
+  }
+  return { esPr, evento };
+}
+
+/**
+ * Referencia de la base y punto de partida de la PR; en un push, el commit anterior. Sin ellos no se puede comparar: es
+ * un error. También si la historia está recortada, porque los commits que faltan no se verían.
+ */
+function commitBase(raiz, entorno, { evento }) {
+  const rama = entorno.GITHUB_BASE_REF;
+  const anterior = entorno.GITHUB_EVENT_NAME === "push" ? evento.before : undefined;
+  const ref = rama ? `origin/${rama}` : anterior;
+  if (git(raiz, "rev-parse", "--is-shallow-repository").trim() !== "false") {
+    throw new Error("la historia de Git está recortada: hace falta completa (fetch-depth: 0) para tener el commit base");
+  }
+  try {
+    if (!ref) throw new Error("falta GITHUB_BASE_REF");
+    return { ref, commit: git(raiz, "merge-base", "--end-of-options", ref, "HEAD").trim() };
+  } catch {
+    const pista = "En local: GITHUB_BASE_REF=<rama base>, con esa rama y su historia traídas de origin.";
+    throw new Error(`Git no puede dar el commit base (${ref || "sin referencia"}). ${pista}`);
+  }
+}
+
+/**
+ * R6: `Map` de issue a dónde la cierra la PR: título, cuerpo o un commit. Los commits son los que alcanza HEAD y no la
+ * base: así entran todos los de la PR aunque HEAD sea la fusión que crea GitHub Actions, y no los traídos de la base.
+ */
+function cierresDeLaPr(raiz, ref, { title, body }, repositorio) {
+  const commits = lista(git(raiz, "log", "-z", "--format=%H%n%B", `${ref}..HEAD`, "--"));
+  const textos = [
+    ["el título", title],
+    ["el cuerpo", body ?? ""],
+    ...commits.map((commit) => [`el commit ${commit.slice(0, 7)}`, commit.slice(commit.indexOf("\n"))]),
+  ];
+  const cierres = new Map();
+  for (const [origen, texto] of textos) {
+    for (const numero of issuesQueCierra(texto, repositorio)) {
+      if (!cierres.has(numero)) cierres.set(numero, origen);
+    }
+  }
+  return cierres;
+}
+
 function leerFichero(raiz, ruta) {
   try {
     return readFileSync(join(raiz, ruta), "utf8");
@@ -213,9 +350,11 @@ function leerFichero(raiz, ruta) {
   }
 }
 
+/** Reglas que solo dependen del árbol actual: R1, R2, R4, R7 y la mitad estática de R3. */
 function comprobarArbol(raiz, app) {
   const fichero = `apps/${app}/paridad.json`;
   const texto = leerFichero(raiz, fichero);
+  if (texto === null) return { datos: { comportamientos: new Map() }, hallazgos: [], lineas: [] };
   const { datos, hallazgos } = validarParidad(texto, fichero);
   const lineas = [];
   if (!datos) return { datos, hallazgos, lineas };
@@ -247,16 +386,59 @@ function comprobarArbol(raiz, app) {
   return { datos, hallazgos, lineas };
 }
 
-/** Comprobación estática de todas las aplicaciones que tienen paridad.json. */
-export function comprobarEstatico(raiz) {
-  const apps = new Set();
+function comprobarApp(raiz, app, base, cierra) {
+  const fichero = `apps/${app}/paridad.json`;
+  const ficheroCambios = `apps/${app}/paridad-cambios.json`;
+  const avisos = [];
+  const { datos, hallazgos, lineas } = comprobarArbol(raiz, app);
+  if (!datos) return { hallazgos, avisos, lineas };
+
+  // R5. Que no exista en la base es una primera adopción; que no se pueda leer lo que existe es un fallo.
+  const enBase = (ruta) => (base.ficheros.has(ruta) ? git(raiz, "show", `${base.commit}:${ruta}`) : null);
+  const textoBase = enBase(fichero);
+  const antes = textoBase === null ? null : validarParidad(textoBase, fichero).datos;
+  if (textoBase !== null && !antes) {
+    hallazgos.push(hallazgo("R5", fichero, "", "el fichero de la base no es válido y no se puede comparar"));
+  } else {
+    const cambios = antes ? cambiosDeDesglose(antes.comportamientos, datos.comportamientos) : new Map();
+    const leidas = [leerFichero(raiz, ficheroCambios), enBase(ficheroCambios)].map((contenido, i) => {
+      try {
+        return contenido === null ? [] : leerDeclaraciones(contenido);
+      } catch (error) {
+        hallazgos.push(hallazgo("R5", ficheroCambios, "", `${i === 1 ? "en la base: " : ""}${error.message}`));
+        return [];
+      }
+    });
+    const cruce = cruzarDeclaraciones(cambios, ...leidas, { fichero, ficheroCambios });
+    hallazgos.push(...cruce.hallazgos);
+    avisos.push(...cruce.avisos);
+  }
+
+  for (const [clave, { pendiente }] of datos.comportamientos) {
+    if (!cierra.has(pendiente)) continue;
+    const mensaje = `sigue pendiente en la issue #${pendiente}, que esta PR cierra en ${cierra.get(pendiente)}`;
+    hallazgos.push(hallazgo("R6", fichero, clave, mensaje));
+  }
+  return { hallazgos, avisos, lineas };
+}
+
+/** Comprobación estática de todas las aplicaciones que tienen, o tenían en la base, paridad.json. */
+export function comprobarEstatico(raiz, entorno) {
+  const contexto = leerEvento(entorno);
+  const { ref, commit } = commitBase(raiz, entorno, contexto);
+  const ficheros = new Set(lista(git(raiz, "ls-tree", "-r", "-z", "--name-only", commit, "--", "apps")));
+  const apps = new Set([...ficheros].map((ruta) => /^apps\/([^/]+)\/paridad\.json$/.exec(ruta)?.[1]).filter(Boolean));
   for (const entrada of readdirSync(join(raiz, "apps"), { withFileTypes: true })) {
     if (entrada.isDirectory() && existsSync(join(raiz, "apps", entrada.name, "paridad.json"))) apps.add(entrada.name);
   }
-  const total = { hallazgos: [], lineas: [] };
+  const cierra = contexto.esPr
+    ? cierresDeLaPr(raiz, ref, contexto.evento.pull_request, entorno.GITHUB_REPOSITORY)
+    : new Map();
+  const total = { hallazgos: [], avisos: [], lineas: [] };
+  if (!contexto.esPr) total.lineas.push("R6 no se comprueba: la ejecución no es de una PR.");
   if (apps.size === 0) total.lineas.push("Ninguna aplicación tiene paridad.json.");
   for (const app of [...apps].sort()) {
-    const parcial = comprobarArbol(raiz, app);
+    const parcial = comprobarApp(raiz, app, { commit, ficheros }, cierra);
     for (const campo of Object.keys(total)) total[campo].push(...parcial[campo]);
   }
   return total;
@@ -284,9 +466,9 @@ function main() {
   const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   parseArgs({ options: {} }); // no admite argumentos
   const exigente = esExigente(process.env);
-  const { hallazgos, lineas } = comprobarEstatico(raiz);
+  const { hallazgos, avisos, lineas } = comprobarEstatico(raiz, process.env);
   const errores = anotaciones(exigente ? "error" : "warning", hallazgos);
-  for (const linea of [...lineas, ...errores]) console.log(linea);
+  for (const linea of [...lineas, ...anotaciones("warning", avisos), ...errores]) console.log(linea);
   console.log(`Paridad con el legacy (modo ${exigente ? "exigente" : "aviso"}): ${errores.length} hallazgo(s).`);
   if (exigente && errores.length > 0) process.exitCode = 1;
 }
