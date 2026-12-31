@@ -1,16 +1,17 @@
-// Compuerta de paridad con el legacy, en construcción.
+// Compuerta de paridad con el legacy: una función no puede darse por hecha sin una prueba ejecutada que haya pasado.
 // `apps/<app>/paridad.json` desglosa cada función del catálogo público en comportamientos, cada uno con su referencia
 // al legacy y, o las pruebas que lo cubren, o la issue donde está pendiente. El estado se calcula; no se escribe.
-// Comprueba el fichero, el catálogo, las etiquetas de las pruebas, los cambios respecto a la base y las issues que
-// cierra la PR.
+// - Estático:   node scripts/check-paridad.mjs
+// - Evidencia:  node scripts/check-paridad.mjs --app <app> --tipo servidor|navegador --informe <informe.json>
+//   (informe JSON de Vitest para `servidor` y de Playwright para `navegador`, de esa misma ejecución).
 // En modo de aviso (por defecto) los hallazgos no hacen fallar; con PARIDAD_MODO=exigente, sí (código 1).
 // Lo que impide comprobar (sin base de Git, evento ilegible, argumentos incorrectos) sale con 2 en los dos modos.
 //
-// Límites: todavía no comprueba que las pruebas se ejecutaran ni que pasaran, solo que hay una con su etiqueta: el
-// estado que muestra es el declarado. No detecta un comportamiento que nadie desglosó ni una prueba que no comprueba nada.
+// Límites: no detecta un comportamiento que nadie desglosó, ni una prueba que no comprueba nada, ni si el informe es de
+// otra ejecución (solo rechaza uno versionado): quien lo genera debe hacerlo en el mismo job.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, isAbsolute, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -30,6 +31,8 @@ const INTERCEPTA = /\.\s*(?:route|routeFromHAR|routeWebSocket)\s*\(/;
 const DE_VITEST = /\bfrom\s*["']vitest["']/;
 // Una cadena (se conserva: puede llevar `//` o `/*` dentro) o un comentario.
 const CADENA_O_COMENTARIO = /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+// Vitest informa como «passed» una prueba que se espera que falle; solo se distingue en el código.
+const SE_ESPERA_FALLO = /\.\s*fails\b|\bfails\s*:/;
 const CIERRE =
   /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[\s:*_[(<]+(?:https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:issues|pull)\/|([\w.-]+\/[\w.-]+)#|#|GH-)(\d+)/gi;
 
@@ -250,9 +253,9 @@ const simulada = (fichero, clave) =>
 const sinComentarios = (texto) => texto.replace(CADENA_O_COMENTARIO, (_, cadena) => cadena ?? " ");
 
 /**
- * Etiquetas que cuentan para un tipo de prueba, o `null` si el fichero no es de pruebas.
+ * Mitad estática de R3: etiquetas que cuentan para un tipo de prueba, o `null` si el fichero no es de pruebas.
  * Es una heurística de texto. No ve si la prueba está omitida, si la cadena es de verdad el título de una prueba, ni
- * si el código llega a ejecutarse. Una expresión regular con comillas o barras puede
+ * si el código llega a ejecutarse: eso lo dice el informe. Una expresión regular con comillas o barras puede
  * confundirla, y no reconoce una etiqueta compuesta al ejecutar o escrita en un fichero auxiliar.
  */
 export function etiquetasDePrueba(texto, fichero) {
@@ -261,7 +264,7 @@ export function etiquetasDePrueba(texto, fichero) {
   return { tipo: DE_VITEST.test(codigo) ? "servidor" : "navegador", claves: etiquetasDe(codigo) };
 }
 
-/** R4 y R7 sobre un fichero de código. */
+/** Mitad estática de R4 y R7 sobre un fichero de código. */
 export function revisarCodigo(texto, fichero, comportamientos) {
   const hallazgos = [];
   const deVitest = DE_VITEST.test(sinComentarios(texto));
@@ -270,6 +273,88 @@ export function revisarCodigo(texto, fichero, comportamientos) {
     if (!comportamiento) hallazgos.push(desconocida(fichero, clave));
     else if (comportamiento.pruebas.includes("navegador") && !deVitest && INTERCEPTA.test(texto)) {
       hallazgos.push(simulada(fichero, clave));
+    }
+  }
+  return hallazgos;
+}
+
+const conBarras = (ruta) => ruta.replaceAll("\\", "/");
+
+/** Pruebas de un informe de Vitest: `{ correcta, pruebas: [{ ruta, titulos, fallo }] }`. Lanza si no tiene esa forma. */
+export function leerVitest(informe) {
+  const pruebas = informe.testResults.flatMap(({ name, assertionResults }) =>
+    assertionResults.map(({ ancestorTitles, title, status, failureMessages }) => {
+      let fallo = status === "passed" ? null : `resultado «${status}»`;
+      // Con reintentos, Vitest da «passed» y conserva los errores de los intentos anteriores.
+      if (!fallo && failureMessages.length > 0) fallo = "solo pasó tras un reintento";
+      return { ruta: conBarras(name), titulos: [...ancestorTitles, title], fallo };
+    }),
+  );
+  return { correcta: informe.success === true, pruebas };
+}
+
+/** Lo mismo para Playwright: cada proyecto en que se ejecuta una prueba cuenta por separado. */
+export function leerPlaywright(informe) {
+  const pruebas = [];
+  const recorrer = (suite, titulosPadre) => {
+    const titulos = [...titulosPadre, suite.title];
+    for (const spec of suite.specs) {
+      const comun = { ruta: posix.normalize(conBarras(`${informe.config.rootDir}/${spec.file}`)), titulos: [...titulos, spec.title] };
+      if (spec.tests.length === 0) pruebas.push({ ...comun, fallo: "no se ejecutó" });
+      for (const { expectedStatus, status, results } of spec.tests) {
+        const paso = expectedStatus === "passed" && status === "expected" && results.at(-1)?.status === "passed";
+        pruebas.push({ ...comun, fallo: paso ? null : `resultado «${status}», se esperaba «${expectedStatus}»` });
+      }
+    }
+    for (const hija of suite.suites ?? []) recorrer(hija, titulos);
+  };
+  for (const suite of informe.suites) recorrer(suite, []);
+  return { correcta: informe.errors.length === 0 && informe.stats.unexpected === 0, pruebas };
+}
+
+/** R3 y mitad ejecutada de R4 y R7. `leerFuente` devuelve el texto de un fichero del repositorio, o `null`. */
+export function evaluarEvidencia({ app, tipo, texto, comportamientos, ficheroInforme, leerFuente }) {
+  let ejecucion;
+  try {
+    ejecucion = (tipo === "servidor" ? leerVitest : leerPlaywright)(JSON.parse(texto));
+  } catch {
+    return [hallazgo("R3", ficheroInforme, "", `el informe de ${tipo} no se puede leer o no tiene la forma esperada`)];
+  }
+  const { correcta, pruebas } = ejecucion;
+  const hallazgos = [];
+  if (pruebas.length === 0) hallazgos.push(hallazgo("R3", ficheroInforme, "", "el informe no contiene ninguna prueba"));
+  if (!correcta) hallazgos.push(hallazgo("R3", ficheroInforme, "", "la ejecución del informe no terminó bien"));
+
+  const fuentes = new Map();
+  for (const ruta of new Set(pruebas.map((p) => p.ruta))) {
+    const inicio = ruta.lastIndexOf(`/apps/${app}/`);
+    const fichero = inicio < 0 ? null : ruta.slice(inicio + 1);
+    const fuente = fichero && leerFuente(fichero);
+    if (!fichero) hallazgos.push(hallazgo("R3", ficheroInforme, "", `${ruta} no es de apps/${app}`));
+    else if (fuente === null) hallazgos.push(hallazgo("R3", ficheroInforme, "", `${fichero} no existe en el repositorio`));
+    fuentes.set(ruta, { fichero, fuente: fuente ?? "" });
+  }
+
+  const porEtiqueta = new Map();
+  for (const prueba of pruebas) {
+    for (const clave of new Set(prueba.titulos.flatMap(etiquetasDe))) {
+      if (comportamientos.has(clave)) porEtiqueta.set(clave, [...(porEtiqueta.get(clave) ?? []), prueba]);
+      else hallazgos.push(desconocida(fuentes.get(prueba.ruta).fichero ?? ficheroInforme, clave));
+    }
+  }
+  for (const [clave, { pruebas: tipos }] of comportamientos) {
+    if (!tipos.includes(tipo)) continue;
+    const suyas = porEtiqueta.get(clave) ?? [];
+    if (suyas.length === 0) {
+      hallazgos.push(hallazgo("R3", ficheroInforme, clave, `ninguna prueba de ${tipo} ejecutada lleva su etiqueta`));
+    }
+    for (const { ruta, titulos, fallo } of suyas) {
+      const { fichero, fuente } = fuentes.get(ruta);
+      if (fallo) hallazgos.push(hallazgo("R3", fichero ?? ficheroInforme, clave, `«${titulos.at(-1)}»: ${fallo}`));
+      if (tipo === "servidor" && SE_ESPERA_FALLO.test(fuente)) {
+        hallazgos.push(hallazgo("R3", fichero, clave, "el fichero usa «fails»: el informe no distingue un fallo esperado"));
+      }
+      if (tipo === "navegador" && INTERCEPTA.test(fuente)) hallazgos.push(simulada(fichero, clave));
     }
   }
   return hallazgos;
@@ -444,6 +529,36 @@ export function comprobarEstatico(raiz, entorno) {
   return total;
 }
 
+/** Comprobación de lo ejecutado, con el informe de una aplicación y un tipo de prueba. */
+export function comprobarEvidencia(raiz, { app, tipo, informe }) {
+  if (!app || !tipo || !informe) throw new Error("--app, --tipo y --informe van siempre juntos");
+  if (!TIPOS.includes(tipo)) throw new Error(`--tipo debe ser: ${TIPOS.join(", ")}`);
+  const fichero = `apps/${app}/paridad.json`;
+  const texto = /^[\w-]+$/.test(app) ? leerFichero(raiz, fichero) : null;
+  if (texto === null) throw new Error(`no existe ${fichero}`);
+  const { datos, hallazgos } = validarParidad(texto, fichero);
+  const lineas = [`${app}: evidencia de ${tipo}`];
+  if (!datos) return { hallazgos, avisos: [], lineas };
+
+  const absoluta = resolve(raiz, informe);
+  const ficheroInforme = conBarras(relative(raiz, absoluta));
+  const enRepositorio = !isAbsolute(ficheroInforme) && !ficheroInforme.startsWith("../");
+  if (enRepositorio && git(raiz, "ls-files", "--", `:(literal)${ficheroInforme}`) !== "") {
+    hallazgos.push(hallazgo("R3", ficheroInforme, "", "el informe está versionado: debe generarse en esta ejecución"));
+  }
+  hallazgos.push(
+    ...evaluarEvidencia({
+      app,
+      tipo,
+      texto: leerFichero("", absoluta) ?? "",
+      comportamientos: datos.comportamientos,
+      ficheroInforme,
+      leerFuente: (ruta) => leerFichero(raiz, ruta),
+    }),
+  );
+  return { hallazgos, avisos: [], lineas };
+}
+
 /** Un modo mal escrito no puede dejar la compuerta en aviso sin que nadie lo note. */
 export function esExigente(entorno) {
   const modo = entorno.PARIDAD_MODO ?? "";
@@ -464,9 +579,11 @@ const anotaciones = (nivel, hallazgos) =>
 
 function main() {
   const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-  parseArgs({ options: {} }); // no admite argumentos
+  const texto = { type: "string" };
+  const { values } = parseArgs({ options: { app: texto, tipo: texto, informe: texto } });
   const exigente = esExigente(process.env);
-  const { hallazgos, avisos, lineas } = comprobarEstatico(raiz, process.env);
+  const conInforme = Object.keys(values).length > 0;
+  const { hallazgos, avisos, lineas } = conInforme ? comprobarEvidencia(raiz, values) : comprobarEstatico(raiz, process.env);
   const errores = anotaciones(exigente ? "error" : "warning", hallazgos);
   for (const linea of [...lineas, ...anotaciones("warning", avisos), ...errores]) console.log(linea);
   console.log(`Paridad con el legacy (modo ${exigente ? "exigente" : "aviso"}): ${errores.length} hallazgo(s).`);
