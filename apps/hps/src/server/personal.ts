@@ -35,27 +35,82 @@ const FLAG_ESTADO = {
 type EstadoConFlag = keyof typeof FLAG_ESTADO;
 const NO_POSEE = "no posee";
 
+// PostgreSQL text cannot hold NUL and legacy ids are int4: reject both here instead of failing in SQL.
+const campoTexto = z
+  .string()
+  .min(1)
+  .max(255)
+  .refine((v) => !v.includes("\0"));
+const campoId = z.coerce.number().int().positive().max(2_147_483_647);
+
 const ESQUEMA = z
   .strictObject({
     estado: z
       .string()
       .toLowerCase()
       .pipe(z.enum([NO_POSEE, ...(Object.keys(FLAG_ESTADO) as EstadoConFlag[])])),
+    nombre: campoTexto,
+    dni: campoTexto,
+    idexpediente: campoId,
+    idempresausuario: campoId,
+    idempresahps: campoId,
+    cadenacontratistas: campoTexto,
+    motivo: campoTexto,
+    referenciabaja: campoTexto,
+    nacional: campoTexto,
+    otan: campoTexto,
+    ue: campoTexto,
+    esa: campoTexto,
+    especialidad: campoTexto,
+    operador: z.enum(["Y", "O"]),
   })
   .partial();
-type Estado = NonNullable<z.infer<typeof ESQUEMA>["estado"]>;
+type Filtros = z.infer<typeof ESQUEMA>;
 
 type Condicion = RawBuilder<unknown>;
 const unir = (condiciones: Condicion[], operador: "AND" | "OR"): Condicion =>
   sql`(${sql.join(condiciones, sql.raw(` ${operador} `))})`;
+const igual = (columna: string, valor: string): Condicion =>
+  sql`lower(${sql.ref(columna)}) = lower(${valor})`;
 const enAlgunAmbito = (condicion: (ambito: Ambito) => Condicion) =>
   unir(AMBITOS.map(condicion), "OR");
 const sinFila = (ambito: Ambito): Condicion => sql`${sql.ref(`${ambito}.idusuario`)} IS NULL`;
 
-function condicionEstado(estado: Estado): Condicion {
+function condicionEstado(estado: NonNullable<Filtros["estado"]>): Condicion {
   // A missing ESA row does not count as «No Posee».
   if (estado === NO_POSEE) return unir([sinFila("nacional"), sinFila("otan"), sinFila("ue")], "OR");
   return enAlgunAmbito((a) => sql`${sql.ref(`${a}.${FLAG_ESTADO[estado]}`)}`);
+}
+
+/** Every filter combines with AND; only grades and speciality share the chosen Y/O operator. */
+function condiciones(f: Filtros): Condicion[] {
+  const lista: Condicion[] = [];
+  if (f.estado) lista.push(condicionEstado(f.estado));
+  if (f.nombre) {
+    const patron = `%${f.nombre.replace(/[\\%_]/g, "\\$&")}%`;
+    lista.push(
+      sql`concat(p.nombre, ' ', p.apellido_1, ' ', p.apellido_2) ILIKE ${patron} ESCAPE '\\'`,
+    );
+  }
+  if (f.dni) lista.push(igual("p.dni", f.dni));
+  if (f.idexpediente) lista.push(sql`p.idexpediente = ${f.idexpediente}`);
+  if (f.idempresausuario) lista.push(sql`p.idempresausuario = ${f.idempresausuario}`);
+  if (f.idempresahps) lista.push(sql`p.idempresahps = ${f.idempresahps}`);
+  if (f.cadenacontratistas) lista.push(igual("p.cadenacontratistas", f.cadenacontratistas));
+  if (f.motivo) lista.push(igual("p.motivo_hps", f.motivo));
+  if (f.referenciabaja) lista.push(igual("p.referenciabaja", f.referenciabaja));
+
+  const habilitacion: Condicion[] = [];
+  for (const a of AMBITOS) {
+    const grado = f[a];
+    if (grado)
+      habilitacion.push(grado.toLowerCase() === NO_POSEE ? sinFila(a) : igual(`${a}.grado`, grado));
+  }
+  const { especialidad } = f;
+  if (especialidad)
+    habilitacion.push(enAlgunAmbito((a) => igual(`${a}.especialidad`, especialidad)));
+  if (habilitacion.length > 0) lista.push(unir(habilitacion, f.operador === "Y" ? "AND" : "OR"));
+  return lista;
 }
 
 /**
@@ -70,13 +125,14 @@ export async function consultaPersonal(
 ): Promise<FilaPersonal[]> {
   const { success, data } = ESQUEMA.safeParse(params);
   if (!success) throw Object.assign(new Error("La petición no es válida."), { statusCode: 400 });
+  const filtro = condiciones(data);
 
   const { rows } = await sql<FilaPersonal>`
     WITH dia AS (
       SELECT (${hoy.toISOString()}::timestamptz AT TIME ZONE 'Europe/Madrid')::date AS hoy
     ),
     fechas AS (
-      SELECT h.idusuario, h.tipohps, h.grado, dia.hoy,
+      SELECT h.idusuario, h.tipohps, h.grado, h.especialidad, dia.hoy,
         (dia.hoy + interval '9 months')::date AS limite,
         h.f_concesion::date AS fc, h.f_caducidad::date AS fk, h.f_solicitud::date AS fs,
         h.f_baja IS NOT NULL AS con_baja, lower(h.renovacion) AS renovacion,
@@ -160,7 +216,7 @@ export async function consultaPersonal(
       ),
       sql` `,
     )}
-    ${data.estado ? sql`WHERE ${condicionEstado(data.estado)}` : sql``}
+    ${filtro.length > 0 ? sql`WHERE ${unir(filtro, "AND")}` : sql``}
     ORDER BY p.apellido_1, p.apellido_2, p.nombre, p.id`.execute(db);
   return rows;
 }

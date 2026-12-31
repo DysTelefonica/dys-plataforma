@@ -9,7 +9,8 @@ const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) =>
 };
 const captura = (p: Page, id: string) =>
   p.screenshot({
-    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.jpg`),
+    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.webp`),
+    type: "webp",
     quality: 80,
   });
 

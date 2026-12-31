@@ -24,6 +24,7 @@ import {
   fetchArbol,
   marcarUltimaPublicacion,
   reabrirEdicion,
+  registrarUltimoProyecto,
   urlExportarArbol,
 } from "./api";
 
@@ -197,6 +198,17 @@ export function ArbolRiesgos({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchArbol(idProyecto, edicionSolicitada, signal, edicionIdSolicitada),
     enabled: Number.isInteger(idProyecto) && idProyecto > 0,
   });
+
+  // Opening the tree makes it the last project, as in the legacy. If it cannot be saved, the tree
+  // is still usable; "Ver como" is read-only.
+  const { mutate: recordarProyecto } = useMutation({
+    mutationFn: registrarUltimoProyecto,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ultimo-proyecto"] }),
+  });
+  const abierto = data !== undefined && !me.suplantacion;
+  useEffect(() => {
+    if (abierto) recordarProyecto(idProyecto);
+  }, [abierto, idProyecto, recordarProyecto]);
 
   const [mostrarRetirados, setMostrarRetirados] = useState(false);
   const [mostrarDescripcion, setMostrarDescripcion] = useState(true);

@@ -30,6 +30,16 @@ beforeAll(async () => {
   db = createDb<Database>(bd.url, logger);
   claves = await crearClaves();
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), { logger, db });
+  const empresa = (id: number, nemotecnico: string | null, tramitadorahps: string) => ({
+    ...{ idsuministrador: id, nombre: `Empresa Prueba ${id}`, cif: `P${id}` },
+    ...{ nemotecnico, tramitadorahps },
+  });
+  await insertar("expedientes_legacy.tbsuministradores", [
+    empresa(10, "Zeta 100%", "Sí"),
+    empresa(11, "Alfa", "No"),
+    empresa(12, null, "SÍ"),
+    empresa(13, "Sin uso", "Sí"),
+  ]);
 });
 beforeEach(async () => {
   await datos.deleteFrom("hpst_legacy.tbusuarios").execute();
@@ -48,8 +58,10 @@ async function persona(id: number, campos: Fila = {}, habilitaciones: Record<str
     await insertar("hpst_legacy.tbhps", [{ idusuario: id, tipohps, ...h }]);
 }
 
-const listar = (indicador: string) => listarIndicador(db, indicador, HOY);
-const ids = async (indicador: string) => (await listar(indicador)).filas.map((f) => f.id);
+const listar = (indicador: string, params: Record<string, string> = {}) =>
+  listarIndicador(db, indicador, params, HOY);
+const ids = async (indicador: string, params: Record<string, string> = {}) =>
+  (await listar(indicador, params)).filas.map((f) => f.id);
 
 const CURSO = { requiere_curso: "Sí" };
 const [PENDIENTE, A_PUNTO, CADUCADO, SOLICITUD, PRIMERA, SEGUNDA, CORREO] = INDICADORES as [
@@ -161,6 +173,47 @@ it("ordena por apellidos, nombre e ID y devuelve nombre completo y correo con ar
   expect(filas.find((f) => f.id === 6)?.nombre).toBe("Persona Prueba06");
 });
 
+it("filtra pendientes de curso por el nombre exacto o el nemotécnico de cada empresa", async () => {
+  const vencida = { ...CURSO, fechaprimeraconvocatoria: "2030-01-01" };
+  await persona(1, { ...vencida, idempresausuario: 10, idempresahps: 11, idjuridicacontrato: 12 });
+  await persona(2, { ...vencida, idempresausuario: 11, idempresahps: 12, idjuridicacontrato: 10 });
+  await persona(3, { ...vencida, idempresausuario: 999, idempresahps: 10, idjuridicacontrato: 11 });
+  await persona(4, { idempresausuario: 13, idempresahps: 13, idjuridicacontrato: 13 });
+  const casos: [string, string, number[]][] = [
+    ["usuario", "Empresa Prueba 10", [1]],
+    ["tramitadora", "Empresa Prueba 10", [3]],
+    ["juridica", "Empresa Prueba 10", [2]],
+    ["usuario", "ALFA", [2]],
+    ["tramitadora", "alfa", [1]],
+    ["juridica", "empresa prueba 12", [1]],
+    ["usuario", "Zeta 100%", [1]],
+    // Exact match, never "contains", and wildcards are plain text.
+    ["usuario", "Alf", []],
+    ["usuario", "%", []],
+    ["usuario", "Empresa Prueba 1_", []],
+    ["usuario", "Sin uso", []],
+    ["usuario", "' OR 1=1 --", []],
+  ];
+  const obtenidos: typeof casos = [];
+  for (const [tipoempresa, empresa] of casos)
+    obtenidos.push([tipoempresa, empresa, await ids(PENDIENTE, { tipoempresa, empresa })]);
+  expect(obtenidos).toEqual(casos);
+  // The filter is cleared on any other indicator and never changes the counters.
+  expect(await ids(PRIMERA, { tipoempresa: "usuario", empresa: "Alfa" })).toEqual([1, 2, 3]);
+  expect((await contarIndicadores(db, HOY))[0]?.total).toBe(3);
+
+  // Options come from the unfiltered list, by company name; only the processing company
+  // needs the «tramitadora» condition. Company 12 has no short name, so its full name is offered.
+  const opciones = {
+    usuario: ["Zeta 100%", "Alfa"],
+    tramitadora: ["Zeta 100%", "Empresa Prueba 12"],
+    juridica: ["Zeta 100%", "Alfa", "Empresa Prueba 12"],
+  };
+  const filtrada = await listar(PENDIENTE, { tipoempresa: "usuario", empresa: "Alfa" });
+  expect(filtrada.empresas).toEqual(opciones);
+  expect(await listar(PRIMERA)).not.toHaveProperty("empresas");
+});
+
 const pedir = async (ruta: string, permisos?: Record<string, boolean>) => {
   const headers = permisos ? { [CABECERA_PASE]: await firmarPase(claves, permisos) } : {};
   const res = await app.inject({ url: `/api/indicadores${ruta}`, headers });
@@ -168,14 +221,14 @@ const pedir = async (ruta: string, permisos?: Record<string, boolean>) => {
 };
 
 it("Administrador y Calidad consultan igual; sin pase, 401; Técnico, 403", async () => {
-  await persona(1, CURSO);
-  await persona(2);
-  const lista = `/${PENDIENTE}`;
+  await persona(1, { ...CURSO, idempresausuario: 11 });
+  await persona(2, CURSO);
+  const lista = `/${PENDIENTE}?tipoempresa=usuario&empresa=Alfa`;
   const contadores = await pedir("", { EsUsuarioAdministrador: true });
   expect(contadores.estado).toBe(200);
   expect(contadores.cuerpo.indicadores).toHaveLength(7);
   expect(contadores.cuerpo.indicadores[0]).toEqual({
-    ...{ indicador: PENDIENTE, etiqueta: "Pendientes de curso", total: 1 },
+    ...{ indicador: PENDIENTE, etiqueta: "Pendientes de curso", total: 2 },
   });
   const admin = await pedir(lista, { EsUsuarioAdministrador: true });
   expect(admin).toMatchObject({ estado: 200, cuerpo: { filas: [{ id: 1 }] } });
@@ -193,6 +246,18 @@ it.each(["inexistente", "constructor"])("rechaza el indicador %s", async (indica
   expect(await pedir(`/${indicador}`, { EsUsuarioCalidad: true })).toMatchObject({
     estado: 400,
     cuerpo: { error: "Indicador no válido." },
+  });
+});
+
+it.each([
+  ...["tipoempresa=otra&empresa=Alfa", "tipoempresa=usuario", "empresa=Alfa", "desconocido=1"],
+  ...["tipoempresa=usuario&empresa=", "tipoempresa=usuario&empresa=%00"],
+  "tipoempresa=usuario&empresa=A&empresa=B",
+  `tipoempresa=usuario&empresa=${"a".repeat(256)}`,
+])("rechaza con 400 en castellano: %s", async (consulta) => {
+  expect(await pedir(`/${PENDIENTE}?${consulta}`, { EsUsuarioCalidad: true })).toMatchObject({
+    estado: 400,
+    cuerpo: { error: "La petición no es válida." },
   });
 });
 
