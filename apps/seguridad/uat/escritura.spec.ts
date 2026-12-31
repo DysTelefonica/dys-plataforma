@@ -724,6 +724,52 @@ testConBase(titulo("ES07"), async ({ page: p, abrir, servidorConBase }) => {
   }
 });
 
+testConBase(titulo("ES08"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const sugerencias = (campo: Locator) =>
+    campo.evaluate((e) => [...((e as HTMLInputElement).list?.options ?? [])].map((o) => o.value));
+  const nuevo = "Organismo Prueba Nuevo";
+  let id: number | undefined;
+  try {
+    // In the filter, before there is the new value.
+    await p.goto(`${url}/seguridad/buscador?modo=avanzada&tipo=13`);
+    const filtro = p.getByLabel("Remitente", { exact: true });
+    await expect
+      .poll(() => sugerencias(filtro))
+      .toEqual(["Organismo Prueba A", "Seguridad Prueba"]);
+    expect(await sugerencias(p.getByLabel("Referencia", { exact: true }))).toEqual([]);
+
+    // In the form: one already used and a new one.
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    const modal = dialogoRegistro(p);
+    const remitente = modal.getByLabel("Remitente", { exact: true });
+    await expect
+      .poll(() => sugerencias(remitente))
+      .toEqual(["Organismo Prueba A", "Seguridad Prueba"]);
+    await modal.getByLabel("Asunto").fill("Prueba UAT sugerencias");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-21");
+    await juridicaCheckbox(modal, "TdE").check();
+    await modal.getByLabel("Destinatario", { exact: true }).fill("Seguridad Prueba");
+    await remitente.fill(nuevo);
+    await captura(p, "ES08", "-alta");
+    await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/\d+$/);
+    id = extraerIdDeUrl(p.url(), 13);
+
+    // Without reloading, the new value is already suggested, and part of it is enough to find the record.
+    await p.getByRole("link", { name: "Correspondencia", exact: true }).click();
+    await expect.poll(() => sugerencias(filtro)).toContain(nuevo);
+    await filtro.fill("prueba nuevo");
+    await p.getByRole("button", { name: "Buscar", exact: true }).click();
+    const resultados = p.getByRole("region", { name: "Resultados de búsqueda" });
+    await expect(resultados.locator("tbody tr")).toHaveCount(1);
+    await expect(resultados).toContainText("Prueba UAT sugerencias");
+    await captura(p, "ES08");
+  } finally {
+    await borrarRegistroApi(p, url, 13, id);
+  }
+});
+
 testConBase(titulo("ES12"), async ({ page: p, abrir, servidorConBase }) => {
   const { url } = await abrir({ cambios: { usuario_red: null } });
   const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });

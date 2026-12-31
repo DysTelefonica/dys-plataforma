@@ -274,16 +274,26 @@ export function BarraFiltros({
                   );
                 }
 
+                const sugerencias = opcionesTipo?.[campo.columna];
+                const idLista = `sugerencias-${campo.columna}`;
                 return (
                   <div className="campo-form" key={campo.columna}>
                     <label htmlFor={`campo-${campo.columna}`}>{campo.etiqueta}</label>
                     <input
                       id={`campo-${campo.columna}`}
                       type="text"
+                      list={sugerencias && idLista}
                       value={borrador.campos[campo.columna] ?? ""}
                       onChange={(e) => onCambiarCampo(campo.columna, e.target.value)}
                       placeholder={`Filtrar por ${campo.etiqueta.toLowerCase()}…`}
                     />
+                    {sugerencias && (
+                      <datalist id={idLista}>
+                        {sugerencias.map((valor) => (
+                          <option key={valor} value={valor} />
+                        ))}
+                      </datalist>
+                    )}
                   </div>
                 );
               })}
