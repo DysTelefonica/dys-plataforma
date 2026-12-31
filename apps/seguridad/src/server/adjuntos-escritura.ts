@@ -12,6 +12,7 @@ import {
   CODIGO_ADJUNTO_DUPLICADO,
   construirClaveAdjunto,
   MAX_BYTES_ADJUNTO,
+  MAX_LONGITUD_NOMBRE_ADJUNTO,
   sanearNombreLocalAdjunto,
 } from "../shared/fase3.js";
 import {
@@ -201,6 +202,9 @@ export function registrarAdjuntosEscritura(
             }
 
             const claveFinal = construirClaveAdjunto(tipo.id, fila.id, nombreLocal);
+            if (claveFinal.length > MAX_LONGITUD_NOMBRE_ADJUNTO) {
+              throw new Rechazo(400, EXTENSION_NO_ADMITIDA);
+            }
             await sql`
               UPDATE seguridad_legacy.tb0adjuntos
               SET nombreadjunto = ${claveFinal}

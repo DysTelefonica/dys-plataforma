@@ -52,11 +52,12 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
       }
 
       const resultado = await db.transaction().execute(async (trx) => {
+        // Locked: two requests for the same origin check its relations one after the other.
         const origenRes = await sql<{ id: number }>`
           SELECT ${sql.ref(tipoOrigen.pk)}::int AS id
           FROM ${tablaLegacy(tipoOrigen)}
           WHERE ${sql.ref(tipoOrigen.pk)} = ${id}
-          LIMIT 1`.execute(trx);
+          FOR NO KEY UPDATE`.execute(trx);
         if (!origenRes.rows[0]) {
           return { estado: "sin_origen" as const };
         }

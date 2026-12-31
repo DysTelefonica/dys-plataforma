@@ -145,6 +145,24 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       error: expect.stringContaining("n.º 2"),
     });
 
+    // Also when the other relation is still being saved: the request waits for it and then rejects.
+    const { peticion } = await bd.db.transaction().execute(async (trx) => {
+      await sql`SELECT 1 FROM seguridad_legacy.tbfichacontratista
+        WHERE idfichacontratista = 1 FOR NO KEY UPDATE`.execute(trx);
+      await sql`INSERT INTO seguridad_legacy.tb0registrosrelacionados
+        (idtiporegistroarelacionar, idregistroarelacionar, idtiporegistrorelacionado, idregistrorelacionado)
+        VALUES (11, 1, 18, 2)`.execute(trx);
+      const enCurso = app.inject({
+        method: "POST",
+        url: "/api/registros/11/1/relaciones",
+        headers,
+        payload: { idTipoDestino: 22, idRegistroDestino: 2 },
+      });
+      await Promise.race([enCurso, new Promise((sigue) => setTimeout(sigue, 500))]);
+      return { peticion: enCurso };
+    });
+    expect((await peticion).statusCode).toBe(409);
+
     // GET ficha returns idRelacion on both endpoints
     const fichaOrigen = fichaRegistroSchema.parse(
       (await app.inject({ url: "/api/registros/11/2", headers })).json(),
@@ -206,18 +224,20 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
     const nombreLocal = "Acta evaluación 2026.PDF";
 
     // An extension the storage does not admit -> 400, and nothing is stored
-    const rara = await app.inject({
-      method: "POST",
-      url: "/api/registros/11/2/adjuntos",
-      headers: {
-        ...headersBase,
-        "content-type": "application/octet-stream",
-        [CABECERA_NOMBRE_ADJUNTO]: encodeURIComponent("acta.a:b"),
-      },
-      payload: contenido,
-    });
-    expect(rara.statusCode).toBe(400);
-    expect(rara.json()).toMatchObject({ error: expect.stringContaining("extensión") });
+    for (const nombre of ["acta.a:b", `a.${"b".repeat(253)}`]) {
+      const rara = await app.inject({
+        method: "POST",
+        url: "/api/registros/11/2/adjuntos",
+        headers: {
+          ...headersBase,
+          "content-type": "application/octet-stream",
+          [CABECERA_NOMBRE_ADJUNTO]: encodeURIComponent(nombre),
+        },
+        payload: contenido,
+      });
+      expect(rara.statusCode, rara.body).toBe(400);
+      expect(rara.json()).toMatchObject({ error: expect.stringContaining("extensión") });
+    }
     expect(
       (
         await sql`SELECT 1 FROM seguridad_legacy.tb0adjuntos

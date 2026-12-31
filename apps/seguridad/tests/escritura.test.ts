@@ -475,7 +475,6 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       expect(inserts[0]?.parameters).toContain("prueba01");
       expect(inserts[0]?.parameters).toContain("Sí");
       expect(inserts[0]?.parameters).toContain("No");
-      // Fallback to nombre when usuario_red is null
       expect(inserts[1]?.parameters).toContain("prueba02");
 
       // D106: audit log contains ONLY opaque IDs; zero asunto, notas, field values, names, or emails
