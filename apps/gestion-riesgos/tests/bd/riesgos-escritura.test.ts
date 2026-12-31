@@ -308,6 +308,36 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(resCiclo.json().error).toContain("ciclo");
   });
 
+  it.each([
+    ["Detectado", null, null],
+    ["Planificado", null, "2027-01-15"],
+    ["Activo", "2026-12-01", "2027-01-15"],
+  ])(
+    "al editar recalcula el estado con los planes de mitigación: %s",
+    async (estado, inicio, fin) => {
+      await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET estado = 'Abierto' WHERE idriesgo = 5`.execute(
+        bd.db,
+      );
+      await sql`
+      UPDATE gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle AS d
+      SET fechainicio = ${inicio}::timestamp, fechafinprevista = ${fin}::timestamp, fechafinreal = NULL
+      FROM gestion_riesgos_legacy.tbriesgosplanmitigacionppal AS p
+      WHERE p.idmitigacion = d.idmitigacion AND p.idriesgo = 5
+    `.execute(bd.db);
+      const res = await app.inject({
+        method: "PUT",
+        url: "/api/gestiones/1/riesgos/5",
+        headers: await cabecerasCalidad(),
+        payload: payloadRiesgoValido({ mitigacion: "Reducir" }),
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      const { rows } = await sql`
+      SELECT estado FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = 5
+    `.execute(bd.db);
+      expect(rows).toEqual([{ estado }]);
+    },
+  );
+
   it("la edición espera su turno: 409 sin cambios si otra sesión publica mientras tanto", async () => {
     const headers = await cabecerasCalidad();
     const publicar = sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`;
