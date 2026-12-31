@@ -384,8 +384,10 @@ describe("la ficha de una no conformidad de auditoría", () => {
 
   it("dice lo que se acaba de grabar, si se viene de su formulario", () => {
     const hecho = "Creada: no conformidad 3 de 2026_Externa";
-    const html = pintar({ pathname: "/nc-auditoria/5", state: { hecho } });
+    const atencion = "Falta un fichero.";
+    const html = pintar({ pathname: "/nc-auditoria/5", state: { hecho, atencion } });
     expect(html).toContain(`<b>${hecho}</b>`);
+    expect(html).toContain(`<p class="note amb"><b>${atencion}</b></p>`);
   });
 });
 
@@ -443,7 +445,10 @@ describe("lo que se envía", () => {
       };
     };
   };
-  const GUARDADA = { id: 5, numero: "3", tipo: "NC", estadoAntes: null, estado: "ENEJECUCION" };
+  const GUARDADA = {
+    ...{ id: 5, numero: "3", tipo: "NC", estadoAntes: null, estado: "ENEJECUCION" },
+    aviso: null,
+  };
   const DE_AUDITORIA = { base: "nc-auditoria", id: 5 } as const;
 
   it("cada cosa a su ruta, y confirmada si se actúa como otra persona", async () => {

@@ -52,7 +52,7 @@
     "area": "NC de auditoría",
     "audiencia": "usuario",
     "titulo": "Cambiar el tipo o decir que no requiere acciones",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia el tipo, ENTONCES conserva su número, también si tiene documentos; si otra de ese tipo ya tiene ese número en la auditoría, se dice, no se guarda nada y se ofrece el siguiente libre, que se puede rechazar o confirmar sin perder lo escrito; CUANDO se dice que no requiere acciones, avisa de que se cierra y pregunta si se pierde el control.",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia el tipo, ENTONCES conserva su número, también si tiene documentos; si otra de ese tipo ya tiene ese número en la auditoría, se dice, no se guarda nada y se ofrece el siguiente libre, que se puede rechazar o confirmar sin perder lo escrito, y al grabar se dice qué documentos no tenían ya su fichero; CUANDO se dice que no requiere acciones, avisa de que se cierra y pregunta si se pierde el control.",
     "ref": "N2; src/web/EdicionNcAuditoria.tsx"
   },
   {

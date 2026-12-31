@@ -5,7 +5,7 @@ import {
   type CampoNcAuditoria,
   MENSAJES_NC_AUDITORIA,
   type NcAuditoriaCreada,
-  type NcAuditoriaGuardada,
+  type NcAuditoriaEditada,
   type OpcionesAltaNcAuditoria,
   type ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria";
@@ -215,7 +215,7 @@ export const loCreado = (
 });
 
 export function loGrabado(
-  guardada: NcAuditoriaGuardada,
+  guardada: NcAuditoriaEditada,
   auditoria: string,
   valores: ValoresNcAuditoria,
   puntoNuevo: boolean,
@@ -230,5 +230,6 @@ export function loGrabado(
       estaba && !esta && "Ha dejado de estar cerrada.",
       puntoAnadido(valores, puntoNuevo),
     ]),
+    atencion: guardada.aviso,
   };
 }
