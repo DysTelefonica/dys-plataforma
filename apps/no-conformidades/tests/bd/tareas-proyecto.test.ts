@@ -341,6 +341,35 @@ describe("dar de alta una tarea", () => {
     expect(ficha.acciones[0]?.tareas).toMatchObject([{ estado }]);
   });
 
+  it.each([
+    ["ayer", -1, "PTEREPLANIFICAR", "PTEREPLANIFICAR", "ENEJECUCIONFUERADEPLAZO"],
+    // En el seguimiento ya está pendiente (constructor.bas:6479); en la ficha sigue activa (ARProyecto.cls:143).
+    ["hoy", 0, "PTEREPLANIFICAR", "ACTIVA", "ENEJECUCION"],
+    ["mañana", 1, "ACTIVA", "ACTIVA", "ENEJECUCION"],
+  ])(
+    "si vence %s: su ficha, lo que se guarda, su NC y el seguimiento",
+    async (_dia, n, enSeguimiento, enFicha, enNc) => {
+      const id = await nuevaNc();
+      const accion = await nuevaAccion(id);
+      const finPrevisto = new Date(Date.parse(hoyEnMadrid()) + n * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const { cuerpo } = await crear(id, accion, { ...NUEVA, finPrevisto });
+      expect(cuerpo.estado).toBe(enNc);
+      expect(await tareasDe(accion)).toMatchObject([{ estado: enFicha }]);
+      expect((await llamar("GET", `/api/nc-proyecto/${id}`)).cuerpo).toMatchObject({
+        estado: enNc,
+        acciones: [{ estado: enFicha, tareas: [{ estado: enFicha }] }],
+      });
+      const enLista = async (filtro: string) =>
+        (
+          await llamar("GET", `/api/seguimiento/proyecto/tareas?size=200${filtro}`)
+        ).cuerpo.items.filter((t: Fila) => t.id === cuerpo.id);
+      expect(await enLista("")).toMatchObject([{ estado: enSeguimiento, estadoNc: enNc }]);
+      expect(await enLista("&estado=PENDIENTES")).toHaveLength(enSeguimiento === "ACTIVA" ? 0 : 1);
+    },
+  );
+
   it("el histórico de la tarea se lee en su ruta, con todos los campos, también el estado", async () => {
     const id = await nuevaNc();
     const accion = await nuevaAccion(id);
@@ -603,14 +632,48 @@ describe("editar una tarea", () => {
     expect((await editar(antigua.id, antigua.tarea, { base, valores })).estado).toBe(200);
   });
 
+  it("quitar el inicio y el fin previsto la deja registrada, sin motivo ni replanificación", async () => {
+    const fin = "2099-02-10T00:00:00";
+    const { id, accion, tarea } = await conTarea({ estado: "ENEJECUCION", fprevcierre: fin });
+    const antes = await todo();
+    const sinPlan = cambio({ inicio: "", finPrevisto: "" });
+    expect((await editar(id, tarea, sinPlan)).cuerpo).toMatchObject({
+      estadoAntes: "ENEJECUCION",
+      estado: "PLANIFICADA",
+    });
+    const despues = await todo();
+    const sinFechas = { fechainicio: null, fechafinprevista: null, fechaaccionrealizada: null };
+    soloCambian(
+      antes,
+      despues,
+      { id, accion, tarea },
+      {
+        nc: { estado: "PLANIFICADA", fprevcierre: null, cerrada: "No" },
+        accion: { estado: "REGISTRADA" },
+        tarea: { ...sinFechas, estado: "REGISTRADA" },
+      },
+    );
+    expect(despues.replanificaciones).toEqual(antes.replanificaciones);
+    expect(despues.log).toHaveLength(antes.log.length + 1);
+    expect((await historial(tarea))[0]?.linea).toBe(
+      [
+        "",
+        "Edición de Acción Realizada",
+        "FechaInicio_Inicial:03/02/2026|FechaInicio_Final:NULL",
+        "FechaFinPrevista_Inicial:10/02/2099|FechaFinPrevista_Final:NULL",
+        "Estado_Inicial:ACTIVA|Estado_Final:REGISTRADA",
+      ].join("\r\n"),
+    );
+  });
+
   it.each([
-    ["solo", {}],
-    ["con el inicio", { inicio: "" }],
-  ])("el fin previsto guardado no se puede quitar, %s", async (_caso, cambios) => {
+    ["solo el fin previsto", {}, "Ponga otra fecha o quite también el inicio"],
+    ["las dos con fin real", { inicio: "", finReal: "2026-02-12" }, "Ponga el fin previsto"],
+  ])("no se puede quitar %s", async (_caso, cambios, finPrevisto) => {
     const { id, tarea } = await conTarea();
-    const campos = { finPrevisto: "No se puede quitar: ponga otra fecha" };
+    await nuevoDocumento(tarea);
     const sinFin = cambio({ finPrevisto: "", ...cambios }, "Motivo");
-    await seRechaza(() => editar(id, tarea, sinFin), 400, mal(campos));
+    await seRechaza(() => editar(id, tarea, sinFin), 400, mal({ finPrevisto }));
   });
 
   it("las fechas se comprueban aunque no cambien, y todo se dice a la vez", async () => {

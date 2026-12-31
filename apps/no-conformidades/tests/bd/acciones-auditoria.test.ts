@@ -299,6 +299,7 @@ const TAREA = {
   notas: "Nota",
 };
 const NUEVA_TAREA = { ...TAREA, tarea: "Nueva", responsable: "Persona Prueba04" };
+const RARO = "No puede llevar saltos de línea ni caracteres invisibles";
 const cambioDe = <B extends object>(base: B, valores: object, motivo?: string) => ({
   base,
   valores: { ...base, ...valores },
@@ -373,22 +374,54 @@ describe("dar de alta una acción", () => {
     ]);
   });
 
-  it("si no llega responsable, el de la implantación, también si no se ofrece; vacío o de fuera, no", async () => {
+  it("si no llega responsable, el de la implantación, también si no se ofrece; vacío, no", async () => {
     const { id } = await nuevaNc({ responsableimplantacion: "Empresa de prueba" });
     const { cuerpo } = await crearAccion(id, { accion: "Sin decirlo" });
     expect(await una("tbncauditoriaaccioncorrectivas", cuerpo.id)).toMatchObject({
       responsable: "Empresa de prueba",
     });
-    for (const [responsable, mensaje] of [
-      ["", "Elija el responsable"],
-      [" ", "Elija el responsable"],
-      // Es de Calidad, pero se guarda el nombre.
-      ["prueba03", "Elija un responsable de la lista"],
-      ["Persona Prueba01", "Elija un responsable de la lista"],
-    ]) {
-      const campos = { responsable: mensaje };
+    for (const responsable of ["", " "]) {
+      const campos = { responsable: "Elija el responsable" };
       await seRechaza(() => crearAccion(id, { accion: "Otra", responsable }), 400, mal(campos));
     }
+  });
+
+  it("el responsable se puede escribir a mano, en la acción y en la tarea, al darlas de alta y al editarlas", async () => {
+    const { id } = await nuevaNc();
+    const [uno, otro] = ["Empresa <b>'Prueba'</b>", "x".repeat(255)];
+    const accion = (await crearAccion(id, { ...NUEVA_ACCION, responsable: ` ${uno} ` })).cuerpo.id;
+    const tarea = (await crearTarea(id, accion, { ...NUEVA_TAREA, responsable: uno })).cuerpo.id;
+    const guardados = async () => [
+      (await una("tbncauditoriaaccioncorrectivas", accion))?.responsable,
+      (await una("tbncauditoriaaccionesrealizadas", tarea))?.responsable,
+    ];
+    expect(await guardados()).toEqual([uno, uno]);
+    const suya = { ...NUEVA_ACCION, responsable: uno };
+    await editarAccion(id, accion, cambioDe(suya, { responsable: otro }));
+    const deTarea = { ...NUEVA_TAREA, responsable: uno };
+    await editarTarea(id, tarea, cambioDe(deTarea, { responsable: otro }));
+    expect(await guardados()).toEqual([otro, otro]);
+    const [vista] = (await ficha(id)).acciones;
+    expect([vista?.responsable, vista?.tareas[0]?.responsable]).toEqual([otro, otro]);
+    expect((await historial("idar", tarea)).at(-1)?.linea).toContain(
+      `Responsable_Inicial:${uno}|Responsable_Final:${otro}`,
+    );
+  });
+
+  it.each([
+    ["x".repeat(256), "No puede pasar de 255 caracteres"],
+    ["Empresa\nde prueba", RARO],
+    ["Empresa\u0000", RARO],
+    ["\u200b", RARO],
+    [7, "Elija o escriba el responsable"],
+  ])("un responsable escrito que no vale, no: %j", async (responsable, mensaje) => {
+    const { id, accion, tarea } = await conTarea();
+    const campos = mal({ responsable: mensaje });
+    const enAccion = cambioDe(ACCION, { responsable });
+    await seRechaza(() => crearAccion(id, { ...NUEVA_ACCION, responsable }), 400, campos);
+    await seRechaza(() => editarAccion(id, accion, enAccion), 400, campos);
+    await seRechaza(() => crearTarea(id, accion, { ...NUEVA_TAREA, responsable }), 400, campos);
+    await seRechaza(() => editarTarea(id, tarea, cambioDe(TAREA, { responsable })), 400, campos);
   });
 
   it.each([
@@ -652,11 +685,6 @@ describe("dar de alta una tarea", () => {
       { finReal: "2026-02-02" },
       { finReal: "No puede ser anterior al inicio", evidencia: "Adjunte la evidencia" },
     ],
-    [
-      "con un responsable de fuera",
-      { responsable: "prueba03" },
-      { responsable: "Elija un responsable de la lista" },
-    ],
   ])("%s, no", async (_caso, cambios, campos) => {
     const { id, accion } = await conTarea();
     await seRechaza(() => crearTarea(id, accion, { ...NUEVA_TAREA, ...cambios }), 400, mal(campos));
@@ -678,6 +706,27 @@ describe("dar de alta una tarea", () => {
 });
 
 describe("editar una tarea", () => {
+  it("quitar el inicio y el fin previsto la deja registrada, sin replanificación; el día en que vence sigue activa", async () => {
+    const hoy = hoyEnMadrid();
+    const { id, accion, tarea } = await conTarea({}, { fechafinprevista: hoy });
+    const estados = async () => (await ficha(id)).acciones[0]?.tareas.map((t) => t.estado);
+    expect(await estados()).toEqual(["ACTIVA"]);
+    const antes = await todo();
+    const sinPlan = cambioDe({ ...TAREA, finPrevisto: hoy }, { inicio: "", finPrevisto: "" });
+    expect((await editarTarea(id, tarea, sinPlan)).cuerpo).toMatchObject({ estado: "PLANIFICADA" });
+    const sinFechas = { fechainicio: null, fechafinprevista: null, fechaaccionrealizada: null };
+    await soloCambia(
+      antes,
+      {
+        tbncauditoriaaccionesrealizadas: { [tarea]: { ...sinFechas, estado: "REGISTRADA" } },
+        tbncauditoriaaccioncorrectivas: { [accion]: { estado: "REGISTRADA" } },
+        tbnoconformidadesauditoria: { [id]: { estado: "PLANIFICADA", cerrada: "No" } },
+      },
+      { tblogauditoria: 1 },
+    );
+    expect(await estados()).toEqual(["REGISTRADA"]);
+  });
+
   it("replanificarla guarda la replanificación, con su texto en el histórico, y nada más", async () => {
     const { id, accion, tarea } = await conTarea();
     const nueva = cambioDe(TAREA, { finPrevisto: "2099-03-10" }, " Falta material ");

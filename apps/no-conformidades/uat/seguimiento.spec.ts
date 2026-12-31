@@ -57,7 +57,9 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/seguimiento`);
   await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
   await expect(p.getByRole("row", { name: /NC0007/ })).toContainText("Hace 1 día");
-  await expect(p.getByRole("row", { name: /NC0005/ })).toContainText("Hoy");
+  await expect(p.getByRole("row", { name: /NC0005/ })).toContainText(
+    /Pendiente de replanificar.*Hoy/,
+  );
   // El estado de la NC y el de la tarea, cada uno en su columna.
   await expect(p.getByRole("row", { name: /NC0007/ }).getByRole("cell")).toContainText([
     "NC0007",

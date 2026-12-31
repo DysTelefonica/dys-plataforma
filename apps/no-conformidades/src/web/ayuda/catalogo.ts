@@ -156,12 +156,13 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Para mandar la no conformidad por correo, pulse «Enviar por correo».",
     ],
     contenido: [
+      "Para dejar sin planificar una tarea que no está terminada, quite a la vez su inicio y su fin previsto: vuelve a «Registrada».",
       "Si otra persona la ha cambiado mientras tanto, no se graba encima: la aplicación avisa y le deja traer esos cambios sin perder lo que ha escrito.",
       "Si sale con cambios sin grabar, la aplicación pregunta antes.",
     ],
     revisado: {
       "src/web/Edicion.tsx": "51e3aec5fa63",
-      "src/web/EdicionAcciones.tsx": "f6fd7b765ba5",
+      "src/web/EdicionAcciones.tsx": "3ff4ecc0b328",
       "src/web/EdicionDocumentos.tsx": "906b81b96707",
       "src/web/EdicionEficacia.tsx": "e503edb87860",
       "src/web/EdicionNotas.tsx": "249cf94c7f4b",
@@ -242,6 +243,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word (hasta 1.000 no conformidades).",
+      "Una tarea que vence hoy ya sale aquí como «Pendiente de replanificar». En su ficha sigue activa hasta que acabe el día.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
@@ -264,6 +266,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
+      "Una tarea que vence hoy ya sale aquí como «Pendiente de replanificar». En su ficha sigue activa hasta que acabe el día.",
     ],
     revisado: {
       "src/web/Seguimiento.tsx": "c813a6a9d34e",
@@ -300,6 +303,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
       "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme.",
+      "El responsable de una acción o de una tarea puede ser uno de la lista u otro escrito a mano. El seguimiento va por el responsable de implantación de la no conformidad, no por este.",
+      "Para dejar sin planificar una tarea que no está terminada, quite a la vez su inicio y su fin previsto: vuelve a «Registrada».",
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
     ],
     revisado: {

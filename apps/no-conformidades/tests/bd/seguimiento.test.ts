@@ -73,7 +73,7 @@ const ids = (items: { id: number }[]) => items.map((i) => i.id).sort((a, b) => a
 
 describe("tareas", () => {
   it.each<[string, string, number[]]>([
-    // La 511 vence hoy: aún está activa, pero el Access ya la cuenta (6477). La de una NC borrada, no.
+    // La 511 vence hoy y ya está pendiente (6477). La de una NC borrada, no.
     ["pendientes de proyecto", "proyecto/tareas?estado=PENDIENTES", [511, 711, 1611]],
     ["por replanificar: las mismas", "proyecto/tareas?estado=PTEREPLANIFICAR", [511, 711, 1611]],
     [
@@ -316,7 +316,7 @@ describe("el Excel de las tareas de proyecto", () => {
     expect(filas.slice(1).map((f) => [f[0], f[2], f[3], f[4]])).toEqual([comunes, comunes]);
     expect(filas.slice(1).map((f) => [f[1], f[5], f[7]])).toEqual([
       ["NC0007", "Pendiente de replanificar", fecha(dia(-1))],
-      ["NC0005", "Activa", fecha(dia(0))],
+      ["NC0005", "Pendiente de replanificar", fecha(dia(0))],
     ]);
     expect(filas[1]?.[8]).toBe("Tipo de prueba 1");
   });
