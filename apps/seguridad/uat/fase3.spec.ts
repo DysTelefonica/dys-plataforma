@@ -220,10 +220,15 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
       mimeType: "application/pdf",
       buffer: contenidoPdf,
     });
-    await expect(modal.getByRole("status")).toContainText(
+    await expect(modal.getByRole("listitem")).toContainText(
       "Ya existe un archivo adjunto con el mismo nombre en este registro.",
     );
+    await expect(modal.getByRole("button", { name: "Subir adjunto", exact: true })).toBeDisabled();
 
+    // Another person attaches one meanwhile: this page does not know, and the server rejects the same name.
+    const repetido = { name: "prueba-a-la-vez.pdf", mimeType: "", buffer: contenidoPdf };
+    await subirAdjuntoApi(p, url, 18, nuevoId, repetido.name, contenidoPdf);
+    await modal.locator('input[type="file"]').setInputFiles(repetido);
     const [respuestaDuplicado] = await Promise.all([
       p.waitForResponse(
         (r) =>
@@ -235,9 +240,10 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
     expect(respuestaDuplicado.status()).toBe(409);
     const cuerpoDuplicado = (await respuestaDuplicado.json()) as { codigo?: string };
     expect(cuerpoDuplicado.codigo).toBe("adjunto_duplicado");
-    await expect(modal.getByRole("alert")).toContainText(
+    await expect(modal.getByRole("listitem").last()).toContainText(
       "Ya existe un archivo adjunto con el mismo nombre en este registro.",
     );
+    await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeEnabled();
     await p.keyboard.press("Escape");
     await expect(modal).toHaveCount(0);
 
@@ -878,6 +884,83 @@ testConBase(titulo("FA06"), async ({ page: p, abrir }) => {
   }
 });
 
+testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const pdf = (name: string, texto = "x") => ({ name, mimeType: "", buffer: Buffer.from(texto) });
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT varios adjuntos",
+      fecha: "2026-04-26",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    // The server is busy once for one of the files, and does not answer the first one until it is released.
+    const enviados: string[] = [];
+    let retenido = true;
+    await p.route(`**/api/registros/18/${id}/adjuntos`, async (ruta) => {
+      const nombre = ruta.request().headers()["x-nombre-archivo"] ?? "";
+      const ocupado = nombre === "dos.pdf" && !enviados.includes(nombre);
+      enviados.push(nombre);
+      if (nombre === "uno.pdf") await expect.poll(() => retenido).toBe(false);
+      if (ocupado) return ruta.fulfill({ status: 503, json: { error: "Ocupado de prueba." } });
+      return ruta.continue();
+    });
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    const filas = modal.getByRole("listitem");
+    const entrada = modal.getByLabel(/Seleccionar archivos/);
+    await entrada.setInputFiles([pdf("uno.pdf"), pdf("vacio.pdf", ""), pdf("dos.pdf")]);
+    await entrada.setInputFiles([pdf("DOS.pdf")]);
+    const soltados = await p.evaluateHandle(() => {
+      const datos = new DataTransfer();
+      datos.items.add(new File([new Uint8Array(50 * 1024 * 1024 + 1)], "grande.pdf"));
+      datos.items.add(new File(["Prueba"], "tres.pdf"));
+      return datos;
+    });
+    await modal.locator(".zona-soltar").dispatchEvent("drop", { dataTransfer: soltados });
+    await expect(filas).toHaveText([
+      /^uno\.pdf.*En espera$/,
+      /^vacio\.pdf.*El archivo está vacío\.$/,
+      /^dos\.pdf.*En espera$/,
+      /^DOS\.pdf.*Ya ha elegido otro archivo con el mismo nombre\.$/,
+      /^grande\.pdf.*tamaño máximo permitido de 50 MB\.$/,
+      /^tres\.pdf.*En espera$/,
+    ]);
+    await captura(p, "FA07", "-claro");
+    for (const nombre of ["vacio.pdf", "DOS.pdf", "grande.pdf"])
+      await modal.getByRole("button", { name: `Quitar ${nombre}`, exact: true }).click();
+
+    // Meanwhile nobody leaves: the files still waiting would be lost without a word.
+    await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
+    await expect(modal.getByRole("button", { name: "Subiendo…", exact: true })).toBeDisabled();
+    await expect(filas.first()).toContainText("Subiendo…");
+    await p.getByRole("link", { name: "Inicio", exact: true }).dispatchEvent("click");
+    p.once("dialog", (aviso) => aviso.dismiss());
+    await p.evaluate(() => window.location.reload());
+    await expect(modal).toBeVisible();
+
+    // One is refused: the rest go on, and it stays open with what has happened to each one.
+    retenido = false;
+    await expect(filas).toHaveText([
+      /^uno\.pdf.*Subido$/,
+      /^dos\.pdf.*No se ha subidoOcupado de prueba\.$/,
+      /^tres\.pdf.*Subido$/,
+    ]);
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
+    await captura(p, "FA07");
+
+    // Sending again only uploads the one that failed.
+    await modal.getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    await expect(avisoEstado(p)).toContainText("Se han subido 3 documentos adjuntos.");
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (3)");
+    expect(enviados).toEqual(["uno.pdf", "dos.pdf", "tres.pdf", "dos.pdf"]);
+  } finally {
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
+  }
+});
+
 testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   const abiertas: ReturnType<typeof request>[] = [];
@@ -915,7 +998,7 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
       buffer: Buffer.alloc(20 * 1024 * 1024, 1),
     });
     await subir.click();
-    await expect(modal.getByRole("alert")).toHaveText(
+    await expect(modal.getByRole("listitem").locator(".campo-error")).toHaveText(
       "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.",
     );
     await expect(modal.locator(".archivo-seleccionado-nombre")).toHaveText("prueba-ocupado.pdf");

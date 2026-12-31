@@ -32,7 +32,7 @@ export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLog
     client.on("error", (err) => {
       const code = (err as { code?: string }).code;
       if (code === "57P01") return;
-      logger.warn("dependency.connection_closed", "PostgreSQL closed a connection in use", {
+      logger.warn("dependency.connection_closed", "PostgreSQL connection lost", {
         category: "dependency",
         dependency: { type: "database", target: "postgresql", operation: "connection" },
         details: { code },
