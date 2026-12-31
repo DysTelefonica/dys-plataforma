@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { captura, test, titulo } from "./ayudas.js";
 
 const RESPUESTA_INDICADORES = {
@@ -104,23 +104,29 @@ test(titulo("CO02"), async ({ page: p, abrir }) => {
   }
 });
 
-test(titulo("CO03"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({ permisos: { EsUsuarioCalidad: true } });
-  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+/** Answers one preset with a fixed row and records the query string that the page sends. */
+const registrarPeticiones = async (p: Page, preset: string) => {
+  const peticiones: string[] = [];
   await p.route("**/hps/api/consultas/indicadores*", (ruta) =>
     ruta.fulfill({ json: RESPUESTA_INDICADORES }),
   );
-  const peticiones: string[] = [];
-  await p.route("**/hps/api/consultas/persona*", (ruta) => {
+  await p.route(`**/hps/api/consultas/${preset}*`, (ruta) => {
     peticiones.push(new URL(ruta.request().url()).search);
     return ruta.fulfill({
       json: {
-        titulo: "Personas",
+        titulo: "Resultado de prueba",
         columnas: [{ id: "persona", etiqueta: "Persona" }],
         filas: [{ persona: "Persona Prueba01" }],
       },
     });
   });
+  return peticiones;
+};
+
+test(titulo("CO03"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const peticiones = await registrarPeticiones(p, "persona");
 
   await p.goto(`${url}/hps/consultas`);
   const rail = p.getByRole("complementary", { name: "Selector de consulta especializada" });
@@ -156,20 +162,7 @@ test(titulo("CO03"), async ({ page: p, abrir }) => {
 
 test(titulo("CO04"), async ({ page: p, abrir }) => {
   const { url } = await abrir({ permisos: { EsUsuarioCalidad: true } });
-  await p.route("**/hps/api/consultas/indicadores*", (ruta) =>
-    ruta.fulfill({ json: RESPUESTA_INDICADORES }),
-  );
-  const peticiones: string[] = [];
-  await p.route("**/hps/api/consultas/caducidades*", (ruta) => {
-    peticiones.push(new URL(ruta.request().url()).search);
-    return ruta.fulfill({
-      json: {
-        titulo: "Caducidades",
-        columnas: [{ id: "persona", etiqueta: "Persona" }],
-        filas: [{ persona: "Persona Prueba01" }],
-      },
-    });
-  });
+  const peticiones = await registrarPeticiones(p, "caducidades");
 
   await p.goto(`${url}/hps/consultas`);
   const rail = p.getByRole("complementary", { name: "Selector de consulta especializada" });
