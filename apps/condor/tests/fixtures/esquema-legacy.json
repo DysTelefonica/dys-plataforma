@@ -6,7 +6,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -67,7 +67,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -125,7 +125,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -422,7 +422,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -746,7 +746,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1058,7 +1058,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1428,7 +1428,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1490,7 +1490,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "fechahora",
@@ -1560,7 +1560,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "fechahora",
@@ -1623,7 +1623,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1718,7 +1718,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -1797,7 +1797,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idpeticionsub",
@@ -1841,7 +1841,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1917,7 +1917,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -2047,7 +2047,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -3853,7 +3853,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpedientepadre",
@@ -4285,7 +4285,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -4342,7 +4342,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -4611,7 +4611,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "jefedelusuario",

@@ -29,16 +29,19 @@ const MARCA_BASE_COMUN = "condor.base_comun";
  */
 export class MigracionRechazada extends Error {}
 
+export const proveedor = (cadena: Cadena) =>
+  new FileMigrationProvider({
+    fs,
+    path,
+    migrationFolder: path.join(import.meta.dirname, "migrations", cadena),
+    // Windows absolute paths (C:\...) are not valid URLs for dynamic import().
+    import: (ruta) => import(pathToFileURL(ruta).href),
+  });
+
 const crearMigrator = (db: Kysely<unknown>, cadena: Cadena) =>
   new Migrator({
     db,
-    provider: new FileMigrationProvider({
-      fs,
-      path,
-      migrationFolder: path.join(import.meta.dirname, "migrations", cadena),
-      // Windows absolute paths (C:\...) are not valid URLs for dynamic import().
-      import: (ruta) => import(pathToFileURL(ruta).href),
-    }),
+    provider: proveedor(cadena),
     migrationTableSchema: "condor",
     migrationTableName: REGISTROS[cadena],
   });
