@@ -68,7 +68,7 @@ async function listar(
     sql<{ total: number }>`SELECT count(*)::int AS total ${desde}`.execute(db),
     sql<Omit<FilaSolicitud, "tipoNombre">>`SELECT s.idsolicitud AS id,
         s.idexpediente AS "idExpediente", est.nombreestado AS estado, s.tiposolicitud AS tipo,
-        s.codigosolicitud AS codigo, e.nemotecnico, e.codexp AS "codExpediente",
+        s.codigosolicitud AS codigo, e.nemotecnico,
         (SELECT u.nombre FROM expedientes_legacy.tbexpedientesresponsables r
           JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
           WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'

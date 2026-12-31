@@ -61,7 +61,7 @@ it("[CON-008/mas-recientes-primero] lista por fecha de creación descendente y, 
   expect(await ids("", admin())).toEqual([2001, 1003, 1004, 1001, 1002, 1006, 1005]);
 });
 
-it("devuelve las columnas del listado del Access, con el nombre de cada tipo", async () => {
+it("devuelve las columnas visibles del listado del Access, con el nombre de cada tipo", async () => {
   const { filas } = await listar("", admin());
   expect(filas[0]).toEqual({
     id: 1003,
@@ -71,7 +71,6 @@ it("devuelve las columnas del listado del Access, con el nombre de cada tipo", a
     tipoNombre: "Propuesta de Cambio de subcontratista",
     codigo: "PCSUB-2026-0031",
     nemotecnico: "NEMO-PRUEBA-412",
-    codExpediente: "EXP-2026-0412",
     responsableTecnico: "Persona Prueba03",
     responsableCalidad: "Persona Prueba02",
   });
@@ -175,6 +174,11 @@ it.each([
   const res = await pedir(`?${consulta}`, admin());
   const error = `Parámetros no válidos: ${parametro}. Revíselos y vuelva a intentarlo.`;
   expect([res.statusCode, res.json()]).toEqual([400, { error }]);
+});
+
+it("sin pase responde 401, y sin acceso a Condor, 403", async () => {
+  expect((await app.inject({ url: "/api/solicitudes" })).statusCode).toBe(401);
+  expect((await pedir("", firmarPase(claves, {}))).statusCode).toBe(403);
 });
 
 it("sin base de datos responde 503", async () => {
