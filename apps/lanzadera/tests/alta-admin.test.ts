@@ -344,7 +344,14 @@ describe("alta de la persona administradora", () => {
       db
         .selectFrom("auditoria_administracion as a")
         .innerJoin("usuarios as u", "u.id", "a.sujeto_id")
-        .select(["a.accion", "a.actor_id", "a.detalle", "u.email"])
+        .select([
+          "a.accion",
+          "a.actor_id",
+          "a.detalle",
+          "a.momento",
+          "u.email",
+          "u.contrasena_desde",
+        ])
         .orderBy("a.id", "desc")
         .limit(1)
         .executeTakeFirst(),
@@ -354,6 +361,9 @@ describe("alta de la persona administradora", () => {
       actor_id: null,
       detalle: {},
       email: nueva,
+      momento: expect.any(Date),
+      // El mismo reloj y el mismo momento que la contraseña.
+      contrasena_desde: ultima?.momento,
     });
   });
 

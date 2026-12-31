@@ -300,6 +300,7 @@ export async function sembrar(
         nombre: u.nombre,
         cargo: u.cargo,
         password_hash: u.esAdmin ? hashAdministradores : hashPersonas,
+        contrasena_desde: new Date(),
         fallos_login: 0,
         bloqueado_hasta: null,
       };

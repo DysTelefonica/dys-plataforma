@@ -161,6 +161,18 @@ describe("la siembra escribe el catálogo, las personas y los permisos en la ré
     expect(ajenos(despues.p).length + ajenos(despues.x).length + ajenos(despues.c).length).toBe(3);
   });
 
+  it("al volver a poner la contraseña sembrada, su fecha empieza de nuevo", async () => {
+    const antigua = new Date("2020-01-01T00:00:00Z");
+    await conBd((db) => db.updateTable("usuarios").set({ contrasena_desde: antigua }).execute());
+    const inicio = Date.now();
+    await sembrarAhora();
+    const filas = await conBd((db) =>
+      db.selectFrom("usuarios").select("contrasena_desde").execute(),
+    );
+    expect(filas).toHaveLength(USUARIOS.length);
+    for (const f of filas) expect(f.contrasena_desde.getTime()).toBeGreaterThanOrEqual(inicio);
+  });
+
   it("no escribe en las columnas de contraseña de una fila que ya las tiene", async () => {
     await conBd((db) =>
       sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET password = 'a', passincialplana = 'b' WHERE correousuario = ${LUCIA}`.execute(

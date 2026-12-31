@@ -12,6 +12,7 @@ export type UsuariosTable = {
   password_hash: string;
   fallos_login: Generated<number>;
   bloqueado_hasta: Date | null;
+  contrasena_desde: Generated<Date>;
 };
 
 export type AplicacionesTable = {
