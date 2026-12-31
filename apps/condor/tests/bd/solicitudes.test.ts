@@ -267,6 +267,7 @@ it.each([
   ["tipo=pc", "tipo"],
   ["estado=3,x", "estado"],
   ["estado=", "estado"],
+  ["estado=1,2,3,4,5,6,7,8,9,10", "estado"],
   ["responsableTecnico=1e3", "responsableTecnico"],
   ["responsableCalidad=-1", "responsableCalidad"],
   ["suministrador=2147483648", "suministrador"],
