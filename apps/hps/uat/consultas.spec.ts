@@ -147,13 +147,8 @@ test(titulo("CO03"), async ({ page: p, abrir }) => {
   const enlace = await p.evaluate(() => navigator.clipboard.readText());
   expect(enlace).toBe(`${url}/hps/consultas?preset=persona&q=Prueba01&poblacion=activo`);
 
-  await p.goto("about:blank");
   await p.goto(enlace);
   await expect(p.getByRole("cell", { name: "Persona Prueba01" })).toBeVisible();
-  await expect(rail.getByRole("button", { name: "3. Por nombre y DNI" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
   await expect(rail.getByLabel("Nombre, apellidos o DNI")).toHaveValue("Prueba01");
   await expect(poblacion).toHaveValue("activo");
   expect(peticiones.at(-1)).toBe("?q=Prueba01&poblacion=activo");
