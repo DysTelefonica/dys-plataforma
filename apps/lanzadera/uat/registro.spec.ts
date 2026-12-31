@@ -58,7 +58,7 @@ test.beforeAll(async () => {
   await quien.dispose();
 });
 
-const lista = (p: Page) => p.getByRole("table", { name: "Personas con acceso a la Lanzadera" });
+const lista = (p: Page) => p.getByRole("table", { name: "Personas de la Lanzadera" });
 const fila = (p: Page, nombre: string) => lista(p).locator("tbody tr").filter({ hasText: nombre });
 const botonRegistrar = (p: Page) => p.getByRole("button", { name: "Registrar a una persona" });
 
