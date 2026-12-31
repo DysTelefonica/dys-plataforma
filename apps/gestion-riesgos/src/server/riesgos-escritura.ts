@@ -24,6 +24,7 @@ import {
   esCodigoRetipificacion,
   evaluarEliminacionRiesgo,
   limpiarCamposAceptacionSiNoAceptar,
+  motivoEstadoNoGuardable,
   siguienteCodigoRiesgoEnEdicion,
   validarRiesgo,
 } from "./riesgos-logica.js";
@@ -474,6 +475,31 @@ async function cargarAccionesPorPlan(trx: Kysely<Database>, idRiesgo: number) {
   return [...planes.values()];
 }
 
+/** Fields of the risk sheet (`RiesgoChangeDetector.cls:32`), plus the origin, which it misses. */
+function hayCambios(
+  r: Selectable<Database["gestion_riesgos_legacy.tbriesgos"]>,
+  body: CrearRiesgoBody,
+  descripcion: string,
+): boolean {
+  const pares = [
+    [r.descripcion, descripcion],
+    [r.causaraiz, body.causaRaiz],
+    [r.entidaddetecta, body.entidadDetecta],
+    [r.detectadopor, body.detectadoPor],
+    [fechaIso(r.fechadetectado), body.fechaDetectado],
+    [r.plazo, body.plazo],
+    [r.coste, body.coste],
+    [r.calidad, body.calidad],
+    [r.vulnerabilidad, body.vulnerabilidad],
+    [r.mitigacion, body.mitigacion],
+    [r.origen, body.origen],
+    [r.codriesgobiblioteca, body.codRiesgoBiblioteca],
+    [r.priorizacion, body.priorizacion],
+    [r.idriesgoprincipal, body.idRiesgoPrincipal],
+  ];
+  return pares.some(([antes, ahora]) => String(antes ?? "").trim() !== String(ahora ?? "").trim());
+}
+
 /** Creates a risk, or edits `idRiesgo` when it is given. */
 async function guardarRiesgoDb(
   trx: Transaction<Database>,
@@ -576,6 +602,8 @@ async function guardarRiesgoDb(
     detectadoPor: body.detectadoPor,
     entidadDetectaAnterior: existente?.entidaddetecta,
     detectadoPorAnterior: existente?.detectadopor,
+    descripcionAnterior: existente?.descripcion,
+    causaRaizAnterior: existente?.causaraiz,
     responsablesAutorizados,
     suministradoresEdicion,
     plazo: body.plazo,
@@ -605,6 +633,9 @@ async function guardarRiesgoDb(
       .filter((p): p is number => p != null),
   });
 
+  if (existente && !hayCambios(existente, body, validacion.descripcionResuelta)) {
+    return { estado: 409, error: "Ningún cambio que guardar." };
+  }
   if (!validacion.ok || !validacion.impactoGlobal || !validacion.valoracion) {
     return {
       estado: validacion.estadoHttp ?? 400,
@@ -636,12 +667,25 @@ async function guardarRiesgoDb(
     { ...existente, ...datosRiesgo },
     existente ? await cargarAccionesPorPlan(trx, existente.idriesgo) : [],
   );
+  const pasaAAceptar =
+    datosRiesgo.mitigacion === "Aceptar" && existente?.mitigacion?.trim() !== "Aceptar";
+  const motivo = motivoEstadoNoGuardable(
+    estadoCalculado,
+    pasaAAceptar ? existente?.estado : undefined,
+  );
+  if (motivo) return { estado: 409, error: motivo };
+
   const requierePlanContingencia = calcularRequierePlanContingencia({
     estado: estadoCalculado,
     valoracion: validacion.valoracion,
   });
-  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): a new one, not yet.
-  const contingenciaFinal = body.contingencia?.trim() || existente?.contingencia?.trim() || "No";
+  const planContingencia =
+    existente &&
+    (await trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciappal")
+      .select("idcontingencia")
+      .where("idriesgo", "=", existente.idriesgo)
+      .executeTakeFirst());
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -661,7 +705,7 @@ async function guardarRiesgoDb(
 
   const valores = {
     ...datosRiesgo,
-    contingencia: contingenciaFinal,
+    contingencia: planContingencia ? "Sí" : "No", // `Riesgo.cls:2592`
     requiereplancontingencia: requierePlanContingencia,
     causaraiz: body.causaRaiz?.trim() || null,
     estado: estadoCalculado,

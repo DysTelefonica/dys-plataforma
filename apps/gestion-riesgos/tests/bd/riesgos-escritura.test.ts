@@ -366,22 +366,71 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect((await leer()).rows).toEqual(antes);
   });
 
-  it.each([
-    ["Reducir", "Detectado"],
-    ["Aceptar", "AceptadoSinJustificar"],
-  ])("guarda el estado calculado al dar de alta con «%s»: %s", async (mitigacion, estado) => {
-    const res = await app.inject({
+  const alta = async (cambios: Record<string, unknown>) =>
+    app.inject({
       method: "POST",
       url: "/api/gestiones/1/riesgos",
       headers: await cabecerasCalidad(),
-      payload: payloadRiesgoValido({ mitigacion }),
+      payload: payloadRiesgoValido(cambios),
     });
-    expect(res.statusCode).toBe(201);
-    const { rows } = await sql`
-      SELECT estado, contingencia, requiereplancontingencia
-      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${res.json().idRiesgo}
-    `.execute(bd.db);
-    expect(rows).toEqual([{ estado, contingencia: "No", requiereplancontingencia: "Sí" }]);
+  const editar = async (id: number, cambios: Record<string, unknown> = {}) =>
+    app.inject({
+      method: "PUT",
+      url: `/api/gestiones/1/riesgos/${id}`,
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido(cambios),
+    });
+  const guardado = async () => [
+    (await sql`SELECT * FROM gestion_riesgos_legacy.tbriesgos ORDER BY 1`.execute(bd.db)).rows,
+    (await sql`SELECT * FROM gestion_riesgos_legacy.tbproyectosediciones ORDER BY 1`.execute(bd.db))
+      .rows,
+  ];
+
+  it("calcula si tiene plan de contingencia sin hacer caso al cliente", async () => {
+    const { idRiesgo } = (await alta({ contingencia: "Sí" })).json();
+    const leer = async () =>
+      (
+        await sql`SELECT estado, contingencia, requiereplancontingencia
+          FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db)
+      ).rows;
+    const fila = { estado: "Detectado", requiereplancontingencia: "Sí" };
+    expect(await leer()).toEqual([{ ...fila, contingencia: "No" }]);
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciappal
+      (idcontingencia, idriesgo) VALUES (90, ${idRiesgo})`.execute(bd.db);
+    const res = await editar(idRiesgo, { causaRaiz: "Otra causa", contingencia: "No" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await leer()).toEqual([{ ...fila, contingencia: "Sí" }]);
+  });
+
+  it("no deja aceptar desde la ficha y guardar sin cambios no escribe nada", async () => {
+    expect((await alta({ mitigacion: "Aceptar" })).statusCode).toBe(409);
+    const { idRiesgo } = (await alta({})).json();
+    let antes = await guardado();
+    expect((await editar(idRiesgo)).json().error).toBe("Ningún cambio que guardar.");
+    for (const [estado, motivo] of [
+      ["Incompleto", "grabar primero los datos"],
+      ["RetiradoSinVisar", "en fase de ser retirado"],
+      ["Materializado", "está materializado"],
+      ["Detectado", "no se ha justificado"],
+    ] as const) {
+      await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET estado = ${estado}
+        WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+      antes = await guardado();
+      const res = await editar(idRiesgo, { mitigacion: "Aceptar" });
+      expect([res.statusCode, res.json().error]).toEqual([409, expect.stringContaining(motivo)]);
+      expect(await guardado()).toEqual(antes);
+    }
+  });
+
+  it("solo comprueba duplicados si cambian la descripción o la causa raíz", async () => {
+    const { idRiesgo } = (await alta({})).json();
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgos
+      (idedicion, codigounico, codigoriesgo, descripcion, causaraiz)
+      SELECT idedicion, '001R099', 'R099', descripcion, causaraiz
+      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+    expect((await editar(idRiesgo, { plazo: "Alto" })).statusCode).toBe(200);
+    expect((await editar(idRiesgo, { causaRaiz: "Otra causa" })).statusCode).toBe(200);
+    expect((await editar(idRiesgo)).statusCode).toBe(409);
   });
 
   it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
