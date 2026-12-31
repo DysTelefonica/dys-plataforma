@@ -3,11 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ordenesSchema } from "@dys/identidad/ordenes";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { TODAS_LAS_ORDENES } from "../src/server/ordenes.js";
 import { type ClavesPase, cargarClaves, crearClaves } from "../src/server/pase-claves.js";
 import type { DatosEditables, PermisosMarcados, ValoresLegacy } from "../src/shared/personas.js";
 import {
+  completarObligatorios,
   conBd,
   correoNuevo,
   IVAN,
@@ -17,6 +19,7 @@ import {
   limpiarSuplantaciones,
   MARTA,
   nombreNuevo,
+  obligatorios,
   ponerPersona,
   registroEnMemoria,
   sesionDe,
@@ -86,6 +89,7 @@ async function abrir(opciones = {}, vaciar = true) {
     },
     vaciar,
   );
+  await completarObligatorios();
   [marta, ivan, lucia] = await Promise.all([
     sesionDe(app, MARTA),
     sesionDe(app, IVAN),
@@ -383,6 +387,7 @@ describe("escrituras con token: siempre 202 confirmacion_pendiente y confirmaci�
     const altaRes = await pedirConToken(token.valor, "POST", "/api/admin/personas", {
       correo,
       nombre,
+      ...obligatorios(),
       telefono: "910 111 222",
       permisos: [{ idAplicacion: SEGURIDAD, permisos: marcar("EsUsuarioTecnico") }],
     });
@@ -656,6 +661,7 @@ describe("comprobación granular de ámbitos en escrituras", () => {
     const sinPermisosOk = await pedirConToken(soloRegistro.valor, "POST", "/api/admin/personas", {
       correo: correoNuevo(),
       nombre: nombreNuevo(),
+      ...obligatorios(),
     });
     expect(sinPermisosOk.statusCode, sinPermisosOk.body).toBe(202);
 
@@ -667,10 +673,35 @@ describe("comprobación granular de ámbitos en escrituras", () => {
       {
         correo: correoNuevo(),
         nombre: nombreNuevo(),
+        ...obligatorios(),
         permisos: [{ idAplicacion: SEGURIDAD, permisos: marcar("EsUsuarioTecnico") }],
       },
     );
     expect(conPermisosOk.statusCode, conPermisosOk.body).toBe(202);
+  });
+
+  it("alta-persona sin usuario de red ni matrícula se rechaza con 400 y sus campos, sin dejar nada pendiente", async () => {
+    const token = await crearToken(marta, MARTA, ["personas.registro:cambiar"]);
+    const correo = correoNuevo();
+    const antes = await auditoriaAdmin();
+    const res = await pedirConToken(token.valor, "POST", "/api/admin/personas", {
+      correo,
+      nombre: nombreNuevo(),
+    });
+    expect(res.statusCode, res.body).toBe(400);
+    expect(res.json().campos).toEqual({
+      usuarioRed: "El usuario de red es obligatorio.",
+      matricula: "La matrícula es obligatoria.",
+    });
+    expect(await confirmacionesEnBd()).toEqual([]);
+    expect(await auditoriaAdmin()).toEqual(antes);
+    const { rows } = await conBd((db) =>
+      sql`SELECT email FROM lanzadera.usuarios WHERE email = ${correo} UNION ALL
+        SELECT correousuario FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(
+        db,
+      ),
+    );
+    expect(rows).toEqual([]);
   });
 
   it("permisos PUT y DELETE exigen permisos.aplicaciones:cambiar", async () => {
@@ -711,6 +742,7 @@ describe("revocación de administración global, rutas prohibidas y ausencia de 
     const altaRes = await pedirConToken(token.valor, "POST", "/api/admin/personas", {
       correo: correoNuevo(),
       nombre: nombreNuevo(),
+      ...obligatorios(),
     });
     expect(altaRes.statusCode).toBe(202);
     const confId = altaRes.json().confirmacionId as number;
@@ -765,6 +797,7 @@ describe("revocación de administración global, rutas prohibidas y ausencia de 
     const altaRes = await pedirConToken(token.valor, "POST", "/api/admin/personas", {
       correo: correoNuevo(),
       nombre: nombreNuevo(),
+      ...obligatorios(),
     });
     expect(altaRes.statusCode).toBe(202);
     const confId = altaRes.json().confirmacionId as number;

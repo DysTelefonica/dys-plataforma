@@ -77,6 +77,8 @@ it("la registran, elige su contraseña con el enlace y entra", async () => {
   const alta = await administrar("POST", "/api/admin/personas", {
     correo: CORREO,
     nombre: NOMBRE,
+    matricula: "M-0001",
+    usuarioRed: "uprueba01",
     permisos: [{ idAplicacion: EXPEDIENTES, permisos: SEIS }],
   });
   personaId = alta.id;

@@ -49,7 +49,14 @@ async function administrar(ruta: string, cuerpo?: unknown) {
 async function registrar(nombre: string, permisos: unknown): Promise<Persona> {
   const correo = `${nombre.toLowerCase()}-${randomBytes(6).toString("hex")}@ejemplo.invalid`;
   const clave = `clave-${randomBytes(8).toString("hex")}`;
-  const { id } = await administrar("/api/admin/personas", { correo, nombre, permisos });
+  const unico = correo.split("@")[0];
+  const { id } = await administrar("/api/admin/personas", {
+    correo,
+    nombre,
+    matricula: unico,
+    usuarioRed: unico,
+    permisos,
+  });
   const { token } = await administrar(`/api/admin/personas/${id}/enlace`);
   const uso = await e.ir("/api/acceso", { metodo: "POST", cuerpo: { token, password: clave } });
   expect(uso.estado).toBe(204);

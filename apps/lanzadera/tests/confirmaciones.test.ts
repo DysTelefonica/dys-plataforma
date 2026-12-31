@@ -15,6 +15,7 @@ import type { Comprobado, UsoTokens } from "../src/server/uso-tokens.js";
 import type { DatosEditables, PermisosMarcados, ValoresLegacy } from "../src/shared/personas.js";
 import {
   CREDENCIALES,
+  completarObligatorios,
   conBd,
   construirApp,
   correoNuevo,
@@ -25,6 +26,7 @@ import {
   limpiarSuplantaciones,
   MARTA,
   nombreNuevo,
+  obligatorios,
   ponerPersona,
   SESSION_SECRET,
   sesionDe,
@@ -138,6 +140,7 @@ beforeEach(async () => {
   await vaciarLegacy();
   const db = createDb(loadDatabaseUrl());
   await sembrar(db, CREDENCIALES);
+  await completarObligatorios();
   const personas = await Promise.all([MARTA, IVAN, LUCIA].map(idLegacyDe));
   const deps = { db, ahora: () => ahora };
   app = await construirApp({
@@ -500,6 +503,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
         datos: {
           correo,
           nombre,
+          ...obligatorios(),
           telefono: "910 000 123",
           permisos: [{ idAplicacion: SEGURIDAD, permisos: marcar("EsUsuarioTecnico") }],
         },
@@ -781,7 +785,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
       method: "POST",
       url: "/api/admin/personas",
       headers: marta,
-      payload: { correo: correoDup, nombre: "Ya Registrada" },
+      payload: { correo: correoDup, nombre: "Ya Registrada", ...obligatorios() },
     });
     expect(altaDirecta.statusCode, altaDirecta.body).toBe(201);
 
@@ -793,6 +797,39 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
     expect(resDup.statusCode, resDup.body).toBe(409);
     expect(resDup.json().codigo).toBe("confirmacion_obsoleta");
     expect((await filaConfirmacion(creadaAlta.confirmacionId))?.estado).toBe("obsoleta");
+  });
+
+  it("marca obsoleta (409) un alta sin usuario de red ni matrícula de quien no está en el legacy, y no escribe nada", async () => {
+    const correo = correoNuevo();
+    const creada = (
+      await pedirCrear(martaId, tokenMarta, {
+        orden: "alta-persona",
+        datos: { correo, nombre: nombreNuevo() },
+      })
+    ).json() as { confirmacionId: number };
+    const guardado = () =>
+      conBd(async (db) => ({
+        usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+        legacy: (
+          await sql`SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones ORDER BY id`.execute(db)
+        ).rows,
+        auditoria: await auditoria(),
+      }));
+    const antes = await guardado();
+    const confirmar = () =>
+      app.inject({
+        method: "POST",
+        url: `/api/confirmaciones/${creada.confirmacionId}/confirmar`,
+        headers: marta,
+      });
+    const res = await confirmar();
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json()).toMatchObject({
+      codigo: "confirmacion_obsoleta",
+      error: "El usuario de red es obligatorio. La matrícula es obligatoria.",
+    });
+    expect(await guardado()).toEqual(antes);
+    expect((await filaConfirmacion(creada.confirmacionId))?.estado).toBe("obsoleta");
   });
 
   it("en doble confirmación concurrente solo una triunfa (200) y la otra recibe 409 confirmacion_ya_resuelta", async () => {

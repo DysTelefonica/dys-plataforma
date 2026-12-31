@@ -16,6 +16,7 @@ import {
   limpiarSuplantaciones,
   login,
   MARTA,
+  obligatorios,
   ponerPersona,
   sesionDe,
 } from "./helpers.js";
@@ -443,7 +444,7 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
     expect(res.json().datos).toMatchObject({ telefono: null, movil: null });
   });
 
-  it("la matrícula no se vacía si tenía valor; si estaba vacía se guarda el resto sin ella", async () => {
+  it("la matrícula no se vacía si tenía valor; si estaba vacía hay que indicarla para guardar", async () => {
     const id = await idDe(LUCIA);
     const cookie = await comoMarta();
     const antes = await foto();
@@ -458,12 +459,20 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
     expect((await cambiar(cookie, id, { matricula: "M-26B" })).statusCode).toBe(200);
 
     await ponerPersona(LUCIA, { matricula: null });
-    const sin = await cambiar(cookie, id, { telefono: "900 000 111" });
-    expect(sin.statusCode, sin.body).toBe(200);
-    expect(await fila(LUCIA)).toMatchObject({ matricula: null, telefono: "900 000 111" });
+    const sinMatricula = await foto();
+    for (const cambios of [{ telefono: "900 000 111" }, { matricula: "   " }]) {
+      const res = await cambiar(cookie, id, cambios);
+      expect(res.statusCode, JSON.stringify(cambios)).toBe(400);
+      const matricula = "La matrícula es obligatoria.";
+      expect(res.json()).toEqual({ error: matricula, campos: { matricula } });
+    }
+    expect(await foto()).toEqual(sinMatricula);
+    const con = await cambiar(cookie, id, { matricula: "M-25", telefono: "900 000 111" });
+    expect(con.statusCode, con.body).toBe(200);
+    expect(await fila(LUCIA)).toMatchObject({ matricula: "M-25", telefono: "900 000 111" });
   });
 
-  it("el usuario de red se puede indicar si estaba vacío, pero no cambiar ni vaciar si ya tenía valor", async () => {
+  it("el usuario de red hay que indicarlo si estaba vacío, pero no cambiar ni vaciar si ya tenía valor", async () => {
     const id = await idDe(LUCIA);
     const cookie = await comoMarta();
     const antes = await foto();
@@ -479,14 +488,44 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
     expect((await cambiar(cookie, id, { telefono: "900 222 333" })).statusCode).toBe(200);
 
     await ponerPersona(LUCIA, { usuariored: null });
-    const sin = await cambiar(cookie, id, { telefono: "900 222 444" });
-    expect(sin.statusCode, sin.body).toBe(200);
-    expect((await fila(LUCIA)).usuariored).toBeNull();
+    const sinUsuario = await foto();
+    for (const cambios of [{ telefono: "900 222 444" }, { usuarioRed: "   " }]) {
+      const res = await cambiar(cookie, id, cambios);
+      expect(res.statusCode, JSON.stringify(cambios)).toBe(400);
+      const usuarioRed = "El usuario de red es obligatorio.";
+      expect(res.json()).toEqual({ error: usuarioRed, campos: { usuarioRed } });
+    }
+    expect(await foto()).toEqual(sinUsuario);
     const indicado = await cambiar(cookie, id, { usuarioRed: " ulucia " });
     expect(indicado.statusCode, indicado.body).toBe(200);
     expect((await fila(LUCIA)).usuariored).toBe("ulucia");
     // Quien la tenía de responsable no cambia: nada se reescribe en otras filas.
     expect((await fila(JORGE)).jefedelusuario).toBe("uprueba25");
+  });
+
+  it("sin matrícula ni usuario de red se puede desactivar, pero no reactivar ni cambiar algo más", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { matricula: null, usuariored: null });
+    const faltan = {
+      matricula: "La matrícula es obligatoria.",
+      usuarioRed: "El usuario de red es obligatorio.",
+    };
+    const activa = await foto();
+    const conMas = await cambiar(cookie, id, { activado: false, telefono: "900 333 444" });
+    expect(conMas.statusCode).toBe(400);
+    expect(conMas.json().campos).toEqual(faltan);
+    expect(await foto()).toEqual(activa);
+
+    const baja = await cambiar(cookie, id, { activado: false });
+    expect(baja.statusCode, baja.body).toBe(200);
+    expect(await fila(LUCIA)).toMatchObject({ activado: 0, matricula: null, usuariored: null });
+
+    const inactiva = await foto();
+    const reactivar = await cambiar(cookie, id, { activado: true });
+    expect(reactivar.statusCode).toBe(400);
+    expect(reactivar.json().campos).toEqual(faltan);
+    expect(await foto()).toEqual(inactiva);
   });
 
   it("los mensajes nombran el campo", async () => {
@@ -501,6 +540,7 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
     expect(await mensaje({ usuarioRed: "x".repeat(51) })).toEqual({
       usuarioRed: "El usuario de red admite hasta 50 caracteres, sin caracteres de control.",
     });
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
     expect(await mensaje({ matricula: "x".repeat(256) })).toEqual({
       matricula: "La matrícula admite hasta 255 caracteres, sin caracteres de control.",
     });
@@ -525,7 +565,7 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
       ["movil", 256],
     ];
     for (const [campo, n] of largos) {
-      const res = await cambiar(cookie, id, { [campo]: "x".repeat(n) });
+      const res = await cambiar(cookie, id, { usuarioRed: "unuevo", [campo]: "x".repeat(n) });
       expect(res.statusCode, campo).toBe(400);
       expect(Object.keys(res.json().campos)).toEqual([campo]);
     }
@@ -536,7 +576,7 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
       ["telefono", "9\u0007"],
       ["movil", "6\u200B6"],
     ] as const) {
-      const res = await cambiar(cookie, id, { [campo]: valor });
+      const res = await cambiar(cookie, id, { usuarioRed: "unuevo", [campo]: valor });
       expect(res.statusCode, campo).toBe(400);
       expect(Object.keys(res.json().campos)).toEqual([campo]);
     }
@@ -564,7 +604,7 @@ describe("S4 · unicidad", () => {
       [{ matricula: "m-26" }, "matricula", "Ya hay otra persona con esa matrícula."],
     ];
     for (const [cambios, campo, texto] of casos) {
-      const res = await cambiar(cookie, id, cambios);
+      const res = await cambiar(cookie, id, { usuarioRed: "unuevo", ...cambios });
       expect(res.statusCode, JSON.stringify(cambios)).toBe(409);
       expect(res.json()).toEqual({ error: texto, campos: { [campo]: texto } });
       expect(res.body).not.toContain("Prueba02@");
@@ -1073,7 +1113,7 @@ describe("datos guardados que ya no cumplen los límites", () => {
       ["movil", "x".repeat(256)],
       ["usuarioRed", "u".repeat(51)],
     ] as const) {
-      const res = await cambiar(cookie, id, { [campo]: valor });
+      const res = await cambiar(cookie, id, { usuarioRed: "unuevo", [campo]: valor });
       expect(res.statusCode, campo).toBe(400);
       expect(Object.keys(res.json().campos)).toEqual([campo]);
     }
@@ -1093,7 +1133,11 @@ describe("bloqueo de ediciones compartido con el alta", () => {
           method: "POST",
           url: "/api/admin/personas",
           headers: { cookie },
-          payload: { correo: correoNuevo(), nombre: `Persona Nueva ${Date.now()}` },
+          payload: {
+            correo: correoNuevo(),
+            nombre: `Persona Nueva ${Date.now()}`,
+            ...obligatorios(),
+          },
         }),
       );
       alta.then(() => {
@@ -1110,7 +1154,7 @@ describe("bloqueo de ediciones compartido con el alta", () => {
   it("un alta que no consigue el bloqueo responde 503, sin cuenta, fila, enlace ni auditoría, y funciona al soltarlo", async () => {
     const cookie = await comoMarta();
     const correo = correoNuevo();
-    const payload = { correo, nombre: `Persona Ocupada ${Date.now()}` };
+    const payload = { correo, nombre: `Persona Ocupada ${Date.now()}`, ...obligatorios() };
     const enlaces = () =>
       conBd(async (db) => (await db.selectFrom("enlaces_acceso").select("id").execute()).length);
     const antes = await foto();
