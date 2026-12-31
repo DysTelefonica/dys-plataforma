@@ -130,6 +130,15 @@ const filaConfirmacion = (id: number) =>
     db.selectFrom("confirmaciones_pendientes").selectAll().where("id", "=", id).executeTakeFirst(),
   );
 
+const observaciones = (correo: string) =>
+  conBd(
+    async (db) =>
+      (
+        await sql<{ observaciones: string | null }>`SELECT observaciones
+          FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(db)
+      ).rows[0]?.observaciones,
+  );
+
 const auditoria = () =>
   conBd((db) => db.selectFrom("auditoria_administracion").selectAll().orderBy("id").execute());
 
@@ -536,6 +545,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
         .executeTakeFirst(),
     );
     expect(usuario).toMatchObject({ email: correo, nombre });
+    expect(await observaciones(correo)).toBe(`Usuario dado de Registrar por ${MARTA}`);
 
     const permisos = await conBd(
       async (db) =>
@@ -587,6 +597,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
     });
 
     expect((await datosActualesDe(marta, luciaId)).telefono).toBe("911 222 333");
+    expect(await observaciones(LUCIA)).toBe(`Usuario actualizado por ${MARTA}`);
 
     const eventos = (await auditoria()).filter(
       (a) =>

@@ -1,11 +1,30 @@
 import type { FastifyInstance, FastifyPluginAsync } from "fastify";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enMadrid } from "../src/server/aviso-bloqueo.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
-import { cola, esperarCola, PRUEBAS, REALES, sinCola, vaciar } from "./apoyo-enlace-correo.js";
-import { CREDENCIALES, construirApp, LUCIA, registroEnMemoria, SESSION_SECRET } from "./helpers.js";
+import {
+  cola,
+  esperarCola,
+  idDe,
+  PRUEBAS,
+  REALES,
+  sinCola,
+  vaciar,
+} from "./apoyo-enlace-correo.js";
+import {
+  CREDENCIALES,
+  conBd,
+  construirApp,
+  LUCIA,
+  MARTA,
+  ponerPersona,
+  registroEnMemoria,
+  SESSION_SECRET,
+  sesionDe,
+} from "./helpers.js";
 
 /*
  * El aviso al administrador de los errores inesperados: un correo por la cola común, como mucho uno por hora.
@@ -120,6 +139,43 @@ describe("S4 · el mensaje", () => {
     const [correo] = await esperarCola(1);
     expect(correo?.cuerpo).toContain("Petición: GET /api/prueba-error\r\n");
     expect(correo?.cuerpo).not.toContain("PostgreSQL");
+  });
+
+  it("lleva como originador a quien tiene la sesión, aunque esté viendo como otra persona; sin sesión, a nadie", async () => {
+    const { app: a } = await arrancar();
+    await ponerPersona(MARTA, { usuariored: "uprueba01" });
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
+    const { cookie } = await sesionDe(a, MARTA);
+    const ver = await a.inject({
+      method: "POST",
+      url: "/api/suplantacion",
+      headers: { cookie },
+      payload: { sujetoId: await idDe(LUCIA), motivo: "Comprobar el aviso", minutos: 15 },
+    });
+    expect(ver.statusCode, ver.body).toBe(201);
+    await fallar(a, undefined, { cookie });
+    expect((await esperarCola(1)).map((c) => c.originador)).toEqual(["uprueba01"]);
+    ahora = new Date(ahora.getTime() + HORA);
+    await fallar(a);
+    expect((await esperarCola(2)).map((c) => c.originador)).toEqual(["uprueba01", null]);
+  });
+
+  it("si no se puede saber quién es, el aviso sale igual, sin originador", async () => {
+    const { app: a } = await arrancar();
+    const { cookie } = await sesionDe(a, MARTA);
+    const renombrar = (de: string, a: string) =>
+      conBd((db) =>
+        sql
+          .raw(`ALTER TABLE lanzadera_legacy.tbusuariosaplicaciones RENAME COLUMN ${de} TO ${a}`)
+          .execute(db),
+      );
+    await renombrar("usuariored", "apartada");
+    try {
+      expect((await fallar(a, undefined, { cookie })).statusCode).toBe(500);
+      expect((await esperarCola(1)).map((c) => c.originador)).toEqual([null]);
+    } finally {
+      await renombrar("apartada", "usuariored");
+    }
   });
 
   it("con varias direcciones, van todas", async () => {

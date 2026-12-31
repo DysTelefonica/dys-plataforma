@@ -136,6 +136,8 @@ export async function registrarPersonaEnBd(
   p: {
     alta: DatosAltaPreparados;
     actorId: number;
+    /** El de la persona conectada: queda en las observaciones de la fila, como en el Access. */
+    actorCorreo: string;
     momento: Date;
     asistenteId?: number;
   },
@@ -151,6 +153,8 @@ export async function registrarPersonaEnBd(
       esAdministrador: false,
       permisosAsignados: 0,
       fechaAlta: momento,
+      // Literal del Access, con esa misma redacción.
+      observaciones: `Usuario dado de Registrar por ${p.actorCorreo}`,
       datos: alta.datos,
     });
   }
