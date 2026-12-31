@@ -122,10 +122,8 @@ const NC: FichaNc = {
   documentos: DOCUMENTOS,
   motivoBorrado: null,
 };
-const VINCULADA: FichaNc = {
-  ...NC,
-  original: { id: 7, codigo: "NC0007", estado: "ENEJECUCION" },
-};
+const ORIGINAL = { id: 7, codigo: "NC0007", estado: "ENEJECUCION" as const };
+const VINCULADA: FichaNc = { ...NC, original: ORIGINAL };
 const BORRADA: FichaNc = { ...NC, estado: "BORRADA", motivoBorrado: "Por error." };
 
 const leido = (html: string) =>
@@ -193,10 +191,30 @@ describe("quién puede cambiar y cuándo", () => {
       [VINCULADA, CALIDAD],
       [BORRADA, CALIDAD],
     ] as const) {
-      const html = pintar(parte(), nc, me);
+      // A las tareas de una vinculada, solo un documento: es la prueba siguiente.
+      const html = pintar(parte(), nc, me).replace(/<button[^>]* a la tarea .*?<\/button>/g, "");
       expect(html).not.toMatch(/Añadir|Editar|Eliminar|Grabar|Cambiar título|<textarea/);
       expect(html).toContain('<p class="note">');
     }
+  });
+
+  it("en una vinculada, Calidad añade documentos a las tareas de la original si esta los admite", () => {
+    const botones = (nc: FichaNc, me = CALIDAD) =>
+      pintar(createElement(EdicionAcciones), nc, me).match(
+        /Añadir un documento a la tarea \d\.\d/g,
+      );
+    const de = (cambios: object) => ({ ...VINCULADA, original: { ...ORIGINAL, ...cambios } });
+    expect(botones(VINCULADA)).toEqual([
+      "Añadir un documento a la tarea 1.1",
+      "Añadir un documento a la tarea 1.2",
+    ]);
+    expect(leido(pintar(createElement(EdicionAcciones), VINCULADA))).toContain(
+      "se cambian allí. Desde aquí solo se pueden añadir documentos a sus tareas.",
+    );
+    const suya: FichaNc = { ...VINCULADA, estado: "BORRADA" };
+    const cerradas = [NC, suya, de({ estado: "BORRADA" }), de({ vinculada: true })];
+    expect(cerradas.map((nc) => botones(nc))).toEqual([null, null, null, null]);
+    expect(botones(VINCULADA, TECNICO)).toBeNull();
   });
 
   it("viendo como otra persona, no se puede grabar y dice por qué", () => {

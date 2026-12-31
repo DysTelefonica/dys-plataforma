@@ -86,6 +86,22 @@ export function impedimento(
   return undefined;
 }
 
+/**
+ * La original de una vinculada, si desde esta se pueden añadir documentos a sus tareas, que es lo único que se cambia sin
+ * ir a ella (Form_FormNCProyectoAcciones.cls:715 y Form_FormARProyectoDocumentos.cls:124-129 y 304). A diferencia del
+ * Access, con la original borrada no: es como si se añadiera en ella.
+ */
+export const originalAbierta = (
+  { original, estado }: Pick<NcAbierta, "original" | "estado">,
+  rol: Me["rol"],
+) =>
+  original &&
+  rol !== "tecnico" &&
+  ![estado, original.estado].includes("BORRADA") &&
+  !original.vinculada
+    ? original
+    : undefined;
+
 const CERRADA: EstadoNc = "Cerrada";
 
 /** Lo que dice el Access cuando un cambio cierra la no conformidad, la reabre o la deja a la espera de su control. */

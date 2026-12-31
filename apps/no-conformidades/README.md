@@ -48,8 +48,8 @@ El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proy
 
 El alta de una vinculada a otra, solo para Calidad y administradores (contrato en `src/shared/vinculada-proyecto.ts`). Su pantalla está en `/nc/proyecto/<id>/vinculada`:
 
-- `GET /api/nc-proyecto/:id/vinculada`: lo que necesita su formulario de la original `:id`. `valores` son los cuatro campos que se eligen, tal como empiezan; `expediente`, el de la original, y `copiado`, lo que se va a copiar de ella.
-- `POST /api/nc-proyecto/:id/vinculada`, con `idExpediente`, `descripcion`, `fechaApertura` y `detectadoPor`: la crea y responde 201 con su `id` y su `codigo`. El responsable de Calidad y el jefe de proyecto son los del expediente. Copia de la original, que no cambia, el resto de los datos, el estado, la nota y las acciones con sus tareas; no los documentos, los riesgos ni las replanificaciones. Lo copiado se guarda, pero la ficha enseña lo de la original. La descripción se guarda tal como se escribe. Lo que falta o no vale, 400, como en el alta; la apertura tampoco puede ser anterior a la de la original. Si la original está borrada, las dos rutas responden 409.
+- `GET /api/nc-proyecto/:id/vinculada`: lo que necesita su formulario de la original `:id`. `original.borrada` dice si está borrada; `valores` son los cuatro campos que se eligen, tal como empiezan; `expediente`, el de la original, y `copiado`, lo que se va a copiar de ella.
+- `POST /api/nc-proyecto/:id/vinculada`, con `idExpediente`, `descripcion`, `fechaApertura` y `detectadoPor`: la crea y responde 201 con su `id` y su `codigo`. El responsable de Calidad y el jefe de proyecto son los del expediente. Copia de la original, que no cambia, el resto de los datos, el estado, la nota y las acciones con sus tareas; no los documentos, los riesgos ni las replanificaciones. Lo copiado se guarda, pero la ficha enseña lo de la original. La descripción se guarda tal como se escribe. Lo que falta o no vale, 400, como en el alta; la apertura tampoco puede ser anterior a la de la original. Si la original está borrada hay que confirmarlo: sin `borrada` en la cabecera `X-Confirmar-Cambio`, 409 con `codigo: "sin-confirmar"` y no se guarda nada (contrato en `src/shared/confirmar.ts`). La nueva nace sin borrar, sin el motivo del borrado y con el estado que le toca por lo copiado.
 
 La edición de los datos generales, solo para Calidad y administradores (contratos en `src/shared/edicion-proyecto.ts`). Su pantalla está en `/nc/proyecto/<id>/editar`, dentro de la ficha:
 
@@ -96,7 +96,7 @@ Los documentos de la no conformidad y de sus tareas, también solo para Calidad 
 
 La web enseña y comprueba antes de enviar las extensiones y un máximo de 50 MB, el valor por defecto de `ANEXOS_MAX_MB`. Con otro valor, el límite que cuenta es el del servidor, pero la web no lo sabe: no deja enviar más de 50 MB.
 
-Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503.
+Las cuatro sirven también en una cerrada y no cambian su estado. Si el título ya no es `base`, 409 con `codigo: "cambiada"` y el `titulo` de ahora. Si está borrada o es una vinculada, 409. Sin la carpeta, 503. Desde la ficha de una vinculada, Calidad puede añadir un documento a una tarea de la original: usa la ruta de la original, y no se ofrece si esta está borrada o también es una vinculada (`original.vinculada` en la ficha).
 
 Los correos de una no conformidad, solo para Calidad y administradores (contratos en `src/shared/correos.ts`). La web solo añade una fila a la cola común, `correos_legacy.tbcorreosenviados`; los envía el programa de siempre. Cuelgan de `/api/nc-proyecto/:id` y de `/api/nc-auditoria/:id`:
 
