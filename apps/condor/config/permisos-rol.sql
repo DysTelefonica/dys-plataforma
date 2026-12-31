@@ -8,5 +8,5 @@ GRANT SELECT ON condor_legacy.tbadjuntos, condor_legacy.tbcancelaciones, condor_
 GRANT SELECT ON condor_legacy.tbestados, condor_legacy.tbhistorialrechazos, condor_legacy.tblogcambios, condor_legacy.tblogerrores, condor_legacy.tblogestados, condor_legacy.tbmapeocampos TO <rol>;
 GRANT SELECT ON condor_legacy.tbpeticionessub, condor_legacy.tbpeticionessubadjuntos, condor_legacy.tbrechazos, condor_legacy.tbsolicitudes, condor_legacy.tbtransiciones, condor_legacy.tbvalidacionrevision TO <rol>;
 GRANT SELECT ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbsuministradores, expedientes_legacy.tbexpedientessuministradores, expedientes_legacy.tbexpedientesresponsables TO <rol>;
-GRANT SELECT (id, nombre, correousuario, usuariored) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
+GRANT SELECT (id, nombre) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
 GRANT SELECT ON noconformidades_legacy.tbnoconformidades TO <rol>;

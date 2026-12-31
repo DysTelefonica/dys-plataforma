@@ -37,7 +37,7 @@ it.each([
   "SELECT count(*) FROM expedientes_legacy.tbsuministradores",
   "SELECT count(*) FROM expedientes_legacy.tbexpedientessuministradores",
   "SELECT count(*) FROM expedientes_legacy.tbexpedientesresponsables",
-  "SELECT id, nombre, correousuario, usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
+  "SELECT id, nombre FROM lanzadera_legacy.tbusuariosaplicaciones",
   "SELECT count(*) FROM noconformidades_legacy.tbnoconformidades",
 ])("permite leer: «%s»", async (orden) => {
   await expect(como(orden)).resolves.toBeDefined();
@@ -52,7 +52,8 @@ it.each([
   "UPDATE condor_legacy.tbestados SET nombreestado = 'x'",
   "UPDATE expedientes_legacy.tbexpedientes SET estado = 'x'",
   "INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, cif) VALUES (99, 'X')",
-  "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
+  "SELECT correousuario FROM lanzadera_legacy.tbusuariosaplicaciones",
+  "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
   "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'x'",
   "UPDATE noconformidades_legacy.tbnoconformidades SET descripcion = 'x'",
 ])("rechaza con 42501: «%s»", async (orden) => {
