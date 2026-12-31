@@ -16,9 +16,33 @@ export type EstadoHistorial = {
   detalle: DetalleEstado | null;
 };
 
+/** Texts as stored, without escaping. */
+export type RechazoCalidad = {
+  fecha: string | null;
+  autor: string | null;
+  motivo: string | null;
+  comentarios: string | null;
+};
+
+export type EnvioRac = {
+  /** The separate window of the Access titles each one with it: «v2». */
+  vuelta: number | null;
+  envio: string | null;
+  recepcion: string | null;
+  usuario: string | null;
+  resultado: "APROBADO" | "COMENTARIOS" | "PENDIENTE";
+  observaciones: string | null;
+  /** Null without a document. */
+  idAdjunto: number | null;
+};
+
 /** `GET /api/solicitudes/:id/historial`. Dates have no time zone, as stored: Madrid local time. */
 export type HistorialSolicitud = {
   tiempoCiclo: { minutos: number; enCurso: boolean };
   /** Every state of the catalog, in its order. */
   estados: EstadoHistorial[];
+  /** Active or not, newest first. */
+  rechazos: RechazoCalidad[];
+  /** Last round first. */
+  enviosRac: EnvioRac[];
 };
