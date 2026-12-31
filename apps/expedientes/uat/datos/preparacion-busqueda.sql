@@ -13,7 +13,7 @@ WHERE NOT EXISTS (
   WHERE idexpediente = 134 AND fechabaja IS NULL
 );
 
--- P2 (BD07, BD08): con la carpeta de entrada de E2E configurada, Enlazar construye el JSON de la familia, que lee
+-- P2 (BD07, BD08): Enlazar construye el JSON de la familia, que lee
 -- los responsables de la Lanzadera (`lanzadera_legacy.tbusuariosaplicaciones`). La réplica la trae vacía desde la
 -- migración 0017: los responsables salen a `null`, igual que sin persona asignada. No hace falta crearla aquí.
 

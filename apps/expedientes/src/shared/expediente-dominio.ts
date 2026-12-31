@@ -414,6 +414,9 @@ export type ContextoMotivoNoOK = {
   >;
 };
 
+export const MOTIVO_SIN_RESPONSABLE_CALIDAD =
+  "Expediente adjudicado con PECAL requiere un Responsable de Calidad";
+
 /**
  * `MotivoNoOK` (`classes/ExpedienteOperaciones.cls:861-1123`) para la cabecera (no los hijos, los
  * anexos ni los responsables): el primer motivo, con su texto literal y en el orden del legacy,
@@ -503,7 +506,7 @@ export function motivoNoOK(c: CabeceraExpediente, ctx: ContextoMotivoNoOK): stri
   const adjudicado =
     !esFecha(c.fechadesestimada) && !esFecha(c.fechaperdida) && esFecha(c.fechaadjudicacion);
   if (ctx.tienePecal && vacio(c.idresponsablecalidad) && adjudicado) {
-    return "Expediente adjudicado con PECAL requiere un Responsable de Calidad";
+    return MOTIVO_SIN_RESPONSABLE_CALIDAD;
   }
 
   return null;

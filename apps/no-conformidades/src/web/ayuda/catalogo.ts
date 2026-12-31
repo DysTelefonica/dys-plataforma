@@ -71,7 +71,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Calidad y los administradores, además, dan de alta, editan y borran no conformidades, envían correos, gestionan los tipos, consultan los indicadores y trabajan con las auditorías.",
     ],
     revisado: {
-      "src/web/App.tsx": "b612f494ded4",
+      "src/web/App.tsx": "b8de56ee0f3c",
     },
   },
   {
@@ -91,6 +91,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     pasos: [
       "Entre en «Buscar no conformidad», en el menú de Proyectos.",
       "Escriba o elija en los filtros. La lista cambia sola; en «Más filtros» están el código, el jefe de proyecto, el tipo y los demás.",
+      "Si no recuerda el expediente, pulse «Buscar expediente» y escriba parte de su nemotécnico o de su título, o su identificador. También puede buscarlo por su responsable de Calidad.",
       "Pulse el código de una no conformidad para abrir su ficha.",
       "Pulse «Exportar a Excel» o «Informe Word» para descargar todas las del resultado, no solo las de la página que ve.",
     ],
@@ -100,9 +101,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "El informe Word admite hasta 1.000 no conformidades; si el resultado tiene más, acote la búsqueda.",
     ],
     revisado: {
-      "src/web/Buscar.tsx": "87f38a29e09d",
+      "src/web/Buscar.tsx": "ff4da2c5d7c4",
       "src/web/BuscarFiltros.tsx": "902dcc28c509",
-      "src/web/ListaBusqueda.tsx": "9eee55290a04",
+      "src/web/BuscarExpediente.tsx": "08096f3b6534",
+      "src/web/ListaBusqueda.tsx": "6034d8ef5423",
       "src/web/ExportarExcel.tsx": "2a9c201d2354",
     },
   },
@@ -193,7 +195,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Nueva.tsx": "6d30f32d1125",
-      "src/web/NuevaExpediente.tsx": "f4f8c131a6d6",
+      "src/web/NuevaExpediente.tsx": "c4cf9031cceb",
       "src/web/NuevaSecciones.tsx": "54842701a4db",
       "src/web/AvisoDeAlta.tsx": "091e41daf98a",
     },
@@ -235,6 +237,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     pasos: [
       "Entre en «Seguimiento», en el menú de Proyectos.",
       "En «Tareas» están las que hay que atender o replanificar; en «Revisión de estados», las no conformidades que hay que revisar.",
+      "Para ver solo un expediente, elíjalo en su filtro o pulse «Buscar expediente» y escriba parte de su nemotécnico o de su título.",
       "Pulse el código para abrir la ficha.",
     ],
     contenido: [
@@ -242,7 +245,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "239e501e617c",
+      "src/web/Seguimiento.tsx": "c813a6a9d34e",
       "src/web/AvisoRevisar.tsx": "9f786efb4bec",
     },
   },
@@ -263,7 +266,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "239e501e617c",
+      "src/web/Seguimiento.tsx": "c813a6a9d34e",
     },
   },
   {
@@ -291,21 +294,22 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     pasos: [
       "En «Buscar auditorías» están todas, con sus documentos y cuántas no conformidades tiene cada una. Para añadir otra, pulse «Nueva auditoría».",
-      "En «Buscar NC auditorías» se busca entre las no conformidades de todas las auditorías.",
+      "En «Buscar NC auditorías» se busca entre las no conformidades de todas las auditorías. Al entrar salen las abiertas de las que usted es responsable de implantación; quite los filtros para ver las demás.",
       "En «Nueva NC de auditoría» se registra una no conformidad, una observación o una oportunidad de mejora.",
     ],
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
+      "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme.",
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
     ],
     revisado: {
       "src/web/Auditorias.tsx": "317d2dd406ba",
       "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
       "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
-      "src/web/BuscarNcAuditoria.tsx": "2e1a3ca0f34d",
+      "src/web/BuscarNcAuditoria.tsx": "2060a99ad6f0",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
       "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
-      "src/web/EdicionNcAuditoria.tsx": "0e512b6ce6c6",
+      "src/web/EdicionNcAuditoria.tsx": "2e60fde6912c",
       "src/web/NcAuditoriaSecciones.tsx": "dc8b52b6731b",
     },
   },

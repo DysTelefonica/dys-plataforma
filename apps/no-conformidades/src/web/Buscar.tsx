@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import type { Me } from "../shared/me";
 import { AvisoRevisar } from "./AvisoRevisar";
 import { fetchExcelNc, fetchInforme, fetchNcProyecto, fetchOpcionesNc } from "./api";
+import { BuscarExpediente } from "./BuscarExpediente";
 import { BuscarTabla } from "./BuscarTabla";
 import { useExportarExcel, useInformeWord } from "./ExportarExcel";
 import { BUSQUEDA_NC, conmigo } from "./filtros-nc";
@@ -59,6 +60,12 @@ export function Buscar({ me, caducada }: { me: Me; caducada: boolean }) {
             {informe.aviso}
           </>
         }
+        trasFiltros={(filtrar) => (
+          <BuscarExpediente
+            calidad={opciones?.calidad ?? []}
+            alElegir={(expediente) => filtrar({ expediente })}
+          />
+        )}
         trasRecuento={<AvisoRevisar consulta={BUSQUEDA_NC.leer(params, inicial).consulta} />}
         recuento={({ jefe }, enlazar) =>
           jefe !== undefined && jefe === inicial?.jefe
