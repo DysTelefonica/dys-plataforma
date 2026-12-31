@@ -21,7 +21,7 @@ import {
   texto,
 } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
-import { DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
+import { CON_FUENTE, DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
 
 /*
  * La ficha de una NC de proyecto, de solo lectura. Lo que el Access recalcula y guarda al abrirla, aquí se calcula al
@@ -45,10 +45,7 @@ export const PROYECTO: Origen = {
   persona: nombreDe,
 };
 
-/**
- * A la NC «n» le falta algún dato general (NCProyecto.cls:1053-1119). Con los datos de la propia NC, también en una
- * vinculada.
- */
+/** A la NC «n» le falta algún dato general (NCProyecto.cls:1053-1119). */
 export const FALTA_GENERAL = faltaAlguno([
   sql`n.idexpediente`,
   sql`n.descripcion`,
@@ -77,8 +74,14 @@ type Cabecera = Omit<FichaNc["general"], "riesgos"> &
     faltaEficacia: boolean;
   };
 
-/** «n» es la NC y «f», la fuente. Si la original ya no existe, es como si no estuviera vinculada (NCProyecto.cls:278). */
-async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecnico: boolean) {
+/** «n» es la NC y «f», la fuente. */
+async function leerCabecera(
+  db: Kysely<Database>,
+  id: number,
+  hoy: string,
+  tecnico: boolean,
+  enCorreo: boolean,
+) {
   const { rows } = await sql<Cabecera>`
     SELECT n.idnoconformidad AS id, n.codigonoconformidad AS codigo, cn.estado,
       f.idnoconformidad AS fuente, f.codigonoconformidad AS "codigoFuente",
@@ -103,18 +106,18 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecni
       ${texto(sql`f.vehiculo`)} AS vehiculo,
       ${texto(sql`n.codconcesionasociada`)} AS concesion,
       ${dia(sql`n.fechaapertura`)} AS apertura,
-      -- FG:691 y 694: el previsto, el suyo; el de cierre, el de la original.
-      ${dia(sql`cn.fprevcierre`)} AS "cierrePrevisto",
+      -- FG:687-692; en el correo, el previsto es el suyo (HTML.bas:157).
+      ${dia(enCorreo ? sql`cn.fprevcierre` : sql`cf.fprevcierre`)} AS "cierrePrevisto",
       ${dia(sql`cf.fechacierre`)} AS cierre,
       ${texto(sql`f.requierecontroleficacia`)} AS "requiereControl",
-      -- FG:670-678.
+      -- FG:666-674.
       CASE WHEN lower(f.requierecontroleficacia) = 'no'
-        THEN ${texto(sql`n.motivonorequierecontroleficacia`)} ELSE '' END AS "motivoNoRequiere",
-      ${FALTA_GENERAL} AS "faltaGeneral",
-      ${FALTA_EFICACIA} AS "faltaEficacia",
-      -- Sin control de eficacia, la pestaña no se abre (FuncionesGenerales.bas:2091), salvo a un técnico
-      -- (Form_FormNCProyecto.cls:384).
-      CASE WHEN ${tecnico}::boolean OR lower(f.requierecontroleficacia) IS DISTINCT FROM 'no' THEN json_build_object(
+        THEN ${texto(sql`f.motivonorequierecontroleficacia`)} ELSE '' END AS "motivoNoRequiere",
+      falta.general AS "faltaGeneral", falta.eficacia AS "faltaEficacia",
+      -- Sin control de eficacia, la pestaña no se abre (FuncionesGenerales.bas:2093), salvo a un técnico
+      -- (Form_FormNCProyecto.cls:384). En una borrada cuenta si lo requiere ella (modNCVinculada.bas:35).
+      CASE WHEN ${tecnico}::boolean OR lower(CASE WHEN n.borrado <> 0 AND NOT ${enCorreo}::boolean
+        THEN n.requierecontroleficacia ELSE f.requierecontroleficacia END) IS DISTINCT FROM 'no' THEN json_build_object(
         'prevista', ${dia(sql`f.fechaprevistacontroleficacia`)},
         'control', ${texto(sql`f.controleficacia`)},
         'fecha', ${dia(sql`f.fechacontroleficacia`)},
@@ -123,9 +126,10 @@ async function leerCabecera(db: Kysely<Database>, id: number, hoy: string, tecni
       ${texto(sql`f.notas`)} AS notas,
       CASE WHEN n.borrado <> 0 THEN ${texto(sql`n.motivoborrado`)} END AS "motivoBorrado"
     FROM noconformidades_legacy.tbnoconformidades n
-    LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
-    JOIN noconformidades_legacy.tbnoconformidades f
-      ON f.idnoconformidad = coalesce(o.idnoconformidad, n.idnoconformidad)
+    ${CON_FUENTE}
+    CROSS JOIN LATERAL (SELECT ${FALTA_GENERAL} AS general, ${FALTA_EFICACIA} AS eficacia
+      FROM noconformidades_legacy.tbnoconformidades n
+      WHERE n.idnoconformidad = f.idnoconformidad) falta
     JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cn ON cn.id = n.idnoconformidad
     JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cf ON cf.id = f.idnoconformidad
     LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente
@@ -145,19 +149,21 @@ async function leerRiesgos(db: Kysely<Database>, id: number) {
   return rows;
 }
 
+/** `enCorreo`: el correo de una vinculada lleva sus propias acciones y su cierre previsto (HTML.bas:157 y 606). */
 export async function leerFicha(
   db: Kysely<Database>,
   id: number,
   tecnico: boolean,
+  enCorreo = false,
 ): Promise<FichaNc | undefined> {
   const hoy = hoyEnMadrid();
-  const cabecera = await leerCabecera(db, id, hoy, tecnico);
+  const cabecera = await leerCabecera(db, id, hoy, tecnico, enCorreo);
   if (!cabecera) return undefined;
   const { codigo, estado, fuente, codigoFuente, estadoFuente, eficacia, notas, motivoBorrado } =
     cabecera;
-  // Las acciones son las suyas, también en una vinculada (Form_FormNCProyectoAcciones.cls:640).
+  // Form_FormNCProyectoAcciones.cls:640.
   const [acciones, documentos, replanificaciones, riesgos] = await Promise.all([
-    leerAcciones(db, PROYECTO, id, hoy),
+    leerAcciones(db, PROYECTO, enCorreo ? id : fuente, hoy),
     leerDocumentos(db, PROYECTO, fuente),
     leerReplanificaciones(db, PROYECTO, fuente),
     leerRiesgos(db, id),
@@ -186,10 +192,11 @@ export async function leerFicha(
       requiereControl: cabecera.requiereControl,
       motivoNoRequiere: cabecera.motivoNoRequiere,
     },
-    // A un técnico el Access no se lo marca (Form_FormNCProyecto.cls:384).
+    // A un técnico el Access no se lo marca (Form_FormNCProyecto.cls:384). Es lo que le falta a la original, salvo que
+    // la vinculada esté borrada (FuncionesGenerales.bas:2089-2105).
     porCompletar: tecnico
       ? []
-      : porCompletar(estado, {
+      : porCompletar(estado === "BORRADA" ? estado : estadoFuente, {
           general: cabecera.faltaGeneral,
           eficacia: cabecera.faltaEficacia,
           requiereAccion: true,

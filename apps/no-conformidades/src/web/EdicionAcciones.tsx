@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import type { EdicionAccion, ValoresAccion } from "../shared/acciones-proyecto";
 import type { PersonaElegible } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
@@ -564,8 +565,15 @@ export function EdicionAcciones() {
       };
   return (
     <>
+      {nc.original && (
+        <p className="note">
+          Está vinculada a <Link to={`/proyecto/${nc.original.id}`}>{nc.original.codigo}</Link>: las
+          acciones y tareas son las de la original y se cambian allí.
+        </p>
+      )}
       {motivo ? (
-        <p className="note">{motivo}</p>
+        // En una vinculada ya está dicho; a un técnico, además, que él no las cambia.
+        (!nc.original || me.rol === "tecnico") && <p className="note">{motivo}</p>
       ) : incompleta ? (
         <p className="note">Faltan datos en «General». Complételos para poder añadir acciones.</p>
       ) : (

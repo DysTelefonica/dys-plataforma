@@ -611,6 +611,7 @@ describe("una vinculada", () => {
     vehiculo: "Vehículo de la original",
     fechaprevistacontroleficacia: "2099-09-01",
     controleficacia: "Control de la original",
+    motivonorequierecontroleficacia: "Motivo de la original",
   };
   const vincular = async (cambios: Fila = {}) => {
     const original = await nueva(DE_LA_ORIGINAL);
@@ -626,6 +627,7 @@ describe("una vinculada", () => {
       requiereControlEficacia: "Sí",
       fechaPrevistaControlEficacia: "2099-09-01",
       controlEficacia: "Control de la original",
+      motivoNoRequiereControlEficacia: "Motivo de la original",
       vehiculo: "Vehículo de la original",
     };
     const codigo = (await fila(original)).codigonoconformidad;
