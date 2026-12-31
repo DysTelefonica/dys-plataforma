@@ -251,9 +251,24 @@ export const obligatoriosQueFaltan = (datos: DatosEditables): ErroresDatos => ({
   ...(datos.matricula === null && { matricula: MENSAJE_MATRICULA_OBLIGATORIA }),
 });
 
-/** Lo que impide guardar una edición: lo de `validarCambios` y los obligatorios que falten, aunque ya faltaran antes. */
+/** Si el único cambio es desactivar a la persona. El responsable puede llegar con otras mayúsculas: es el mismo. */
+const soloDesactiva = (nuevo: DatosEditables, anterior: DatosEditables): boolean =>
+  anterior.activado &&
+  !nuevo.activado &&
+  (Object.keys(anterior) as CampoDatos[]).every(
+    (campo) =>
+      campo === "activado" ||
+      nuevo[campo] === anterior[campo] ||
+      (campo === "responsable" &&
+        nuevo.responsable?.toLowerCase() === anterior.responsable?.toLowerCase()),
+  );
+
+/**
+ * Lo que impide guardar una edición: lo de `validarCambios` y los obligatorios que falten, aunque ya faltaran
+ * antes. Para solo desactivar no se exigen: retirar un acceso no puede esperar a que se averigüe un dato.
+ */
 export const validarDatos = (nuevo: DatosEditables, anterior: DatosEditables): ErroresDatos => ({
-  ...obligatoriosQueFaltan(nuevo),
+  ...(!soloDesactiva(nuevo, anterior) && obligatoriosQueFaltan(nuevo)),
   ...validarCambios(nuevo, anterior),
 });
 

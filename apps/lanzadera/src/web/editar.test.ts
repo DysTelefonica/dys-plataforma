@@ -147,6 +147,18 @@ describe("validarDatos", () => {
     });
   });
 
+  it("no se exigen si lo único que cambia es desactivar; reactivar o cambiar algo más, sí", () => {
+    const faltan = {
+      usuarioRed: "El usuario de red es obligatorio.",
+      matricula: "La matrícula es obligatoria.",
+    };
+    const inactiva = { ...sinValor, activado: false };
+    expect(validarDatos(inactiva, sinValor)).toEqual({});
+    expect(validarDatos({ ...inactiva, telefono: "900" }, sinValor)).toEqual(faltan);
+    expect(validarDatos({ ...inactiva, administrador: true }, sinValor)).toEqual(faltan);
+    expect(validarDatos(sinValor, inactiva)).toEqual(faltan);
+  });
+
   it("en el alta no se exigen antes de enviar: el servidor sabe si la persona ya está en el legacy", () => {
     expect(validarCambios(sinValor, sinValor)).toEqual({});
     expect(validarCambios({ ...sinValor, movil: "6\u0007" }, sinValor)).toEqual({

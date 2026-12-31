@@ -503,6 +503,31 @@ describe("S3 · obligatorios, recortes y longitudes", () => {
     expect((await fila(JORGE)).jefedelusuario).toBe("uprueba25");
   });
 
+  it("sin matrícula ni usuario de red se puede desactivar, pero no reactivar ni cambiar algo más", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { matricula: null, usuariored: null });
+    const faltan = {
+      matricula: "La matrícula es obligatoria.",
+      usuarioRed: "El usuario de red es obligatorio.",
+    };
+    const activa = await foto();
+    const conMas = await cambiar(cookie, id, { activado: false, telefono: "900 333 444" });
+    expect(conMas.statusCode).toBe(400);
+    expect(conMas.json().campos).toEqual(faltan);
+    expect(await foto()).toEqual(activa);
+
+    const baja = await cambiar(cookie, id, { activado: false });
+    expect(baja.statusCode, baja.body).toBe(200);
+    expect(await fila(LUCIA)).toMatchObject({ activado: 0, matricula: null, usuariored: null });
+
+    const inactiva = await foto();
+    const reactivar = await cambiar(cookie, id, { activado: true });
+    expect(reactivar.statusCode).toBe(400);
+    expect(reactivar.json().campos).toEqual(faltan);
+    expect(await foto()).toEqual(inactiva);
+  });
+
   it("los mensajes nombran el campo", async () => {
     const id = await idDe(LUCIA);
     const cookie = await comoMarta();

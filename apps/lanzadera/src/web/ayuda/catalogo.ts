@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/shared/personas.ts": "64e599f303ba",
+      "src/shared/personas.ts": "7bd9b7e9d6a4",
     },
   },
   {
@@ -379,7 +379,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/web/editar.ts": "fbdfb38c5be4",
-      "src/shared/personas.ts": "64e599f303ba",
+      "src/shared/personas.ts": "7bd9b7e9d6a4",
     },
   },
   {
@@ -408,7 +408,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para desactivar a la persona, ponga «Activado» en «No» y guarde. Para reactivarla o desbloquearla, ponga «Activado» en «Sí» y guarde.",
     ],
     contenido: [
-      "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar. El nombre, la matrícula y el usuario de red son obligatorios: si alguno estaba sin valor, hay que indicarlo para guardar cualquier cambio.",
+      "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar. El nombre, la matrícula y el usuario de red son obligatorios: si alguno estaba sin valor, hay que indicarlo para guardar cualquier cambio. Para solo desactivar a la persona no se exigen la matrícula ni el usuario de red.",
       "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
       "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Una persona con fecha de baja no se puede reactivar desde aquí. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
