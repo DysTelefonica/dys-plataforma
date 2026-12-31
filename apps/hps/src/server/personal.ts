@@ -15,7 +15,9 @@ export type FilaPersonal = {
   empresaUsuario: string | null;
   empresaTramitadora: string | null;
   expediente: string | null;
-  hps: Record<Ambito, { estado: string | null }>;
+  hps: Record<Ambito, { estado: string | null; motivoIrregular: string | null }>;
+  requiereCurso: boolean;
+  semaforoVerde: boolean;
   referenciaBaja: string | null;
 };
 
@@ -28,6 +30,7 @@ const FLAG_ESTADO = {
   baja: "con_baja",
   "sin orden de renovación": "renovacion_si",
   "pendiente de renovación": "pendiente",
+  irregular: "irregular",
 } as const;
 type EstadoConFlag = keyof typeof FLAG_ESTADO;
 const NO_POSEE = "no posee";
@@ -73,19 +76,24 @@ export async function consultaPersonal(
       SELECT (${hoy.toISOString()}::timestamptz AT TIME ZONE 'Europe/Madrid')::date AS hoy
     ),
     fechas AS (
-      SELECT h.idusuario, h.tipohps, dia.hoy,
+      SELECT h.idusuario, h.tipohps, h.grado, dia.hoy,
         (dia.hoy + interval '9 months')::date AS limite,
         h.f_concesion::date AS fc, h.f_caducidad::date AS fk, h.f_solicitud::date AS fs,
-        h.f_baja IS NOT NULL AS con_baja, lower(h.renovacion) AS renovacion
+        h.f_baja IS NOT NULL AS con_baja, lower(h.renovacion) AS renovacion,
+        h.grado <> '' AND EXISTS (
+          SELECT FROM hpst_legacy.tbhpsgrado g
+          WHERE g.tipohps = h.tipohps AND lower(g.grado) = lower(h.grado)
+        ) AS con_grado
       FROM hpst_legacy.tbhps h CROSS JOIN dia
     ),
     resumen AS (
-      SELECT idusuario,
+      SELECT idusuario, bool_or(fc IS NOT NULL) AS con_concesion,
         bool_or(con_baja OR (renovacion = 'no' AND fk < hoy)) AS con_baja
       FROM fechas GROUP BY idusuario
     ),
     persona AS (
-      SELECT u.*, u.f_baja IS NOT NULL OR coalesce(r.con_baja, false) AS ubaja
+      SELECT u.*, u.f_baja IS NOT NULL OR coalesce(r.con_baja, false) AS ubaja,
+        coalesce(r.con_concesion, false) AND u.f_curso IS NULL AS sin_curso
       FROM hpst_legacy.tbusuarios u LEFT JOIN resumen r ON r.idusuario = u.id
     ),
     flags AS (
@@ -99,8 +107,20 @@ export async function consultaPersonal(
           AND fs IS NOT NULL AND fk IS NOT NULL AS pendiente
       FROM fechas f JOIN persona p ON p.id = f.idusuario
     ),
-    hps AS (
+    motivos AS (
       SELECT *,
+        CASE
+          WHEN ubaja THEN NULL
+          WHEN renovacion = 'no' AND solicitada THEN 'HPS Solicitada con Renovación No'
+          WHEN fc IS NOT NULL AND fk IS NULL THEN 'HPS Con Fecha de Concesión y no de Caducidad'
+          WHEN fc IS NULL AND fk IS NOT NULL THEN 'HPS Con Fecha de Caducidad y no de Concesión'
+          WHEN fc > fk THEN 'HPS Con Fecha de Caducidad anterior a la de Concesión'
+          WHEN fc IS NOT NULL AND con_grado IS NOT TRUE
+            THEN 'HPS Con Fecha de Concesión y de Caducidad sin Grado reconocido'
+          WHEN fs < fc THEN 'HPS Activo con Fecha de solicitud anterior a la de concesión'
+          WHEN solicitada AND con_grado IS NOT TRUE
+            THEN 'HPS Con Fecha de Solicitud sin Grado reconocido'
+        END AS motivo,
         CASE
           WHEN ubaja THEN NULL
           WHEN a_punto AND renovacion = 'no' THEN 'A punto de Caducar con Renovación No'
@@ -115,15 +135,19 @@ export async function consultaPersonal(
           ELSE 'Pendiente de Renovación'
         END AS estado
       FROM flags
-    )
+    ),
+    hps AS (SELECT *, motivo IS NOT NULL AS irregular FROM motivos)
     SELECT p.id, p.dni, trim(concat(p.nombre, ' ', p.apellido_1, ' ', p.apellido_2)) AS usuario,
       eu.nombre AS "empresaUsuario", et.nombre AS "empresaTramitadora", e.codexp AS expediente,
       json_build_object(${sql.join(
         AMBITOS.map(
           (a) => sql`${sql.lit(a)}, json_build_object(
-            'estado', ${sql.ref(`${a}.estado`)})`,
+            'estado', ${sql.ref(`${a}.estado`)}, 'motivoIrregular', ${sql.ref(`${a}.motivo`)})`,
         ),
       )}) AS hps,
+      p.sin_curso AS "requiereCurso",
+      NOT p.sin_curso AND coalesce(${enAlgunAmbito((a) => sql.ref(`${a}.activo`))}, false)
+        AS "semaforoVerde",
       p.referenciabaja AS "referenciaBaja"
     FROM persona p
     LEFT JOIN expedientes_legacy.tbsuministradores eu ON eu.idsuministrador = p.idempresausuario
