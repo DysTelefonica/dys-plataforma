@@ -242,9 +242,10 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "ES04",
-    titulo: "Baja segura: bloqueo 409 con dependencias y eliminación limpia sin dependencias",
+    titulo:
+      "Baja de un registro con sus adjuntos y relaciones de una vez, tras confirmar los recuentos",
     criterio:
-      "Impide eliminar registros con adjuntos o relaciones mostrando recuentos exactos (409) y elimina definitivamente registros sin dependencias (204) redirigiendo al buscador con aviso.",
+      "Muestra cuántos adjuntos y relaciones se eliminarán con el registro; si han cambiado, no elimina nada (409) y muestra los nuevos; al confirmarlos lo elimina todo (204) y el registro relacionado sigue existiendo sin la relación.",
   },
   {
     id: "ES05",
@@ -278,9 +279,9 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "FA02",
-    titulo: "Quitar adjunto desde el panel izquierdo y desbloquear la baja segura",
+    titulo: "Quitar un adjunto desde el panel izquierdo",
     criterio:
-      "Con un adjunto la baja del registro queda bloqueada (409); al quitar el adjunto desde el panel izquierdo (204) desaparece y el registro puede eliminarse limpiamente (204).",
+      "Al quitar el adjunto desde el panel izquierdo (204) desaparece de la ficha y el registro se elimina después sin adjuntos ni relaciones (204).",
   },
   {
     id: "FA03",

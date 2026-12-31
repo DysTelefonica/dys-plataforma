@@ -19,9 +19,7 @@ import { PARTES } from "./partes";
  * Prepara un entorno limpio y desechable para el UAT: un postgres:16 en un puerto aleatorio, las
  * migraciones, la semilla sintética (`ALLOW_DEV_SEED=1`, con contraseñas aleatorias de esta ejecución),
  * `uat/datos/preparacion-ficha.sql` y la aplicación compilada. Al terminar retira el contenedor.
- * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. La aplicación lleva `E2E_CARPETA_ENTRADA`
- * apuntando a una carpeta temporal propia (`UAT_CARPETA_E2E`), nunca a una carpeta real de E2E: allí
- * entrega Enlazar a E2E el JSON de la familia. Los anexos van a otra carpeta temporal propia
+ * `UAT_OMITIR_BUILD=1` reutiliza `dist/` si ya está compilado. Los anexos van a una carpeta temporal propia
  * (`UAT_CARPETA_ANEXOS`, `ANEXOS_ALMACEN=fs`) con los ficheros de los anexos sembrados por `preparacion-ficha.sql` (P4).
  */
 
@@ -67,7 +65,6 @@ export default async function setup(): Promise<() => Promise<void>> {
   const claveBd = randomBytes(16).toString("hex");
   const passwordUat = randomBytes(18).toString("base64url");
   const passwordUatAdmin = randomBytes(18).toString("base64url");
-  const carpetaE2e = mkdtempSync(join(tmpdir(), "expedientes-web-uat-e2e-"));
   const carpetaAnexos = mkdtempSync(join(tmpdir(), "expedientes-web-uat-anexos-"));
   for (const [id, nombre, contenido] of ANEXOS_SEMBRADOS) {
     const dir = join(carpetaAnexos, "ANEXOS", String(id).padStart(5, "0"));
@@ -86,7 +83,6 @@ export default async function setup(): Promise<() => Promise<void>> {
     } catch {
       // ya retirado
     }
-    rmSync(carpetaE2e, { recursive: true, force: true });
     rmSync(carpetaAnexos, { recursive: true, force: true });
   };
 
@@ -160,7 +156,6 @@ export default async function setup(): Promise<() => Promise<void>> {
         NODE_ENV: "development",
         PORT: String(puerto),
         APP_COMMIT: "uat",
-        E2E_CARPETA_ENTRADA: carpetaE2e,
         ANEXOS_ALMACEN: "fs",
         ANEXOS_FS_RAIZ: carpetaAnexos,
       },
@@ -176,7 +171,6 @@ export default async function setup(): Promise<() => Promise<void>> {
     process.env.UAT_PASSWORD = passwordUat;
     process.env.UAT_PASSWORD_ADMIN = passwordUatAdmin;
     process.env.UAT_DATABASE_URL = databaseUrl;
-    process.env.UAT_CARPETA_E2E = carpetaE2e;
     process.env.UAT_CARPETA_ANEXOS = carpetaAnexos;
     process.env.UAT_APP_LOG = join(RESULTADOS, "app.log");
   } catch (e) {

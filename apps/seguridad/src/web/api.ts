@@ -14,6 +14,7 @@ import {
   CABECERA_CONFIRMAR_ACTUAR,
   type CuerpoEdicionRegistro,
   type CuerpoEscrituraRegistro,
+  type RecuentosBaja,
 } from "../shared/escritura";
 import { CABECERA_NOMBRE_ADJUNTO, type CuerpoCrearRelacion } from "../shared/fase3";
 import {
@@ -185,9 +186,11 @@ export const actualizarRegistro = async (
 export const eliminarRegistro = async (
   idTipo: number,
   id: number,
+  { adjuntos, relaciones }: RecuentosBaja,
   confirmarActuar?: boolean,
 ): Promise<void> => {
-  await responder(`/api/registros/${idTipo}/${id}`, {
+  const ruta = `/api/registros/${idTipo}/${id}?adjuntos=${adjuntos}&relaciones=${relaciones}`;
+  await responder(ruta, {
     method: "DELETE",
     headers: cabecerasEscritura(false, confirmarActuar),
   });

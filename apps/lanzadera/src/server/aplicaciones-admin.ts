@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import type { FichaAplicacion, ResumenAplicacion } from "../shared/aplicaciones.js";
 import { sinEspacios } from "../shared/personas.js";
+import { APLICACIONES_LEGACY, type AplicacionLegacy } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
 import { esSi } from "./permisos-legacy.js";
 
@@ -30,6 +31,14 @@ export async function listaAplicaciones(db: Kysely<Database>): Promise<ResumenAp
       titulo: sinEspacios(f.tituloaplicacion),
     }))
     .sort((a, b) => ORDEN_ESPANOL.compare(a.nombre, b.nombre) || a.id - b.id);
+}
+
+/** Las aplicaciones del fichero que no tienen fila en `tbaplicaciones`: la web no las crea ni las ofrece. */
+export async function aplicacionesSinFila(db: Kysely<Database>): Promise<AplicacionLegacy[]> {
+  const { rows } = await sql<{ idaplicacion: number }>`
+    SELECT idaplicacion FROM lanzadera_legacy.tbaplicaciones`.execute(db);
+  const conFila = new Set(rows.map((f) => f.idaplicacion));
+  return APLICACIONES_LEGACY.filter((a) => !conFila.has(a.idaplicacion));
 }
 
 /** La réplica de esta instalación es de una versión anterior y no tiene las columnas de la ficha. */

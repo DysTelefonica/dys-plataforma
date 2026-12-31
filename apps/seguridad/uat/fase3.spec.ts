@@ -262,14 +262,14 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   let nuevoId: number | undefined;
   const nombreArchivo = "prueba-fase3-quitar.pdf";
-  const contenidoPdf = Buffer.from("%PDF-1.4\nAdjunto temporal para baja segura\n%%EOF\n", "utf8");
+  const contenidoPdf = Buffer.from("%PDF-1.4\nAdjunto temporal para quitar\n%%EOF\n", "utf8");
 
   try {
     nuevoId = await crearRegistroApi(p, url, 18, {
       asunto: "Prueba UAT quitar adjunto y baja 2026",
       fecha: "2026-04-22",
       juridicas: { tde: true, tme: false, tsol: false, tis: false },
-      notas: "Registro temporal con un adjunto para desbloquear baja segura.",
+      notas: "Registro temporal con un adjunto.",
       camposEspecificos: { referenciacertificado: "CRT-UAT-FA02" },
     });
     const adjunto = await subirAdjuntoApi(p, url, 18, nuevoId, nombreArchivo, contenidoPdf);
@@ -283,35 +283,6 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
       }),
     ).toBeVisible();
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
-
-    // Record deletion must be blocked (UI banner + server 409) while the attachment exists.
-    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
-    const modalBloqueado = dialogoEliminarRegistro(p);
-    await expect(modalBloqueado).toBeVisible();
-    await expect(modalBloqueado.getByRole("alert")).toContainText(
-      "No se puede eliminar este registro porque tiene 1 documento adjunto.",
-    );
-    await expect(
-      modalBloqueado.getByRole("button", { name: "Eliminar definitivamente", exact: true }),
-    ).toBeDisabled();
-    await modalBloqueado.getByRole("button", { name: "Cancelar", exact: true }).click();
-    await expect(modalBloqueado).toHaveCount(0);
-
-    const respuestaBloqueo = await p.request.delete(
-      `${url}/seguridad/api/registros/18/${nuevoId}`,
-      { headers: cabecerasBase() },
-    );
-    expect(respuestaBloqueo.status()).toBe(409);
-    const cuerpoBloqueo = (await respuestaBloqueo.json()) as {
-      codigo?: string;
-      adjuntos?: number;
-      relaciones?: number;
-    };
-    expect(cuerpoBloqueo).toMatchObject({
-      codigo: "registro_con_dependencias",
-      adjuntos: 1,
-      relaciones: 0,
-    });
 
     // Remove the attachment from the left panel via the confirmation modal.
     const itemAdjunto = panelContexto(p).locator(".ficha-adjunto-item", {
@@ -341,10 +312,11 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Este registro no tiene documentos adjuntos.");
     await captura(p, "FA02");
 
-    // With zero dependencies left, the record can now be deleted cleanly (204).
+    // Without attachments or relations, the confirmation only speaks of the record.
     await p.getByRole("button", { name: "Eliminar", exact: true }).click();
     const modalConfirmar = dialogoEliminarRegistro(p);
     await expect(modalConfirmar).toBeVisible();
+    await expect(modalConfirmar.getByRole("alert")).not.toContainText("también");
     const botonDefinitivo = modalConfirmar.getByRole("button", {
       name: "Eliminar definitivamente",
       exact: true,

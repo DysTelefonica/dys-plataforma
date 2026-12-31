@@ -69,6 +69,11 @@ export function App() {
         </a>
         {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
         <Cabecera me={me} />
+        {me.entornoPruebas && (
+          <p className="aviso-pruebas" role="note" aria-label="Entorno de pruebas">
+            <b>Entorno de pruebas:</b> los datos no son reales.
+          </p>
+        )}
         <div className="shell">
           <Menu me={me} />
           <main id="main">
@@ -141,7 +146,7 @@ export function App() {
               />
               <Route
                 path="/nc-auditoria"
-                element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria caducada={caducada} />}
+                element={tecnico ? SOLO_CALIDAD : <BuscarNcAuditoria me={me} caducada={caducada} />}
               />
               <Route
                 path="/nc-auditoria/:id"
