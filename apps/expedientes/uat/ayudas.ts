@@ -126,13 +126,13 @@ export async function abrirBusqueda(page: Page, consulta?: string) {
   await expect(page.locator(".bq-trio")).toBeVisible();
 }
 
-/** Contador de capturas por caso: `U05-1-slug.png`, `U05-2-slug.png`… */
+/** Contador de capturas por caso: `U05-1-slug.jpg`, `U05-2-slug.jpg`… */
 const contadores = new Map<string, number>();
 
 function siguienteRuta(id: string, slug: string): string {
   const n = (contadores.get(id) ?? 0) + 1;
   contadores.set(id, n);
-  return join(EVIDENCIAS, `${id}-${n}-${slug}.png`);
+  return join(EVIDENCIAS, `${id}-${n}-${slug}.jpg`);
 }
 
 /** Tamaño de la ventana solo para la captura (`ancho` y `alto` en píxeles); después se restaura. */
@@ -159,7 +159,7 @@ export async function foto(page: Page, id: string, slug: string, tam?: TamanoFot
   }
   try {
     const conVentanaModal = await page.getByRole("dialog").first().isVisible();
-    await page.screenshot({ path: ruta, fullPage: !conVentanaModal });
+    await page.screenshot({ path: ruta, quality: 80, fullPage: !conVentanaModal });
   } finally {
     if (tam && original) await page.setViewportSize(original);
   }
@@ -245,7 +245,7 @@ export async function fotoLibro(page: Page, id: string, slug: string, vista: Vis
   try {
     await visor.setViewportSize({ width: 1700, height: 600 });
     await visor.setContent(htmlLibro(vista));
-    await visor.screenshot({ path: ruta, fullPage: true });
+    await visor.screenshot({ path: ruta, quality: 80, fullPage: true });
   } finally {
     await visor.close();
   }
