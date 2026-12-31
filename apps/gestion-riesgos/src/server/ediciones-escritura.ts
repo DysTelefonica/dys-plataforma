@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import { z } from "zod";
 import {
   type ActualizarEdicionBody,
@@ -10,6 +10,7 @@ import {
   marcarUltimaPublicacionBodySchema,
   type UltimaPublicacionResponse,
 } from "../shared/ediciones-escritura.js";
+import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import {
   calcularFechaMaxProximaPublicacion,
@@ -294,7 +295,7 @@ async function marcarUltimaPublicacionDb(
  * `tbproyectos.fechacierre`.
  */
 async function reabrirEdicionDb(
-  db: Kysely<Database>,
+  trx: Transaction<Database>,
   identidad: Identidad,
   idProyecto: number,
   idEdicion: number,
@@ -302,12 +303,12 @@ async function reabrirEdicionDb(
   { estado: 200; datos: EdicionReabiertaResponse } | { estado: 403 | 404 | 409; error: string }
 > {
   const [proyecto, ediciones] = await Promise.all([
-    db
+    trx
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
       .selectAll()
       .where("idproyecto", "=", idProyecto)
       .executeTakeFirst(),
-    db
+    trx
       .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
       .selectAll()
       .where("idproyecto", "=", idProyecto)
@@ -351,108 +352,109 @@ async function reabrirEdicionDb(
   const fechaMaxDate = parsearFechaLocal(fechaMaxIso);
   const fechaCierreLimpiada = proyecto.fechacierre != null;
 
-  const resultado = await db.transaction().execute(async (trx) => {
-    // 1. Restore PM actions `fechafinreal` from `tbriesgosplanmitigaciondetallereversa` (`Edicion.AbrirAccionesDatos:2712-2765`).
-    const [accionesPmConFin, reversasPm] = await Promise.all([
-      trx
-        .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle as d")
-        .innerJoin(
-          "gestion_riesgos_legacy.tbriesgosplanmitigacionppal as p",
-          "p.idmitigacion",
-          "d.idmitigacion",
-        )
-        .innerJoin("gestion_riesgos_legacy.tbriesgos as r", "r.idriesgo", "p.idriesgo")
-        .select(["d.idaccionmitigacion", "d.fechafinreal"])
-        .where("r.idedicion", "=", idEdicion)
-        .where("d.fechafinreal", "is not", null)
-        .execute(),
-      trx
-        .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa")
-        .select(["idaccionmitigacion", "fechafinreal"])
-        .where("idedicion", "=", idEdicion)
-        .execute(),
-    ]);
-
-    const reversaPmPorId = new Map(reversasPm.map((r) => [r.idaccionmitigacion, r.fechafinreal]));
-    let accionesPmRestauradas = 0;
-    for (const accion of accionesPmConFin) {
-      if (!reversaPmPorId.has(accion.idaccionmitigacion)) continue;
-      await trx
-        .updateTable("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
-        .set({ fechafinreal: reversaPmPorId.get(accion.idaccionmitigacion) ?? null })
-        .where("idaccionmitigacion", "=", accion.idaccionmitigacion)
-        .execute();
-      accionesPmRestauradas += 1;
-    }
-
-    // 2. Restore PC actions `fechafinreal` from `tbriesgosplancontingenciadetallereversa` (`Edicion.AbrirAccionesDatos:2767-2805`).
-    const [accionesPcConFin, reversasPc] = await Promise.all([
-      trx
-        .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle as d")
-        .innerJoin(
-          "gestion_riesgos_legacy.tbriesgosplancontingenciappal as p",
-          "p.idcontingencia",
-          "d.idcontingencia",
-        )
-        .innerJoin("gestion_riesgos_legacy.tbriesgos as r", "r.idriesgo", "p.idriesgo")
-        .select(["d.idaccioncontingencia", "d.fechafinreal"])
-        .where("r.idedicion", "=", idEdicion)
-        .where("d.fechafinreal", "is not", null)
-        .execute(),
-      trx
-        .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa")
-        .select(["idaccioncontingencia", "fechafinreal"])
-        .where("idedicion", "=", idEdicion)
-        .execute(),
-    ]);
-
-    const reversaPcPorId = new Map(reversasPc.map((r) => [r.idaccioncontingencia, r.fechafinreal]));
-    let accionesPcRestauradas = 0;
-    for (const accion of accionesPcConFin) {
-      if (!reversaPcPorId.has(accion.idaccioncontingencia)) continue;
-      await trx
-        .updateTable("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle")
-        .set({ fechafinreal: reversaPcPorId.get(accion.idaccioncontingencia) ?? null })
-        .where("idaccioncontingencia", "=", accion.idaccioncontingencia)
-        .execute();
-      accionesPcRestauradas += 1;
-    }
-
-    // 3. Delete consumed reverse rows (`Edicion.AbrirAccionesEliminarReversas:2810-2836`).
-    const delPm = await trx
-      .deleteFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa")
+  // 1. Restore PM actions `fechafinreal` from `tbriesgosplanmitigaciondetallereversa` (`Edicion.AbrirAccionesDatos:2712-2765`).
+  const [accionesPmConFin, reversasPm] = await Promise.all([
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle as d")
+      .innerJoin(
+        "gestion_riesgos_legacy.tbriesgosplanmitigacionppal as p",
+        "p.idmitigacion",
+        "d.idmitigacion",
+      )
+      .innerJoin("gestion_riesgos_legacy.tbriesgos as r", "r.idriesgo", "p.idriesgo")
+      .select(["d.idaccionmitigacion", "d.fechafinreal"])
+      .where("r.idedicion", "=", idEdicion)
+      .where("d.fechafinreal", "is not", null)
+      .execute(),
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa")
+      .select(["idaccionmitigacion", "fechafinreal"])
       .where("idedicion", "=", idEdicion)
-      .executeTakeFirst();
-    const delPc = await trx
-      .deleteFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa")
-      .where("idedicion", "=", idEdicion)
-      .executeTakeFirst();
+      .execute(),
+  ]);
 
-    // 4. Clear publication fields on edition (`Edicion.EliminarPublicacion:4029-4031`); NEVER delete from `agedo20_legacy.tbdocumentos`.
+  const reversaPmPorId = new Map(reversasPm.map((r) => [r.idaccionmitigacion, r.fechafinreal]));
+  let accionesPmRestauradas = 0;
+  for (const accion of accionesPmConFin) {
+    if (!reversaPmPorId.has(accion.idaccionmitigacion)) continue;
     await trx
-      .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
-      .set({
-        fechapublicacion: null,
-        iddocumentoagedo: null,
-        nombrearchivoinforme: null,
-        fechamaxproximapublicacion: fechaMaxDate,
-        fechaultimocambio: ahora,
-        usuarioultimocambio: identidad.nombre,
-      })
+      .updateTable("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
+      .set({ fechafinreal: reversaPmPorId.get(accion.idaccionmitigacion) ?? null })
+      .where("idaccionmitigacion", "=", accion.idaccionmitigacion)
+      .execute();
+    accionesPmRestauradas += 1;
+  }
+
+  // 2. Restore PC actions `fechafinreal` from `tbriesgosplancontingenciadetallereversa` (`Edicion.AbrirAccionesDatos:2767-2805`).
+  const [accionesPcConFin, reversasPc] = await Promise.all([
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle as d")
+      .innerJoin(
+        "gestion_riesgos_legacy.tbriesgosplancontingenciappal as p",
+        "p.idcontingencia",
+        "d.idcontingencia",
+      )
+      .innerJoin("gestion_riesgos_legacy.tbriesgos as r", "r.idriesgo", "p.idriesgo")
+      .select(["d.idaccioncontingencia", "d.fechafinreal"])
+      .where("r.idedicion", "=", idEdicion)
+      .where("d.fechafinreal", "is not", null)
+      .execute(),
+    trx
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa")
+      .select(["idaccioncontingencia", "fechafinreal"])
       .where("idedicion", "=", idEdicion)
-      .execute();
+      .execute(),
+  ]);
 
-    // 5. Clear `tbproyectos.fechacierre` and restore `fechamaxproximapublicacion` (`Proyecto.Abrir:1563-1567`).
+  const reversaPcPorId = new Map(reversasPc.map((r) => [r.idaccioncontingencia, r.fechafinreal]));
+  let accionesPcRestauradas = 0;
+  for (const accion of accionesPcConFin) {
+    if (!reversaPcPorId.has(accion.idaccioncontingencia)) continue;
     await trx
-      .updateTable("gestion_riesgos_legacy.tbproyectos")
-      .set({
-        fechacierre: null,
-        fechamaxproximapublicacion: fechaMaxDate,
-      })
-      .where("idproyecto", "=", idProyecto)
+      .updateTable("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle")
+      .set({ fechafinreal: reversaPcPorId.get(accion.idaccioncontingencia) ?? null })
+      .where("idaccioncontingencia", "=", accion.idaccioncontingencia)
       .execute();
+    accionesPcRestauradas += 1;
+  }
 
-    return {
+  // 3. Delete consumed reverse rows (`Edicion.AbrirAccionesEliminarReversas:2810-2836`).
+  const delPm = await trx
+    .deleteFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetallereversa")
+    .where("idedicion", "=", idEdicion)
+    .executeTakeFirst();
+  const delPc = await trx
+    .deleteFrom("gestion_riesgos_legacy.tbriesgosplancontingenciadetallereversa")
+    .where("idedicion", "=", idEdicion)
+    .executeTakeFirst();
+
+  // 4. Clear publication fields on edition (`Edicion.EliminarPublicacion:4029-4031`); NEVER delete from `agedo20_legacy.tbdocumentos`.
+  await trx
+    .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
+    .set({
+      fechapublicacion: null,
+      iddocumentoagedo: null,
+      nombrearchivoinforme: null,
+      fechamaxproximapublicacion: fechaMaxDate,
+      fechaultimocambio: ahora,
+      usuarioultimocambio: identidad.nombre,
+    })
+    .where("idedicion", "=", idEdicion)
+    .execute();
+
+  // 5. Clear `tbproyectos.fechacierre` and restore `fechamaxproximapublicacion` (`Proyecto.Abrir:1563-1567`).
+  await trx
+    .updateTable("gestion_riesgos_legacy.tbproyectos")
+    .set({
+      fechacierre: null,
+      fechamaxproximapublicacion: fechaMaxDate,
+    })
+    .where("idproyecto", "=", idProyecto)
+    .execute();
+
+  return {
+    estado: 200,
+    datos: {
       reabierta: true as const,
       idProyecto,
       idEdicion,
@@ -463,10 +465,8 @@ async function reabrirEdicionDb(
       reversasPcEliminadas: Number(delPc.numDeletedRows),
       fechaCierreLimpiada,
       fechaMaxProximaPublicacion: fechaMaxIso,
-    };
-  });
-
-  return { estado: 200, datos: resultado };
+    },
+  };
 }
 
 /**
@@ -702,7 +702,8 @@ export function registrarRutasEdicionesEscritura(
 
   app.post("/api/gestiones/:id/ediciones/:idEdicion/reabrir", async (request, reply) => {
     if (rechazarSiVerComo(request, reply)) return;
-    if (!request.identidad) throw new Error("Falta la identidad");
+    const { identidad } = request;
+    if (!identidad) throw new Error("Falta la identidad");
     if (!esDeCalidad(request.identidad)) {
       return reply.code(403).send({ error: SOLO_CALIDAD_REABRIR });
     }
@@ -715,11 +716,8 @@ export function registrarRutasEdicionesEscritura(
         .send({ error: "El identificador de proyecto o edición no es válido." });
     }
 
-    const res = await reabrirEdicionDb(
-      db,
-      request.identidad,
-      params.data.id,
-      params.data.idEdicion,
+    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+      reabrirEdicionDb(trx, identidad, params.data.id, params.data.idEdicion),
     );
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;

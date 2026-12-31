@@ -4,30 +4,33 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
-import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { conectarConRolRestringido } from "./permisos-rol.js";
+import { type BdTemporal, bloqueando, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
 let bd: BdTemporal;
 let claves: Claves;
 let app: FastifyInstance;
+let restringida: Awaited<ReturnType<typeof conectarConRolRestringido>>;
 
 beforeEach(async () => {
   bd = await crearBd(true);
   await sembrar(bd.db, "2026-12-29", REPARTO_PROPIO);
   claves = await crearClaves();
+  restringida = await conectarConRolRestringido(bd);
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
     logger,
-    db: createDb<Database>(bd.url, logger),
+    db: restringida.db,
   });
 });
 
 afterEach(async () => {
   await app.close();
+  await restringida.retirarRol();
   await bd.cerrar();
 });
 
@@ -364,6 +367,21 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
       SELECT iddocumento FROM agedo20_legacy.tbdocumentos WHERE iddocumento = 777
     `.execute(bd.db);
     expect(agedoRow.rows).toHaveLength(1);
+  });
+
+  it("dos reaperturas simultáneas: la segunda ve la edición ya abierta y responde 409", async () => {
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`.execute(
+      bd.db,
+    );
+    const headers = await cabecerasCalidad();
+    const reabrir = () =>
+      app.inject({ method: "POST", url: "/api/gestiones/1/ediciones/2/reabrir", headers });
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [reabrir(), reabrir()],
+    );
+    expect(respuestas.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   });
 
   it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy", async () => {
