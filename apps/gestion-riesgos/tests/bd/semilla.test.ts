@@ -93,6 +93,7 @@ describe("en una réplica recién creada", () => {
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciappal")).toBe(1);
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle")).toBe(2);
     expect(await contar("gestion_riesgos_legacy.tbbibliotecariesgos")).toBe(3);
+    expect(await contar("control_cambios_legacy.tbaplicacionesversiones")).toBe(2);
   });
 
   it("cada riesgo lleva el estado que le corresponde y un valor de los catálogos", async () => {

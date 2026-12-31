@@ -36,7 +36,7 @@ import {
 } from "./proyectos-escritura-logica.js";
 import { escaparLike, esSi, fechaIso } from "./publicabilidad.js";
 
-const ID_APLICACION_RIESGOS = 5;
+export const ID_APLICACION_RIESGOS = 5;
 const LIMITE_EXPEDIENTES = 50;
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";

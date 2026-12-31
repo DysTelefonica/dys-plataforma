@@ -337,6 +337,30 @@ export type Database = {
     valores: string;
     explicacion: string | null;
   };
+  "control_cambios_legacy.tbaplicacionesversiones": {
+    idversion: number;
+    idaplicacion: number | null;
+    version: string | null;
+    descripcion: string | null;
+    fechainicio: Date | null;
+    fechafin: Date | null;
+    versionprincipal: string | null;
+    urlrequisitosprevios: string | null;
+  };
+  "control_cambios_legacy.tbversioncambios": {
+    idcambio: number;
+    idversion: number | null;
+    codcambio: string;
+    nombrecambio: string | null;
+    descripcioncambio: string | null;
+    esbug: string | null;
+    esmejora: string | null;
+  };
+  "control_cambios_legacy.tbcambiodocumentos": {
+    iddoc: number;
+    idcambio: number | null;
+    urldocumento: string | null;
+  };
 };
 
 /** Server code requests `Database`; migrations create tables and use `unknown`. */

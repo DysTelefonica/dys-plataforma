@@ -582,6 +582,49 @@ function datosDe(hoy: string, r: Reparto): Tablas {
         estado: "Planificada",
       },
     ],
+    "control_cambios_legacy.tbaplicacionesversiones": [
+      {
+        idversion: 1,
+        idaplicacion: ID_APLICACION,
+        version: "2026-001",
+        descripcion: "Primera versión de prueba con el buscador de gestiones.",
+        fechainicio: fecha(hoy, -90),
+        fechafin: fecha(hoy, -60),
+        versionprincipal: "Sí",
+        urlrequisitosprevios: "requisitos-prueba-001.pdf",
+      },
+      {
+        idversion: 2,
+        idaplicacion: ID_APLICACION,
+        version: "2026-002",
+        descripcion: "Correcciones de prueba sobre el listado.",
+        fechainicio: fecha(hoy, -30),
+        versionprincipal: "No",
+      },
+    ],
+    "control_cambios_legacy.tbversioncambios": [
+      {
+        idcambio: 1,
+        idversion: 1,
+        codcambio: "PRUEBA-001",
+        nombrecambio: "Buscador de gestiones",
+        descripcioncambio: "Se añade la búsqueda por expediente.",
+        esbug: "No",
+        esmejora: "Sí",
+      },
+      {
+        idcambio: 2,
+        idversion: 1,
+        codcambio: "PRUEBA-002",
+        nombrecambio: "Orden de los riesgos",
+        descripcioncambio: "Se corrige el orden por prioridad.",
+        esbug: "Sí",
+        esmejora: "No",
+      },
+    ],
+    "control_cambios_legacy.tbcambiodocumentos": [
+      { iddoc: 1, idcambio: 1, urldocumento: "manual-prueba-buscador.pdf" },
+    ],
   };
 }
 
