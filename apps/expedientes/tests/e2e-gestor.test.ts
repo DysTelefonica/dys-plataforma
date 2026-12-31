@@ -43,7 +43,7 @@ const FAMILIA = [AM, LOTE_A, LOTE_B, BAS];
 const IDS = [AM, LOTE_A, LOTE_B, BAS, IND, IND2, SIN_ENLACE];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00:00 en Madrid
 const FECHA_FIJA = "2026-12-14 11:00:00";
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 
 type Datos = { titulo?: string; codexp?: string; nemotecnico?: string };
 

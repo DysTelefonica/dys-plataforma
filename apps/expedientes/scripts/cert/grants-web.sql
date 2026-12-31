@@ -33,7 +33,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON expedientes_legacy.tbcomerciales, expedi
 GRANT SELECT, INSERT ON expedientes_legacy.tbe2ecola TO <rol_web>;
 GRANT SELECT, INSERT, UPDATE ON expedientes_legacy.tbe2eenlaces, expedientes_legacy.tbultimocambio, expedientes_legacy.tbconfmostrarestado TO <rol_web>;
 
--- Solo estas dos secuencias: las columnas de identidad (BY DEFAULT y ALWAYS) no necesitan USAGE. `tbexpedientes.ordinale2e` usa nextval explícito y `tbe2ecola.ordinale2e` es DEFAULT nextval, así que cualquier INSERT que lo omita también necesita USAGE (SANEAMIENTO, `odd/tasks/recorrido-otras-aplicaciones.md` L5).
+-- Solo estas tres secuencias: las columnas de identidad (BY DEFAULT y ALWAYS) no necesitan USAGE. `tbexpedientes.ordinale2e` y `tbe2ecola.ordinale2e` usan nextval explícito; el segundo es además DEFAULT nextval, así que cualquier INSERT que lo omita también necesita USAGE (SANEAMIENTO, `odd/tasks/recorrido-otras-aplicaciones.md` L5).
+GRANT USAGE ON SEQUENCE expedientes_legacy.tbreservaordinale2ecola_id_seq TO <rol_web>;
+-- Contador anterior de la cola: esta versión no lo usa. Se conserva para poder volver a la imagen anterior y se retirará después.
 GRANT USAGE ON SEQUENCE expedientes_legacy.tbe2ecola_ordinale2e_seq TO <rol_web>;
 GRANT USAGE ON SEQUENCE expedientes_legacy.tbexpedientes_ordinale2e_seq TO <rol_web>;
 

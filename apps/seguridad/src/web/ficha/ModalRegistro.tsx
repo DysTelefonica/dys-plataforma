@@ -34,6 +34,8 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     }) => crearRegistro(idTipo, cuerpo, confirmarActuar),
     onSuccess: async (creada) => {
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
+      // Read again the next time they are needed.
+      await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
       onCerrar();
       navigate(`/registros/${creada.idTipo}/${creada.id}`, {
         state: {

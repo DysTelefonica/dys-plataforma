@@ -97,21 +97,24 @@ export const resultadoCambioTipoSchema = z.object({
 export type ResultadoCambioTipo = z.infer<typeof resultadoCambioTipoSchema>;
 
 /** Candidatos a padre (`getColBusquedaParaCambio`): por palabra clave en Nº Exp., título o nemotécnico. */
-export const MAX_PADRES = 50;
 export const consultaPadresSchema = z.strictObject({ q: z.string().trim().min(1).max(100) });
 
 export const padreCandidatoSchema = z.object({
   id: z.number().int(),
   tipo: z.enum(["AM", "C", "L", "B"]),
+  /** El código largo o, si no tiene, el Nº Exp. */
   codigo: z.string(),
+  /** El Nº Exp. (`CodExp`), que es el que enseña el Access. */
+  codexp: z.string(),
   titulo: z.string(),
   nemotecnico: z.string().nullable(),
+  /** Fechas de inicio y fin de contrato y de fin de garantía (AAAA-MM-DD). */
+  inicio: z.string().nullable(),
+  fin: z.string().nullable(),
+  finGarantia: z.string().nullable(),
 });
 export type PadreCandidato = z.infer<typeof padreCandidatoSchema>;
 
-export const padresSchema = z.object({
-  padres: z.array(padreCandidatoSchema),
-  /** Hay más coincidencias que las devueltas: conviene afinar la palabra clave. */
-  truncada: z.boolean(),
-});
+/** Todas las coincidencias, sin tope, como el Access. */
+export const padresSchema = z.object({ padres: z.array(padreCandidatoSchema) });
 export type Padres = z.infer<typeof padresSchema>;

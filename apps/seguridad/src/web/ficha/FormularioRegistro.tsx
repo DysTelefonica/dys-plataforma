@@ -11,6 +11,7 @@ import {
   maxLongitudCampo,
   maxLongitudNotas,
   obtenerTipo,
+  ofreceValoresUsados,
   TIPOS_CERTIFICADOS,
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
@@ -120,7 +121,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
   const [confirmarActuar, setConfirmarActuar] = useState(false);
 
   const tipo: DefinicionTipo = obtenerTipo(idTipo) ?? primerTipo;
-  const tieneListas = useMemo(() => tipo.campos.some((c) => c.tipo === "lista"), [tipo]);
+  const tieneListas = useMemo(() => tipo.campos.some(ofreceValoresUsados), [tipo]);
   const modoActuar = me.suplantacion?.modo === "actuar";
 
   const opcionesQuery = useQuery({
@@ -428,7 +429,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                 );
               }
 
-              if (campo.tipo === "lista") {
+              if (ofreceValoresUsados(campo)) {
                 const idLista = `${prefijoId}-lista-${campo.columna}`;
                 const opciones = combinarOpcionesLista(
                   campo,
