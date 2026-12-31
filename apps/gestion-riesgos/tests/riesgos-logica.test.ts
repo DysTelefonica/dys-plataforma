@@ -300,6 +300,18 @@ describe("validarRiesgo (Riesgo.cls:4689-4930)", () => {
     expect(sinCausa.errores.join(" ")).toContain("causa raíz");
   });
 
+  it("solo admite las cuatro estrategias de mitigación", () => {
+    for (const mitigacion of ["Aceptar", "Evitar", "Reducir", "Transferir"]) {
+      expect(validarRiesgo({ ...base(), mitigacion }).ok, mitigacion).toBe(true);
+    }
+    for (const mitigacion of ["Mitigar", ""]) {
+      expect(validarRiesgo({ ...base(), mitigacion }), mitigacion).toMatchObject({
+        ok: false,
+        estadoHttp: 400,
+      });
+    }
+  });
+
   it("prohíbe a Técnico crear un riesgo con origen Oferta (403)", () => {
     const res = validarRiesgo({ ...base(), esTecnico: true, origen: "Oferta" });
     expect(res.ok).toBe(false);

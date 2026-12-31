@@ -120,6 +120,12 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(opciones.responsablesAutorizados).toContain(REPARTO_PROPIO.tecnico1.nombre);
     expect(opciones.suministradoresEdicion).toContain("Empresa Prueba A");
     expect(opciones.matrizValoracion.length).toBe(25);
+    expect(opciones.estrategiasMitigacion.map((e: { valor: string }) => e.valor)).toEqual([
+      "Aceptar",
+      "Evitar",
+      "Reducir",
+      "Transferir",
+    ]);
     // R001 (id=3) existed in Ed. 2 -> not deletable; R003 (id=4) and R004 (id=5) born in Ed. 3 -> deletable.
     expect(opciones.riesgosEliminablesIds).not.toContain(3);
     expect(opciones.riesgosEliminablesIds).toContain(4);
