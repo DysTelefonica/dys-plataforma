@@ -115,17 +115,30 @@ describe("las funciones retiradas y las añadidas después del cierre", () => {
   const datos: Catalogo = {
     ...DATOS,
     funciones: [
-      { ...contestada, marca: "retirada" },
-      comentada,
+      {
+        ...contestada,
+        marca: "retirada",
+        preguntada: { nombre: "Nombre de antes", descripcion: "Texto de antes." },
+      },
+      {
+        ...comentada,
+        preguntada: { nombre: "Otro nombre", descripcion: comentada.descripcion },
+      },
       { ...sinRespuesta, marca: "posterior" },
     ],
   };
+
+  const PREGUNTADA =
+    /<details[^>]*><summary>La descripción ha cambiado desde que se preguntó<\/summary><p>Nombre de antes\. Texto de antes\.<\/p><\/details>/g;
 
   it("la pantalla marca la retirada con texto, enseña su respuesta y no cuenta la posterior", () => {
     const html = pintar(datos).replaceAll("<!-- -->", "");
     expect(html.match(/Ya no existe en el Access 2026-013/g)).toHaveLength(1);
     expect(html).toContain("Ya no la utilizo");
     expect(html).toContain("Respondió 1 de 2 funciones (50 %).");
+    expect(html.match(PREGUNTADA)).toHaveLength(1);
+    // Con la misma descripción, lo que ha cambiado es el nombre.
+    expect(html).toContain("<summary>El nombre ha cambiado desde que se preguntó</summary>");
   });
 
   it("los resultados marcan las dos y no enseñan recuentos de la posterior", () => {
@@ -160,5 +173,7 @@ describe("las funciones retiradas y las añadidas después del cierre", () => {
     expect(fila("EXP-103")).toContain("No se preguntó");
     expect(fila("EXP-103").match(/<td/g)).toHaveLength(1);
     expect(html).toContain("2 de 2 funciones.");
+    expect(fila("EXP-101")).toMatch(PREGUNTADA);
+    expect(html.match(PREGUNTADA)).toHaveLength(1);
   });
 });

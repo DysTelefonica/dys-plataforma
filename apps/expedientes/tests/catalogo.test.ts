@@ -25,6 +25,11 @@ const RETIRADAS = ["EXP-069", "EXP-070", "EXP-071", "EXP-072", "EXP-083", "EXP-0
 /** Añadidas después del cierre: de EXP-186 a EXP-200. */
 const POSTERIORES = Array.from({ length: 15 }, (_, i) => `EXP-${186 + i}`);
 
+/** Las que cambiaron de sentido o de alcance: conservan el texto que se preguntó. */
+const CAMBIADAS = [14, 17, 37, 44, 74, 100, 117, 130, 143, 168, 172, 174, 175].map(
+  (n) => `EXP-${String(n).padStart(3, "0")}`,
+);
+
 /** Las funciones que se preguntaron, con cualquier versión del catálogo. */
 const TOTAL = 143;
 
@@ -192,6 +197,22 @@ describe("GET /api/catalogo", () => {
     expect([...funciones.map((f) => f.id), ...EXCLUIDAS].sort()).toEqual(
       Array.from({ length: 200 }, (_, n) => `EXP-${String(n + 1).padStart(3, "0")}`),
     );
+  });
+
+  it("trece funciones, y solo ellas, llevan el texto que se preguntó, distinto del actual", async () => {
+    const cuerpo = (await leer(await sesionDe(app, TRAMITADORA))).json();
+    type Texto = { nombre?: string; descripcion: string };
+    const funciones: (Required<Texto> & { id: string; preguntada?: Texto })[] = cuerpo.funciones;
+    const con = funciones.filter((f) => "preguntada" in f);
+    expect(con.map((f) => f.id).sort()).toEqual(CAMBIADAS);
+    for (const { id, nombre, descripcion, preguntada } of con) {
+      expect({ nombre, ...preguntada }, id).not.toEqual({ nombre, descripcion });
+    }
+    // Solo dos cambiaron de nombre; en EXP-100 la descripción es la misma.
+    expect(con.filter((f) => f.preguntada?.nombre).map((f) => f.id)).toEqual([
+      "EXP-100",
+      "EXP-175",
+    ]);
   });
 
   it("responde 401 sin sesión", async () => {
@@ -516,12 +537,12 @@ describe("GET /api/catalogo/resultados", () => {
   });
 });
 
-/** Las filas del Excel, con sus nueve columnas: una celda vacía es `null`. */
+/** Las filas del Excel, con sus diez columnas: una celda vacía es `null`. */
 async function filasDe(contenido: Buffer) {
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(contenido as unknown as ExcelJS.Buffer);
   const filas = (libro.worksheets[0]?.getSheetValues().slice(1) ?? []) as unknown[][];
-  return filas.map((fila) => Array.from({ length: 9 }, (_, i) => fila[i + 1] ?? null));
+  return filas.map((fila) => Array.from({ length: 10 }, (_, i) => fila[i + 1] ?? null));
 }
 
 describe("GET /api/catalogo/resultados.xlsx", () => {
@@ -555,6 +576,7 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       "Ha terminado",
       "Versión",
       "Situación",
+      "Descripción que se preguntó",
     ]);
     expect(filas.slice(1).map((f) => f.slice(0, 8))).toEqual([
       // Orden por nombre de la persona: «Consulta 03» va antes que «Tramitadora 01».
@@ -699,6 +721,26 @@ describe("poner al día el catálogo no cambia los resultados del cuestionario c
   it("el Excel dice en la última columna cuáles ya no existen", async () => {
     const retirada = "Ya no existe en el Access 2026-013";
     expect((await excel()).map((f) => f[8])).toEqual([retirada, null, retirada, retirada]);
+  });
+
+  it("el Excel lleva la descripción que se preguntó solo en las trece que cambiaron", async () => {
+    await bd.db.deleteFrom("expedientes.catalogo_respuestas").execute();
+    const { funciones } = (await leer(await sesionDe(app, CONSULTA))).json();
+    for (const f of funciones) await responder(CONSULTA, f.id, "queda");
+    const filas = await excel();
+    expect(filas).toHaveLength(TOTAL);
+    const textos = new Map(filas.filter((f) => f[9] !== null).map((f) => [f[1], f[9]]));
+    expect([...textos.keys()]).toEqual(CAMBIADAS);
+    expect(textos.get("EXP-117")).toBe(
+      "Elimina el vínculo del documento con el expediente tras confirmar.",
+    );
+    // Con el nombre que tenía delante, en las dos que cambiaron de nombre.
+    expect(textos.get("EXP-100")).toBe(
+      "Entidades: alta rápida de comercial, CPV, lugar, PECAL o RAC. Botones «+» que crean un valor nuevo del catálogo sin salir de la ficha.",
+    );
+    expect(textos.get("EXP-175")).toMatch(
+      /^Comprobaciones AGEDYS: responsables obligatorios y no quitar AGEDYS\. Para expedientes AGEDYS exige/,
+    );
   });
 });
 

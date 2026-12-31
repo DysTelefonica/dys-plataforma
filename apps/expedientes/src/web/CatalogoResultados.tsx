@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Me } from "../shared/auth";
 import { ETIQUETA_DECISION, ETIQUETA_MARCA, sePregunto } from "../shared/catalogo";
 import { exportarResultadosCatalogo, fetchCatalogo, fetchResultadosCatalogo } from "./api";
+import { TextoPreguntado } from "./Catalogo";
 import { filtrarResultados, hayDiscrepancia } from "./catalogo-filtros";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
@@ -168,6 +169,7 @@ function Resultados() {
                         <span className="badge b-blu">{ETIQUETA_MARCA[funcion.marca]}</span>
                       )}
                       {hayDiscrepancia(resultado) && <span className="badge b-amb">Discrepan</span>}
+                      <TextoPreguntado funcion={funcion} />
                     </th>
                     <td className="num" data-l="Se queda">
                       {resultado.queda}

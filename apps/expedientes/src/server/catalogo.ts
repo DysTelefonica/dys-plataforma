@@ -9,6 +9,7 @@ import {
   ETIQUETA_MARCA,
   type Resultados,
   sePregunto,
+  textoPreguntado,
 } from "../shared/catalogo.js";
 import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
 import type { Database } from "./db.js";
@@ -168,6 +169,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
           c6: f.cierre === null ? "No" : "Sí",
           c7: f.version,
           c8: funcion.marca ? ETIQUETA_MARCA[funcion.marca] : null,
+          c9: textoPreguntado(funcion),
         },
       ];
     });
@@ -187,6 +189,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
           { cabecera: "Ha terminado", tipo: "texto", ancho: 13 },
           { cabecera: "Versión", tipo: "texto", ancho: 10 },
           { cabecera: "Situación", tipo: "texto", ancho: 36 },
+          { cabecera: "Descripción que se preguntó", tipo: "texto", ancho: 60 },
         ],
       },
     );

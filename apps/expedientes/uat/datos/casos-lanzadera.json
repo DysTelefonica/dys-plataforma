@@ -162,15 +162,15 @@
     "titulo": "El cuestionario de funciones está cerrado: se consulta, no se contesta",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADA una persona con respuestas guardadas, CUANDO abre el cuestionario de funciones o llama a su API para cambiarlas, ENTONCES ve sus respuestas y comentarios solo para lectura con el aviso de que está cerrado y el enlace al catálogo de Expedientes en Desarrollo, y la API responde 410 sin cambiar ninguna fila; quien no tiene respuestas ve el aviso y el enlace, y las administradoras siguen viendo los resultados, con las funciones retiradas y las añadidas después del cierre marcadas y sin cambiar los totales.",
+    "criterio": "DADA una persona con respuestas guardadas, CUANDO abre el cuestionario de funciones o llama a su API para cambiarlas, ENTONCES ve sus respuestas y comentarios solo para lectura con el aviso de que está cerrado y el enlace al catálogo de Expedientes en Desarrollo, y la API responde 410 sin cambiar ninguna fila; quien no tiene respuestas ve el aviso y el enlace, y las administradoras siguen viendo los resultados, con las funciones retiradas y las añadidas después del cierre marcadas y sin cambiar los totales; en las que cambiaron de sentido se puede leer el texto que se preguntó.",
     "pasos": [
-      "Insertar tres respuestas, una a una función retirada (EXP-083), y un «He terminado» de una tramitadora, abrir /catalogo y anotar el contenido de las tres tablas.",
+      "Insertar tres respuestas, una a una función retirada (EXP-083), y un «He terminado» de una tramitadora, abrir /catalogo, desplegar con el teclado el texto que se preguntó en EXP-014 y anotar el contenido de las tres tablas.",
       "Desde esa página, enviar PUT a /api/catalogo/respuestas/EXP-008, a una función que no existe y a /api/catalogo/terminado; comparar las tablas.",
       "Pulsar el enlace del aviso.",
       "Abrir /catalogo como una persona sin respuestas.",
-      "Abrir /catalogo/resultados como administradora, también a 360 px."
+      "Abrir /catalogo/resultados como administradora, también a 360 px, y desplegar el texto que se preguntó en EXP-175."
     ],
-    "esperado": "Las respuestas y el comentario se ven sin controles para contestar ni terminar, con el aviso y el enlace /desarrollo/catalogo/expedientes. Las tres llamadas devuelven 410 «… ahora se contesta en «Desarrollo» …» y las tres tablas quedan idénticas. El enlace abre otra página completa de la misma dirección. Sin respuestas se lee «No hay respuestas guardadas a su nombre.» con el aviso y el enlace. Los resultados se ven con «Exportar a Excel». Se lee «Respondió 3 de 143 funciones» y, en los resultados, «3 de 143»; EXP-083 lleva «Ya no existe en el Access 2026-013» en las dos pantallas y las 15 nuevas, solo en los resultados, «Añadida después del cierre» y «No se preguntó». Los distintivos caben a 360 px.",
+    "esperado": "Las respuestas y el comentario se ven sin controles para contestar ni terminar, con el aviso y el enlace /desarrollo/catalogo/expedientes. Las tres llamadas devuelven 410 «… ahora se contesta en «Desarrollo» …» y las tres tablas quedan idénticas. El enlace abre otra página completa de la misma dirección. Sin respuestas se lee «No hay respuestas guardadas a su nombre.» con el aviso y el enlace. Los resultados se ven con «Exportar a Excel». Se lee «Respondió 3 de 143 funciones» y, en los resultados, «3 de 143»; EXP-083 lleva «Ya no existe en el Access 2026-013» en las dos pantallas y las 15 nuevas, solo en los resultados, «Añadida después del cierre» y «No se preguntó». «La descripción ha cambiado desde que se preguntó» sale en EXP-014 y, en los resultados, en 12 funciones; EXP-100 lleva «El nombre ha cambiado desde que se preguntó». Al desplegarlos se lee el texto original, con el nombre de entonces en EXP-175. Los distintivos y ese texto caben a 360 px.",
     "ref": "src/server/catalogo.ts · src/web/Catalogo.tsx"
   },
   {

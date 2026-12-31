@@ -110,6 +110,9 @@
       "descripcion": "Escribiendo una palabra (y pulsando Intro o el botón de buscar) filtra los expedientes cuyo título o nemotécnico la contienen, o cuyo código o identificador es exactamente ese.",
       "donde": "Menú principal › Búsqueda de Expedientes › cuadro «palabra clave» (cabecera)",
       "quien": "Todos los usuarios",
+      "preguntada": {
+        "descripcion": "Escribiendo una palabra (y pulsando Intro o el botón de buscar) filtra los expedientes cuyo código corto o nemotécnico la contienen."
+      },
       "uso": "normal"
     },
     {
@@ -128,6 +131,9 @@
       "descripcion": "Elige un código de expediente de la lista, que contiene los de todos los expedientes.",
       "donde": "Menú principal › Búsqueda de Expedientes › lista «Nº EXP»",
       "quien": "Todos los usuarios",
+      "preguntada": {
+        "descripcion": "Elige un código de expediente de la lista (se rellena sólo con los expedientes vivos)."
+      },
       "uso": "normal"
     },
     {
@@ -281,6 +287,9 @@
       "descripcion": "Texto que indica el último cambio hecho por la propia persona: en qué expediente y cuándo.",
       "donde": "Menú principal › Búsqueda de Expedientes › pie de la pantalla",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Texto que indica quién modificó el último expediente, cuál y cuándo."
+      },
       "uso": "normal"
     },
     {
@@ -329,6 +338,9 @@
       "descripcion": "Filtra por título o nemotécnico que contengan la palabra, o por código o identificador exactos.",
       "donde": "Menú de técnicos › Búsqueda Simplificada › palabra clave",
       "quien": "Técnicos",
+      "preguntada": {
+        "descripcion": "Filtra por código corto o nemotécnico."
+      },
       "uso": "normal"
     },
     {
@@ -569,6 +581,9 @@
       "descripcion": "Vuelve a guardar la copia de las entidades del expediente (comerciales, PECAL, responsables…) que leen otras aplicaciones; los informes de Expedientes ya no dependen de ella.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › icono «Actualizar para informe» (pie)",
       "quien": "Todos los usuarios",
+      "preguntada": {
+        "descripcion": "Vuelve a guardar las entidades del expediente (comerciales, CPV, responsables…) para que los informes salgan al día."
+      },
       "uso": "normal"
     },
     {
@@ -770,6 +785,10 @@
       "descripcion": "Botones «+» que crean un valor nuevo del catálogo sin salir de la ficha.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › botones «+» de COMERCIALES, CPV'S, PECALES y RAC'S",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "nombre": "Entidades: alta rápida de comercial, CPV, lugar, PECAL o RAC",
+        "descripcion": "Botones «+» que crean un valor nuevo del catálogo sin salir de la ficha."
+      },
       "uso": "normal"
     },
     {
@@ -906,6 +925,9 @@
       "descripcion": "Elimina el documento del expediente, con su archivo, tras confirmar.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Anexos › eliminar",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Elimina el vínculo del documento con el expediente tras confirmar."
+      },
       "uso": "normal"
     },
     {
@@ -1005,6 +1027,9 @@
       "descripcion": "Elimina el expediente seleccionado tras confirmar. No lo permite si tiene derivados, si lo usa otra aplicación o si tiene un enlace o un envío a E2E pendiente. Avisa si no se ha podido refrescar la lista.",
       "donde": "Menú principal › Búsqueda de Expedientes › botón «Eliminar» de la lista",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Elimina el expediente seleccionado (AM, lote o basado) tras confirmar; avisa si queda algún resto sin refrescar."
+      },
       "uso": "normal"
     },
     {
@@ -1113,6 +1138,9 @@
       "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si la empresa se usa en algún expediente, en HPS, en Solicitudes HPS o en Gestión de Riesgos.",
       "donde": "Menú principal › Entidades › Empresas › Eliminar",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Elimina el registro seleccionado tras confirmar; no deja borrar si algún expediente lo usa o si es una opción estructural."
+      },
       "uso": "normal"
     },
     {
@@ -1339,6 +1367,9 @@
       "descripcion": "Pone en la cola de envío a E2E el expediente seleccionado con toda su familia, para que salga en el siguiente ciclo.",
       "donde": "Menú principal › Entidades › Gestor E2E › Exportar a E2E ahora",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Lanza de inmediato el envío de los cambios pendientes a E2E."
+      },
       "uso": "normal"
     },
     {
@@ -1375,6 +1406,9 @@
       "descripcion": "Antes de guardar se exige título, tipo coherente (AM, lote, basado o individual), código de expediente (salvo lotes), orden numérico, «Aplica AGEDYS» y «Aplica estado»; si está adjudicado y tiene PECAL, también un responsable de calidad.",
       "donde": "Ficha del expediente › Registrar",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Antes de guardar se exige título, tipo coherente (AM, lote, basado o individual), código de expediente (salvo lotes), orden numérico, «Aplica AGEDYS» y «Aplica estado»."
+      },
       "uso": "normal"
     },
     {
@@ -1393,6 +1427,9 @@
       "descripcion": "Si el expediente aplica estado, no deja guardar con fechas incoherentes (p. ej. inicio de contrato sin fin, o certificación sin firma).",
       "donde": "Ficha del expediente › Registrar",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "descripcion": "Si el expediente aplica estado, avisa de fechas incoherentes (p. ej. inicio de contrato sin fin, o certificación sin firma)."
+      },
       "uso": "normal"
     },
     {
@@ -1402,6 +1439,10 @@
       "descripcion": "No deja desmarcar AGEDYS si el expediente ya tiene DPD vinculados.",
       "donde": "Ficha del expediente › General",
       "quien": "Sólo administradores",
+      "preguntada": {
+        "nombre": "Comprobaciones AGEDYS: responsables obligatorios y no quitar AGEDYS",
+        "descripcion": "Para expedientes AGEDYS exige al menos un responsable con envío de correo y un jefe de proyecto; no deja desmarcar AGEDYS si ya tiene DPD vinculados."
+      },
       "uso": "normal"
     },
     {

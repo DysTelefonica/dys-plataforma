@@ -7,6 +7,7 @@ import {
   ETIQUETA_MARCA,
   type Funcion,
   type Respuesta,
+  textoPreguntado,
 } from "../shared/catalogo";
 import { fetchCatalogo } from "./api";
 import {
@@ -26,6 +27,21 @@ export const ENLACE_CATALOGO = "/desarrollo/catalogo/expedientes";
 
 const VACIA: Respuesta = { decision: null, comentario: "" };
 
+/** El texto al que contestó la persona, plegado; nada si la función no ha cambiado desde entonces. */
+export function TextoPreguntado({ funcion }: { funcion: Funcion }) {
+  const texto = textoPreguntado(funcion);
+  if (!texto) return null;
+  return (
+    <details className="ct-pregunta">
+      <summary>
+        {funcion.preguntada?.descripcion === funcion.descripcion ? "El nombre" : "La descripción"}{" "}
+        ha cambiado desde que se preguntó
+      </summary>
+      <p>{texto}</p>
+    </details>
+  );
+}
+
 function TarjetaFuncion({ funcion, respuesta }: { funcion: Funcion; respuesta: Respuesta }) {
   const nota = notaDeUso(funcion.uso);
   const d = respuesta.decision;
@@ -42,6 +58,7 @@ function TarjetaFuncion({ funcion, respuesta }: { funcion: Funcion; respuesta: R
         {funcion.marca && <span className="badge b-blu">{ETIQUETA_MARCA[funcion.marca]}</span>}
       </header>
       <p>{funcion.descripcion}</p>
+      <TextoPreguntado funcion={funcion} />
       <p className="ct-donde">
         <b>Dónde está:</b> {funcion.donde}
       </p>
