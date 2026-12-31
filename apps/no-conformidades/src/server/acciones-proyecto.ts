@@ -16,10 +16,10 @@ import {
 import type { PersonaElegible } from "../shared/alta-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
 import { type ClaseNc, type FilaComun, NC_PROYECTO, guardada as ncGuardada } from "./clase-nc.js";
+import { confirmadoEn, impedida } from "./confirmar.js";
 import { DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
-  BORRADA,
   conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
@@ -193,7 +193,7 @@ export type Cambio = (
 
 /**
  * Una acción o una tarea de esa NC, su histórico y lo que hay que recalcular: todo o nada. `conFichero`, si además se
- * guarda una evidencia.
+ * guarda una evidencia; `confirmado`, si también se puede en una borrada.
  */
 export const escribir = (
   db: Kysely<Database>,
@@ -202,6 +202,7 @@ export const escribir = (
   cambio: Cambio,
   clase = NC_PROYECTO,
   conFichero = false,
+  confirmado?: string,
 ): Promise<Respuesta> => {
   const { origen, calculo, documentos } = clase;
   // Otra alta a la vez ha usado el mismo número: se calcula de nuevo.
@@ -210,8 +211,8 @@ export const escribir = (
     if (conFichero) await documentos.bloquear(trx, id);
     const nc = await clase.leer(trx, id);
     if (!nc) return rechazo(404, NO_EXISTE);
-    const motivo = nc.borrado !== 0 ? BORRADA : clase.sinAcciones(nc);
-    if (motivo) return rechazo(409, motivo);
+    const rechazada = impedida(clase, nc, "acciones", clase.sinAcciones(nc), confirmado);
+    if (rechazada) return rechazada;
     const escrita = await cambio(trx, id, nc);
     if ("cuerpo" in escrita) return escrita;
 
@@ -376,7 +377,7 @@ export function rutasAcciones(
     };
   });
 
-  rutas.post(ruta, async ({ identidad, params, body }, reply) => {
+  rutas.post(ruta, async ({ identidad, params, body, headers }, reply) => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const id = idSchema.safeParse((params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -384,7 +385,8 @@ export function rutasAcciones(
     const peticion = z.looseObject({}).catch({}).parse(body);
     const cambio = crear(clase, peticion, await clase.responsables(db));
     const persona = firmante(identidad);
-    const { estado, cuerpo } = await escribirAccion(db, id.data, persona, cambio, clase);
+    const si = confirmadoEn(headers);
+    const { estado, cuerpo } = await escribirAccion(db, id.data, persona, cambio, clase, false, si);
     return reply.code(estado).send(cuerpo);
   });
 

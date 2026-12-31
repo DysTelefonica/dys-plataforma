@@ -99,7 +99,7 @@ describe("con --replica", () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
       stdout:
-        "Success: 0001_condor_legacy\nSuccess: 0002_expedientes_legacy\nSuccess: 0003_lanzadera_legacy\nSuccess: 0004_noconformidades_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+        "Success: 0001_condor_legacy\nSuccess: 0002_expedientes_legacy\nSuccess: 0003_lanzadera_legacy\nSuccess: 0004_noconformidades_legacy\nSuccess: 0005_lanzadera_permisos_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
@@ -107,7 +107,7 @@ describe("con --replica", () => {
     expect(await contenido()).toEqual(antes);
   });
 
-  it("crea las 29 tablas de condor_legacy y solo las 6 externas que lee la web", async () => {
+  it("crea las 29 tablas de condor_legacy y solo las 7 externas que lee la web", async () => {
     expect(migrar("--replica").status).toBe(0);
     const { rows } = await sql<{ tabla: string }>`
       SELECT schemaname || '.' || tablename AS tabla FROM pg_tables
@@ -122,6 +122,7 @@ describe("con --replica", () => {
       "expedientes_legacy.tbexpedientessuministradores",
       "expedientes_legacy.tbsuministradores",
       "lanzadera_legacy.tbusuariosaplicaciones",
+      "lanzadera_legacy.tbusuariosaplicacionespermisos",
       "noconformidades_legacy.tbnoconformidades",
     ]);
   });

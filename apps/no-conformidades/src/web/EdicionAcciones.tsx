@@ -184,7 +184,7 @@ function FormularioAccion({
               hecho: "Acción grabada.",
               ...(accion
                 ? { ademas: fraseEstado(guardada, nc.base) }
-                : { atencion: avisoSigueCerrada(guardada, nc.sinAccion) }),
+                : { atencion: avisoSigueCerrada(guardada) }),
             });
           },
           f.rechazar,
@@ -529,6 +529,7 @@ export function EdicionAcciones() {
   const [abierta, setAbierta] = useState<Abierta>();
   const anadir = useRef<HTMLButtonElement>(null);
   const motivo = impedimento(nc, me.rol, "acciones");
+  const borrada = nc.estado === "BORRADA";
   const incompleta = nc.porCompletar.includes("general");
   const cerrar = () => setAbierta(undefined);
 
@@ -547,6 +548,7 @@ export function EdicionAcciones() {
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la acción ${accion.numero}`}
               onClick={() => setAbierta({ que: "accion", accion })}
             >
@@ -567,6 +569,7 @@ export function EdicionAcciones() {
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la tarea ${accion.numero}.${tarea.numero}`}
               onClick={() => setAbierta({ que: "tarea", accion, tarea })}
             >
@@ -622,10 +625,10 @@ export function EdicionAcciones() {
           </button>
         </div>
       )}
-      {!motivo && nc.sinAccion && (
-        <p className="note blu">
-          En «General» dice que no requiere acciones correctivas, y por eso está cerrada. Aun así se
-          pueden añadir.
+      {!motivo && borrada && (
+        <p className="note">
+          Está borrada. Puede añadir y eliminar acciones y tareas, confirmándolo; para editarlas,
+          primero hay que habilitarla.
         </p>
       )}
       <Acciones base={nc.base} acciones={nc.acciones} mandos={mandos} />
