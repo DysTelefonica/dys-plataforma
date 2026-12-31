@@ -42,7 +42,7 @@ Son de lectura; sin `DATABASE_URL` responden 503. Los contratos, que comparten e
 El alta, solo para Calidad y administradores (contratos en `src/shared/alta-proyecto.ts`). Su pantalla está en `/nc/nueva`:
 
 - `GET /api/nc-proyecto/alta/opciones`: los tipos, los responsables de Calidad y los jefes de proyecto entre los que se elige. De cada persona, `valor` es lo que se guarda.
-- `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas.
+- `GET /api/expedientes`: la búsqueda de expedientes, por identificador, nemotécnico o título (`q`) y por responsable de Calidad (`calidad`), en páginas. También la usan los filtros de la búsqueda y de Seguimiento, así que esta la tiene cualquiera con acceso; a un técnico le llegan sin personas ni jurídicas.
 - `POST /api/nc-proyecto`: crea la no conformidad y responde 201 con su `id` y su `codigo`. Si falta algo o no es válido, responde 400 con todo a la vez: `campos` lleva un mensaje por cada campo. Si quien la crea no tiene usuario de red, responde 409 y no guarda nada.
 
 El alta de una vinculada a otra, solo para Calidad y administradores (contrato en `src/shared/vinculada-proyecto.ts`). Su pantalla está en `/nc/proyecto/<id>/vinculada`:
@@ -121,7 +121,7 @@ Los indicadores de proyecto, solo para Calidad y administradores (contratos en `
 De auditorías, solo para Calidad y administradores (contratos en `src/shared/auditorias.ts`):
 
 - `GET /api/auditorias`: las auditorías, por año y tipo, con cuántas no conformidades tiene cada una y sus documentos.
-- `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto.
+- `GET /api/nc-auditoria` y `GET /api/nc-auditoria/opciones`: la lista de sus no conformidades y los valores de los filtros, como las de proyecto. En `inicial`, «Abiertas» y la persona como responsable de implantación, aunque no esté entre los `responsables`.
 - `GET /api/nc-auditoria/:id` y sus tres históricos (`/:id/historial`, `/acciones/:id/historial` y `/tareas/:id/historial`): la ficha de una, como la de proyecto.
 - `GET /api/nc-auditoria/documentos/:id`: descarga el fichero de un documento de auditoría, como el de proyecto.
 

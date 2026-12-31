@@ -105,5 +105,7 @@ const opcionSchema = z.object({ id: z.number().int(), nombre: z.string() });
 export const opcionesNcAuditoriaSchema = z.object({
   auditorias: z.array(opcionSchema),
   responsables: z.array(opcionSchema),
+  /** Los filtros con los que empieza quien ha entrado. Se pueden quitar: no son un permiso. */
+  inicial: z.object({ estado: z.literal(ABIERTAS), responsable: z.number().int().optional() }),
 });
 export type OpcionesNcAuditoria = z.infer<typeof opcionesNcAuditoriaSchema>;
