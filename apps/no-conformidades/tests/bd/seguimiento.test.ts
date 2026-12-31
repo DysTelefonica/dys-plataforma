@@ -99,12 +99,21 @@ describe("tareas", () => {
     async (ambito) => {
       const estadoCon = async (filtro: string) =>
         (await tareas(`${ambito}/tareas?size=200${filtro}`)).items.find((t) => t.id === 511);
-      const activa = { prevista: HOY, estado: "ACTIVA" };
-      expect(await estadoCon("")).toMatchObject(activa);
-      expect(await estadoCon("&estado=ACTIVA")).toMatchObject(activa);
-      for (const filtro of ["PENDIENTES", "PTEREPLANIFICAR"]) {
-        const pendiente = { prevista: HOY, estado: "PTEREPLANIFICAR" };
-        expect(await estadoCon(`&estado=${filtro}`)).toMatchObject(pendiente);
+      // La de auditoría de la semilla venció ayer.
+      const vence = (fecha: string) =>
+        sql`UPDATE noconformidades_legacy.tbncauditoriaaccionesrealizadas
+          SET fechafinprevista = ${fecha}::date WHERE idaccionrealizada = 511`.execute(bd.db);
+      await vence(HOY);
+      try {
+        const activa = { prevista: HOY, estado: "ACTIVA" };
+        expect(await estadoCon("")).toMatchObject(activa);
+        expect(await estadoCon("&estado=ACTIVA")).toMatchObject(activa);
+        for (const filtro of ["PENDIENTES", "PTEREPLANIFICAR"]) {
+          const pendiente = { prevista: HOY, estado: "PTEREPLANIFICAR" };
+          expect(await estadoCon(`&estado=${filtro}`)).toMatchObject(pendiente);
+        }
+      } finally {
+        await vence(dia(-1));
       }
     },
   );

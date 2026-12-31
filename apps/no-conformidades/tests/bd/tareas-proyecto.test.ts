@@ -342,13 +342,13 @@ describe("dar de alta una tarea", () => {
   });
 
   it.each([
-    ["ayer", -1, "PTEREPLANIFICAR", "PTEREPLANIFICAR", "ENEJECUCIONFUERADEPLAZO"],
-    // En el seguimiento ya está pendiente (constructor.bas:6479); en la ficha sigue activa (ARProyecto.cls:143).
-    ["hoy", 0, "PTEREPLANIFICAR", "ACTIVA", "ENEJECUCION"],
-    ["mañana", 1, "ACTIVA", "ACTIVA", "ENEJECUCION"],
+    ["ayer", -1, true, "PTEREPLANIFICAR", "ENEJECUCIONFUERADEPLAZO"],
+    // Ya está entre las pendientes (constructor.bas:6479), pero sigue activa (ARProyecto.cls:143).
+    ["hoy", 0, true, "ACTIVA", "ENEJECUCION"],
+    ["mañana", 1, false, "ACTIVA", "ENEJECUCION"],
   ])(
     "si vence %s: su ficha, lo que se guarda, su NC y el seguimiento",
-    async (_dia, n, enSeguimiento, enFicha, enNc) => {
+    async (_dia, n, entrePendientes, enFicha, enNc) => {
       const id = await nuevaNc();
       const accion = await nuevaAccion(id);
       const finPrevisto = new Date(Date.parse(hoyEnMadrid()) + n * 86_400_000)
@@ -365,8 +365,8 @@ describe("dar de alta una tarea", () => {
         (
           await llamar("GET", `/api/seguimiento/proyecto/tareas?size=200${filtro}`)
         ).cuerpo.items.filter((t: Fila) => t.id === cuerpo.id);
-      expect(await enLista("")).toMatchObject([{ estado: enSeguimiento, estadoNc: enNc }]);
-      expect(await enLista("&estado=PENDIENTES")).toHaveLength(enSeguimiento === "ACTIVA" ? 0 : 1);
+      expect(await enLista("")).toMatchObject([{ estado: enFicha, estadoNc: enNc }]);
+      expect(await enLista("&estado=PENDIENTES")).toHaveLength(entrePendientes ? 1 : 0);
     },
   );
 
