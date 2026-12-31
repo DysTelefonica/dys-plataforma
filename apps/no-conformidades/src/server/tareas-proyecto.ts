@@ -131,7 +131,7 @@ type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo:
 /** Lo que se guarda, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
   trx: Transaction<Database>,
-  { origen }: ClaseNc,
+  { origen, responsableLibre }: ClaseNc,
   nc: number,
   accion: { id: number; responsable: string },
   peticion: Record<string, unknown>,
@@ -148,8 +148,13 @@ async function comprobar(
     campos[campo] = MENSAJES_TAREA[campo];
   }
   const pedido = leido(peticion, "responsable");
-  const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
-  if (rechazado) campos.responsable = MENSAJES_TAREA.responsable;
+  const { elegido, mensaje } = elegirResponsable(
+    responsables,
+    pedido,
+    cambia("responsable"),
+    responsableLibre,
+  );
+  if (mensaje) campos.responsable = mensaje;
   if (!campos.tarea && cambia("tarea")) {
     // OT:75-97 y 415-450: sin distinguir mayúsculas. Se compara el texto que se va a guardar.
     const { rows } = await sql`SELECT 1 FROM ${tabla(origen.tareas)}
@@ -167,11 +172,12 @@ async function comprobar(
   if (inicio && inicio > hoy) campos.inicio = FUTURA;
   // OT:48-53.
   if (inicio === "" && finPrevisto) campos.inicio = "Ponga el inicio: ya hay fin previsto";
-  if (finPrevisto === "") {
-    // El Access deja vaciarlo si también se vacía el inicio.
-    if (antes?.finPrevisto) campos.finPrevisto = "No se puede quitar: ponga otra fecha";
-    // OT:42-47 y 54-59.
-    else if (inicio || finReal) campos.finPrevisto = "Ponga el fin previsto";
+  // OT:42-47 y 54-59. Sin inicio ni fin real se puede quitar: vuelve a estar registrada.
+  if (finPrevisto === "" && (inicio || finReal)) {
+    campos.finPrevisto =
+      antes?.finPrevisto && !finReal
+        ? "Ponga otra fecha o quite también el inicio"
+        : "Ponga el fin previsto";
   }
   if (finReal && finReal > hoy) campos.finReal = FUTURA;
   // OT:386-391.
@@ -376,8 +382,8 @@ const editar =
     const { fechaaccionrealizada } = antes;
     const linea = clase.textoTarea(antes, { ...despues, fechaaccionrealizada });
     const edicion = { de: "idar", id, titulo: "Edición de Acción Realizada", linea } as const;
-    // OT:267-289.
-    if (!valores.finPrevisto || finPrevisto === valores.finPrevisto) {
+    // OT:267-289: ponerlo por primera vez o quitarlo no es replanificar.
+    if (!valores.finPrevisto || !finPrevisto || finPrevisto === valores.finPrevisto) {
       return { accion: accion.id, entradas: [...adjunta, edicion] };
     }
     await replanificar(trx, clase, nc, id, valores.finPrevisto, finPrevisto, motivo);
