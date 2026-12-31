@@ -9,7 +9,7 @@ import {
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
@@ -669,7 +669,11 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
           url: `${URL_BORRAR}${CONFIRMADOS}`,
           headers: await cabeceras(),
         });
-        await Promise.race([peticion, new Promise((sigue) => setTimeout(sigue, 400))]);
+        await vi.waitFor(async () => {
+          const { rows } = await sql`SELECT 1 FROM pg_locks WHERE NOT granted
+            AND relation = 'seguridad_legacy.tb0registrosrelacionados'::regclass`.execute(trx);
+          expect(rows).toHaveLength(1);
+        });
         await sql`LOCK TABLE seguridad_legacy.tb0adjuntos IN ROW EXCLUSIVE MODE`.execute(trx);
         const res = await peticion;
         expect(res.statusCode, res.body).toBe(503);
