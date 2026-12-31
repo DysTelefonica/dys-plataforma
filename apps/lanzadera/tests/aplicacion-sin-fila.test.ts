@@ -122,6 +122,22 @@ describe("el pase", () => {
     expect(await estados()).toEqual([204, 204, 204, 204]);
   });
 
+  it.each(["ver", "actuar"])("tampoco se da durante una suplantación, en «%s»", async (modo) => {
+    const suplantar = async (url: string, payload: object) => {
+      const res = await app.inject({ method: "POST", url, headers: marta, payload });
+      expect(res.statusCode, res.body).toBeLessThan(300);
+    };
+    const motivo = "Comprobar el pase";
+    await suplantar("/api/suplantacion", { sujetoId: luciaId, motivo, minutos: 15 });
+    if (modo === "actuar") await suplantar("/api/suplantacion/actuar", { motivo });
+    expect((await abrirAplicacion(app, marta.cookie, "expedientes")).statusCode).toBe(204);
+
+    await quitarFila(EXPEDIENTES);
+    const res = await abrirAplicacion(app, marta.cookie, "expedientes");
+    expect(res.statusCode).toBe(403);
+    expect(res.headers["x-lanzadera-pase"]).toBeUndefined();
+  });
+
   it("tampoco se ofrece al crear un token ni a quien ya lo tiene", async () => {
     const token = await crearToken(marta, MARTA, [LEER_EXPEDIENTES, "tablero.tareas:leer"]);
     const ofrecidas = async () => [
@@ -250,4 +266,37 @@ describe("los permisos", () => {
       expect(confirmaciones.map((c) => c.estado)).toEqual(["obsoleta"]);
     },
   );
+
+  const poner = (id: number, anterior: unknown) =>
+    app.inject({
+      method: "PUT",
+      url: `/api/admin/personas/${luciaId}/permisos/${id}`,
+      headers: marta,
+      payload: { anterior, nuevo: marcados },
+    });
+  const guardados = async (id: number) =>
+    (await permisosDe()).aplicaciones.find((a) => a.idAplicacion === id)?.valores;
+
+  it("mientras falta una fila, los de las demás aplicaciones se cambian y se guardan", async () => {
+    await quitarFila(SEGURIDAD);
+    const anterior = await guardados(EXPEDIENTES);
+    expect(anterior).toMatchObject({ EsUsuarioTecnico: "Sí", EsUsuarioCalidad: "No" });
+    const res = await poner(EXPEDIENTES, anterior);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await guardados(EXPEDIENTES)).toMatchObject({
+      EsUsuarioTecnico: "No",
+      EsUsuarioCalidad: "Sí",
+    });
+  });
+
+  it("dar: se rechaza sin la fila y, en cuanto está, se guarda y la aplicación se abre", async () => {
+    await quitarFila(SEGURIDAD);
+    expect((await poner(SEGURIDAD, null)).statusCode).toBe(409);
+    await ponerFilas();
+    expect(await guardados(SEGURIDAD)).toBeNull();
+    const res = await poner(SEGURIDAD, null);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await guardados(SEGURIDAD)).toMatchObject({ EsUsuarioCalidad: "Sí" });
+    expect((await abrirAplicacion(app, lucia.cookie, "seguridad")).statusCode).toBe(204);
+  });
 });
