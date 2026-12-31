@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { type Insertable, type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type ActualizarGestionBody,
@@ -30,6 +30,7 @@ import {
   detectarEnUte,
   esRiesgoBibliotecaParaRetipificar,
   mismoTextoNormalizado,
+  priorizacionPropuesta,
   siguienteCodigoRiesgo,
   siguienteCodigoRiesgoOferta,
   validarDatosGestion,
@@ -739,28 +740,31 @@ async function buscarRiesgoBiblioteca(db: Kysely<Database>, codigo: string | nul
 async function insertarRiesgoTrasladado(
   trx: Transaction<Database>,
   idProyecto: number,
-  codigosExistentes: readonly string[],
-  datos: Pick<
-    Insertable<Database["gestion_riesgos_legacy.tbriesgos"]>,
-    | "idedicion"
-    | "descripcion"
-    | "causaraiz"
-    | "fechadetectado"
-    | "requiereriesgodebiblioteca"
-    | "codriesgobiblioteca"
-    | "fechaestado"
-  >,
+  idEdicion: number,
+  existentes: Awaited<ReturnType<typeof cargarRiesgosEdicion>>,
+  body: CrearRiesgoOfertaBody,
+  { requiereBiblioteca, codigo }: { requiereBiblioteca: boolean; codigo: string | null },
 ) {
-  const codigoRiesgo = siguienteCodigoRiesgo(codigosExistentes);
+  const codigoRiesgo = siguienteCodigoRiesgo(existentes.map((r) => r.codigoriesgo));
+  const datos = {
+    descripcion: body.descripcion,
+    causaraiz: requiereBiblioteca ? body.causaRaiz?.trim() || null : null,
+    fechadetectado: parsearFechaLocal(body.fechaDetectado),
+  };
   return trx
     .insertInto("gestion_riesgos_legacy.tbriesgos")
     .values({
       ...datos,
+      idedicion: idEdicion,
       codigounico: calcularCodigoUnico(idProyecto, codigoRiesgo),
       codigoriesgo: codigoRiesgo,
+      priorizacion: requiereBiblioteca ? null : priorizacionPropuesta(existentes),
+      requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
+      codriesgobiblioteca: codigo,
       contingencia: "No",
       requiereplancontingencia: "No",
       estado: calcularEstadoRiesgo(datos),
+      fechaestado: fechaIso(new Date()),
       riesgopendienteretipificacion: "No",
       origen: "Oferta",
       hayerrorenriesgo: "No",
@@ -768,6 +772,13 @@ async function insertarRiesgoTrasladado(
     .returning(["idriesgo", "codigoriesgo"])
     .executeTakeFirstOrThrow();
 }
+
+const cargarRiesgosEdicion = (db: Kysely<Database>, idEdicion: number) =>
+  db
+    .selectFrom("gestion_riesgos_legacy.tbriesgos")
+    .selectAll()
+    .where("idedicion", "=", idEdicion)
+    .execute();
 
 /** Actions of each mitigation plan of a risk. */
 async function cargarPlanesMitigacion(
@@ -809,11 +820,7 @@ async function crearRiesgoOfertaDb(
       .select(["idriesgoext", "codriesgo", "descripcion"])
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbriesgos")
-      .select(["idriesgo", "codigoriesgo", "descripcion", "causaraiz"])
-      .where("idedicion", "=", edicion.idedicion)
-      .execute(),
+    cargarRiesgosEdicion(db, edicion.idedicion),
     buscarRiesgoBiblioteca(db, body.codRiesgoBiblioteca),
   ]);
 
@@ -863,6 +870,8 @@ async function crearRiesgoOfertaDb(
     ofertasExistentes.map((o) => o.codriesgo ?? ""),
   );
   const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
+  // The legacy only asks for the root cause in projects that use the library.
+  const causaRaiz = requiereBiblioteca ? body.causaRaiz?.trim() || null : null;
 
   const resultado = await db.transaction().execute(async (trx) => {
     let idRiesgoTrasladado: number | null = null;
@@ -871,17 +880,11 @@ async function crearRiesgoOfertaDb(
     if (body.trasladar === "Sí") {
       const riesgoInsertado = await insertarRiesgoTrasladado(
         trx,
-        proyecto.idproyecto,
-        riesgosExistentes.map((r) => r.codigoriesgo),
-        {
-          idedicion: edicion.idedicion,
-          descripcion: body.descripcion,
-          causaraiz: body.causaRaiz?.trim() || null,
-          fechadetectado: fechaDetectadoDate,
-          requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
-          codriesgobiblioteca: bibliotecaRow?.codigo?.trim() || codBibLimpio,
-          fechaestado: hoyIso,
-        },
+        idProyecto,
+        edicion.idedicion,
+        riesgosExistentes,
+        body,
+        { requiereBiblioteca, codigo: bibliotecaRow?.codigo?.trim() || codBibLimpio },
       );
 
       idRiesgoTrasladado = riesgoInsertado.idriesgo;
@@ -896,7 +899,7 @@ async function crearRiesgoOfertaDb(
         origen: body.origen?.trim() || "Oferta",
         idedicion: edicion.idedicion,
         descripcion: body.descripcion,
-        causaraiz: body.causaRaiz?.trim() || null,
+        causaraiz: causaRaiz,
         fechadetectado: fechaDetectadoDate,
         fechaaltaregistro: ahora,
         usuarioregistra: usuarioNombre,
@@ -964,11 +967,7 @@ async function actualizarRiesgoOfertaDb(
       .select(["idriesgoext", "codriesgo", "descripcion"])
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbriesgos")
-      .select(["idriesgo", "codigoriesgo", "descripcion", "causaraiz"])
-      .where("idedicion", "=", edicion.idedicion)
-      .execute(),
+    cargarRiesgosEdicion(db, edicion.idedicion),
     buscarRiesgoBiblioteca(db, body.codRiesgoBiblioteca),
   ]);
 
@@ -1042,6 +1041,7 @@ async function actualizarRiesgoOfertaDb(
   }
 
   const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
+  const causaRaiz = requiereBiblioteca ? body.causaRaiz?.trim() || null : null;
   const codBibFinal = bibliotecaRow?.codigo?.trim() || codBibLimpio;
 
   const resultado = await db.transaction().execute(async (trx) => {
@@ -1054,17 +1054,11 @@ async function actualizarRiesgoOfertaDb(
     if (body.trasladar === "Sí" && actual.idriesgo == null) {
       const riesgoInsertado = await insertarRiesgoTrasladado(
         trx,
-        proyecto.idproyecto,
-        riesgosExistentes.map((r) => r.codigoriesgo),
-        {
-          idedicion: edicion.idedicion,
-          descripcion: body.descripcion,
-          causaraiz: body.causaRaiz?.trim() || null,
-          fechadetectado: fechaDetectadoDate,
-          requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
-          codriesgobiblioteca: codBibFinal,
-          fechaestado: hoyIso,
-        },
+        idProyecto,
+        edicion.idedicion,
+        riesgosExistentes,
+        body,
+        { requiereBiblioteca, codigo: codBibFinal },
       );
 
       idRiesgoTrasladado = riesgoInsertado.idriesgo;
@@ -1072,15 +1066,11 @@ async function actualizarRiesgoOfertaDb(
     } else if (body.trasladar === "Sí" && actual.idriesgo != null) {
       const cambios = {
         descripcion: body.descripcion,
-        causaraiz: body.causaRaiz?.trim() || null,
+        ...(requiereBiblioteca && { causaraiz: causaRaiz }),
         fechadetectado: fechaDetectadoDate,
         codriesgobiblioteca: codBibFinal,
       };
-      const vinculado = await trx
-        .selectFrom("gestion_riesgos_legacy.tbriesgos")
-        .selectAll()
-        .where("idriesgo", "=", actual.idriesgo)
-        .executeTakeFirst();
+      const vinculado = riesgosExistentes.find((r) => r.idriesgo === actual.idriesgo);
       await trx
         .updateTable("gestion_riesgos_legacy.tbriesgos")
         .set({
@@ -1112,7 +1102,7 @@ async function actualizarRiesgoOfertaDb(
         idriesgo: idRiesgoTrasladado,
         origen: body.origen?.trim() || actual.origen || "Oferta",
         descripcion: body.descripcion,
-        causaraiz: body.causaRaiz?.trim() || null,
+        causaraiz: requiereBiblioteca ? causaRaiz : actual.causaraiz,
         fechadetectado: fechaDetectadoDate,
         trasladar: body.trasladar,
         motivonointegrado: body.trasladar === "No" ? body.motivoNoIntegrado?.trim() || null : null,

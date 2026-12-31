@@ -249,3 +249,19 @@ export function mismoTextoNormalizado(
   const nb = normalizarTexto(b);
   return na.length > 0 && na === nb;
 }
+
+/**
+ * Priority proposed for a new risk (`Riesgo.cls:3753`): the highest one plus 1 if it fits in the
+ * number of risks not withdrawn plus 1; otherwise, the lowest free one.
+ */
+export function priorizacionPropuesta(
+  riesgos: readonly { priorizacion: number | null; fecharetirado: Date | null }[],
+): number {
+  const noRetirados = riesgos.filter((r) => r.fecharetirado == null);
+  const usadas = new Set(noRetirados.map((r) => r.priorizacion ?? 0));
+  const siguiente = Math.max(0, ...usadas) + 1;
+  if (siguiente <= noRetirados.length + 1) return siguiente;
+  let libre = 1;
+  while (usadas.has(libre)) libre += 1;
+  return libre;
+}

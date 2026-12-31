@@ -75,6 +75,11 @@ const ofertas = async () =>
     )
   ).rows;
 
+const sinBiblioteca = () =>
+  sql`UPDATE gestion_riesgos_legacy.tbproyectos SET requiereriesgodebiblioteca = 'No'`.execute(
+    bd.db,
+  );
+
 describe("riesgos trasladados desde la oferta (BD)", () => {
   it.each([
     ["al darlo de alta", () => crear()],
@@ -93,6 +98,8 @@ describe("riesgos trasladados desde la oferta (BD)", () => {
         contingencia: "No",
         requiereplancontingencia: "No",
         hayerrorenriesgo: "No",
+        causaraiz: "Fabricante único",
+        priorizacion: null,
       },
     ]);
   });
@@ -136,10 +143,29 @@ describe("riesgos trasladados desde la oferta (BD)", () => {
     expect([await riesgos(), await ofertas()]).toEqual(antes);
   });
 
+  it("sin biblioteca da la siguiente prioridad y no guarda la causa raíz", async () => {
+    await sinBiblioteca();
+    const alta = await crear({ descripcion: "Riesgo uno" });
+    const { idRiesgoExt } = (await crear({ ...NO_TRASLADAR, descripcion: "Riesgo dos" })).json();
+    expect((await editar(idRiesgoExt, { descripcion: "Riesgo dos" })).statusCode).toBe(200);
+    expect(await riesgos()).toMatchObject([
+      { priorizacion: 1, causaraiz: null },
+      { priorizacion: 2, causaraiz: null },
+    ]);
+    expect((await ofertas()).map((o) => o.causaraiz)).toEqual([null, null]);
+
+    // A withdrawn risk frees its priority; editing keeps a root cause that was already stored.
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos
+      SET estado = 'Retirado', fecharetirado = '2026-12-01' WHERE priorizacion = 2`.execute(bd.db);
+    await crear({ descripcion: "Riesgo tres" });
+    expect((await riesgos()).map((r) => r.priorizacion)).toEqual([1, 2, 2]);
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET causaraiz = 'Anterior'`.execute(bd.db);
+    await editar(alta.json().idRiesgoExt, { descripcion: "Riesgo uno", causaRaiz: "Nueva" });
+    expect((await riesgos())[0]).toMatchObject({ priorizacion: 1, causaraiz: "Anterior" });
+  });
+
   it("sin biblioteca basta con repetir la descripción", async () => {
-    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET requiereriesgodebiblioteca = 'No'`.execute(
-      bd.db,
-    );
+    await sinBiblioteca();
     expect((await crear(NO_TRASLADAR)).statusCode).toBe(201);
     expect((await crear({ causaRaiz: "Transporte" })).statusCode).toBe(409);
     expect(await ofertas()).toHaveLength(1);
