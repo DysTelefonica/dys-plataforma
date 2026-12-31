@@ -1063,7 +1063,6 @@ describe("el cuerpo es una frontera de confianza", () => {
 
   const malos: [string, Record<string, unknown> | null][] = [
     ["cuerpo vacío", null],
-    ["clave desconocida", { fechafingarantia: "2030-01-01" }],
     ["fecha imposible", { fechaoferta: "2026-02-30" }],
     ["fecha con otra forma", { fechaoferta: "01/02/2026" }],
     ["importe no numérico", { importelicitacion: "mucho" }],
@@ -1079,6 +1078,15 @@ describe("el cuerpo es una frontera de confianza", () => {
       await rechaza(IND, cambios, 400, /^Parámetros no válidos: /);
     });
   }
+
+  it("clave desconocida: 400, avisa de que la pantalla está desactualizada y no cambia nada", async () => {
+    await rechaza(
+      IND,
+      { fechafingarantia: "2030-01-01" },
+      400,
+      /^Esta pantalla está desactualizada/,
+    );
+  });
 
   it("un id de catálogo que no existe: 400 y no cambia nada", async () => {
     for (const campo of [
@@ -1265,7 +1273,7 @@ describe("sondas del verificador independiente", () => {
 
   it("P5: una fecha imposible y una clave desconocida dan 400 sin cambiar nada", async () => {
     await sinEfecto(IND, { fechaoferta: "2026-02-30" }, 400, /^Parámetros no válidos: /);
-    await sinEfecto(IND, { clave_desconocida: 1 }, 400, /^Parámetros no válidos: /);
+    await sinEfecto(IND, { clave_desconocida: 1 }, 400, /^Esta pantalla está desactualizada/);
   });
 });
 
