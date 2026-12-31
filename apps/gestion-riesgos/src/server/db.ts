@@ -59,6 +59,18 @@ export type Database = {
     cif: string;
     nemotecnico: string | null;
   };
+  "expedientes_legacy.tborganoscontratacion": {
+    idorganocontratacion: number;
+    organocontratacion: string;
+  };
+  "expedientes_legacy.tbexpedientesracs": {
+    idexpediente: number;
+    idrac: number;
+  };
+  "expedientes_legacy.tbracs": {
+    idrac: number;
+    correo: string | null;
+  };
   "expedientes_legacy.tbexpedientesresponsables": {
     idexpedienteresponsable: number;
     idexpediente: number;

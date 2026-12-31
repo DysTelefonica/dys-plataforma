@@ -47,14 +47,17 @@ describe("se niega y no escribe nada", () => {
       },
       "no consta que la réplica",
     ],
-    [
-      "si al registro de la réplica le falta una migración",
-      true,
-      (bd) =>
-        sql`DELETE FROM gestionriesgos.kysely_migration_replica
-            WHERE name = '0002_otras_aplicaciones_legacy'`.execute(bd.db),
-      "no consta que la réplica",
-    ],
+    ...["0002_otras_aplicaciones_legacy", "0003_expedientes_cliente_rac_legacy"].map(
+      (nombre): [string, boolean, (bd: BdTemporal) => Promise<unknown>, string] => [
+        `si al registro de la réplica le falta ${nombre}`,
+        true,
+        (bd) =>
+          sql`DELETE FROM gestionriesgos.kysely_migration_replica WHERE name = ${nombre}`.execute(
+            bd.db,
+          ),
+        "no consta que la réplica",
+      ],
+    ),
   ])("%s", async (_caso, conReplica, preparar, motivo) => {
     const bd = await crearBd(conReplica);
     try {
@@ -94,6 +97,27 @@ describe("en una réplica recién creada", () => {
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciappal")).toBe(1);
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle")).toBe(2);
     expect(await contar("gestion_riesgos_legacy.tbbibliotecariesgos")).toBe(3);
+  });
+
+  it("siembra el órgano de contratación, los RAC y la fecha de firma como los guarda el origen", async () => {
+    const { rows } = await sql`
+      SELECT o.organocontratacion, c.correo, p.cliente, p.correorac, p.fechafirmacontrato
+      FROM expedientes_legacy.tbexpedientes e
+      JOIN expedientes_legacy.tborganoscontratacion o USING (idorganocontratacion)
+      JOIN expedientes_legacy.tbexpedientesracs r USING (idexpediente)
+      JOIN expedientes_legacy.tbracs c USING (idrac)
+      JOIN gestion_riesgos_legacy.tbproyectos p USING (idexpediente)
+      ORDER BY idrac`.execute(bd.db);
+    const proyecto = {
+      organocontratacion: "Organismo Prueba",
+      cliente: "Organismo Prueba",
+      correorac: "prueba-rac1@empresa.test;prueba-rac2@empresa.test",
+      fechafirmacontrato: "12/06/2026",
+    };
+    expect(rows).toEqual([
+      { ...proyecto, correo: "prueba-rac1@empresa.test" },
+      { ...proyecto, correo: "prueba-rac2@empresa.test" },
+    ]);
   });
 
   it("cada riesgo lleva el estado que le corresponde y un valor de los catálogos", async () => {

@@ -4,7 +4,12 @@ import { z } from "zod";
 import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { cargarJuridicas, listarTecnicosDropdown } from "./proyectos-escritura.js";
+import {
+  cargarClientesYRacs,
+  cargarJuridicas,
+  listarTecnicosDropdown,
+} from "./proyectos-escritura.js";
+import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import {
   escaparLike,
   esSi,
@@ -127,7 +132,7 @@ async function cargarDatosProyecto(
         : Promise.resolve([]),
     ]);
 
-  // Batch 3: transferred risk codes and fallback Calidad responsible name.
+  // Batch 3: transferred risk codes, fallback Calidad responsible name, client and RACs.
   const idsRiesgosTrasladados = Array.from(
     new Set(
       riesgosOfertaRows.map((r) => r.idriesgo).filter((id): id is number => id != null && id > 0),
@@ -136,7 +141,7 @@ async function cargarDatosProyecto(
   const necesitaCalidadNombre =
     !proyecto.nombreusuariocalidad?.trim() && expediente?.idresponsablecalidad != null;
 
-  const [riesgosTrasladadosRows, calidadUsuario, firmantes] = await Promise.all([
+  const [riesgosTrasladadosRows, calidadUsuario, firmantes, clientesYRacs] = await Promise.all([
     idsRiesgosTrasladados.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgos")
@@ -152,6 +157,7 @@ async function cargarDatosProyecto(
           .executeTakeFirst()
       : Promise.resolve(undefined),
     listarTecnicosDropdown(db),
+    cargarClientesYRacs(db, expediente ? [expediente.idexpediente] : []),
   ]);
 
   const codigoPorRiesgoId = new Map(
@@ -164,6 +170,7 @@ async function cargarDatosProyecto(
     null;
 
   const ultimaEdicion = ediciones[0];
+  const delExpediente = expediente && clientesYRacs.get(expediente.idexpediente);
 
   return {
     estado: 200,
@@ -176,13 +183,13 @@ async function cargarDatosProyecto(
           proyecto.nombreproyecto ?? proyecto.proyecto ?? `Proyecto ${proyecto.idproyecto}`,
         titulo: expediente?.titulo ?? null,
         juridica: juridicaResuelta,
-        cliente: proyecto.cliente,
+        cliente: proyecto.cliente?.trim() || delExpediente?.cliente || null,
         responsableCalidad:
           proyecto.nombreusuariocalidad?.trim() || calidadUsuario?.nombre?.trim() || null,
         fechaInicioContrato: fechaIso(expediente?.fechainiciocontrato),
         fechaFinContrato: fechaIso(expediente?.fechafincontrato),
         fechaPrevistaCierre: fechaIso(proyecto.fechaprevistacierre),
-        fechaFirmaContrato: proyecto.fechafirmacontrato,
+        fechaFirmaContrato: leerFechaFirma(proyecto.fechafirmacontrato),
         fechaCierre: fechaIso(proyecto.fechacierre),
         fechaMaxProximaPublicacion: fechaIso(
           ultimaEdicion?.fechamaxproximapublicacion ?? proyecto.fechamaxproximapublicacion,
@@ -192,7 +199,8 @@ async function cargarDatosProyecto(
         requiereRiesgoDeBiblioteca: esSi(proyecto.requiereriesgodebiblioteca),
         ordinal: proyecto.ordinal,
         codigoDocumento: proyecto.codigodocumento,
-        correoRac: proyecto.correorac,
+        // The RACs always come from the expediente; saving the form stores them again.
+        correoRac: delExpediente ? delExpediente.correoRac : proyecto.correorac,
         elaborado: proyecto.elaborado,
         revisado: proyecto.revisado,
         aprobado: proyecto.aprobado,

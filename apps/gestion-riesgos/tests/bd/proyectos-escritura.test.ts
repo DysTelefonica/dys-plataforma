@@ -225,7 +225,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
       nombreProyectoSugerido: "LOTE PRUEBA (GR08)",
       responsableCalidad: REPARTO_PROPIO.calidad1.nombre,
       fechaFinContrato: "2027-08-01",
-      fechaFirmaContrato: "2027-08-01",
+      fechaFirmaContrato: "2026-07-15",
     });
   });
 
@@ -248,6 +248,101 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
       fechaFirmaContrato: null,
     });
   });
+
+  /** Expediente 2 with contracting body, signature date and RACs linked in reverse order. */
+  const completarExpedienteDos = async (idsRac: number[]) => {
+    await sql`
+      UPDATE expedientes_legacy.tbexpedientes
+      SET idorganocontratacion = 1, fechafirmacontrato = '2026-07-05' WHERE idexpediente = 2
+    `.execute(bd.db);
+    await sql`
+      INSERT INTO expedientes_legacy.tbracs (idrac, rac, correo)
+      VALUES (11, 'RAC Prueba11', 'prueba-rac11@empresa.test'), (12, 'RAC Prueba12', 'sin correo'),
+             (13, 'RAC Prueba13', NULL), (14, 'RAC Prueba14', 'prueba-rac14@empresa.test')
+    `.execute(bd.db);
+    for (const idrac of idsRac) {
+      await sql`
+        INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac) VALUES (2, ${idrac})
+      `.execute(bd.db);
+    }
+  };
+
+  const guardado = async (idProyecto: number) => {
+    const { rows } = await sql`
+      SELECT cliente, correorac, fechafirmacontrato FROM gestion_riesgos_legacy.tbproyectos
+      WHERE idproyecto = ${idProyecto}
+    `.execute(bd.db);
+    return rows[0];
+  };
+
+  it.each<[string, number[], string | null]>([
+    ["sin RAC", [], null],
+    ["con un RAC", [11], "prueba-rac11@empresa.test"],
+    ["con varios RAC", [14, 11], "prueba-rac11@empresa.test;prueba-rac14@empresa.test"],
+    ["con algún RAC sin «@»", [14, 13, 12], "prueba-rac14@empresa.test"],
+  ])("deriva el cliente y el correo RAC %s", async (_caso, idsRac, correoRac) => {
+    await completarExpedienteDos(idsRac);
+    const headers = await cabecerasCalidad();
+    const esperado = { cliente: "Organismo Prueba", correoRac, fechaFirmaContrato: "2026-07-05" };
+    const datos = await app.inject({ url: "/api/expedientes/2/datos", headers });
+    expect(datos.json()).toMatchObject(esperado);
+    const lista = await app.inject({ url: "/api/expedientes/buscar?q=PRUEBA DOS", headers });
+    expect(lista.json().expedientes).toMatchObject([esperado]);
+  });
+
+  it("el alta guarda el cliente, el correo RAC y la fecha de firma del expediente", async () => {
+    await completarExpedienteDos([14, 11]);
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({ fechaFirmaContrato: "2027-08-01" }),
+    });
+    expect(res.statusCode).toBe(201);
+    expect(await guardado(res.json().idProyecto)).toEqual({
+      cliente: "Organismo Prueba",
+      correorac: "prueba-rac11@empresa.test;prueba-rac14@empresa.test",
+      fechafirmacontrato: "05/07/2026",
+    });
+  });
+
+  it("el alta deja vacío lo que el expediente no tiene, aunque tenga inicio y fin de contrato", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/gestiones",
+      headers: await cabecerasCalidad(),
+      payload: payloadGestionValida({ fechaFirmaContrato: "2027-08-01" }),
+    });
+    expect(res.statusCode).toBe(201);
+    expect(await guardado(res.json().idProyecto)).toEqual({
+      cliente: null,
+      correorac: null,
+      fechafirmacontrato: null,
+    });
+  });
+
+  it.each([
+    ["05/07/2026", "05/07/2026"],
+    ["2026-07-05", "2026-07-05"],
+    ["pendiente", "pendiente"],
+    [null, "12/06/2026"],
+  ])(
+    "editar otra cosa con la fecha de firma «%s» guardada la deja en «%s»",
+    async (antes, despues) => {
+      await sql`
+      UPDATE gestion_riesgos_legacy.tbproyectos SET fechafirmacontrato = ${antes} WHERE idproyecto = 1
+    `.execute(bd.db);
+      const { idExpediente: _, ...cuerpo } = payloadGestionValida();
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/gestiones/1",
+        headers: await cabecerasCalidad(),
+        payload: { ...cuerpo, fechaFirmaContrato: "2027-08-01" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(await guardado(1)).toMatchObject({ fechafirmacontrato: despues });
+    },
+  );
 
   it("filtra los expedientes por responsable de Calidad y ofrece las personas de Calidad", async () => {
     await sql`

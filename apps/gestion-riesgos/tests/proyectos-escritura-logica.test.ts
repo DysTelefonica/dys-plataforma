@@ -6,7 +6,9 @@ import {
   calcularNombreParaNodo,
   calcularNombreProyecto,
   detectarEnUte,
+  escribirFechaFirma,
   esRiesgoBibliotecaParaRetipificar,
+  leerFechaFirma,
   mismoTextoNormalizado,
   siguienteCodigoRiesgo,
   siguienteCodigoRiesgoOferta,
@@ -42,6 +44,26 @@ describe("datos derivados del expediente", () => {
     expect(calcularCodigoProyecto({ codexp: null, codigoactividad: null, codexplargo: null })).toBe(
       "",
     );
+  });
+});
+
+describe("fecha de firma del contrato", () => {
+  it("se escribe como dd/mm/aaaa y queda vacía si el expediente no la tiene", () => {
+    expect(escribirFechaFirma(new Date(2026, 6, 5))).toBe("05/07/2026");
+    expect(escribirFechaFirma(null)).toBeNull();
+  });
+
+  it.each([
+    ["05/07/2026", "2026-07-05"],
+    ["2026-07-05", "2026-07-05"],
+    ["31/02/2026", null],
+    ["12/31/2026", null],
+    ["5/7/26", null],
+    ["pendiente", null],
+    ["", null],
+    [null, null],
+  ])("«%s» se lee como %s", (guardada, leida) => {
+    expect(leerFechaFirma(guardada)).toBe(leida);
   });
 });
 

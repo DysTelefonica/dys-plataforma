@@ -16,6 +16,8 @@ const EXPEDIENTE_CANDIDATO: DatosExpediente = {
   titulo: "Expediente sintético de prueba dos",
   codigoActividad: "ACT-02",
   juridicas: "TSOL|EXTERNA",
+  cliente: "Organismo Prueba",
+  correoRac: "prueba-rac1@empresa.test;prueba-rac2@empresa.test",
   enUteSugerido: true,
   codigoDocumentoSugerido: "IS254943CCCENN",
   nombreProyectoSugerido: "PRUEBA DOS (GR08)",
@@ -24,7 +26,7 @@ const EXPEDIENTE_CANDIDATO: DatosExpediente = {
   responsablesAutorizados: ["Persona Prueba01", "Persona Prueba02"],
   fechaInicioContrato: "2026-08-01",
   fechaFinContrato: "2027-08-01",
-  fechaFirmaContrato: "2027-08-01",
+  fechaFirmaContrato: "2026-07-15",
   yaTieneGestion: false,
   idProyectoExistente: null,
 };
@@ -37,6 +39,8 @@ const EXPEDIENTE_SIN_DATOS: DatosExpediente = {
   nemotecnico: null,
   titulo: "Expediente sintético incompleto",
   juridicas: "",
+  cliente: null,
+  correoRac: null,
   enUteSugerido: false,
   codigoDocumentoSugerido: "",
   nombreProyectoSugerido: "Expediente sintético incompleto",
@@ -188,7 +192,13 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
   await p.locator("tr", { hasText: "ACT-03" }).getByRole("button").click();
   expect(busquedas.at(-1)).toContain("pagina=2&q=PRUEBA&idResponsableCalidad=3");
   await expect(p.getByLabel("Nombre del proyecto")).toHaveValue("Expediente sintético incompleto");
-  for (const vacio of ["Jurídica", "Código documento", "Responsable de Calidad"]) {
+  for (const vacio of [
+    "Jurídica",
+    "Cliente",
+    "Correo RAC",
+    "Código documento",
+    "Responsable de Calidad",
+  ]) {
     await expect(p.getByLabel(vacio, { exact: true })).toHaveValue("");
   }
   await captura(p.locator("main"), "F201", "-expediente-incompleto");
@@ -200,6 +210,12 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
   await expect(p.getByLabel("Jurídica", { exact: true })).toHaveValue("TSOL|EXTERNA");
   await expect(p.getByLabel("En UTE")).toHaveValue("Sí");
   await expect(p.getByLabel("Código documento")).toHaveValue("IS254943CCCENN");
+  await expect(p.getByLabel("Cliente")).toHaveValue("Organismo Prueba");
+  await expect(p.getByLabel("Cliente")).toBeDisabled();
+  await expect(p.getByLabel("Correo RAC")).toHaveValue(
+    "prueba-rac1@empresa.test;prueba-rac2@empresa.test",
+  );
+  await expect(p.getByLabel("Correo RAC")).toBeDisabled();
   await captura(p.locator("main"), "F201", "-datos-derivados");
   await p.getByLabel("Elaborado").selectOption("Persona Prueba01");
   await p.getByLabel("Revisado").selectOption("Persona Prueba03");
@@ -216,8 +232,11 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
     juridica: "TSOL|EXTERNA",
     codigoDocumento: "IS254943CCCENN",
     fechaPrevistaCierre: "2027-08-01",
-    fechaFirmaContrato: "2027-08-01",
   });
+  // The server takes these three from the expediente.
+  for (const campo of ["cliente", "correoRac", "fechaFirmaContrato"]) {
+    expect(creadoPayload).not.toHaveProperty(campo);
+  }
   await captura(p, "F201", "-nueva-gestion");
 
   // Técnico must be blocked from /gestiones/nueva.
@@ -231,6 +250,7 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
 test(titulo("F202"), async ({ page: p, abrir }) => {
   const estadoProyecto = proyectoEdicionUno();
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  let guardadoPayload: Record<string, unknown> | null = null;
 
   puerta.interceptarApi = (rutaApp, metodo, cuerpo) => {
     if (rutaApp === "/api/gestiones/1/proyecto" && metodo === "GET") {
@@ -244,6 +264,7 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
     }
     if (rutaApp === "/api/gestiones/1" && metodo === "PATCH") {
       const datos = JSON.parse(cuerpo ?? "{}") as Record<string, unknown>;
+      guardadoPayload = datos;
       estadoProyecto.datosGenerales.nombreProyecto = String(datos.nombreProyecto ?? "");
       estadoProyecto.datosGenerales.juridica = String(datos.juridica ?? "");
       estadoProyecto.datosGenerales.enUte = datos.enUte === "Sí";
@@ -266,7 +287,13 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
   await p.getByRole("button", { name: "Actualizar desde expediente" }).click();
   await expect(p.getByLabel("Jurídica")).toHaveValue("TSOL|EXTERNA");
   await expect(p.getByLabel("Fecha prevista de cierre")).toHaveValue("2028-02-01");
-  // The project keeps its own name, document code and UTE mark.
+  await expect(p.getByLabel("Correo RAC")).toHaveValue(
+    "prueba-rac1@empresa.test;prueba-rac2@empresa.test",
+  );
+  await expect(p.getByLabel("Correo RAC")).toBeDisabled();
+  // The project keeps its own name, client, document code and UTE mark.
+  await expect(p.getByLabel("Cliente")).toHaveValue("Cliente Prueba");
+  await expect(p.getByLabel("Cliente")).toBeDisabled();
   await expect(p.getByLabel("Nombre del proyecto")).toHaveValue("Proyecto Prueba Dos");
   await expect(p.getByLabel("Código de documento")).toHaveValue("GR-EXP-PRUEBA-02");
   await expect(p.getByLabel("En UTE")).toHaveValue("No");
@@ -277,6 +304,11 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
   await p.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(p.getByText("Datos del proyecto guardados correctamente.")).toBeVisible();
   await expect(p.getByText("En UTE: Sí")).toBeVisible();
+  expect(guardadoPayload).toMatchObject({
+    cliente: "Cliente Prueba",
+    correoRac: "prueba-rac1@empresa.test;prueba-rac2@empresa.test",
+  });
+  expect(guardadoPayload).not.toHaveProperty("fechaFirmaContrato");
   await captura(p, "F202", "-editar-gestion");
 });
 

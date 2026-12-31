@@ -37,6 +37,11 @@ it("permite insertar y leer en gestionriesgos.auditoria y leer las tablas legacy
     "SELECT id, nombre, correousuario, usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
   );
   await como("SELECT idexpediente FROM expedientes_legacy.tbexpedientes");
+  await como(
+    "SELECT idorganocontratacion, organocontratacion FROM expedientes_legacy.tborganoscontratacion",
+  );
+  await como("SELECT idexpediente, idrac FROM expedientes_legacy.tbexpedientesracs");
+  await como("SELECT idrac, correo FROM expedientes_legacy.tbracs");
 });
 
 it("permite escribir en las tablas autorizadas de Fase 2A y Fase 2B usando IDENTITY nativa", async () => {
@@ -95,6 +100,19 @@ it.each([
   "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
   "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'x'",
   "DELETE FROM expedientes_legacy.tbexpedientes",
+  "SELECT descripcion FROM expedientes_legacy.tborganoscontratacion",
+  "INSERT INTO expedientes_legacy.tborganoscontratacion (organocontratacion) VALUES ('x')",
+  "UPDATE expedientes_legacy.tborganoscontratacion SET organocontratacion = 'x'",
+  "DELETE FROM expedientes_legacy.tborganoscontratacion",
+  "SELECT idracexpediente FROM expedientes_legacy.tbexpedientesracs",
+  "INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac) VALUES (1, 1)",
+  "UPDATE expedientes_legacy.tbexpedientesracs SET idrac = 1",
+  "DELETE FROM expedientes_legacy.tbexpedientesracs",
+  "SELECT rac FROM expedientes_legacy.tbracs",
+  "SELECT descripcion FROM expedientes_legacy.tbracs",
+  "INSERT INTO expedientes_legacy.tbracs (rac) VALUES ('x')",
+  "UPDATE expedientes_legacy.tbracs SET correo = 'x'",
+  "DELETE FROM expedientes_legacy.tbracs",
   "DELETE FROM noconformidades_legacy.tbnoconformidades",
 ])("«%s» da error de permisos", async (orden) => {
   await expect(como(orden)).rejects.toMatchObject({ code: "42501" });

@@ -38,7 +38,6 @@ type FormularioProyecto = {
   enUte: SiNo;
   correoRac: string;
   fechaPrevistaCierre: string;
-  fechaFirmaContrato: string;
 };
 
 type FormularioRiesgoOferta = {
@@ -66,7 +65,6 @@ function formularioDesdeDatos(dg: DatosGeneralesProyecto): FormularioProyecto {
     enUte: dg.enUte ? "Sí" : "No",
     correoRac: dg.correoRac ?? "",
     fechaPrevistaCierre: dg.fechaPrevistaCierre ?? "",
-    fechaFirmaContrato: dg.fechaFirmaContrato ?? "",
   };
 }
 
@@ -158,7 +156,6 @@ export function DatosProyecto({ me }: { me: Me }) {
         enUte: cuerpo.enUte,
         correoRac: cuerpo.correoRac.trim() || null,
         fechaPrevistaCierre: cuerpo.fechaPrevistaCierre.trim() || null,
-        fechaFirmaContrato: cuerpo.fechaFirmaContrato.trim() || null,
       }),
     onSuccess: () => {
       setHayCambiosProyecto(false);
@@ -320,14 +317,15 @@ export function DatosProyecto({ me }: { me: Me }) {
         juridica: fresco.juridicas || formProyecto.juridica,
         nombreUsuarioCalidad: fresco.responsableCalidad ?? formProyecto.nombreUsuarioCalidad,
         fechaPrevistaCierre: fresco.fechaFinContrato ?? "",
-        // The project keeps its own name, document code, UTE mark and signature date.
+        correoRac: fresco.correoRac ?? "",
+        // The project keeps its own name, client, document code and UTE mark.
+        cliente: formProyecto.cliente || (fresco.cliente ?? ""),
         nombreProyecto: formProyecto.nombreProyecto || fresco.nombreProyectoSugerido,
         codigoDocumento: formProyecto.codigoDocumento || fresco.codigoDocumentoSugerido,
-        fechaFirmaContrato: formProyecto.fechaFirmaContrato || (fresco.fechaFirmaContrato ?? ""),
       });
       setHayCambiosProyecto(true);
       setMensajeProyecto(
-        "Campos actualizados desde el expediente. El nombre, el código de documento y «En UTE» conservan los de la gestión. Pulse «Guardar cambios» para aplicarlos.",
+        "Campos actualizados desde el expediente. El nombre, el cliente, el código de documento y «En UTE» conservan los de la gestión. Pulse «Guardar cambios» para aplicarlos.",
       );
     } catch (err) {
       setErrorProyecto(
@@ -696,13 +694,7 @@ export function DatosProyecto({ me }: { me: Me }) {
 
                       <div className="campo">
                         <label htmlFor="dp-cliente">Cliente</label>
-                        <input
-                          id="dp-cliente"
-                          type="text"
-                          disabled={!puedeEditar}
-                          value={formProyecto.cliente}
-                          onChange={(e) => actualizarCampoProyecto("cliente", e.target.value)}
-                        />
+                        <input id="dp-cliente" type="text" disabled value={formProyecto.cliente} />
                       </div>
 
                       <div className="campo">
@@ -737,10 +729,9 @@ export function DatosProyecto({ me }: { me: Me }) {
                         <label htmlFor="dp-correo-rac">Correo RAC</label>
                         <input
                           id="dp-correo-rac"
-                          type="email"
-                          disabled={!puedeEditar}
+                          type="text"
+                          disabled
                           value={formProyecto.correoRac}
-                          onChange={(e) => actualizarCampoProyecto("correoRac", e.target.value)}
                         />
                       </div>
 

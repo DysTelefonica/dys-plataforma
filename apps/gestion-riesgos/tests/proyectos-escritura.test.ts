@@ -41,6 +41,8 @@ describe("esquemas Zod compartidos de escritura de proyectos y riesgos de oferta
       titulo: "Expediente sintético de prueba diez",
       codigoActividad: "ACT-01",
       juridicas: "TSOL",
+      cliente: "Organismo Prueba",
+      correoRac: "prueba-rac1@empresa.test",
       enUteSugerido: false,
       codigoDocumentoSugerido: "IS2610CCCENN",
       nombreProyectoSugerido: "PRUEBA DIEZ",

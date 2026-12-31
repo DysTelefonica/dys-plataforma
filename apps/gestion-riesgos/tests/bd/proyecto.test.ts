@@ -121,8 +121,49 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
     expect(res.json().datosGenerales.juridica).toBe("PRUEBA-A|PRUEBA-B");
   });
 
+  it("muestra el cliente guardado, o el del expediente si no consta, y siempre los RAC del expediente", async () => {
+    const ver = async () =>
+      (
+        await app.inject({ url: "/api/gestiones/1/proyecto", headers: await cabecerasCalidad() })
+      ).json().datosGenerales;
+    const correos = "prueba-rac1@empresa.test;prueba-rac2@empresa.test";
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET cliente = 'Cliente Prueba', correorac = 'prueba-antiguo@empresa.test'`.execute(
+      bd.db,
+    );
+    expect(await ver()).toMatchObject({ cliente: "Cliente Prueba", correoRac: correos });
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET cliente = NULL, correorac = NULL`.execute(
+      bd.db,
+    );
+    expect(await ver()).toMatchObject({ cliente: "Organismo Prueba", correoRac: correos });
+    await sql`DELETE FROM expedientes_legacy.tbexpedientesracs`.execute(bd.db);
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET correorac = 'prueba-antiguo@empresa.test'`.execute(
+      bd.db,
+    );
+    expect(await ver()).toMatchObject({ correoRac: null });
+  });
+
+  it.each([
+    ["05/07/2026", "2026-07-05"],
+    ["2026-07-05", "2026-07-05"],
+    ["pendiente", null],
+  ])(
+    "la fecha de firma guardada «%s» se lee igual en los datos y en el árbol",
+    async (guardada, leida) => {
+      await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET fechafirmacontrato = ${guardada}`.execute(
+        bd.db,
+      );
+      const headers = await cabecerasCalidad();
+      const datos = await app.inject({ url: "/api/gestiones/1/proyecto", headers });
+      expect(datos.statusCode).toBe(200);
+      expect(datos.json().datosGenerales.fechaFirmaContrato).toBe(leida);
+      const arbol = await app.inject({ url: "/api/gestiones/1/arbol", headers });
+      expect(arbol.statusCode).toBe(200);
+      expect(arbol.json().proyecto.fechaFirmaContrato).toBe(leida);
+    },
+  );
+
   it("muestra una gestión que no tiene expediente", async () => {
-    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET idexpediente = NULL, juridica = NULL WHERE idproyecto = 1`.execute(
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET idexpediente = NULL, juridica = NULL, correorac = 'prueba-antiguo@empresa.test' WHERE idproyecto = 1`.execute(
       bd.db,
     );
     const res = await app.inject({
@@ -130,7 +171,11 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
       headers: await cabecerasCalidad(),
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().datosGenerales).toMatchObject({ idExpediente: null, juridica: null });
+    expect(res.json().datosGenerales).toMatchObject({
+      idExpediente: null,
+      juridica: null,
+      correoRac: "prueba-antiguo@empresa.test",
+    });
   });
 
   it("consulta /api/cambios con filtro de texto y acotado por autorización para Técnico", async () => {

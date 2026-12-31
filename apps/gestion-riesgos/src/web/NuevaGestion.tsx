@@ -14,7 +14,6 @@ type FormularioNuevaGestion = {
   proyecto: string;
   nombreProyecto: string;
   juridica: string;
-  cliente: string;
   codigoDocumento: string;
   nombreUsuarioCalidad: string;
   elaborado: string;
@@ -22,16 +21,13 @@ type FormularioNuevaGestion = {
   aprobado: string;
   paraInformeAvisos: SiNo;
   enUte: SiNo;
-  correoRac: string;
   fechaPrevistaCierre: string;
-  fechaFirmaContrato: string;
 };
 
 const FORMULARIO_VACIO: FormularioNuevaGestion = {
   proyecto: "",
   nombreProyecto: "",
   juridica: "",
-  cliente: "",
   codigoDocumento: "",
   nombreUsuarioCalidad: "",
   elaborado: "",
@@ -39,9 +35,7 @@ const FORMULARIO_VACIO: FormularioNuevaGestion = {
   aprobado: "",
   paraInformeAvisos: "Sí",
   enUte: "No",
-  correoRac: "",
   fechaPrevistaCierre: "",
-  fechaFirmaContrato: "",
 };
 
 const SIN_FILTROS = { q: "", idResponsableCalidad: "", pagina: 1 };
@@ -103,7 +97,6 @@ export function NuevaGestion({ me }: { me: Me }) {
       proyecto: exp.codExp,
       nombreProyecto: exp.nombreProyectoSugerido,
       juridica: exp.juridicas,
-      cliente: conservarFirmas ? prev.cliente : "",
       codigoDocumento: exp.codigoDocumentoSugerido,
       nombreUsuarioCalidad: exp.responsableCalidad ?? "",
       elaborado: conservarFirmas ? prev.elaborado : (exp.responsablesAutorizados[0] ?? ""),
@@ -111,9 +104,7 @@ export function NuevaGestion({ me }: { me: Me }) {
       aprobado: conservarFirmas ? prev.aprobado : (exp.responsableCalidad ?? me.nombre),
       paraInformeAvisos: exp.yaTieneGestion ? "No" : "Sí",
       enUte: exp.enUteSugerido ? "Sí" : "No",
-      correoRac: conservarFirmas ? prev.correoRac : "",
       fechaPrevistaCierre: exp.fechaFinContrato ?? "",
-      fechaFirmaContrato: exp.fechaFirmaContrato ?? "",
     }));
   };
 
@@ -184,7 +175,6 @@ export function NuevaGestion({ me }: { me: Me }) {
       proyecto: form.proyecto.trim(),
       nombreProyecto: form.nombreProyecto.trim(),
       juridica: form.juridica.trim(),
-      cliente: form.cliente.trim() || null,
       codigoDocumento: form.codigoDocumento.trim(),
       nombreUsuarioCalidad: form.nombreUsuarioCalidad.trim(),
       elaborado: form.elaborado.trim(),
@@ -192,9 +182,7 @@ export function NuevaGestion({ me }: { me: Me }) {
       aprobado: form.aprobado.trim(),
       paraInformeAvisos: form.paraInformeAvisos,
       enUte: form.enUte,
-      correoRac: form.correoRac.trim() || null,
       fechaPrevistaCierre: form.fechaPrevistaCierre.trim() || null,
-      fechaFirmaContrato: form.fechaFirmaContrato.trim() || null,
     });
   };
 
@@ -514,13 +502,7 @@ export function NuevaGestion({ me }: { me: Me }) {
 
               <div className="campo">
                 <label htmlFor="ng-cliente">Cliente</label>
-                <input
-                  id="ng-cliente"
-                  type="text"
-                  disabled={modoConsulta}
-                  value={form.cliente}
-                  onChange={(e) => setForm({ ...form, cliente: e.target.value })}
-                />
+                <input id="ng-cliente" type="text" disabled value={expediente.cliente ?? ""} />
               </div>
 
               <div className="campo">
@@ -549,14 +531,7 @@ export function NuevaGestion({ me }: { me: Me }) {
 
               <div className="campo">
                 <label htmlFor="ng-correo-rac">Correo RAC</label>
-                <input
-                  id="ng-correo-rac"
-                  type="email"
-                  disabled={modoConsulta}
-                  value={form.correoRac}
-                  onChange={(e) => setForm({ ...form, correoRac: e.target.value })}
-                  placeholder="prueba-rac@empresa.test"
-                />
+                <input id="ng-correo-rac" type="text" disabled value={expediente.correoRac ?? ""} />
               </div>
 
               <div className="campo">

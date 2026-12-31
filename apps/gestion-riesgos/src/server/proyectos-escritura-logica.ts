@@ -1,5 +1,7 @@
 /** Pure domain logic for Phase 2 Slice 2A: project lifecycle and offer risks. */
 
+import { esFechaIsoCalendarioValida } from "../shared/proyectos-escritura.js";
+
 const JURIDICAS_INTERNAS = new Set(["TSOL", "TME", "TDE"]);
 
 function normalizarTexto(valor: string | null | undefined): string {
@@ -42,6 +44,19 @@ export function calcularCodigoProyecto(exp: {
   codexplargo: string | null;
 }): string {
   return exp.codexp?.trim() || exp.codigoactividad?.trim() || exp.codexplargo?.trim() || "";
+}
+
+/** Text kept in the project for the signature date: `dd/mm/yyyy`, or null when there is none. */
+export function escribirFechaFirma(fecha: Date | null): string | null {
+  if (!fecha) return null;
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${dos(fecha.getDate())}/${dos(fecha.getMonth() + 1)}/${fecha.getFullYear()}`;
+}
+
+/** Reads a stored signature date, `dd/mm/yyyy` or `yyyy-mm-dd`, as ISO; null if it is not a date. */
+export function leerFechaFirma(guardada: string | null): string | null {
+  const iso = (guardada ?? "").trim().replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+  return esFechaIsoCalendarioValida(iso) ? iso : null;
 }
 
 /** Computes max(fechaRegistro + 7 days, hoy + 7 days) as YYYY-MM-DD. */

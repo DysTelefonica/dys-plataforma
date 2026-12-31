@@ -133,11 +133,11 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. La persona que elabora no puede coincidir con la persona que revisa, y el expediente debe contar con al menos un responsable autorizado.",
       "Si el expediente ya dispone de una gestión de riesgo previa, deberá marcar «Para informes y avisos» como «No» para registrar una gestión adicional.",
       "Del expediente se proponen el código, el nombre del proyecto (el nemotécnico o, si no consta, el título), las jurídicas separadas por «|», «En UTE», el código de documento, el responsable de Calidad y la fecha prevista de cierre. Si el expediente no tiene alguno de esos datos, el campo queda vacío para que usted lo complete.",
-      "El código de documento solo se propone cuando el código del expediente tiene la forma número/año. «Cliente» y «Correo RAC» no se rellenan automáticamente: escríbalos usted.",
+      "El código de documento solo se propone cuando el código del expediente tiene la forma número/año. «Cliente» (el órgano de contratación) y «Correo RAC» (los correos de los RAC, separados por «;») son de solo lectura: si faltan o no son correctos, corríjalos en Expedientes. La gestión guarda también la fecha de firma del contrato que consta en el expediente.",
       "Use el botón «Actualizar desde expediente» si necesita recargar los datos más recientes del contrato antes de guardar.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "2f1d61d11a18",
+      "src/web/NuevaGestion.tsx": "6830e2dc41f1",
     },
   },
   {
@@ -299,12 +299,13 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas.",
-      "«Actualizar desde expediente» recarga el código, las jurídicas, el responsable de Calidad y la fecha prevista de cierre. El nombre del proyecto, el código de documento y «En UTE» conservan los de la gestión; «Cliente» y «Correo RAC» no cambian.",
+      "«Actualizar desde expediente» recarga el código, las jurídicas, el responsable de Calidad, «Correo RAC» y la fecha prevista de cierre. El nombre del proyecto, el código de documento y «En UTE» conservan los de la gestión.",
+      "«Cliente» y «Correo RAC» son de solo lectura. «Cliente» conserva el de la gestión y solo se toma del expediente si está vacío. «Correo RAC» muestra siempre los correos actuales de los RAC del expediente y se guarda al pulsar «Guardar cambios».",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "2dd65b45f449",
+      "src/web/DatosProyecto.tsx": "514adbe613db",
     },
   },
   {

@@ -30,6 +30,8 @@ export const expedienteCandidatoSchema = z.object({
   titulo: z.string().nullable(),
   codigoActividad: z.string().nullable(),
   juridicas: z.string(),
+  cliente: z.string().nullable(),
+  correoRac: z.string().nullable(),
   enUteSugerido: z.boolean(),
   codigoDocumentoSugerido: z.string(),
   nombreProyectoSugerido: z.string(),
@@ -82,12 +84,14 @@ const camposGestionBaseSchema = z.object({
     .nullable()
     .optional()
     .or(z.literal("").transform(() => null)),
-  fechaFirmaContrato: z.string().trim().max(255).nullable().optional(),
 });
 
-export const crearGestionBodySchema = camposGestionBaseSchema.extend({
-  idExpediente: z.number().int().positive("Debe seleccionar un expediente válido."),
-});
+/** On creation the client, the RAC email and the signature date come from the expediente. */
+export const crearGestionBodySchema = camposGestionBaseSchema
+  .omit({ cliente: true, correoRac: true })
+  .extend({
+    idExpediente: z.number().int().positive("Debe seleccionar un expediente válido."),
+  });
 export type CrearGestionBody = z.infer<typeof crearGestionBodySchema>;
 
 export const actualizarGestionBodySchema = camposGestionBaseSchema;

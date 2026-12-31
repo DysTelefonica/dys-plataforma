@@ -32,6 +32,7 @@ import {
   calcularNombreParaNodo,
   calcularNombreProyecto,
   detectarEnUte,
+  escribirFechaFirma,
   esRiesgoBibliotecaParaRetipificar,
   mismoTextoNormalizado,
   siguienteCodigoRiesgo,
@@ -53,6 +54,7 @@ const COLUMNAS_EXPEDIENTE = [
   "codigoactividad",
   "fechainiciocontrato",
   "fechafincontrato",
+  "fechafirmacontrato",
   "idresponsablecalidad",
 ] as const;
 
@@ -194,6 +196,48 @@ export async function cargarJuridicas(
   return new Map([...porExpediente].map(([id, e]) => [id, [...e.values()].join("|")]));
 }
 
+/** Client (contracting body) and RAC emails, those with "@" joined with ";", per expediente. */
+export async function cargarClientesYRacs(
+  db: Kysely<Database>,
+  idsExpediente: readonly number[],
+): Promise<Map<number, { cliente: string | null; correoRac: string | null }>> {
+  if (idsExpediente.length === 0) return new Map();
+  const [clientes, racs] = await Promise.all([
+    db
+      .selectFrom("expedientes_legacy.tbexpedientes as e")
+      .leftJoin(
+        "expedientes_legacy.tborganoscontratacion as o",
+        "o.idorganocontratacion",
+        "e.idorganocontratacion",
+      )
+      .select(["e.idexpediente", "o.organocontratacion"])
+      .where("e.idexpediente", "in", idsExpediente)
+      .execute(),
+    // The legacy query sets no order; the RAC id keeps the result stable.
+    db
+      .selectFrom("expedientes_legacy.tbexpedientesracs as r")
+      .innerJoin("expedientes_legacy.tbracs as c", "c.idrac", "r.idrac")
+      .select(["r.idexpediente", "c.correo"])
+      .where("r.idexpediente", "in", idsExpediente)
+      .where("c.correo", "like", "%@%")
+      .orderBy("r.idrac", "asc")
+      .execute(),
+  ]);
+  return new Map(
+    clientes.map((c) => [
+      c.idexpediente,
+      {
+        cliente: c.organocontratacion?.trim() || null,
+        correoRac:
+          racs
+            .filter((r) => r.idexpediente === c.idexpediente)
+            .map((r) => r.correo?.trim())
+            .join(";") || null,
+      },
+    ]),
+  );
+}
+
 async function enriquecerExpedientes(
   db: Kysely<Database>,
   filas: readonly {
@@ -206,6 +250,7 @@ async function enriquecerExpedientes(
     codigoactividad: string | null;
     fechainiciocontrato: Date | null;
     fechafincontrato: Date | null;
+    fechafirmacontrato: Date | null;
     idresponsablecalidad: number | null;
   }[],
 ): Promise<ExpedienteCandidato[]> {
@@ -218,30 +263,32 @@ async function enriquecerExpedientes(
     ),
   );
 
-  const [proyectosRows, juridicasPorExp, responsablesRows, calidadRows] = await Promise.all([
-    db
-      .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idproyecto", "idexpediente"])
-      .where("idexpediente", "in", ids)
-      .orderBy("idproyecto", "asc")
-      .execute(),
-    cargarJuridicas(db, ids),
-    db
-      .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
-      .leftJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
-      .select(["r.idexpediente", "r.idusuario", "u.nombre"])
-      .where("r.idexpediente", "in", ids)
-      .orderBy("u.nombre", "asc")
-      .orderBy("r.idusuario", "asc")
-      .execute(),
-    idsCalidad.length > 0
-      ? db
-          .selectFrom("lanzadera_legacy.tbusuariosaplicaciones")
-          .select(["id", "nombre"])
-          .where("id", "in", idsCalidad)
-          .execute()
-      : Promise.resolve([]),
-  ]);
+  const [proyectosRows, juridicasPorExp, clientesYRacs, responsablesRows, calidadRows] =
+    await Promise.all([
+      db
+        .selectFrom("gestion_riesgos_legacy.tbproyectos")
+        .select(["idproyecto", "idexpediente"])
+        .where("idexpediente", "in", ids)
+        .orderBy("idproyecto", "asc")
+        .execute(),
+      cargarJuridicas(db, ids),
+      cargarClientesYRacs(db, ids),
+      db
+        .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
+        .leftJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
+        .select(["r.idexpediente", "r.idusuario", "u.nombre"])
+        .where("r.idexpediente", "in", ids)
+        .orderBy("u.nombre", "asc")
+        .orderBy("r.idusuario", "asc")
+        .execute(),
+      idsCalidad.length > 0
+        ? db
+            .selectFrom("lanzadera_legacy.tbusuariosaplicaciones")
+            .select(["id", "nombre"])
+            .where("id", "in", idsCalidad)
+            .execute()
+        : Promise.resolve([]),
+    ]);
 
   // Rows come by ascending id, so the first project of each expediente is the one kept.
   const proyectoPorExp = new Map<number, number>();
@@ -277,6 +324,8 @@ async function enriquecerExpedientes(
       titulo: e.titulo?.trim() || null,
       codigoActividad: e.codigoactividad?.trim() || null,
       juridicas,
+      cliente: clientesYRacs.get(e.idexpediente)?.cliente ?? null,
+      correoRac: clientesYRacs.get(e.idexpediente)?.correoRac ?? null,
       enUteSugerido: detectarEnUte(juridicas),
       codigoDocumentoSugerido: calcularCodigoDocumento(e.codexp),
       nombreProyectoSugerido: calcularNombreProyecto(e),
@@ -286,8 +335,7 @@ async function enriquecerExpedientes(
       responsablesAutorizados: responsables,
       fechaInicioContrato: fechaIso(e.fechainiciocontrato),
       fechaFinContrato: fechaIso(e.fechafincontrato),
-      // Projects have always stored the contract end date here; kept so that all rows agree.
-      fechaFirmaContrato: fechaIso(e.fechafincontrato),
+      fechaFirmaContrato: fechaIso(e.fechafirmacontrato),
       yaTieneGestion: idProyectoExistente != null,
       idProyectoExistente,
     };
@@ -364,12 +412,13 @@ async function crearGestionDb(
     SELECT pg_advisory_xact_lock(hashtext('gestion-riesgos.alta-gestion'), ${body.idExpediente}::int)
   `.execute(trx);
 
-  const [expediente, responsablesRows, proyectosExistentes] = await Promise.all([
+  const [expediente, clientesYRacs, responsablesRows, proyectosExistentes] = await Promise.all([
     trx
       .selectFrom("expedientes_legacy.tbexpedientes")
-      .select(["idexpediente", "codexp"])
+      .select(["idexpediente", "fechafirmacontrato"])
       .where("idexpediente", "=", body.idExpediente)
       .executeTakeFirst(),
+    cargarClientesYRacs(trx, [body.idExpediente]),
     trx
       .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
       .leftJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
@@ -434,7 +483,7 @@ async function crearGestionDb(
       proyecto: body.proyecto,
       juridica: body.juridica,
       nombreproyecto: body.nombreProyecto,
-      cliente: body.cliente?.trim() || null,
+      cliente: clientesYRacs.get(body.idExpediente)?.cliente ?? null,
       fechaprevistacierre: fechaPrevistaCierreDate,
       fechacierre: null,
       fecharegistroinicial: ahora,
@@ -443,14 +492,14 @@ async function crearGestionDb(
       aprobado: body.aprobado,
       codigodocumento: body.codigoDocumento,
       parainformeavisos: body.paraInformeAvisos,
-      fechafirmacontrato: body.fechaFirmaContrato?.trim() || null,
+      fechafirmacontrato: escribirFechaFirma(expediente.fechafirmacontrato),
       riesgosdelaoferta: "No",
       riesgosdelsubcontratista: "No",
       nombreusuariocalidad: body.nombreUsuarioCalidad,
       enute: body.enUte,
       fechamaxproximapublicacion: fechaMaxDate,
       requiereriesgodebiblioteca: "Sí",
-      correorac: body.correoRac?.trim() || null,
+      correorac: clientesYRacs.get(body.idExpediente)?.correoRac ?? null,
       ordinal,
       cadenanombreautorizados: cadenaAutorizados || null,
       nombreparanodo: nombreParaNodo,
@@ -528,7 +577,14 @@ async function actualizarGestionDb(
   const idExpediente =
     proyecto.idexpediente != null && proyecto.idexpediente > 0 ? proyecto.idexpediente : null;
 
-  const [responsablesRows, otrosProyectos] = await Promise.all([
+  const [expediente, responsablesRows, otrosProyectos] = await Promise.all([
+    idExpediente != null
+      ? trx
+          .selectFrom("expedientes_legacy.tbexpedientes")
+          .select("fechafirmacontrato")
+          .where("idexpediente", "=", idExpediente)
+          .executeTakeFirst()
+      : Promise.resolve(undefined),
     idExpediente != null
       ? trx
           .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
@@ -601,10 +657,10 @@ async function actualizarGestionDb(
     body.fechaPrevistaCierre === undefined
       ? proyecto.fechaprevistacierre
       : parsearFechaLocal(body.fechaPrevistaCierre);
-  const fechaFirmaContratoFinal =
-    body.fechaFirmaContrato === undefined
-      ? proyecto.fechafirmacontrato
-      : body.fechaFirmaContrato?.trim() || null;
+  // A stored signature date is never corrected from here; only a missing one is filled in.
+  const fechaFirmaContratoFinal = proyecto.fechafirmacontrato?.trim()
+    ? proyecto.fechafirmacontrato
+    : escribirFechaFirma(expediente?.fechafirmacontrato ?? null);
 
   // Preserve `fecharegistroinicial` and `requiereriesgodebiblioteca` untouched.
   await trx

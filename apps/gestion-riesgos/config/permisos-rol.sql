@@ -16,6 +16,9 @@ GRANT SELECT (id, nombre, correousuario, usuariored) ON lanzadera_legacy.tbusuar
 GRANT SELECT (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia, esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT SELECT (idaplicacion, nombreaplicacion, nombrecorto) ON lanzadera_legacy.tbaplicaciones TO <rol>;
 GRANT SELECT ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbexpedientesresponsables, expedientes_legacy.tbexpedientesjuridicas, expedientes_legacy.tbjuridicas, expedientes_legacy.tbexpedientessuministradores, expedientes_legacy.tbsuministradores TO <rol>;
+GRANT SELECT (idorganocontratacion, organocontratacion) ON expedientes_legacy.tborganoscontratacion TO <rol>;
+GRANT SELECT (idexpediente, idrac) ON expedientes_legacy.tbexpedientesracs TO <rol>;
+GRANT SELECT (idrac, correo) ON expedientes_legacy.tbracs TO <rol>;
 GRANT SELECT ON agedys_legacy.tbproyectos TO <rol>;
 GRANT SELECT ON agedo20_legacy.tbdocumentos TO <rol>;
 GRANT SELECT ON noconformidades_legacy.tbnoconformidades TO <rol>;
