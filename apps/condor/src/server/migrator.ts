@@ -18,7 +18,6 @@ const CREADO_POR = {
   expedientes_legacy: "0002_expedientes_legacy",
   lanzadera_legacy: "0003_lanzadera_legacy",
   noconformidades_legacy: "0004_noconformidades_legacy",
-  correos_legacy: "0005_correos_legacy",
 };
 
 /** Database setting marking the shared PostgreSQL: `ALTER DATABASE ... SET condor.base_comun = 'on'`. */

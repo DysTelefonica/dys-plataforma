@@ -51,8 +51,8 @@ export function resolveCondorRole({ admin_general, permisos }: PaseVerificado): 
 
 /**
  * With Lanzadera JWKS, only verified passes are accepted. Without them, a simulated identity is
- * used (rejected outside `development` and `test`). Impersonation is disabled until audit storage
- * is added in T5.2.
+ * used (rejected outside `development` and `test`). Impersonation is only accepted when there is a
+ * database to audit it in.
  */
 export function crearResolverIdentidad(
   { jwks, nodeEnv }: Config,

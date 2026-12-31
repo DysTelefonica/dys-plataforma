@@ -106,10 +106,6 @@ const TRANSICIONES: readonly Fila[] = [1, 2, 3, 4, 5, 6, 7, 8].flatMap((origen):
   },
 ]);
 
-const APLICACIONES: readonly Fila[] = [
-  { idaplicacion: 23, nombreaplicacion: "Condor", nombrecorto: "condor" },
-];
-
 const USUARIOS: readonly Fila[] = [
   {
     id: 900001,
@@ -134,53 +130,6 @@ const USUARIOS: readonly Fila[] = [
     correousuario: "prueba04@example.invalid",
     nombre: "Persona Prueba04",
     usuariored: "PRUEBA04",
-  },
-];
-
-const PERMISOS: readonly Fila[] = [
-  {
-    correousuario: "prueba01@example.invalid",
-    idaplicacion: 23,
-    esusuarioadministrador: "Sí",
-    esusuariocalidad: "No",
-    esusuarioeconomia: "No",
-    esusuariosecretaria: "No",
-    esusuariotecnico: "No",
-    esusuariosinacceso: "No",
-    esusuariocalidadavisos: "No",
-  },
-  {
-    correousuario: "prueba02@example.invalid",
-    idaplicacion: 23,
-    esusuarioadministrador: "No",
-    esusuariocalidad: "Sí",
-    esusuarioeconomia: "No",
-    esusuariosecretaria: "No",
-    esusuariotecnico: "No",
-    esusuariosinacceso: "No",
-    esusuariocalidadavisos: "No",
-  },
-  {
-    correousuario: "prueba03@example.invalid",
-    idaplicacion: 23,
-    esusuarioadministrador: "No",
-    esusuariocalidad: "No",
-    esusuarioeconomia: "No",
-    esusuariosecretaria: "No",
-    esusuariotecnico: "Sí",
-    esusuariosinacceso: "No",
-    esusuariocalidadavisos: "No",
-  },
-  {
-    correousuario: "prueba04@example.invalid",
-    idaplicacion: 23,
-    esusuarioadministrador: "No",
-    esusuariocalidad: "No",
-    esusuarioeconomia: "No",
-    esusuariosecretaria: "No",
-    esusuariotecnico: "Sí",
-    esusuariosinacceso: "No",
-    esusuariocalidadavisos: "No",
   },
 ];
 
@@ -672,14 +621,12 @@ const TABLAS: readonly {
 }[] = [
   { esquema: "condor_legacy", tabla: "tbestados", filas: ESTADOS },
   { esquema: "condor_legacy", tabla: "tbtransiciones", filas: TRANSICIONES },
-  { esquema: "lanzadera_legacy", tabla: "tbaplicaciones", filas: APLICACIONES },
   {
     esquema: "lanzadera_legacy",
     tabla: "tbusuariosaplicaciones",
     filas: USUARIOS,
     identidad: "id",
   },
-  { esquema: "lanzadera_legacy", tabla: "tbusuariosaplicacionespermisos", filas: PERMISOS },
   {
     esquema: "expedientes_legacy",
     tabla: "tbexpedientes",

@@ -78,7 +78,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "causanc", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "causanc",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "descripcionimpactonc",
         "tipo": "text",
@@ -319,7 +325,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "motivo", "tipo": "text", "nulo": false, "defecto": null, "identidad": null },
+      {
+        "nombre": "motivo",
+        "tipo": "text",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "fechacancelacion",
         "tipo": "timestamp(0) without time zone",
@@ -349,7 +361,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbcancelaciones_primarykey": "PRIMARY KEY (idcancelacion)" },
+    "restricciones": {
+      "tbcancelaciones_primarykey": "PRIMARY KEY (idcancelacion)"
+    },
     "indices": {
       "tbcancelaciones_idxcancelacionessolicitud": "CREATE INDEX tbcancelaciones_idxcancelacionessolicitud ON condor_legacy.tbcancelaciones USING btree (idsolicitud)"
     }
@@ -440,7 +454,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "causanc", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "causanc",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "descripcionimpactonc",
         "tipo": "text",
@@ -722,7 +742,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "comentarios", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "comentarios",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "estaresuelto",
         "tipo": "smallint",
@@ -1413,7 +1439,13 @@
         "defecto": "0",
         "identidad": null
       },
-      { "nombre": "orden", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null }
+      {
+        "nombre": "orden",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
     ],
     "restricciones": {
       "tbestados_esestadofinal_ck": "CHECK ((esestadofinal = ANY (ARRAY[0, '-1'::integer])))",
@@ -1480,9 +1512,17 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "contexto", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+      {
+        "nombre": "contexto",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
     ],
-    "restricciones": { "tblogerrores_index_799d34a9_d130_4692": "PRIMARY KEY (idlogerror)" },
+    "restricciones": {
+      "tblogerrores_index_799d34a9_d130_4692": "PRIMARY KEY (idlogerror)"
+    },
     "indices": {}
   },
   "condor_legacy.tblogcambios": {
@@ -1543,7 +1583,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "valornuevo", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "valornuevo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "tipooperacion",
         "tipo": "character varying(255)",
@@ -1552,7 +1598,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tblogcambios_index_ba19e480_9382_40cd": "PRIMARY KEY (idlogcambio)" },
+    "restricciones": {
+      "tblogcambios_index_ba19e480_9382_40cd": "PRIMARY KEY (idlogcambio)"
+    },
     "indices": {}
   },
   "condor_legacy.tblogestados": {
@@ -1600,7 +1648,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tblogestados_primarykey": "PRIMARY KEY (idlogestado)" },
+    "restricciones": {
+      "tblogestados_primarykey": "PRIMARY KEY (idlogestado)"
+    },
     "indices": {
       "tblogestados_idestadoanterior": "CREATE INDEX tblogestados_idestadoanterior ON condor_legacy.tblogestados USING btree (idestadoanterior)",
       "tblogestados_idestadoanterior1": "CREATE INDEX tblogestados_idestadoanterior1 ON condor_legacy.tblogestados USING btree (idestadonuevo)",
@@ -1610,7 +1660,13 @@
   },
   "condor_legacy.tbmapeocampos": {
     "columnas": [
-      { "nombre": "idmapeo", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
+      {
+        "nombre": "idmapeo",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "nombreplantilla",
         "tipo": "character varying(50)",
@@ -1647,7 +1703,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbmapeocampos_index_cff21794_8a11_4c21": "PRIMARY KEY (idmapeo)" },
+    "restricciones": {
+      "tbmapeocampos_index_cff21794_8a11_4c21": "PRIMARY KEY (idmapeo)"
+    },
     "indices": {}
   },
   "condor_legacy.tbpeticionessub": {
@@ -1723,7 +1781,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbpeticionessub_primarykey": "PRIMARY KEY (idpeticionsub)" },
+    "restricciones": {
+      "tbpeticionessub_primarykey": "PRIMARY KEY (idpeticionsub)"
+    },
     "indices": {
       "tbpeticionessub_idxpeticionessubexpediente": "CREATE INDEX tbpeticionessub_idxpeticionessubexpediente ON condor_legacy.tbpeticionessub USING btree (idexpediente)",
       "tbpeticionessub_idxpeticionessubsolicitud": "CREATE INDEX tbpeticionessub_idxpeticionessubsolicitud ON condor_legacy.tbpeticionessub USING btree (idsolicitud)"
@@ -1766,9 +1826,17 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
     ],
-    "restricciones": { "tbpeticionessubadjuntos_primarykey": "PRIMARY KEY (idpeticionsubadjunto)" },
+    "restricciones": {
+      "tbpeticionessubadjuntos_primarykey": "PRIMARY KEY (idpeticionsubadjunto)"
+    },
     "indices": {
       "tbpeticionessubadjuntos_idxpeticionessubadjuntospeticion": "CREATE UNIQUE INDEX tbpeticionessubadjuntos_idxpeticionessubadjuntospeticion ON condor_legacy.tbpeticionessubadjuntos USING btree (idpeticionsub)"
     }
@@ -1810,7 +1878,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "comentarios", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "comentarios",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "usuariorechazo",
         "tipo": "character varying(255)",
@@ -1880,7 +1954,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbtransiciones_index_b9edbd28_6ba6_4d56": "PRIMARY KEY (idtransicion)" },
+    "restricciones": {
+      "tbtransiciones_index_b9edbd28_6ba6_4d56": "PRIMARY KEY (idtransicion)"
+    },
     "indices": {
       "tbtransiciones_index_trans_unia": "CREATE UNIQUE INDEX tbtransiciones_index_trans_unia ON condor_legacy.tbtransiciones USING btree (idestadoorigen, idestadodestino)"
     }
@@ -1901,7 +1977,13 @@
         "defecto": "0",
         "identidad": null
       },
-      { "nombre": "ordinal", "tipo": "smallint", "nulo": true, "defecto": "0", "identidad": null },
+      {
+        "nombre": "ordinal",
+        "tipo": "smallint",
+        "nulo": true,
+        "defecto": "0",
+        "identidad": null
+      },
       {
         "nombre": "idadjunto",
         "tipo": "integer",
@@ -1930,7 +2012,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "comentarios", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "comentarios",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "usuario",
         "tipo": "character varying(255)",
@@ -1946,7 +2034,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbvalidacionrevision_primarykey": "PRIMARY KEY (id)" },
+    "restricciones": {
+      "tbvalidacionrevision_primarykey": "PRIMARY KEY (id)"
+    },
     "indices": {
       "tbvalidacionrevision_id": "CREATE INDEX tbvalidacionrevision_id ON condor_legacy.tbvalidacionrevision USING btree (id)",
       "tbvalidacionrevision_idadjunto": "CREATE INDEX tbvalidacionrevision_idadjunto ON condor_legacy.tbvalidacionrevision USING btree (idadjunto)",
@@ -1997,7 +2087,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "tipoaccion",
         "tipo": "character varying(255)",
@@ -2006,7 +2102,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "zzbaja_tbadjuntos_index_bf29cecd_3d70_4daa": "PRIMARY KEY (idadjunto)" },
+    "restricciones": {
+      "zzbaja_tbadjuntos_index_bf29cecd_3d70_4daa": "PRIMARY KEY (idadjunto)"
+    },
     "indices": {}
   },
   "condor_legacy.zzbaja_tbcancelaciones": {
@@ -2032,7 +2130,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "motivo", "tipo": "text", "nulo": false, "defecto": null, "identidad": null },
+      {
+        "nombre": "motivo",
+        "tipo": "text",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "fechacancelacion",
         "tipo": "timestamp(0) without time zone",
@@ -2062,7 +2166,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "zzbaja_tbcancelaciones_primarykey": "PRIMARY KEY (idcancelacion)" },
+    "restricciones": {
+      "zzbaja_tbcancelaciones_primarykey": "PRIMARY KEY (idcancelacion)"
+    },
     "indices": {
       "zzbaja_tbcancelaciones_idxcancelacionessolicitud": "CREATE INDEX zzbaja_tbcancelaciones_idxcancelacionessolicitud ON condor_legacy.zzbaja_tbcancelaciones USING btree (idsolicitud)"
     }
@@ -2146,7 +2252,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "causanc", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "causanc",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "descripcionimpactonc",
         "tipo": "text",
@@ -2448,7 +2560,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "causanc", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "causanc",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "descripcionimpactonc",
         "tipo": "text",
@@ -3087,7 +3205,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "zzbaja_tbpeticionessub_primarykey": "PRIMARY KEY (idpeticionsub)" },
+    "restricciones": {
+      "zzbaja_tbpeticionessub_primarykey": "PRIMARY KEY (idpeticionsub)"
+    },
     "indices": {
       "zzbaja_tbpeticionessub_idxpeticionessubexpediente": "CREATE INDEX zzbaja_tbpeticionessub_idxpeticionessubexpediente ON condor_legacy.zzbaja_tbpeticionessub USING btree (idexpediente)"
     }
@@ -3474,7 +3594,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "valornuevo", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "valornuevo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "tipooperacion",
         "tipo": "character varying(255)",
@@ -3546,9 +3672,17 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "contexto", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+      {
+        "nombre": "contexto",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
     ],
-    "restricciones": { "zzbaja_tblogerrores_index_799d34a9_d130_4692": "PRIMARY KEY (idlogerror)" },
+    "restricciones": {
+      "zzbaja_tblogerrores_index_799d34a9_d130_4692": "PRIMARY KEY (idlogerror)"
+    },
     "indices": {}
   },
   "condor_legacy.zzbaja_tbpeticionessubadjuntos": {
@@ -3588,7 +3722,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
     ],
     "restricciones": {
       "zzbaja_tbpeticionessubadjuntos_primarykey": "PRIMARY KEY (idpeticionsubadjunto)"
@@ -3691,119 +3831,6 @@
       "zzbaja_tbsolicitudes_idncasociada": "CREATE INDEX zzbaja_tbsolicitudes_idncasociada ON condor_legacy.zzbaja_tbsolicitudes USING btree (idncasociada)"
     }
   },
-  "correos_legacy.tbcorreosenviados": {
-    "columnas": [
-      {
-        "nombre": "idcorreo",
-        "tipo": "integer",
-        "nulo": false,
-        "defecto": null,
-        "identidad": "BY DEFAULT"
-      },
-      { "nombre": "urladjunto", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
-      {
-        "nombre": "aplicacion",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "originador",
-        "tipo": "character varying(50)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "destinatarios",
-        "tipo": "text",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "destinatariosconcopia",
-        "tipo": "text",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "destinatariosconcopiaoculta",
-        "tipo": "text",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "asunto",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      { "nombre": "cuerpo", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
-      {
-        "nombre": "fechaenvio",
-        "tipo": "timestamp(0) without time zone",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "observaciones",
-        "tipo": "text",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "ndpd",
-        "tipo": "character varying(50)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "npedido",
-        "tipo": "character varying(50)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nfactura",
-        "tipo": "character varying(50)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "fechagrabacion",
-        "tipo": "timestamp(0) without time zone",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "cuerpohtml",
-        "tipo": "smallint",
-        "nulo": false,
-        "defecto": "0",
-        "identidad": null
-      },
-      { "nombre": "idedicion", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null }
-    ],
-    "restricciones": {
-      "tbcorreosenviados_pkey": "PRIMARY KEY (idcorreo)",
-      "tbcorreosenviados_cuerpohtml_ck": "CHECK ((cuerpohtml = ANY (ARRAY[0, '-1'::integer])))"
-    },
-    "indices": {
-      "tbcorreosenviados_idcorreo": "CREATE INDEX tbcorreosenviados_idcorreo ON correos_legacy.tbcorreosenviados USING btree (idcorreo)",
-      "tbcorreosenviados_idedicion": "CREATE INDEX tbcorreosenviados_idedicion ON correos_legacy.tbcorreosenviados USING btree (idedicion)"
-    }
-  },
   "expedientes_legacy.tbexpedientesresponsables": {
     "columnas": [
       {
@@ -3884,8 +3911,20 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "idpadre", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
-      { "nombre": "descripcon", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "idpadre",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "descripcon",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "contratistaprincipal",
         "tipo": "character varying(2)",
@@ -3938,7 +3977,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "tramitadorahps",
         "tipo": "character varying(2)",
@@ -3953,7 +3998,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "direccion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "direccion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "cp",
         "tipo": "character varying(255)",
@@ -3976,249 +4027,13 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbsuministradores_primarykey": "PRIMARY KEY (idsuministrador)" },
+    "restricciones": {
+      "tbsuministradores_primarykey": "PRIMARY KEY (idsuministrador)"
+    },
     "indices": {
       "tbsuministradores_cif": "CREATE UNIQUE INDEX tbsuministradores_cif ON expedientes_legacy.tbsuministradores USING btree (cif)",
       "tbsuministradores_cif_ci": "CREATE UNIQUE INDEX tbsuministradores_cif_ci ON expedientes_legacy.tbsuministradores USING btree (lower((cif)::text))",
       "tbsuministradores_idsuministrador": "CREATE INDEX tbsuministradores_idsuministrador ON expedientes_legacy.tbsuministradores USING btree (idsuministrador)"
-    }
-  },
-  "lanzadera_legacy.tbusuariosaplicacionespermisos": {
-    "columnas": [
-      {
-        "nombre": "correousuario",
-        "tipo": "character varying(255)",
-        "nulo": false,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "idaplicacion",
-        "tipo": "integer",
-        "nulo": false,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuarioadministrador",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuariocalidad",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuarioeconomia",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuariosecretaria",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuariotecnico",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuariosinacceso",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "esusuariocalidadavisos",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      }
-    ],
-    "restricciones": {
-      "tbusuariosaplicacionespermisos_primarykey": "PRIMARY KEY (correousuario, idaplicacion)",
-      "fk_{cc570485-919b-4483-817f-22cc7ed23d6e}": "FOREIGN KEY (idaplicacion) REFERENCES lanzadera_legacy.tbaplicaciones(idaplicacion) ON UPDATE CASCADE ON DELETE CASCADE",
-      "fk_{d37b534e-7186-4341-95de-c52bb833445f}": "FOREIGN KEY (correousuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(correousuario) ON UPDATE CASCADE ON DELETE CASCADE"
-    },
-    "indices": {
-      "tbusuariosaplicacionespermisos_correousuario": "CREATE INDEX tbusuariosaplicacionespermisos_correousuario ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)",
-      "tbusuariosaplicacionespermisos_idaplicacion": "CREATE INDEX tbusuariosaplicacionespermisos_idaplicacion ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
-      "tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452": "CREATE INDEX \"tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
-      "tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544": "CREATE INDEX \"tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)"
-    }
-  },
-  "lanzadera_legacy.tbaplicaciones": {
-    "columnas": [
-      {
-        "nombre": "idaplicacion",
-        "tipo": "integer",
-        "nulo": false,
-        "defecto": null,
-        "identidad": "BY DEFAULT"
-      },
-      {
-        "nombre": "nombreaplicacion",
-        "tipo": "character varying(255)",
-        "nulo": false,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrecorto",
-        "tipo": "character varying(255)",
-        "nulo": false,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombreejecutable",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrearchivodatos",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "pass",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrecarpeta",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrefuncionpublicacion",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrecarpetatemporal",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "tituloaplicacion",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombreiconoparaarbol",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombreicono",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombreiconolanzadera",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "ejecucionenoficina",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombrecarpetadocumentacion",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombredirectorioiconos",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombredirectorioayuda",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "nombredirectoriorecursos",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "urldirectorioiconoaplicacion",
-        "tipo": "character varying(255)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "enpruebas",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      {
-        "nombre": "coniconoenlanzadera",
-        "tipo": "character varying(2)",
-        "nulo": true,
-        "defecto": null,
-        "identidad": null
-      },
-      { "nombre": "comando", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
-    ],
-    "restricciones": { "tbaplicaciones_primarykey": "PRIMARY KEY (idaplicacion)" },
-    "indices": {
-      "tbaplicaciones_idaplicacion": "CREATE INDEX tbaplicaciones_idaplicacion ON lanzadera_legacy.tbaplicaciones USING btree (idaplicacion)",
-      "tbaplicaciones_nombreaplicacion": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion ON lanzadera_legacy.tbaplicaciones USING btree (nombreaplicacion)",
-      "tbaplicaciones_nombreaplicacion1": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion1 ON lanzadera_legacy.tbaplicaciones USING btree (nombrecorto)",
-      "tbaplicaciones_nombreaplicacion1_ci": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion1_ci ON lanzadera_legacy.tbaplicaciones USING btree (lower((nombrecorto)::text))",
-      "tbaplicaciones_nombreaplicacion_ci": "CREATE UNIQUE INDEX tbaplicaciones_nombreaplicacion_ci ON lanzadera_legacy.tbaplicaciones USING btree (lower((nombreaplicacion)::text))"
     }
   },
   "lanzadera_legacy.tbusuariosaplicaciones": {
@@ -4472,8 +4287,20 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
-      { "nombre": "causa", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "causa",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "entidadresponsable",
         "tipo": "character varying(50)",
@@ -4516,8 +4343,20 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "notas", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
-      { "nombre": "borrado", "tipo": "smallint", "nulo": false, "defecto": "0", "identidad": null },
+      {
+        "nombre": "notas",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "borrado",
+        "tipo": "smallint",
+        "nulo": false,
+        "defecto": "0",
+        "identidad": null
+      },
       {
         "nombre": "requiereacr",
         "tipo": "smallint",
@@ -4525,7 +4364,13 @@
         "defecto": "0",
         "identidad": null
       },
-      { "nombre": "acr", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "acr",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "motivoborrado",
         "tipo": "text",
@@ -4666,7 +4511,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "idtipo", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "idtipo",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "cerrada",
         "tipo": "character varying(2)",
@@ -4806,7 +4657,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbsolicitudes_index_2162a35a_c69f_4d29": "PRIMARY KEY (idsolicitud)" },
+    "restricciones": {
+      "tbsolicitudes_index_2162a35a_c69f_4d29": "PRIMARY KEY (idsolicitud)"
+    },
     "indices": {
       "tbsolicitudes_idncasociada": "CREATE INDEX tbsolicitudes_idncasociada ON condor_legacy.tbsolicitudes USING btree (idncasociada)",
       "tbsolicitudes_uxcodigosolicitud": "CREATE UNIQUE INDEX tbsolicitudes_uxcodigosolicitud ON condor_legacy.tbsolicitudes USING btree (codigosolicitud)",
@@ -4857,7 +4710,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "tipoaccion",
         "tipo": "character varying(255)",
@@ -4904,7 +4763,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "titulo", "tipo": "text", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "titulo",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "importelicitacion",
         "tipo": "double precision",
@@ -5073,7 +4938,13 @@
         "defecto": null,
         "identidad": null
       },
-      { "nombre": "idestado", "tipo": "integer", "nulo": true, "defecto": null, "identidad": null },
+      {
+        "nombre": "idestado",
+        "tipo": "integer",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
       {
         "nombre": "ambito",
         "tipo": "character varying(10)",
@@ -5292,7 +5163,9 @@
         "identidad": null
       }
     ],
-    "restricciones": { "tbexpedientes_primarykey": "PRIMARY KEY (idexpediente)" },
+    "restricciones": {
+      "tbexpedientes_primarykey": "PRIMARY KEY (idexpediente)"
+    },
     "indices": {
       "tbexpedientes_idejercito": "CREATE INDEX tbexpedientes_idejercito ON expedientes_legacy.tbexpedientes USING btree (idejercito)",
       "tbexpedientes_idestado": "CREATE INDEX tbexpedientes_idestado ON expedientes_legacy.tbexpedientes USING btree (idestado)",

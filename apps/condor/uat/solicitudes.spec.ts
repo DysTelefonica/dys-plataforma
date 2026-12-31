@@ -55,9 +55,10 @@ test(titulo("SO02"), async ({ page: p, abrir }) => {
   await rail(p).getByRole("radio", { name: "Todas las solicitudes" }).check();
   await expect(items(p)).toHaveCount(6);
 
-  await rail(p)
-    .getByRole("checkbox", { name: /PC_SUB · Concesión Subcontratista/ })
-    .check();
+  // The checkbox state comes from the URL, so it settles after the click: `check()` reads it too early.
+  const tipoPcSub = rail(p).getByRole("checkbox", { name: /PC_SUB · Concesión Subcontratista/ });
+  await tipoPcSub.click();
+  await expect(tipoPcSub).toBeChecked();
   await expect(lista(p)).toContainText("1 solicitud");
   await expect(items(p)).toHaveCount(1);
   await expect(items(p).first()).toContainText("PCSUB-2026-0031");
@@ -138,7 +139,8 @@ test(titulo("SO06"), async ({ page: p, abrir }) => {
   await p.goto(`${puerta.url}/condor/solicitudes`);
   const franja = p.getByLabel("Suplantación activa: solo lectura");
   await expect(franja).toBeVisible();
-  await expect(franja).toContainText("Persona Prueba09");
+  await expect(franja).toContainText("Persona Prueba01");
+  await expect(p.getByText("Quien mira es Persona Prueba09")).toBeVisible();
   await expect(franja).toContainText("Solo lectura");
   await expect(items(p)).toHaveCount(4);
   await expect(detalle(p)).toBeVisible();
