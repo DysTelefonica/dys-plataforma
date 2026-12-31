@@ -9,10 +9,14 @@ const fixture = (nombre: string) =>
   readFileSync(join(import.meta.dirname, "fixtures", nombre), "utf8");
 
 /**
- * Shape of the 35 replicated tables in the certified DDL (`ddl-a2w_condor-20261230.sql`, SHA-256
+ * Shape of the 36 replicated tables in the certified DDL (`ddl-a2w_condor-20261230.sql`, SHA-256
  * b2e880ebce26dddede0d651c3d2279f81c3a9e536d41f1534105e8f4c8d076dc). Structure only, no rows.
  */
 const CERTIFICADO = JSON.parse(fixture("esquema-legacy.json"));
+// The only certified piece left out: its target, `tbaplicaciones`, is not replicated because nothing reads it.
+delete CERTIFICADO["lanzadera_legacy.tbusuariosaplicacionespermisos"].restricciones[
+  "fk_{cc570485-919b-4483-817f-22cc7ed23d6e}"
+];
 
 /** Reads the same shape from the catalog of a live database. */
 const FORMA = sql.raw<{ tabla: string; forma: unknown }>(fixture("forma-legacy.sql"));

@@ -55,7 +55,8 @@ it("siembra todas las tablas de prueba, y repetirla no cambia nada", async () =>
     "expedientes_legacy.tbexpedientesresponsables": 4,
     "expedientes_legacy.tbexpedientessuministradores": 5,
     "expedientes_legacy.tbsuministradores": 4,
-    "lanzadera_legacy.tbusuariosaplicaciones": 4,
+    "lanzadera_legacy.tbusuariosaplicaciones": 5,
+    "lanzadera_legacy.tbusuariosaplicacionespermisos": 6,
     "noconformidades_legacy.tbnoconformidades": 1,
   });
   expect(sembrar().status).toBe(0);

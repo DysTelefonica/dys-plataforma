@@ -90,7 +90,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Login.tsx": "7cdd4d1c9780",
       "src/server/auth.ts": "74e6564785b8",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {
@@ -330,7 +330,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/SesionCaducada.tsx": "c11b132c1d9b",
       "src/web/sesion-caducada.ts": "fafc136d1f61",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {
@@ -558,22 +558,26 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
   {
     id: "fichas-aplicaciones",
     titulo: "Fichas de aplicaciones",
-    resumen: "Cómo consultar los datos que la Lanzadera guarda de cada aplicación.",
+    resumen: "Cómo consultar los datos que la Lanzadera guarda de cada aplicación y quién la usa.",
     categoria: "referencia",
     rutas: ["/admin/aplicaciones"],
     roles: SOLO_ADMINISTRACION,
-    palabrasClave: ["aplicaciones", "fichas", "catalogo", "datos", "buscar"],
+    palabrasClave: ["aplicaciones", "fichas", "catalogo", "datos", "buscar", "quien la usa"],
     pasos: [
       "Entre en «Fichas de aplicaciones», en «Administración» del menú lateral.",
       "Escriba en «Buscar por nombre»; la lista se filtra sin distinguir mayúsculas ni tildes. Con una sola coincidencia, Intro abre su ficha.",
       "Pulse «Ficha» en la fila de la aplicación. Se abre «Ficha de …». Ciérrela con «Cerrar» o Escape.",
+      "Pulse «Quién la usa» para ver quién ha entrado en ella y tiene la sesión abierta.",
     ],
     contenido: [
       "La tabla muestra «Aplicación», «Nombre corto» y «Título». La ficha es de solo lectura: enseña nombre, carpetas, iconos, comando, función de publicación y las marcas «En pruebas», «En oficina» y «Con icono en la Lanzadera». Lo que no tiene valor sale como «Sin datos». Desde aquí no se modifica nada y la ficha no enseña ninguna contraseña.",
+      "«Quién la usa» enseña el nombre, el correo y la «Última entrada» (hora de Madrid) de cada persona con la sesión abierta en la Lanzadera que ha entrado en esa aplicación; no asegura que la esté usando en ese instante. La hora es la de la primera vez que entró con su sesión más reciente: volver a entrar con la misma sesión no la cambia. Quien ve o actúa como otra persona sale con su propio nombre y, debajo, «Viendo como …» o «Actuando por …»; al dejar de hacerlo, lo que abrió así deja de contar. El uso con un token no cuenta. Si la aplicación todavía no está en la web, la pantalla dice dónde se consulta.",
       "Si el catálogo está vacío, la pantalla dice «No hay aplicaciones». Si no se puede cargar, la pantalla lo indica: recargue la página.",
     ],
     revisado: {
-      "src/web/Aplicaciones.tsx": "4c070c42b3f5",
+      "src/web/Aplicaciones.tsx": "f5da9408349b",
+      "src/web/UsoAplicacion.tsx": "68c8485fd9a3",
+      "src/server/aplicaciones-uso.ts": "c1116085e369",
       "src/web/filas-aplicacion.ts": "723cf4744230",
       "src/web/buscar.ts": "fc1c2f60da47",
     },

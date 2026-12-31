@@ -202,14 +202,16 @@ export function registrarBusqueda(
     return { nodos: rows, recuentos };
   });
 
-  // Lo que el legacy muestra al pulsar un AM o un lote: sus hijos directos, estén o no en los criterios.
+  // Lo que el legacy muestra al pulsar un AM o un lote: sus hijos directos, estén o no en los criterios. Uno que
+  // es su propio padre no es hijo de sí mismo: si saliera, la pantalla no dejaría abrir «Cambiar Tipo».
   app.get("/api/busqueda/hijos", async (request, reply): Promise<HijosBusqueda> => {
     const parsed = hijosBusquedaQuerySchema.safeParse(request.query);
     if (!parsed.success) return reply.code(400).send({ error: errorDeConsulta(parsed.error) });
     const { rows } = await sql<FilaNodo>`
       SELECT e.idexpediente AS id, e.idexpedientepadre AS padre, ${CAMPOS_NODO}, true AS coincide
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
-      WHERE e.idexpedientepadre = ${parsed.data.id} AND ${TIPO_NODO} IN ('L', 'B')
+      WHERE e.idexpedientepadre = ${parsed.data.id} AND e.idexpediente <> ${parsed.data.id}
+        AND ${TIPO_NODO} IN ('L', 'B')
       ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
     return { nodos: rows };
   });

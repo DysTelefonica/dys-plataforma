@@ -17,6 +17,7 @@ import {
   sesionDe,
   vaciarLegacy,
 } from "./helpers.js";
+import { CONTRASENA, crearAppConTokens } from "./tokens-ayudas.js";
 
 const LISTA = "/api/admin/personas-sin-cuenta";
 const SECRETO = "secreto-que-no-sale-1a2b3c";
@@ -132,6 +133,31 @@ describe("GET /api/admin/personas-sin-cuenta", () => {
     expect(personas).toHaveLength(5);
     expect(JSON.stringify(personas)).not.toContain("p1@ejemplo.invalid");
   });
+});
+
+it("con un token personal se rechazan la lista y la ficha, también con el de una administradora global", async () => {
+  await app.close();
+  app = await crearAppConTokens([MARTA]);
+  const id = await ponerEnAccess("p1@ejemplo.invalid", { nombre: "Persona A" });
+  expect((await get(LISTA)).statusCode).toBe(200);
+  const creado = await app.inject({
+    method: "POST",
+    url: "/api/tokens",
+    headers: await sesionDe(app, MARTA),
+    payload: {
+      nombre: "Asistente",
+      dias: 90,
+      ambitos: ["personas.datos:leer"],
+      contrasena: CONTRASENA(MARTA),
+    },
+  });
+  expect(creado.statusCode, creado.body).toBe(201);
+  const headers = { authorization: `Bearer ${creado.json().valor}` };
+  for (const url of [LISTA, `${LISTA}/${id}/ficha`]) {
+    const res = await app.inject({ url, headers });
+    expect([res.statusCode, res.json().codigo], url).toEqual([403, "token_no_admitido"]);
+    expect(res.body).not.toContain("Persona A");
+  }
 });
 
 describe("GET /api/admin/personas-sin-cuenta/:id/ficha", () => {

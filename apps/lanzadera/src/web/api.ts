@@ -3,6 +3,8 @@ import {
   type FichaAplicacion,
   fichaAplicacionSchema,
   type ResumenAplicacion,
+  type UsoAplicacion,
+  usoAplicacionSchema,
 } from "../shared/aplicaciones";
 import { type Me, meSchema, type Opciones, opcionesSchema } from "../shared/auth";
 import {
@@ -183,6 +185,12 @@ export async function fetchAplicaciones(): Promise<ResumenAplicacion[]> {
 
 export async function fetchAplicacion(id: number): Promise<FichaAplicacion> {
   return fichaAplicacionSchema.parse(await (await enviar(`/api/admin/aplicaciones/${id}`)).json());
+}
+
+export async function fetchUsoAplicacion(id: number): Promise<UsoAplicacion> {
+  return usoAplicacionSchema.parse(
+    await (await enviar(`/api/admin/aplicaciones/${id}/uso`)).json(),
+  );
 }
 
 export async function fetchPerfil(): Promise<Perfil> {

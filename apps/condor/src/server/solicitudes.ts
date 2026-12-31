@@ -6,21 +6,28 @@ import {
   consultaSolicitudesSchema,
   type FilaSolicitud,
   NOMBRE_TIPO,
+  type Opcion,
+  type OpcionesFiltros,
   type RespuestaSolicitudes,
 } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
 import type { Identidad } from "./identidad.js";
 
-const SIN_BD = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
+export const SIN_BD = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
+const SIN_FILTROS = "Los filtros avanzados no están disponibles para el perfil Técnico.";
 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
 const DESARROLLO_TECNICO = 3;
-const APROBADA = 8;
+export const APROBADA = 8;
+/** `IDAplicacion` of Condor in the Lanzadera permissions (`CONST_ID_APLICACION`). */
+const ID_APLICACION = 23;
 
 type Condicion = RawBuilder<unknown>;
 
-function errorDeConsulta({ issues }: ZodError): string {
-  const nombres = issues.flatMap((i) => (i.code === "unrecognized_keys" ? i.keys : i.path));
+export function errorDeConsulta({ issues }: ZodError): string {
+  const nombres = issues.flatMap((i) =>
+    i.code === "unrecognized_keys" ? i.keys : i.path.slice(0, 1),
+  );
   return `Parámetros no válidos: ${[...new Set(nombres)].join(", ")}. Revíselos y vuelva a intentarlo.`;
 }
 
@@ -30,29 +37,57 @@ const plegar = (texto: Condicion) =>
 /** The words have no spaces, so none can match across two of the joined fields. */
 const TEXTO = plegar(sql`concat_ws(' ', s.codigosolicitud, e.nemotecnico, e.codexp)`);
 
+/** Any responsable of the expediente, not only the project manager. */
+const conResponsable = (usuario: string): Condicion =>
+  sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
+    WHERE r.idexpediente = e.idexpediente AND r.idusuario::text = ${usuario})`;
+export const conCalidad = (usuario: string): Condicion =>
+  sql`e.idresponsablecalidad::text = ${usuario}`;
+
 /** A Técnico owns the expedientes where they are a responsable; other roles, those whose quality they manage. */
 const propias = ({ rol, usuarioId }: Identidad): Condicion =>
-  rol === "tecnico"
-    ? sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
-        WHERE r.idexpediente = e.idexpediente AND r.idusuario::text = ${usuarioId})`
-    : sql`e.idresponsablecalidad::text = ${usuarioId}`;
+  rol === "tecnico" ? conResponsable(usuarioId) : conCalidad(usuarioId);
 
 function condiciones(consulta: ConsultaSolicitudes, identidad: Identidad): Condicion[] {
   const tecnico = identidad.rol === "tecnico";
   const lista: Condicion[] = [sql`true`];
-  if (tecnico || consulta.soloMias) lista.push(propias(identidad));
+  const { tipo, estado, responsableTecnico, responsableCalidad, suministrador } = consulta;
+  // As in the Access, «solo mis» replaces both responsable filters and «solo pendientes» the state filter.
+  if (tecnico || consulta.soloMias) {
+    lista.push(propias(identidad));
+  } else {
+    if (responsableTecnico) lista.push(conResponsable(String(responsableTecnico)));
+    if (responsableCalidad) lista.push(conCalidad(String(responsableCalidad)));
+  }
   if (consulta.soloPendientes) {
     lista.push(
       tecnico
         ? sql`s.idestadointerno = ${DESARROLLO_TECNICO}`
         : sql`s.idestadointerno NOT IN (${DESARROLLO_TECNICO}, ${APROBADA})`,
     );
+  } else if (estado) {
+    lista.push(sql`s.idestadointerno IN (${sql.join(estado)})`);
+  }
+  if (tipo) lista.push(sql`s.tiposolicitud = ${tipo}`);
+  if (suministrador) {
+    lista.push(sql`EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores es
+      WHERE es.idexpediente = e.idexpediente AND es.idsuministrador = ${suministrador})`);
   }
   for (const palabra of consulta.q.split(/\s+/).filter(Boolean)) {
     lista.push(sql`strpos(${TEXTO}, ${plegar(sql`${palabra}::text`)}) > 0`);
   }
   return lista;
 }
+
+/** Project manager of the expediente `e`; with several, the one with the lowest user id. */
+export const RESPONSABLE_TECNICO = sql`(SELECT u.nombre
+  FROM expedientes_legacy.tbexpedientesresponsables r
+  JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
+  WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
+  ORDER BY u.id LIMIT 1)`;
+/** Quality manager of the expediente `e`. */
+export const RESPONSABLE_CALIDAD = sql`(SELECT u.nombre
+  FROM lanzadera_legacy.tbusuariosaplicaciones u WHERE u.id = e.idresponsablecalidad)`;
 
 async function listar(
   db: Kysely<Database>,
@@ -69,12 +104,8 @@ async function listar(
     sql<Omit<FilaSolicitud, "tipoNombre">>`SELECT s.idsolicitud AS id,
         s.idexpediente AS "idExpediente", est.nombreestado AS estado, s.tiposolicitud AS tipo,
         s.codigosolicitud AS codigo, e.nemotecnico,
-        (SELECT u.nombre FROM expedientes_legacy.tbexpedientesresponsables r
-          JOIN lanzadera_legacy.tbusuariosaplicaciones u ON u.id = r.idusuario
-          WHERE r.idexpediente = e.idexpediente AND lower(r.esjefeproyecto) = 'sí'
-          ORDER BY u.id LIMIT 1) AS "responsableTecnico",
-        (SELECT u.nombre FROM lanzadera_legacy.tbusuariosaplicaciones u
-          WHERE u.id = e.idresponsablecalidad) AS "responsableCalidad"
+        ${RESPONSABLE_TECNICO} AS "responsableTecnico",
+        ${RESPONSABLE_CALIDAD} AS "responsableCalidad"
       ${desde}
       ORDER BY s.fechacreacion DESC, s.idsolicitud DESC
       LIMIT ${consulta.porPagina} OFFSET ${(consulta.pagina - 1) * consulta.porPagina}`.execute(db),
@@ -85,7 +116,41 @@ async function listar(
   };
 }
 
-/** `GET /api/solicitudes`: the role and the person always come from the pass, never from the query. */
+/** Lists of `frmFiltrosAvanzadosSolicitudes` at 26be0a2: same rows and order, except the types, where the Access lacks PC_SUB. */
+async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
+  const [estados, responsablesTecnicos, responsablesCalidad, suministradores] = await Promise.all([
+    sql<Opcion>`SELECT idestado AS id, nombreestado AS nombre
+      FROM condor_legacy.tbestados ORDER BY orden, idestado`.execute(db),
+    // Active project managers of an expediente with PECAL.
+    sql<Opcion>`SELECT u.id, coalesce(u.nombre, '') AS nombre
+      FROM lanzadera_legacy.tbusuariosaplicaciones u
+      WHERE u.fechabaja IS NULL AND EXISTS (
+        SELECT 1 FROM expedientes_legacy.tbexpedientesresponsables r
+        JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = r.idexpediente
+        WHERE r.idusuario = u.id AND lower(r.esjefeproyecto) = 'sí' AND lower(e.pecal) = 'sí')
+      ORDER BY u.nombre, u.id`.execute(db),
+    // Active people with the Calidad permission in Condor; the email only joins and is never selected.
+    sql<Opcion>`SELECT u.id, coalesce(u.nombre, '') AS nombre
+      FROM lanzadera_legacy.tbusuariosaplicaciones u
+      WHERE u.fechabaja IS NULL AND EXISTS (
+        SELECT 1 FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
+        WHERE lower(p.correousuario) = lower(u.correousuario)
+          AND p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí')
+      ORDER BY u.nombre, u.id`.execute(db),
+    // Shown by nemotécnico, but sorted by name.
+    sql<Opcion>`SELECT idsuministrador AS id, coalesce(nullif(nemotecnico, ''), nombre, '') AS nombre
+      FROM expedientes_legacy.tbsuministradores s ORDER BY s.nombre, idsuministrador`.execute(db),
+  ]);
+  return {
+    tipos: Object.entries(NOMBRE_TIPO).map(([id, nombre]) => ({ id, nombre })),
+    estados: estados.rows,
+    responsablesTecnicos: responsablesTecnicos.rows,
+    responsablesCalidad: responsablesCalidad.rows,
+    suministradores: suministradores.rows,
+  };
+}
+
+/** `GET /api/solicitudes` and its filter options: the role and the person always come from the pass, never from the query. */
 export function registrarSolicitudes(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get("/api/solicitudes", async ({ identidad, query }, reply) => {
     if (!identidad?.rol) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
@@ -93,5 +158,11 @@ export function registrarSolicitudes(app: FastifyInstance, db?: Kysely<Database>
     if (!consulta.success) return reply.code(400).send({ error: errorDeConsulta(consulta.error) });
     if (!db) return reply.code(503).send({ error: SIN_BD });
     return listar(db, consulta.data, identidad);
+  });
+  app.get("/api/solicitudes/opciones", async ({ identidad }, reply) => {
+    if (!identidad?.rol) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+    if (identidad.rol === "tecnico") return reply.code(403).send({ error: SIN_FILTROS });
+    if (!db) return reply.code(503).send({ error: SIN_BD });
+    return listarOpciones(db);
   });
 }

@@ -5,6 +5,7 @@ import {
   azar,
   captura,
   caso,
+  conAcceso,
   menu,
   type Persona,
   paginaConSesion,
@@ -260,4 +261,78 @@ caso("UAT-49", async ({ browser }) => {
   await pagina.getByRole("button", { name: `Ficha de ${NOMBRE}`, exact: true }).click();
   await expect(ficha(pagina).getByRole("alert")).toHaveText(mensajeFicha);
   await captura(pagina, "UAT-49-ficha");
+});
+
+caso("UAT-100", async ({ browser }) => {
+  // En esta instalación solo Expedientes y No Conformidades tienen versión web.
+  const jefa = await sesionAdmin();
+  const usa = await conAcceso(jefa, "Persona Prueba100");
+  const suya = await sesion(usa.email, usa.password);
+  /** Lo que anota la puerta, que aquí no está, al entrar con la última sesión de esa persona. */
+  const entrar = (id: number, momento: string) =>
+    expect(
+      sql(`INSERT INTO lanzadera.entradas_aplicacion
+        (momento, sesion_id, aplicacion, actor_id, sujeto_id, suplantacion_id, resultado)
+        SELECT '${momento}', id, 'expedientes', usuario_id, sujeto_id, suplantacion_id, 'entrada'
+        FROM lanzadera.sesiones WHERE usuario_id = ${id} ORDER BY creada_en DESC LIMIT 1`),
+    ).toBe("INSERT 0 1");
+  const suplantar = async (ruta: string, data: object) =>
+    expect((await jefa.post(ruta, { data })).ok(), ruta).toBe(true);
+  const motivo = "Comprobar quién la usa";
+  await suplantar("/api/suplantacion", { sujetoId: usa.id, motivo, minutos: 15 });
+  entrar(usa.id, "2030-01-15T11:30:00Z");
+  entrar(admin().id, "2030-07-15T10:45:00Z");
+
+  const { contexto, pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
+  const consultar = async (p: Page, nombre: string) => {
+    await p.getByRole("button", { name: `Quién la usa (${nombre})`, exact: true }).click();
+    return p.getByRole("dialog", { name: `Quién usa ${nombre}`, exact: true });
+  };
+  const d = await consultar(pagina, "Expedientes");
+  await expect(d).toContainText(
+    "Personas con la sesión abierta en la Lanzadera que han entrado en esta aplicación; no asegura que la estén usando en este instante.",
+  );
+  // Quien está delante es la administradora: la persona vista solo se nombra. En invierno y en verano, hora de Madrid.
+  const celdas = (n: number) => d.locator("tbody tr").nth(n).locator("td");
+  await expect(d.locator("tbody tr")).toHaveCount(2);
+  await expect(celdas(0)).toHaveText([
+    "Persona Prueba01Viendo como Persona Prueba100",
+    admin().email,
+    "15/07/2030, 12:45",
+  ]);
+  await expect(celdas(1)).toHaveText(["Persona Prueba100", usa.email, "15/01/2030, 12:30"]);
+  await captura(pagina, "UAT-100-escritorio");
+  await pagina.keyboard.press("Escape");
+
+  const nadie = await consultar(pagina, "No Conformidades");
+  await expect(nadie).toContainText("Nadie con la sesión abierta ha entrado en esta aplicación.");
+  await captura(pagina, "UAT-100-nadie");
+  await pagina.keyboard.press("Escape");
+
+  const enAccess = await consultar(pagina, NOMBRE);
+  await expect(enAccess).toContainText(
+    "Esta aplicación sigue en Access: quién la usa se consulta en la Lanzadera de Access.",
+  );
+  await expect(enAccess).not.toContainText("Nadie");
+  await captura(pagina, "UAT-100-access");
+
+  // En un teléfono con otra zona horaria, la hora sigue siendo la de Madrid.
+  await suplantar("/api/suplantacion/actuar", { motivo });
+  const telefono = await browser.newContext({
+    baseURL: process.env.UAT_URL,
+    storageState: await contexto.storageState(),
+    timezoneId: "Atlantic/Canary",
+    viewport: { width: 390, height: 844 },
+  });
+  const estrecha = await telefono.newPage();
+  await estrecha.goto("/admin/aplicaciones");
+  const e = await consultar(estrecha, "Expedientes");
+  await expect(e).toContainText("Actuando por Persona Prueba100");
+  await expect(e).toContainText("15/07/2030, 12:45");
+  expect(await sobra(estrecha), "página").toBe(0);
+  expect(await e.evaluate((x) => x.scrollWidth - x.clientWidth), "diálogo").toBe(0);
+  await captura(estrecha, "UAT-100-390");
+
+  expect((await suya.get("/api/admin/aplicaciones/19/uso")).status()).toBe(403);
+  await suplantar("/api/suplantacion/salir", {});
 });

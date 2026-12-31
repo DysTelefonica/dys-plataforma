@@ -126,8 +126,9 @@ export function registrarEliminar(
         const fila = rows[0];
         if (!fila) throw new Rechazo(404, NO_ENCONTRADO);
 
+        // Uno que es su propio padre no deriva de sí mismo (como en cambiar-tipo.ts).
         const derivados = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
-          WHERE idexpedientepadre = ${id} LIMIT 1`.execute(trx);
+          WHERE idexpedientepadre = ${id} AND idexpediente <> ${id} LIMIT 1`.execute(trx);
 
         // Con la fila bloqueada y en esta misma transacción: ninguna acción de la web puede enlazar el
         // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila, pero sus 11

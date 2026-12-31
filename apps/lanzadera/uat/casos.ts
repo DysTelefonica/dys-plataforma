@@ -561,4 +561,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» como único botón; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
   },
+  {
+    id: "UAT-100",
+    titulo: "Quién usa una aplicación",
+    criterio:
+      "DADA una administradora global, CUANDO pulsa «Quién la usa» en una aplicación con versión web, ENTONCES ve una vez a cada persona con la sesión abierta que ha entrado en ella, con su nombre, su correo y su última entrada en hora de Madrid, y la frase que explica que no asegura que la estén usando en ese instante; quien ve o actúa como otra persona sale con su propio nombre y «Viendo como …» o «Actuando por …»; si no hay nadie, lo dice; en una aplicación que sigue en Access dice que se consulta en la Lanzadera de Access; quien no es administradora global recibe un 403; y a 390 píxeles no hay desplazamiento horizontal.",
+  },
 ];

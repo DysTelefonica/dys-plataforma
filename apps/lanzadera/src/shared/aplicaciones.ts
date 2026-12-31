@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { modoSchema } from "./suplantacion.js";
 
 const texto = z.string().nullable();
 /** Los indicadores «Sí» / «No» del legacy; `null`: sin valor. */
@@ -35,3 +36,19 @@ export const fichaAplicacionSchema = resumenAplicacionSchema.extend({
   conIconoEnLanzadera: indicador,
 });
 export type FichaAplicacion = z.infer<typeof fichaAplicacionSchema>;
+
+const personaQueUsaSchema = z.object({
+  nombre: z.string(),
+  correo: z.string(),
+  ultimaEntrada: z.string(),
+  /** Con quién actúa ahora en esa aplicación, o a quién ve; `null`: en su propio nombre. */
+  suplantacion: z.object({ modo: modoSchema, nombre: z.string() }).nullable(),
+});
+export type PersonaQueUsa = z.infer<typeof personaQueUsaSchema>;
+
+/** Quién usa una aplicación. De la que sigue en Access, la web no lo sabe. */
+export const usoAplicacionSchema = z.discriminatedUnion("estado", [
+  z.object({ estado: z.literal("web"), personas: z.array(personaQueUsaSchema) }),
+  z.object({ estado: z.literal("access") }),
+]);
+export type UsoAplicacion = z.infer<typeof usoAplicacionSchema>;

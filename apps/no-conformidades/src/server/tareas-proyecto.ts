@@ -24,6 +24,7 @@ import {
   noValida,
 } from "./acciones-proyecto.js";
 import { type ClaseNc, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn } from "./confirmar.js";
 import type { Database } from "./db.js";
 import {
   conflicto,
@@ -446,13 +447,15 @@ export function rutasTareas(
     id: number,
     { titulo, propuesto, fichero }: ReturnType<typeof leerCuerpo>,
     cambio: (responsables: PersonaElegible[], evidencia?: Evidencia) => Cambio,
+    confirmado?: string,
   ): Promise<Respuesta> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const persona = firmante(identidad);
     const conEvidencia = async (evidencia?: Evidencia) => {
       const responsables = await clase.responsables(db);
       // También sin evidencia: mientras se guarda una tarea no cambia el nombre de su auditoría.
-      return escribir(db, id, persona, cambio(responsables, evidencia), clase, true);
+      const suyo = cambio(responsables, evidencia);
+      return escribir(db, id, persona, suyo, clase, true, confirmado);
     };
     if (!fichero) return conEvidencia();
     return conFichero(carpeta, db, log, fichero, clase.documentos, (guardarDocumento) =>
@@ -479,6 +482,7 @@ export function rutasTareas(
       ids.data.id,
       recibido,
       (responsables, evidencia) => crear(clase, ids.data.accion, peticion, responsables, evidencia),
+      confirmadoEn(request.headers),
     );
     return reply.code(estado).send(cuerpo);
   });

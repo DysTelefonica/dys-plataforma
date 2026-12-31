@@ -33,6 +33,22 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const pase = await firmarPase(claves, { EsUsuarioTecnico: true }, { sub: "900003" });
   const res = await app.inject({ url: "/api/solicitudes", headers: { [CABECERA_PASE]: pase } });
   expect([res.statusCode, res.json().total]).toEqual([200, 4]);
+  const filtro = "/api/solicitudes?suministrador=1";
+  const filtrada = await app.inject({ url: filtro, headers: { [CABECERA_PASE]: pase } });
+  expect([filtrada.statusCode, filtrada.json().total]).toEqual([200, 2]);
+  const resumen = "/api/solicitudes/1006";
+  const rechazada = await app.inject({ url: resumen, headers: { [CABECERA_PASE]: pase } });
+  expect([rechazada.statusCode, rechazada.json().rechazada]).toEqual([200, true]);
+  const peticiones = await app.inject({
+    url: "/api/peticiones",
+    headers: { [CABECERA_PASE]: pase },
+  });
+  expect([peticiones.statusCode, peticiones.json().total]).toEqual([200, 3]);
+  const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
+  const deCalidad = { [CABECERA_PASE]: calidad };
+  const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
+  expect(opciones.statusCode, opciones.body).toBe(200);
+  expect(opciones.json().responsablesCalidad).toHaveLength(2);
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -45,8 +61,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   );
   const headers = { [CABECERA_PASE]: viendo };
   expect((await app.inject({ url: "/api/solicitudes", headers })).statusCode).toBe(200);
+  const historial = await app.inject({ url: "/api/solicitudes/1005/historial", headers });
+  expect(historial.statusCode, historial.body).toBe(200);
+  expect(historial.json().enviosRac).toHaveLength(2);
   const anotado = await sql`SELECT actor_id, sujeto_id FROM condor.auditoria`.execute(bd.db);
-  expect(anotado.rows).toEqual([{ actor_id: 900001, sujeto_id: 900003 }]);
+  expect(anotado.rows).toEqual(Array(2).fill({ actor_id: 900001, sujeto_id: 900003 }));
   for (const orden of [
     "SELECT ruta FROM condor.auditoria",
     "UPDATE condor.auditoria SET ruta = 'x'",
@@ -58,7 +77,9 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "INSERT INTO condor_legacy.tbestados (idestado, nombreestado) VALUES (99, 'x')",
     "DELETE FROM expedientes_legacy.tbexpedientesresponsables",
     "SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT esusuarioadministrador FROM lanzadera_legacy.tbusuariosaplicacionespermisos",
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
+    "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -75,12 +96,34 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     GROUP BY c.oid, p`.execute(db);
   expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
     "INSERT condor.auditoria": "actor_id correlacion metodo modo momento ruta sujeto_id",
-    "SELECT condor_legacy.tbestados": "idestado nombreestado",
+    "SELECT condor_legacy.tbcancelaciones":
+      "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
+    "SELECT condor_legacy.tbestados": "esestadofinal idestado nombreestado orden",
+    "SELECT condor_legacy.tblogestados":
+      "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
+    "SELECT condor_legacy.tbpeticionessub":
+      "fechacreacion idexpediente idpeticionsub idsolicitud idsuministrador resultadoevaluacion tipopeticion",
+    "SELECT condor_legacy.tbrechazos":
+      "comentarios esactivo fecharechazo idrechazo idsolicitud motivoprincipal usuariorechazo",
     "SELECT condor_legacy.tbsolicitudes":
-      "codigosolicitud fechacreacion idestadointerno idexpediente idsolicitud tiposolicitud",
+      "codigosolicitud fechacreacion idestadointerno idexpediente idncasociada idsolicitud revisioncalidadestado tiposolicitud usuariocreacion",
+    "SELECT condor_legacy.tbvalidacionrevision":
+      "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp idexpediente idresponsablecalidad nemotecnico",
+      "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
-    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "id nombre",
+    "SELECT expedientes_legacy.tbexpedientessuministradores":
+      "contratistaprincipal idexpediente idexpedientesuministrador idsuministrador subcontratista",
+    "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicacionespermisos":
+      "correousuario esusuariocalidad idaplicacion",
+    "SELECT noconformidades_legacy.tbnoconformidades": "codigonoconformidad idnoconformidad",
   });
+  const otros = await sql`SELECT has_table_privilege('condor.auditoria', 'TRIGGER') AS disparador,
+    has_any_column_privilege('condor.auditoria', 'REFERENCES') AS referencias,
+    has_sequence_privilege('condor.auditoria_id_seq', 'USAGE, SELECT, UPDATE') AS secuencia`.execute(
+    db,
+  );
+  expect(otros.rows).toEqual([{ disparador: false, referencias: false, secuencia: false }]);
 });

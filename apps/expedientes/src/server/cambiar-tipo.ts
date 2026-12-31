@@ -12,6 +12,7 @@ import {
   type TipoCambio,
   type TipoOrigen,
 } from "../shared/cambiar-tipo.js";
+import { tipoInformeCalculado } from "../shared/expediente-dominio.js";
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
@@ -30,7 +31,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *  - ExpedienteOperaciones.cls:1994-2083 (RegistrarCambioTipo): UPDATE de IDExpedientePadre, EsAM,
  *    EsLote, EsBasado, EsExpediente y TIpo (= TipoCalculadoTexto, FUNCIONES UTILES.bas:4836 y
  *    Entorno.cls:367-377) y RegistrarUltimoCambio, que corre tras confirmar. Ordinal, Nemotécnico
- *    y Título no se tocan.
+ *    y Título no se tocan. El legacy tampoco actualiza TipoInforme, que queda con el del tipo anterior hasta
+ *    que se registra la ficha: defecto; aquí se escribe el que corresponde.
  *
  * Tras confirmar avisa a E2E como el legacy (ExpedienteOperaciones.cls:2065-2074): NotificarCambioE2EPorFamilia
  * con el expediente (su familia nueva) y su padre anterior si cambió (la familia que deja), una vez por
@@ -70,7 +72,8 @@ function origenDe(f: Fila, padre: Fila | undefined): TipoOrigen | null {
   if (si(f.esexpediente)) return "Individual";
   if (si(f.esbasado)) {
     if (padre && si(padre.esam)) return "BasadoDeAM";
-    if (padre && si(padre.eslote)) return "BasadoDeLote";
+    // También si su padre no es un AM ni un Lote (el Access deja que sea él mismo): si no, no se podría corregir.
+    return "BasadoDeLote";
   }
   return null;
 }
@@ -204,11 +207,15 @@ export function registrarCambiarTipo(
     const origen = origenDe(actual, padreActual);
     if (origen === null) throw new Rechazo(409, MENSAJES.sinTipoActual);
 
-    // CambiarTipo (:2623-2635): la lista de AM e individuales y la de Lotes miran los derivados.
-    if (origen !== "BasadoDeAM" && origen !== "BasadoDeLote") {
+    // CambiarTipo (:2623-2635): la lista de AM e individuales y la de Lotes miran los derivados; la de Basados, no.
+    // La web también los mira en un basado sin padre, o cuyo padre no es un AM ni un Lote, para no dejarlos colgando.
+    // Uno que es su propio padre no deriva de sí mismo: si contara, no se podría corregir.
+    const esBasado = origen === "BasadoDeAM" || origen === "BasadoDeLote";
+    if (!esBasado || !(si(padreActual?.esam) || si(padreActual?.eslote))) {
       const derivados = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
-        WHERE idexpedientepadre = ${id} LIMIT 1`.execute(trx);
+        WHERE idexpedientepadre = ${id} AND idexpediente <> ${id} LIMIT 1`.execute(trx);
       if (derivados.rows.length) {
+        if (esBasado) throw new Rechazo(409, MENSAJES.derivadosBasado);
         throw new Rechazo(409, origen === "Lote" ? MENSAJES.derivadosLote : MENSAJES.derivadosAM);
       }
     }
@@ -229,7 +236,8 @@ export function registrarCambiarTipo(
     await sql`UPDATE expedientes_legacy.tbexpedientes
       SET idexpedientepadre = ${nuevo.idpadre}, esam = ${nuevo.banderas.esam},
           eslote = ${nuevo.banderas.eslote}, esbasado = ${nuevo.banderas.esbasado},
-          esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo}
+          esexpediente = ${nuevo.banderas.esexpediente}, tipo = ${nuevo.tipo},
+          tipoinforme = ${tipoInformeCalculado(nuevo.banderas)}
       WHERE idexpediente = ${id}`.execute(trx);
     return {
       resultado: { id, tipo: nuevo.nodo, idpadre: nuevo.idpadre },

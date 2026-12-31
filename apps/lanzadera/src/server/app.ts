@@ -218,7 +218,7 @@ export async function buildApp({
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo, usoTokens);
   registrarFicha(app, deps, usoTokens);
   registrarPersonasAccess(app, deps);
-  registrarAplicacionesAdmin(app, deps);
+  registrarAplicacionesAdmin(app, deps, entorno);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps, usoTokens);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));

@@ -13,6 +13,15 @@ UPDATE expedientes_legacy.tbexpedienteshitos
 SET fechahito = '2025-03-13 10:30:00'
 WHERE idexpediente = 84 AND fechahito = '2025-03-13';
 
+-- P2b (U19): dos hitos del expediente 12 en la misma fecha, como los permite el Access: la misma descripción, larga y
+-- con un tramo sin espacios, uno sin importe; y un tercero ese día con hora, que no se sustituye.
+DELETE FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 12 AND fechahito::date = '2025-08-08';
+INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito, importe)
+VALUES
+  (12, 'Hito UAT repetido con una descripción larga ' || repeat('X', 120), '2025-08-08', 1500.5),
+  (12, 'Hito UAT repetido con una descripción larga ' || repeat('X', 120), '2025-08-08', NULL),
+  (12, 'Hito UAT con hora', '2025-08-08 10:30:00', 10);
+
 -- P3 (U36 a U40, U42 y D12): responsables sintéticos de siete expedientes reservados (121, 123 a 127 y 129), que
 -- ningún otro caso usa. Cada uno parte de un estado conocido y distinto: se borran sus responsables y se
 -- siembran con ids de la Lanzadera sintéticos (900001 a 900016). Casillas por orden: Preventa, Jefe de
