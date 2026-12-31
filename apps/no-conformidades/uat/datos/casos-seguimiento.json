@@ -62,5 +62,13 @@
     "titulo": "Pestaña y filtro seguidos",
     "criterio": "DADO «Seguimiento», CUANDO se cambia de pestaña y se elige un filtro antes de que la pantalla se repinte, ENTONCES se conservan los dos cambios; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
     "ref": "src/web/parametros.ts, src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "SE09",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Buscar el expediente en Seguimiento",
+    "criterio": "DADAS las dos listas de Seguimiento de proyecto, CUANDO se busca un expediente por parte del título, ENTONCES cada una queda filtrada por él; en auditorías no se ofrece.",
+    "ref": "NC-097 y 102; src/web/BuscarExpediente.tsx"
   }
 ]

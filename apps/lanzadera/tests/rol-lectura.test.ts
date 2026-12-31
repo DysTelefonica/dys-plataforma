@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { encolar } from "@dys/correos";
@@ -532,6 +533,37 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
         dueno,
       );
+    }
+  });
+
+  it("alta-admin funciona con él: no escribe en tbaplicaciones", { timeout: 30_000 }, async () => {
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET esadministrador = 'No'`.execute(
+      dueno,
+    );
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const correo = correoNuevo();
+    try {
+      const r = spawnSync(process.execPath, ["--import", "tsx", "src/server/alta-admin.ts"], {
+        env: {
+          ...process.env,
+          DATABASE_URL: url.href,
+          LANZADERA_ADMIN_EMAIL: correo,
+          LANZADERA_ADMIN_NOMBRE: nombreNuevo(),
+          LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
+        },
+        encoding: "utf8",
+      });
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      expect(await personaLegacyDe(lector, correo)).toEqual({
+        activa: true,
+        esAdministrador: true,
+      });
+    } finally {
+      // Las personas sembradas vuelven a su estado inicial.
+      await sembrar(dueno, CREDENCIALES);
     }
   });
 

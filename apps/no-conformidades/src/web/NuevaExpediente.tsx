@@ -104,15 +104,18 @@ export function NuevaExpediente({
   errores,
   alElegir,
   cambiar = false,
+  filtro = false,
   personas = false,
   ajeno,
 }: {
-  calidad: PersonaElegible[];
+  calidad: Pick<PersonaElegible, "id" | "nombre">[];
   elegido: ExpedienteElegible | undefined;
   errores: ErroresAlta;
   alElegir: (expediente: ExpedienteElegible) => void;
   /** Ya tenía uno: se enseña primero y, debajo, se busca otro. */
   cambiar?: boolean;
+  /** Se elige para filtrar una lista, no para guardarlo: no es obligatorio. */
+  filtro?: boolean;
   /** Enseña también a sus personas. */
   personas?: boolean;
   ajeno?: Ajeno;
@@ -182,9 +185,7 @@ export function NuevaExpediente({
               {cambiar ? (
                 "Cambiar el expediente"
               ) : (
-                <>
-                  Buscar expediente <Obligatorio />
-                </>
+                <>Buscar expediente {!filtro && <Obligatorio />}</>
               )}
             </label>
             <input
@@ -193,7 +194,7 @@ export function NuevaExpediente({
               maxLength={200}
               autoComplete="off"
               value={q}
-              aria-required={!cambiar}
+              aria-required={!cambiar && !filtro}
               aria-invalid={mal ? true : undefined}
               aria-describedby={mal ? `${idError("idExpediente")} ${id}-ayuda` : `${id}-ayuda`}
               onChange={(e) => setQ(e.target.value)}

@@ -691,7 +691,7 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "E2E recorre la familia en BFS con bloqueo, asigna OrdinalE2E, no toca la caché de entidades ni TbUltimoCambio",
-    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna a cada miembro un OrdinalE2E de la secuencia compartida con el Access (un valor por miembro, en el orden de la familia, con huecos permitidos), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; la exportación a TbE2ECola y a la carpeta de E2E se comprueba en BD07.",
+    "criterio": "DADO una familia de expedientes, CUANDO se enlaza a E2E, ENTONCES recorre toda la familia en BFS bloqueando filas por id, asigna a cada miembro un OrdinalE2E de la secuencia compartida con el Access (un valor por miembro, en el orden de la familia, con huecos permitidos), inserta en TbE2EEnlaces y no escribe en TbExpedientesConEntidades ni en TbUltimoCambio; la fila de TbE2ECola se comprueba en BD07.",
     "pasos": [
       "Siembra una fila desfasada en tbexpedientesconentidades para el expediente 8 (ejercito='DESFASADO', tipoparalista='AM', y 'DESFASADO' en cadenapecal, cadenahitos y cadenacontratistas), anota el último valor de la secuencia expedientes_legacy.tbexpedientes_ordinale2e_seq (pg_sequence_last_value, sin consumirlo) y el estado actual de tbultimocambio para 900003.",
       "Enlaza el expediente 8 mediante POST /api/expedientes/8/e2e como tramitadora.",
@@ -737,50 +737,49 @@
     "area": "E2E y legado",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Enlazar a E2E desde el buscador registra la fila «Enviado» en TbE2ECola y entrega el JSON de la familia en la carpeta de entrada de E2E",
-    "criterio": "DADO una familia de expedientes y la carpeta de entrada de E2E configurada, CUANDO la tramitadora pulsa «Enlazar a E2E» en el buscador, ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Auto», Estado «Enviado», EstadoImportacion «Pendiente», el ordinal de la secuencia de la cola, el id de la Lanzadera de quien enlaza, JSONGenerado y HashDetectado; en la carpeta aparece <IDExpediente>_<OrdinalE2E>_<FechaDeteccion yyyyMMddHHmmss>.json con los bytes de JSONGenerado (UTF-8 sin BOM); HashUltimaExportacion de la raíz pasa a ser HashDetectado; y desvincular no toca la cola ni la carpeta.",
+    "titulo": "Enlazar a E2E desde el buscador deja la fila de la familia «Pendiente» en TbE2ECola y no toca los hashes de la raíz",
+    "criterio": "DADO una familia de expedientes, CUANDO la tramitadora pulsa «Enlazar a E2E» en el buscador, ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Auto», Estado y EstadoImportacion «Pendiente», FechaProcesado nula, el ordinal de la secuencia de la cola, el id de la Lanzadera de quien enlaza, JSONGenerado y HashDetectado; HashUltimaExportacion y HashActual de la raíz no cambian, porque la entrega es del proceso de Automatización; y desvincular no toca la cola.",
     "pasos": [
-      "Anota las filas de TbE2ECola de la raíz 10 y los ficheros de la carpeta de entrada de E2E del entorno de UAT (una carpeta temporal propia, no la de E2E real).",
+      "Anota las filas de TbE2ECola de la raíz 10 y los hashes de TbExpedientes del 10.",
       "Entra como tramitadora, abre el buscador, selecciona el basado 65 (familia de AM 10: {10, 65, 87}) y pulsa «Enlazar a E2E».",
-      "Comprueba en SQL que hay una fila nueva en tbe2ecola con los valores del contrato, y que en la carpeta hay un único fichero nuevo con el nombre 10_<OrdinalE2E>_<yyyyMMddHHmmss>.json cuyo md5 coincide con el de jsongenerado, sin BOM y con el ordinal de la fila en el meta (IDExportacion).",
-      "Comprueba que tbexpedientes.hashultimaexportacion del expediente 10 es el hashdetectado de la fila.",
-      "Pulsa «Desvincular de E2E»: la cola y la carpeta quedan como estaban. Ejecuta `node_modules/.bin/vitest run tests/e2e-exportacion.test.ts`."
+      "Comprueba en SQL que hay una fila nueva en tbe2ecola con esos valores y que jsongenerado lleva el ordinal de la fila en el meta (IDExportacion).",
+      "Comprueba que hashultimaexportacion y hashactual del expediente 10 son los del paso 1.",
+      "Pulsa «Desvincular de E2E»: la cola queda como estaba. Ejecuta `node_modules/.bin/vitest run tests/e2e-exportacion.test.ts`."
     ],
-    "esperado": "Mensaje «3 expedientes vinculados a E2E»; una fila nueva en TbE2ECola (Auto, Enviado, Pendiente, id de Lanzadera 900003, hash de 10 dígitos); un fichero nuevo con ese nombre y exactamente los bytes de JSONGenerado; HashUltimaExportacion del expediente 10 igual a HashDetectado; al desvincular («3 expedientes desvinculados de E2E») no cambia la cola ni la carpeta; todas las pruebas de tests/e2e-exportacion.test.ts pasan.",
-    "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:71-196 (E2EQueue_EnqueueFamilySnapshot) · modules/E2EEnlacesService.bas:114-143 (EnlazarFamilia) · odd/tasks/e2e-exportador.md (L13, L15, L16) · src/server/e2e-exportacion/index.ts · tests/e2e-exportacion.test.ts"
+    "esperado": "Mensaje «3 expedientes vinculados a E2E»; una fila nueva en TbE2ECola (Auto, Pendiente, Pendiente, sin FechaProcesado, id de Lanzadera 900003, hash de 10 dígitos); los hashes del expediente 10 no cambian; al desvincular («3 expedientes desvinculados de E2E») no cambia la cola; todas las pruebas de tests/e2e-exportacion.test.ts pasan.",
+    "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:78-160 (E2EQueue_EnqueueFamilySnapshot) · modules/E2EEnlacesService.bas:114-143 (EnlazarFamilia) · src/server/e2e-exportacion/exportar.ts · tests/e2e-exportacion.test.ts"
   },
   {
     "id": "BD08",
     "area": "E2E y legado",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Si falla la entrega a la carpeta de E2E, Enlazar a E2E muestra el error y no cambia nada",
-    "criterio": "DADO la carpeta de entrada de E2E no disponible, CUANDO la tramitadora pulsa «Enlazar a E2E», ENTONCES la aplicación muestra el error, no queda fila en TbE2ECola, ni enlaces, ni OrdinalE2E en la familia, ni HashUltimaExportacion, como el legacy deshace todo EnlazarFamilia cuando falla el encolado.",
+    "titulo": "Si no se puede encolar, Enlazar a E2E muestra el error y no cambia nada",
+    "criterio": "DADO la tabla de la cola de E2E no disponible, CUANDO la tramitadora pulsa «Enlazar a E2E», ENTONCES la aplicación muestra el error y no quedan ni enlaces, ni OrdinalE2E en la familia, ni fila en TbE2ECola, como el legacy deshace todo EnlazarFamilia cuando falla el encolado.",
     "pasos": [
       "Anota el número de filas de TbE2ECola, los enlaces vivos y los ordinales de la familia {10, 65, 87} y el hash de exportación del expediente 10.",
-      "Aparta la carpeta de entrada de E2E del entorno de UAT (la renombra), entra como tramitadora, selecciona el basado 65 (familia de AM 10) en el buscador y pulsa «Enlazar a E2E».",
-      "Restablece la carpeta y comprueba en SQL que los números anotados no han cambiado, que la carpeta conserva sus ficheros y que el botón sigue en «Enlazar a E2E».",
-      "Comprueba que el registro de la aplicación deja constancia del fallo."
+      "Aparta la tabla de la cola (ALTER TABLE expedientes_legacy.tbe2ecola RENAME TO tbe2ecola_apartada), entra como tramitadora, selecciona el basado 65 (familia de AM 10) en el buscador y pulsa «Enlazar a E2E».",
+      "Restablece la tabla y comprueba en SQL que los números anotados no han cambiado y que el botón sigue en «Enlazar a E2E»."
     ],
-    "esperado": "La aplicación muestra «No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.»; la cola, los enlaces vivos, los ordinales y HashUltimaExportacion quedan exactamente como estaban; la carpeta no contiene ficheros nuevos ni temporales; el registro contiene «No se pudo entregar el JSON a la carpeta de entrada de E2E».",
-    "ref": "00_EXPEDIENTES modules/E2EEnlacesService.bas:138-142 (rollback de EnlazarFamilia si falla el encolado) · odd/tasks/e2e-exportador.md (L16) · src/server/e2e-exportacion/index.ts · tests/e2e-exportacion.test.ts"
+    "esperado": "La aplicación muestra el error interno con su identificador; la cola, los enlaces vivos, los ordinales y HashUltimaExportacion quedan exactamente como estaban.",
+    "ref": "00_EXPEDIENTES modules/E2EEnlacesService.bas:138-142 (rollback de EnlazarFamilia si falla el encolado) · src/server/e2e.ts · tests/e2e-exportacion.test.ts"
   },
   {
     "id": "BD09",
     "area": "Desarrollo",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Cambiar Tipo de un expediente enlazado a E2E exporta la familia nueva y la que deja, una vez cada una",
-    "criterio": "DADO un expediente enlazado a E2E, CUANDO se cambia su padre con Cambiar Tipo, ENTONCES, tras confirmar, se exporta a E2E su familia nueva y la de su padre anterior, una vez cada una (con el primer miembro enlazado de cada raíz): una fila «Enviado» (Auto) y un fichero por familia, el de la familia nueva con el expediente y el de la que deja sin él; si el padre anterior no está enlazado, solo se exporta la familia nueva.",
+    "titulo": "Cambiar Tipo de un expediente enlazado a E2E encola la familia nueva y la que deja, una vez cada una",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se cambia su padre con Cambiar Tipo, ENTONCES, tras confirmar, se encola para E2E su familia nueva y la de su padre anterior, una vez cada una (con el primer miembro enlazado de cada raíz): una fila «Pendiente» (Auto) por familia, la de la familia nueva con el expediente en el JSON y la de la que deja sin él; si el padre anterior no está enlazado, solo se encola la familia nueva.",
     "pasos": [
-      "Enlaza la familia del AM 10 ({10, 65, 87}) pulsando «Enlazar a E2E» sobre el basado 65 en el buscador. Anota la cola de las familias 1 y 10: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idexpediente, ordinale2e, tipoorigen, estado, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS f, md5(jsongenerado) AS md5 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;\" y lista la carpeta de entrada de E2E.",
+      "Enlaza la familia del AM 10 ({10, 65, 87}) pulsando «Enlazar a E2E» sobre el basado 65 en el buscador. Anota la cola de las familias 1 y 10: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idexpediente, ordinale2e, tipoorigen, estado, jsongenerado ~* '\\\"idexpediente\\\": 65\\D' AS con_65 FROM expedientes_legacy.tbe2ecola WHERE idexpediente IN (1, 10) ORDER BY idcola;\".",
       "En el buscador, selecciona el basado 65, pulsa «Cambiar Tipo», elige «Basado», escribe 1 en «ID padre» y pulsa «Registrar».",
-      "Repite la consulta de la cola y lista la carpeta. Calcula el md5 de cada fichero nuevo (md5sum <carpeta>/<IDExpediente>_<OrdinalE2E>_<marca>.json) y compáralo con la columna md5; busca en cada uno el expediente 65.",
+      "Repite la consulta de la cola.",
       "Vuelve a cambiar el 65 a basado del AM 10 (mismo diálogo, ID padre 10) y repite la consulta de la cola.",
       "Desvincula la familia (mismo botón del paso 1).",
       "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts"
     ],
-    "esperado": "Paso 3: dos filas nuevas, primero la de la raíz 1 (familia nueva) y después la de la raíz 10 (familia que deja), ambas Auto y Enviado, y dos ficheros nuevos con el md5 de cada fila: el de la familia 1 contiene el expediente 65 y el de la 10 no. Paso 4: una sola fila nueva, la de la raíz 10: el AM 1, padre anterior, no está enlazado y no se exporta. Pruebas: pasan todas, entre ellas «mover un basado a otro acuerdo marco exporta la familia nueva y la que deja, una vez cada una» y «si el padre anterior y el nuevo son de la misma familia, exporta una sola vez».",
+    "esperado": "Paso 3: dos filas nuevas, primero la de la raíz 1 (familia nueva) y después la de la raíz 10 (familia que deja), ambas Auto y Pendiente: la de la familia 1 contiene el expediente 65 (con_65 = t) y la de la 10 no. Paso 4: una sola fila nueva, la de la raíz 10: el AM 1, padre anterior, no está enlazado y no se encola. Pruebas: pasan todas, entre ellas «mover un basado a otro acuerdo marco exporta la familia nueva y la que deja, una vez cada una» y «si el padre anterior y el nuevo son de la misma familia, exporta una sola vez».",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:2065-2074 (NotificarCambioE2EPorFamilia con el expediente y su padre anterior) · src/modules/modNotifyChangeE2E.bas:186-248 (una vez por familia, con el primer miembro enlazado de cada raíz) · odd/tasks/e2e-exportador.md L25-L27 · src/server/cambiar-tipo.ts · tests/e2e-aviso-escrituras.test.ts"
   },
   {

@@ -12,7 +12,7 @@
       "Pulsa «Gestor E2E» en el menú lateral ((dirección del entorno)/e2e).",
       "Mira la lista de enlaces, las acciones bajo ella y el panel «Cola de exportación E2E»."
     ],
-    "esperado": "La pantalla se titula «Gestor E2E». El modo por defecto es «Activos». La lista tiene las columnas Nemotécnico, Título, Ordinal, F. alta, F. baja y Motivo y el contador «N enlaces». Bajo la lista están «Desvincular», «Exportar a E2E ahora» y «Generar JSON», desactivados con el aviso «Seleccione un enlace de la lista para actuar sobre él.». El panel de la cola muestra «Ahora», «Ayer», los contadores «Pendiente», «Enviado» y «Error», «Refrescar» y «Generado el …».",
+    "esperado": "La pantalla se titula «Gestor E2E». El modo por defecto es «Activos». La lista tiene las columnas Nemotécnico, Título, Ordinal, F. alta, F. baja y Motivo y el contador «N enlaces». Bajo la lista están «Desvincular», «Exportar a E2E ahora» y «Generar JSON», desactivados con el aviso «Seleccione un enlace de la lista para actuar sobre él.». El panel de la cola muestra «Ahora», «Ayer», los contadores «Pendiente», «Enviado» y «Error», «Refrescar» y «Generado el …», y dice cuánto lleva esperando la fila pendiente más antigua («La fila pendiente más antigua espera desde hace …»).",
     "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:203 (EsAdministrador) · 00_EXPEDIENTES modules/FormE2EGestionEnlacesLogic.bas:442-493 · src/web/GestorE2e.tsx · design/gestor-e2e/03-enlaces-con-cola-a-la-vista.html"
   },
   {
@@ -252,15 +252,15 @@
     "area": "Exportar a E2E ahora",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "«Exportar a E2E ahora» inserta una fila Manual/Pendiente en TbE2ECola, sin fichero y sin escribir los hashes de la raíz",
-    "criterio": "DADO un enlace activo de una familia, CUANDO la tramitadora pulsa «Exportar a E2E ahora», ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Manual», Estado «Pendiente», EstadoImportacion «Pendiente», el ordinal de la secuencia de la cola, el id de la Lanzadera de quien exporta, JSONGenerado y el HashDetectado de la familia; no se escribe ningún fichero en la carpeta de entrada de E2E (lo entregará el drainer de Automatización) ni se cambian HashActual ni HashUltimaExportacion de la raíz.",
+    "titulo": "«Exportar a E2E ahora» inserta una fila Manual/Pendiente en TbE2ECola, sin escribir los hashes de la raíz",
+    "criterio": "DADO un enlace activo de una familia, CUANDO la tramitadora pulsa «Exportar a E2E ahora», ENTONCES se inserta una fila en TbE2ECola con IDExpediente = raíz, TipoOrigen «Manual», Estado «Pendiente», EstadoImportacion «Pendiente», el ordinal de la secuencia de la cola, el id de la Lanzadera de quien exporta, JSONGenerado y el HashDetectado de la familia; no se cambian HashActual ni HashUltimaExportacion de la raíz (la entrega es del proceso de Automatización).",
     "pasos": [
-      "Anota las filas de TbE2ECola de la raíz 9601, los ficheros de la carpeta de entrada de E2E del entorno de UAT y los hashes de TbExpedientes del 9601.",
+      "Anota las filas de TbE2ECola de la raíz 9601 y los hashes de TbExpedientes del 9601.",
       "Entra como tramitadora y pulsa «Exportar a E2E ahora» sobre UATGE01 (familia {9601, 9602, 9603, 9604}).",
-      "Comprueba en SQL la fila nueva, que la carpeta no ha cambiado, que los hashes de la raíz siguen igual y que el JSON lleva los cuatro miembros.",
+      "Comprueba en SQL la fila nueva, que los hashes de la raíz siguen igual y que el JSON lleva los cuatro miembros.",
       "Pulsa «Exportar a E2E ahora» otra vez sobre el mismo enlace."
     ],
-    "esperado": "Una fila nueva (Manual, Pendiente, Pendiente, id de Lanzadera 900003, hashdetectado de 10 dígitos, jsongenerado con los cuatro expedientes); la carpeta de entrada y los hashes de la raíz no cambian; la segunda exportación inserta otra fila con otro ordinal (sin comparar hashes ni deduplicar).",
+    "esperado": "Una fila nueva (Manual, Pendiente, Pendiente, id de Lanzadera 900003, hashdetectado de 10 dígitos, jsongenerado con los cuatro expedientes); los hashes de la raíz no cambian; la segunda exportación inserta otra fila con otro ordinal (sin comparar hashes ni deduplicar).",
     "ref": "00_EXPEDIENTES modules/ManualE2EExport.bas:71-209 · odd/tasks/gestor-e2e.md (S3, L4) · src/server/e2e-gestor.ts · src/server/e2e-exportacion/exportar.ts"
   },
   {
@@ -316,13 +316,14 @@
     "audiencia": "desarrollo",
     "origen": "derivado",
     "titulo": "El panel AHORA muestra el ordinal de la propia fila de la cola y el panel AYER cuenta filas distintas",
-    "criterio": "DADO filas de la cola, CUANDO se consulta GET /api/e2e/cola, ENTONCES el ordinal de cada fila de AHORA es el OrdinalE2E de TbE2ECola (no el del expediente) y AYER devuelve cada fila una sola vez con totales coherentes con sus filas.",
+    "criterio": "DADO filas de la cola, CUANDO se consulta GET /api/e2e/cola, ENTONCES el ordinal de cada fila de AHORA es el OrdinalE2E de TbE2ECola (no el del expediente) y AYER devuelve cada fila una sola vez con totales coherentes con sus filas; esperaMinutos es la espera de la fila «Pendiente» más antigua.",
     "pasos": [
       "Consulta TbE2ECola en SQL (las filas sembradas 8001 a 8003 y las del caso ED01).",
       "Llama como tramitadora a GET /api/e2e/cola.",
-      "Compara cada fila de AHORA con la de TbE2ECola, y los totales y filas de AYER con las filas de ayer según SQL (8001 y 8002)."
+      "Compara cada fila de AHORA con la de TbE2ECola, y los totales y filas de AYER con las filas de ayer según SQL (8001 y 8002).",
+      "Compara esperaMinutos con los minutos desde la menor FechaDeteccion (hora de Madrid) de las filas «Pendiente»."
     ],
-    "esperado": "Todas las filas de AHORA tienen el ordinal de TbE2ECola; las filas de AYER son 8001 (Procesado) y 8002 (Fallido) una vez cada una, con total 2, procesadas 1, fallidas 1 y pendientes 0; AHORA trae como máximo 50 filas.",
+    "esperado": "Todas las filas de AHORA tienen el ordinal de TbE2ECola; las filas de AYER son 8001 (Procesado) y 8002 (Fallido) una vez cada una, con total 2, procesadas 1, fallidas 1 y pendientes 0; AHORA trae como máximo 50 filas; esperaMinutos coincide con el cálculo en SQL.",
     "ref": "00_EXPEDIENTES modules/E2EColaHtmlSnapshot.bas:213-253, :292-298 · docs/defectos-legacy.md (Gestor E2E › Panel de cola) · DysTelefonica/Expedientes#393"
   },
   {

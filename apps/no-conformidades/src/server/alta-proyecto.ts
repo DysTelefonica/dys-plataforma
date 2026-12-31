@@ -100,6 +100,20 @@ export function registrarAltaProyecto(
   app: FastifyInstance,
   db: Kysely<Database> | undefined,
 ): void {
+  // Fuera del permiso del alta: un técnico también los busca, para filtrar (Form_Form0BDTecnicos.cls:43 y 71). Ya recibe
+  // todos en las opciones de los filtros; las personas y las jurídicas solo hacen falta en el alta.
+  if (db) {
+    app.get(RUTA_EXPEDIENTES, async ({ identidad, query }, reply) => {
+      const paraElAlta = esDeCalidad(identidad);
+      const consulta = consultaExpedientesSchema.safeParse(query);
+      if (!consulta.success) return reply.code(400).send({ error: noValidos(consulta.error) });
+      const pagina = await buscarExpedientes(db, consulta.data);
+      if (paraElAlta) return pagina;
+      const sinPersonas = { juridicas: "", responsableCalidad: null, jefeProyecto: null };
+      return { ...pagina, items: pagina.items.map((e) => ({ ...e, ...sinPersonas })) };
+    });
+  }
+
   // En su propio contexto: el permiso vale para estas rutas y ninguna otra.
   app.register(async (rutas) => {
     rutas.addHook("onRequest", async ({ identidad }, reply) => {
@@ -122,12 +136,6 @@ export function registrarAltaProyecto(
     }
 
     rutas.get(RUTA_OPCIONES, async () => leerOpciones(db));
-
-    rutas.get(RUTA_EXPEDIENTES, async (request, reply) => {
-      const consulta = consultaExpedientesSchema.safeParse(request.query);
-      if (!consulta.success) return reply.code(400).send({ error: noValidos(consulta.error) });
-      return buscarExpedientes(db, consulta.data);
-    });
 
     rutas.post(RUTA, async ({ identidad, body }, reply) => {
       if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
