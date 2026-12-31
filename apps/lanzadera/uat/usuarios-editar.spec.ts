@@ -297,6 +297,23 @@ caso("UAT-36", async ({ browser }) => {
     usuarioRed: "uprueba63",
     matricula: "M-0063",
   });
+
+  // Sin los dos datos se puede desactivar; reactivar sí los exige.
+  const d = await conAcceso(quien, "Persona Prueba74");
+  modificarFila(d.email, SIN_OBLIGATORIOS);
+  const paginaD = await paginaAdmin(browser);
+  const baja = await abrirFormulario(paginaD, d.nombre);
+  await grupo(baja.f, "Activado").getByLabel("No").check();
+  await guardar(baja.f).click();
+  await siConfirmar(paginaD).click();
+  await expect(baja.f).toHaveCount(0);
+  const desactivada = { activado: false, matricula: null, usuarioRed: null };
+  expect(await datosDe(quien, d.id)).toMatchObject(desactivada);
+  const alta = await modificar(paginaD, baja.ficha, d.nombre);
+  await grupo(alta, "Activado").getByLabel("Sí").check();
+  await guardar(alta).click();
+  await expect(alta.locator("p.err")).toHaveText([MATRICULA_OBLIGATORIA, USUARIO_OBLIGATORIO]);
+  expect(await datosDe(quien, d.id)).toMatchObject(desactivada);
   await quien.dispose();
 });
 
