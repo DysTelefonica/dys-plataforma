@@ -16,6 +16,7 @@ import { type Me, SUPLANTACION } from "../shared/me.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
+import { registrarExpedientes } from "./expedientes.js";
 import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarPeticiones } from "./peticiones.js";
@@ -152,6 +153,7 @@ export async function buildApp(
   registrarSolicitud(app, db);
   registrarHistorial(app, db);
   registrarPeticiones(app, db);
+  registrarExpedientes(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
