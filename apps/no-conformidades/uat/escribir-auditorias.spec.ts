@@ -326,14 +326,17 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("form")).toBeFocused();
   await boton(p, "Grabar").click();
   await expect(p.getByRole("alert")).toHaveText("No hay cambios que guardar.");
+  await expect(campo(p, "Tipo")).toHaveAccessibleDescription("Si lo cambia, conserva su número.");
   await campo(p, "Tipo").selectOption({ label: "Observación" });
-  await expect(p.locator("main").getByRole("status").first()).toHaveText(
-    "Al grabar cambia su número: deja de ser la 1 y toma el siguiente de las observaciones.",
-  );
-  await captura(p, "AE07", "-a-cambia-el-numero");
   await boton(p, "Grabar").click();
-  await expect(hecho(p)).toHaveText("Grabada: observación 2 de 2017_Interna Antes era la 1.");
-  await expect(p.getByRole("heading", { level: 1 })).toHaveText("2017_Interna · 2");
+  await expect(p.getByRole("alert")).toContainText(
+    "En esta auditoría ya hay otra de tipo «Observación» con el número 1, así que no se puede cambiar el tipo. No se ha guardado nada.",
+  );
+  await captura(p, "AE07", "-a-numero-repetido");
+  await campo(p, "Tipo").selectOption({ label: "Oportunidad de mejora" });
+  await boton(p, "Grabar").click();
+  await expect(hecho(p)).toHaveText("Grabada: oportunidad de mejora 1 de 2017_Interna");
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText("2017_Interna · 1");
 
   await p.getByRole("link", { name: "Editar", exact: true }).click();
   await respuesta(p, REQUIERE_ACCIONES, "No").check();
@@ -356,10 +359,7 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
 
   // La 1 de la semilla tiene documentos.
   await p.goto(`${url}/nc/nc-auditoria/1/editar`);
-  await expect(campo(p, "Tipo")).toBeDisabled();
-  await expect(campo(p, "Tipo")).toHaveAccessibleDescription(
-    "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-  );
+  await expect(campo(p, "Tipo")).toBeEnabled();
   await captura(p, "AE07", "-d-con-documentos");
 });
 

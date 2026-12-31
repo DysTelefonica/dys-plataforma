@@ -59,7 +59,6 @@ async function preparar(
     fila: {
       esnoconformidad: -1,
       borrado: 0,
-      juridicaexp: expediente.juridicas || null,
       ...columnasPropias(valores, expediente),
       ...columnasDeLaOriginal(valores),
     },

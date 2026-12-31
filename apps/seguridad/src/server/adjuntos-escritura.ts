@@ -5,13 +5,14 @@ import {
   type PuertoAlmacenAnexos,
   type RecepcionAlmacenAnexos,
 } from "@dys/almacen-ficheros";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
 import {
   CABECERA_NOMBRE_ADJUNTO,
   CODIGO_ADJUNTO_DUPLICADO,
   construirClaveAdjunto,
   MAX_BYTES_ADJUNTO,
+  MAX_LONGITUD_NOMBRE_ADJUNTO,
   sanearNombreLocalAdjunto,
 } from "../shared/fase3.js";
 import {
@@ -23,7 +24,7 @@ import { type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
 import { dia, errorDeConsulta, SIN_BD } from "./buscador.js";
 import type { Database } from "./db.js";
 
-const SIN_ALMACEN = "El almacén de documentos no está disponible temporalmente.";
+export const SIN_ALMACEN = "El almacén de documentos no está disponible temporalmente.";
 const REGISTRO_NO_ENCONTRADO = "No se ha encontrado el registro.";
 const ADJUNTO_NO_ENCONTRADO = "No se ha encontrado el documento adjunto.";
 const ADJUNTO_DUPLICADO = "Ya existe un archivo adjunto con el mismo nombre en este registro.";
@@ -31,6 +32,8 @@ const ARCHIVO_VACIO = "El archivo está vacío.";
 const TIPO_NO_ADMITIDO = "El archivo debe enviarse con tipo de contenido application/octet-stream.";
 const NOMBRE_REQUERIDO = `Debe indicar el nombre del archivo en la cabecera ${CABECERA_NOMBRE_ADJUNTO}.`;
 const NOMBRE_CODIFICACION_INVALIDA = "El nombre del archivo no está codificado correctamente.";
+const EXTENSION_NO_ADMITIDA =
+  "La extensión del archivo no se puede guardar. Cámbiele el nombre y vuelva a intentarlo.";
 const DEMASIADO_GRANDE = `El archivo supera el tamaño máximo permitido de ${Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024))} MB.`;
 const SIN_DATOS = "La subida se ha interrumpido porque no han llegado datos a tiempo.";
 const ERROR_ESCRITURA = "No se ha podido guardar el archivo en el almacén.";
@@ -71,7 +74,7 @@ function mapearErrorAlmacen(error: ErrorAlmacenAnexos): Rechazo {
     case "sin-datos":
       return new Rechazo(408, SIN_DATOS);
     case "clave-invalida":
-      return new Rechazo(400, "El nombre del archivo no es válido.");
+      return new Rechazo(400, EXTENSION_NO_ADMITIDA);
     case "ya-existe":
       return new Rechazo(409, CLAVE_CONFLICTO);
     default:
@@ -93,6 +96,67 @@ function extraerNombreAdjunto(
     return { ok: false, error: NOMBRE_CODIFICACION_INVALIDA };
   }
   return sanearNombreLocalAdjunto(decodificado);
+}
+
+/** Key that no attachment has: looking for it only tells whether the storage answers. */
+export const CLAVE_COMPROBACION = "comprobacion-raiz";
+
+type IdentificadoresLog = { tipo_id: number; registro_id: number; adjunto_id?: number };
+
+/** What to answer when the storage cannot be used, or `null` when it can. */
+export async function comprobarAlmacen(
+  almacen: PuertoAlmacenAnexos,
+  clave: string,
+  log: FastifyBaseLogger,
+  identificadores: IdentificadoresLog,
+): Promise<{ estado: 502 | 503; error: string } | null> {
+  try {
+    await almacen.existe(clave);
+  } catch (error) {
+    if (!(error instanceof ErrorAlmacenAnexos)) throw error;
+    if (error.causa === "raiz-inexistente") return { estado: 503, error: SIN_ALMACEN };
+    if (error.causa === "error-lectura") {
+      log.error(
+        { causa: error.causa, ...identificadores },
+        "Failed to verify attachment storage before deletion",
+      );
+      return { estado: 502, error: ERROR_ACCESO_ALMACEN };
+    }
+    // Legacy invalid keys (`clave-invalida`) still verify root reachability via a safe probe.
+    if (error.causa === "clave-invalida") {
+      try {
+        await almacen.existe(CLAVE_COMPROBACION);
+      } catch (probeErr) {
+        if (probeErr instanceof ErrorAlmacenAnexos && probeErr.causa === "raiz-inexistente") {
+          return { estado: 503, error: SIN_ALMACEN };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/** Removes the file of an attachment already deleted from the database; a failure is only logged. */
+export async function borrarFicheroAdjunto(
+  almacen: PuertoAlmacenAnexos,
+  clave: string,
+  log: FastifyBaseLogger,
+  identificadores: IdentificadoresLog,
+): Promise<void> {
+  const nfc = clave.normalize("NFC");
+  const claves = nfc !== clave ? [clave, nfc] : [clave];
+  for (const candidata of claves) {
+    try {
+      await almacen.borrar(candidata);
+    } catch (error) {
+      // Post-commit physical delete failure: log opaque IDs only (never filenames or paths).
+      const causa = error instanceof ErrorAlmacenAnexos ? error.causa : "error-desconocido";
+      log.warn(
+        { event_code: "seguridad.adjunto.fichero_huerfano", causa, ...identificadores },
+        "Failed to remove physical attachment file after DB deletion",
+      );
+    }
+  }
 }
 
 export function registrarAdjuntosEscritura(
@@ -199,6 +263,9 @@ export function registrarAdjuntosEscritura(
             }
 
             const claveFinal = construirClaveAdjunto(tipo.id, fila.id, nombreLocal);
+            if (claveFinal.length > MAX_LONGITUD_NOMBRE_ADJUNTO) {
+              throw new Rechazo(400, EXTENSION_NO_ADMITIDA);
+            }
             await sql`
               UPDATE seguridad_legacy.tb0adjuntos
               SET nombreadjunto = ${claveFinal}
@@ -300,38 +367,13 @@ export function registrarAdjuntosEscritura(
         }
 
         // Verify storage root reachability BEFORE removing DB metadata to avoid silent orphans on unmounted volumes.
-        const claveVerificacion = existente.nombre_almacen ?? "comprobacion-raiz";
-        try {
-          await almacen.existe(claveVerificacion);
-        } catch (error) {
-          if (error instanceof ErrorAlmacenAnexos) {
-            if (error.causa === "raiz-inexistente") {
-              return reply.code(503).send({ error: SIN_ALMACEN });
-            }
-            if (error.causa === "error-lectura") {
-              request.log.error(
-                { causa: error.causa, tipo_id: idTipo, registro_id: id, adjunto_id: idAdjunto },
-                "Failed to verify attachment storage before deletion",
-              );
-              return reply.code(502).send({ error: ERROR_ACCESO_ALMACEN });
-            }
-            // Legacy invalid keys (`clave-invalida`) still verify root reachability via a safe probe.
-            if (error.causa === "clave-invalida") {
-              try {
-                await almacen.existe("comprobacion-raiz");
-              } catch (probeErr) {
-                if (
-                  probeErr instanceof ErrorAlmacenAnexos &&
-                  probeErr.causa === "raiz-inexistente"
-                ) {
-                  return reply.code(503).send({ error: SIN_ALMACEN });
-                }
-              }
-            }
-          } else {
-            throw error;
-          }
-        }
+        const fallo = await comprobarAlmacen(
+          almacen,
+          existente.nombre_almacen ?? CLAVE_COMPROBACION,
+          request.log,
+          { tipo_id: idTipo, registro_id: id, adjunto_id: idAdjunto },
+        );
+        if (fallo) return reply.code(fallo.estado).send({ error: fallo.error });
 
         const { rows: borrados } = await sql<{ nombre_almacen: string | null }>`
           DELETE FROM seguridad_legacy.tb0adjuntos
@@ -346,27 +388,11 @@ export function registrarAdjuntosEscritura(
         }
 
         if (borrado.nombre_almacen) {
-          const clave = borrado.nombre_almacen;
-          const nfc = clave.normalize("NFC");
-          const claves = nfc !== clave ? [clave, nfc] : [clave];
-          for (const candidata of claves) {
-            try {
-              await almacen.borrar(candidata);
-            } catch (error) {
-              // Post-commit physical delete failure: log opaque IDs only (never filenames or paths).
-              const causa = error instanceof ErrorAlmacenAnexos ? error.causa : "error-desconocido";
-              request.log.warn(
-                {
-                  event_code: "seguridad.adjunto.fichero_huerfano",
-                  causa,
-                  tipo_id: idTipo,
-                  registro_id: id,
-                  adjunto_id: idAdjunto,
-                },
-                "Failed to remove physical attachment file after DB deletion",
-              );
-            }
-          }
+          await borrarFicheroAdjunto(almacen, borrado.nombre_almacen, request.log, {
+            tipo_id: idTipo,
+            registro_id: id,
+            adjunto_id: idAdjunto,
+          });
         }
 
         // D106: Audit log with opaque IDs only; never log filenames or paths.

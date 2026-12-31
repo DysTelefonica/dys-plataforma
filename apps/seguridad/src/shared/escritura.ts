@@ -17,6 +17,10 @@ export const CODIGO_CONFLICTO_DEPENDENCIAS = "registro_con_dependencias";
 /** What the edit answers when nothing changes: nothing is written, as in the legacy application. */
 export const SIN_CAMBIOS = "Ningún cambio que registrar.";
 
+/** Who writes is stored with each record, always by the network user. */
+export const SIN_USUARIO_DE_RED =
+  "No se puede guardar: su cuenta no tiene usuario de red. Pida a la administración de la Lanzadera que lo complete.";
+
 const PATRON_FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Validates that a string is a real calendar date in `YYYY-MM-DD` format. */

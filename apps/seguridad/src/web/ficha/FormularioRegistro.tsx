@@ -48,14 +48,6 @@ export type PropsFormularioRegistro = PropsComunes &
       }
   );
 
-function fechaHoyIso(): string {
-  const ahora = new Date();
-  const anio = ahora.getFullYear();
-  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
-  const dia = String(ahora.getDate()).padStart(2, "0");
-  return `${anio}-${mes}-${dia}`;
-}
-
 function aFechaInput(valor: string | null | undefined): string {
   if (!valor) return "";
   const match = /^(\d{4}-\d{2}-\d{2})/.exec(valor);
@@ -110,9 +102,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     obtenerTipo(idTipoBase) ? idTipoBase : primerTipo.id,
   );
   const [asunto, setAsunto] = useState<string>(() => fichaInicial?.asunto ?? "");
-  const [fecha, setFecha] = useState<string>(() =>
-    fichaInicial ? aFechaInput(fichaInicial.fecha) : modo === "crear" ? fechaHoyIso() : "",
-  );
+  const [fecha, setFecha] = useState<string>(() => aFechaInput(fichaInicial?.fecha));
   const [juridicas, setJuridicas] = useState(() =>
     fichaInicial
       ? { ...fichaInicial.juridicas }

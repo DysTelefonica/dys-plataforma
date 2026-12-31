@@ -28,8 +28,6 @@ export function SeccionesNc({
   listas,
   auditoria,
   ayudaTipo,
-  tipoFijo,
-  avisoNumero,
   avisoCierre,
   ajenos = {},
 }: {
@@ -39,8 +37,6 @@ export function SeccionesNc({
   /** De qué auditoría es: se elige o se lee. */
   auditoria: ReactNode;
   ayudaTipo: string;
-  tipoFijo?: boolean;
-  avisoNumero?: string | undefined;
   avisoCierre: string | undefined;
   ajenos?: Partial<Record<CampoNcAuditoria, Ajeno>>;
 }) {
@@ -62,15 +58,7 @@ export function SeccionesNc({
         <h2 id="alta-que">Qué se ha encontrado</h2>
         <div className="columnas">
           {auditoria}
-          <div>
-            <Campo
-              {...obligatorio("tipo")}
-              opciones={listas.tipo}
-              ayuda={ayudaTipo}
-              fijo={tipoFijo}
-            />
-            <Aviso texto={avisoNumero} />
-          </div>
+          <Campo {...obligatorio("tipo")} opciones={listas.tipo} ayuda={ayudaTipo} />
         </div>
         <Campo {...obligatorio("descripcion")} tipo="lineas" />
         <Campo {...obligatorio("causa")} tipo="lineas" />

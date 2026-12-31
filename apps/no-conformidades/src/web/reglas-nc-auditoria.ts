@@ -1,9 +1,8 @@
-import { TITULOS_TIPO, type TipoNcAuditoria } from "../shared/auditorias";
+import { TITULOS_TIPO } from "../shared/auditorias";
 import { MENSAJES_DOCUMENTO } from "../shared/documentos-proyecto";
 import {
   altaNcAuditoriaSchema,
   type CampoNcAuditoria,
-  type EdicionNcAuditoria,
   MENSAJES_NC_AUDITORIA,
   type NcAuditoriaCreada,
   type NcAuditoriaGuardada,
@@ -97,17 +96,6 @@ export const elegirAccion = (a: "Sí" | "No", control: string) => ({
   requiereAccion: a,
   requiereControlEficacia: a === "No" ? "No" : control,
 });
-
-const DE_TIPO: Record<TipoNcAuditoria, string> = {
-  NC: "las no conformidades",
-  OB: "las observaciones",
-  OP: "las oportunidades de mejora",
-};
-
-export const avisoNumero = (guardado: string, tipo: string, numero: string): string | undefined =>
-  tipo === guardado || !(tipo in DE_TIPO)
-    ? undefined
-    : `Al grabar cambia su número: deja de ser la ${numero} y toma el siguiente de ${DE_TIPO[tipo as TipoNcAuditoria]}.`;
 
 /** Al decir que no requiere acciones. `acciones`, cuántas tiene ya. */
 export function avisoCierre(antes: string, ahora: string, acciones: number): string | undefined {
@@ -227,7 +215,7 @@ export const loCreado = (
 
 export function loGrabado(
   guardada: NcAuditoriaGuardada,
-  { auditoria, numero }: EdicionNcAuditoria,
+  auditoria: string,
   valores: ValoresNcAuditoria,
   puntoNuevo: boolean,
 ) {
@@ -237,7 +225,6 @@ export function loGrabado(
   return {
     hecho: `Grabada: ${nombreDe(guardada, auditoria)}`,
     ademas: juntas([
-      guardada.numero !== numero && `Antes era la ${numero}.`,
       esta && !estaba && cierra,
       estaba && !esta && "Ha dejado de estar cerrada.",
       puntoAnadido(valores, puntoNuevo),

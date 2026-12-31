@@ -95,6 +95,7 @@ export const columnasPropias = (v: Valores, expediente: ExpedienteElegible): Col
   requiereacr: -1,
   idexpediente: expediente.id,
   juridica: expediente.juridicas || null,
+  juridicaexp: expediente.juridicas || null,
   codexp: expediente.codexp,
   expediente: expediente.codexp,
   nemotecnico: expediente.nemotecnico || null,

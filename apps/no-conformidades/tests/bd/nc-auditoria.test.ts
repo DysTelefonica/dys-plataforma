@@ -12,6 +12,7 @@ import type {
   ValoresNcAuditoria,
 } from "../../src/shared/escritura-nc-auditoria.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
@@ -409,19 +410,30 @@ describe("el alta", () => {
     expect(altas.map((a) => a.cuerpo.numero).toSorted()).toEqual(["1", "2"]);
   });
 
-  it("a la vez que otra cambia a ese tipo: cada una recibe un número", async () => {
-    const auditoria = await nuevaAuditoria();
-    const id = await nueva({ idauditoria: auditoria, tipo: "OB" });
-    const { valores } = await abrir(id);
-    const [alta, cambio] = await aLaVez(
-      (trx) =>
-        sql`LOCK TABLE noconformidades_legacy.tbnoconformidadesauditoria IN SHARE MODE`.execute(
-          trx,
-        ),
-      () => [crear(auditoria, ALTA), guardar(id, valores, { tipo: "NC" })],
-    );
-    expect([alta?.estado, cambio?.estado]).toEqual([201, 200]);
-    expect([alta?.cuerpo.numero, cambio?.cuerpo.numero].toSorted()).toEqual(["1", "2"]);
+  it("a la vez que otra cambia a ese tipo: el alta toma el siguiente, y el cambio no mueve su número", async () => {
+    const lanzar = async (primeroElAlta: boolean) => {
+      const auditoria = await nuevaAuditoria();
+      const id = await nueva({ idauditoria: auditoria, tipo: "OB" });
+      const { valores } = await abrir(id);
+      const alta = () => crear(auditoria, ALTA);
+      const cambio = () => guardar(id, valores, { tipo: "NC" });
+      const respuestas = await enOrden(
+        db,
+        (trx) =>
+          sql`SELECT 1 FROM noconformidades_legacy.tbauditorias
+            WHERE idauditoria = ${auditoria} FOR UPDATE`.execute(trx),
+        primeroElAlta ? [alta, cambio] : [cambio, alta],
+      );
+      return respuestas.map((r) => [r.estado, r.cuerpo.numero]);
+    };
+    expect(await lanzar(false)).toEqual([
+      [200, "1"],
+      [201, "2"],
+    ]);
+    expect(await lanzar(true)).toEqual([
+      [201, "1"],
+      [409, undefined],
+    ]);
   });
 
   it("un punto de la norma nuevo se añade a la lista, sin repetirlo por mayúsculas", async () => {
@@ -582,16 +594,56 @@ describe("la edición", () => {
     });
   });
 
-  it("al cambiar el tipo, toma el número siguiente del nuevo", async () => {
+  it("al cambiar el tipo, el número no cambia", async () => {
     const id = await nueva({ numero: "4" });
     const { idauditoria } = await fila(id);
-    await nueva({ idauditoria, tipo: "OB", numero: "2", borrado: -1 });
-    await seGuarda(id, { tipo: "OB" }, { tipo: "OB", numero: "3" }, { tipo: "OB", numero: "3" });
-    // El de antes queda libre: el siguiente se calcula con lo que hay.
+    await nueva({ idauditoria, tipo: "OB", numero: "2" });
+    await seGuarda(id, { tipo: "OB" }, { tipo: "OB" }, { tipo: "OB", numero: "4" });
+    expect(await historial(id)).toMatchObject([
+      {
+        titulo: EDICION,
+        linea: ["", "Edición de No Conformidad", "Tipo_Inicial:NC|Tipo_Final:OB"].join("\r\n"),
+      },
+    ]);
+    // El siguiente de cada tipo se calcula con lo que hay.
     expect((await crear(Number(idauditoria), ALTA)).cuerpo.numero).toBe("1");
+    expect((await crear(Number(idauditoria), { ...ALTA, tipo: "OB" })).cuerpo.numero).toBe("5");
   });
 
-  it("un tipo que ya no se ofrece vale si no se cambia, y no se numera de nuevo", async () => {
+  describe("al cambiar a un tipo en el que otra, aunque esté borrada, tiene ya ese número", () => {
+    const conOtra = async () => {
+      const id = await nueva({ numero: "4" });
+      const { idauditoria } = await fila(id);
+      await nueva({ idauditoria, tipo: "OB", numero: "4", borrado: -1 });
+      return id;
+    };
+
+    it("no se guarda nada y se dice cuál es", async () => {
+      const id = await conOtra();
+      await seRechaza(() => editar(id, { tipo: "OB", causa: "Otra" }), 409, {
+        error:
+          "En esta auditoría ya hay otra de tipo «Observación» con el número 4, así que no se puede cambiar el tipo. No se ha guardado nada.",
+      });
+      expect((await editar(id, { tipo: "OP" })).cuerpo).toMatchObject({ tipo: "OP", numero: "4" });
+    });
+
+    it("donde la base no lo impide, las dos se quedan con el mismo número", async () => {
+      const INDICE = "tbnoconformidadesauditoria_numeracion";
+      const { rows } = await sql<{ crear: string }>`SELECT pg_get_indexdef(
+        ${`noconformidades_legacy.${INDICE}`}::regclass) AS crear`.execute(db);
+      const id = await conOtra();
+      await sql`DROP INDEX ${sql.table(`noconformidades_legacy.${INDICE}`)}`.execute(db);
+      try {
+        await seGuarda(id, { tipo: "OB" }, { tipo: "OB" }, { tipo: "OB", numero: "4" });
+      } finally {
+        await sql`DELETE FROM noconformidades_legacy.tbnoconformidadesauditoria
+          WHERE id = ${id}`.execute(db);
+        await sql.raw(rows[0]?.crear ?? "").execute(db);
+      }
+    });
+  });
+
+  it("un tipo que ya no se ofrece vale si no se cambia, y su número tampoco", async () => {
     const id = await nueva({ tipo: "ZZ", numero: "7" });
     await seGuarda(id, { causa: "Otra" }, { causaraiz: "Otra" }, { tipo: "ZZ", numero: "7" });
     await seRechaza(() => editar(id, { tipo: "YY" }), 400, mal({ tipo: "Elija el tipo" }));

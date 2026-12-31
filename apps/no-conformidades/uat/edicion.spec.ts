@@ -131,6 +131,25 @@ test(titulo("EA02"), async ({ page: p, abrirConBase, enLaBase }) => {
       motivonorequierecontroleficacia: "Motivo de la UAT.",
     },
   ]);
+
+  // Sin jefe de proyecto: también se propone el del expediente, y tampoco lo ha escrito nadie.
+  await enLaBase(`UPDATE noconformidades_legacy.tbnoconformidades
+    SET responsabletelefonica = NULL WHERE idnoconformidad = 8`);
+  await abrir(p, url, 8);
+  const jefe = campo(p, "Jefe de proyecto");
+  await expect(jefe).toHaveValue("prueba01");
+  await expect(jefe).toHaveAccessibleDescription(/No tenía: se propone el del expediente/);
+  await captura(p.locator("main"), "EA02", "-d-jefe-propuesto");
+  await boton(p, "Cancelar").click();
+  await expect(codigo(p, "NC0008")).toBeVisible();
+  await abrir(p, url, 8);
+  await campo(p, "Vehículo").fill("Vehículo de la UAT");
+  await boton(p, "Grabar").click();
+  await guardada(p, 8, "NC0008");
+  expect(
+    await enLaBase(`SELECT responsabletelefonica, vehiculo
+      FROM noconformidades_legacy.tbnoconformidades WHERE idnoconformidad = 8`),
+  ).toEqual([{ responsabletelefonica: "prueba01", vehiculo: "Vehículo de la UAT" }]);
 });
 
 test(titulo("EA03"), async ({ page: p, abrirConBase }) => {
