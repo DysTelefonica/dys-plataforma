@@ -50,7 +50,7 @@ it("versiona el evento y conserva la IP y los milisegundos junto a los nanosegun
   });
 });
 
-it("valida las cinco categorÃ­as sin convertir tipos ni completar campos ausentes", async () => {
+it("valida las cinco categorías sin convertir tipos ni completar campos ausentes", async () => {
   const body = JSON.parse(
     readFileSync(new URL("../../event.schema.json", import.meta.url), "utf8"),
   );
