@@ -20,6 +20,8 @@ const calcular = (cambios: Partial<DatosHistorial>, ahora = "2026-12-31T09:00:00
       transiciones: [],
       numRechazos: 0,
       ultimaVueltaRac: null,
+      rechazos: [],
+      enviosRac: [],
       ...cambios,
     },
     ahora,
@@ -107,4 +109,27 @@ it("[CON-009/historial-de-estados] de cada estado anterior al actual da la últi
 
 it("[CON-009/historial-de-estados] una rechazada no da detalle de Aprobada", () => {
   expect(detalles({ idEstado: 9 }).map(Boolean).lastIndexOf(true)).toBe(6);
+});
+
+it("[CON-009/historial-de-estados] Rechazado no da detalle aunque el catálogo lo ordene antes", () => {
+  const estados = [9, 1, 2].map((id, orden) => ({
+    id,
+    nombre: `Estado ${id}`,
+    esFinal: false,
+    orden,
+  }));
+  expect(detalles({ idEstado: 2, estados }).map(Boolean)).toEqual([false, true, false]);
+});
+
+it("[CON-009/tiempo-por-estado] una rechazada y rehabilitada sigue abierta y cuenta lo que pasó en Rechazado", () => {
+  const transiciones = [
+    paso(1, 2, "02T09:00:00"),
+    paso(2, 9, "05T09:00:00"),
+    paso(9, 2, "10T09:00:00"),
+  ];
+  const { tiempoCiclo, estados } = calcular({ idEstado: 2, transiciones });
+  expect(tiempoCiclo).toEqual({ minutos: 30 * DIA, enCurso: true });
+  const dias = [1, 24, 0, 0, 0, 0, 0, 0, 5];
+  expect(estados.map((e) => e.minutos)).toEqual(dias.map((n) => n * DIA));
+  expect(estados.map((e) => e.detalle !== null)).toEqual([true, ...Array(8).fill(false)]);
 });

@@ -58,6 +58,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   expect((await app.inject({ url: "/api/solicitudes", headers })).statusCode).toBe(200);
   const historial = await app.inject({ url: "/api/solicitudes/1005/historial", headers });
   expect(historial.statusCode, historial.body).toBe(200);
+  expect(historial.json().enviosRac).toHaveLength(2);
   const anotado = await sql`SELECT actor_id, sujeto_id FROM condor.auditoria`.execute(bd.db);
   expect(anotado.rows).toEqual(Array(2).fill({ actor_id: 900001, sujeto_id: 900003 }));
   for (const orden of [
@@ -94,10 +95,12 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbestados": "esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
-    "SELECT condor_legacy.tbrechazos": "esactivo idsolicitud",
+    "SELECT condor_legacy.tbrechazos":
+      "comentarios esactivo fecharechazo idrechazo idsolicitud motivoprincipal usuariorechazo",
     "SELECT condor_legacy.tbsolicitudes":
       "codigosolicitud fechacreacion idestadointerno idexpediente idncasociada idsolicitud revisioncalidadestado tiposolicitud usuariocreacion",
-    "SELECT condor_legacy.tbvalidacionrevision": "idsolicitud ordinal",
+    "SELECT condor_legacy.tbvalidacionrevision":
+      "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
       "codexp idexpediente idresponsablecalidad nemotecnico pecal",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
