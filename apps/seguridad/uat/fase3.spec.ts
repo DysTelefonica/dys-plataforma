@@ -911,6 +911,49 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     const modal = dialogoSubirAdjunto(p);
     const filas = modal.getByRole("listitem");
     const entrada = modal.getByLabel(/Seleccionar archivos/);
+    const quitar = (nombre: string) =>
+      modal.getByRole("button", { name: `Quitar ${nombre}`, exact: true });
+    await expect(modal.locator(".zona-soltar")).toContainText("hasta 50 MB cada uno");
+
+    // Removing the last one leaves the focus in the one before, and in the file input when none is left.
+    await entrada.setInputFiles([pdf("a.pdf"), pdf("b.pdf")]);
+    await quitar("b.pdf").press("Enter");
+    await expect(quitar("a.pdf")).toBeFocused();
+    await quitar("a.pdf").press("Enter");
+    await expect(entrada).toBeFocused();
+
+    // With many files only the content scrolls: the header and the buttons are always there.
+    const largo = "nombre-largo-de-prueba-".repeat(5);
+    await entrada.setInputFiles(
+      Array.from({ length: 12 }, (_, i) => pdf(`${largo}${i}.pdf`, i % 2 ? "x" : "")),
+    );
+    for (const [width, height, tema] of [
+      [390, 844, "oscuro"],
+      [1366, 768, "claro"],
+    ] as const) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate((t) => {
+        document.documentElement.dataset.tema = t;
+      }, tema);
+      await filas.first().scrollIntoViewIfNeeded();
+      await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeInViewport({
+        ratio: 1,
+      });
+      await filas.last().scrollIntoViewIfNeeded();
+      await expect(modal.getByRole("button", { name: /^Cerrar ventana/ })).toBeInViewport({
+        ratio: 1,
+      });
+      const sobra = await modal.evaluate((m) =>
+        [document.documentElement, ...m.querySelectorAll(".modal-caja, .modal-cuerpo-eliminar")]
+          .map((e) => e.scrollWidth - e.clientWidth)
+          .filter((ancho) => ancho > 0),
+      );
+      expect(sobra).toEqual([]);
+      await captura(p, "FA07", `-muchos-${tema}`);
+    }
+    await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+
     await entrada.setInputFiles([pdf("uno.pdf"), pdf("vacio.pdf", ""), pdf("dos.pdf")]);
     await entrada.setInputFiles([pdf("DOS.pdf")]);
     const soltados = await p.evaluateHandle(() => {
@@ -929,8 +972,31 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
       /^tres\.pdf.*En espera$/,
     ]);
     await captura(p, "FA07", "-claro");
-    for (const nombre of ["vacio.pdf", "DOS.pdf", "grande.pdf"])
-      await modal.getByRole("button", { name: `Quitar ${nombre}`, exact: true }).click();
+    // A file dropped beside the zone does not make the browser open it; text can still be dragged.
+    const fuera = await modal.evaluate((m) => {
+      const sigue = (tipo: string, dataTransfer: DataTransfer) =>
+        m.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer }));
+      const [archivo, texto] = [new DataTransfer(), new DataTransfer()];
+      archivo.items.add(new File(["Prueba"], "fuera.pdf"));
+      texto.setData("text/plain", "Prueba");
+      return ["dragover", "drop"].map((tipo) => [sigue(tipo, archivo), sigue(tipo, texto)]);
+    });
+    expect(fuera).toEqual([
+      [false, true],
+      [false, true],
+    ]);
+    await expect(filas).toHaveCount(6);
+    await expect(quitar("vacio.pdf")).toHaveAccessibleDescription("El archivo está vacío.");
+
+    // Removing with the keyboard leaves the focus in the next one.
+    for (const [nombre, siguiente] of [
+      ["vacio.pdf", "dos.pdf"],
+      ["DOS.pdf", "grande.pdf"],
+      ["grande.pdf", "tres.pdf"],
+    ] as const) {
+      await quitar(nombre).press("Enter");
+      await expect(quitar(siguiente)).toBeFocused();
+    }
 
     // Meanwhile nobody leaves: the files still waiting would be lost without a word.
     await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
@@ -951,8 +1017,8 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
     await captura(p, "FA07");
 
-    // Sending again only uploads the one that failed.
-    await modal.getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    // Trying again only uploads the one that failed.
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
     await expect(avisoEstado(p)).toContainText("Se han subido 3 documentos adjuntos.");
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (3)");
     expect(enviados).toEqual(["uno.pdf", "dos.pdf", "tres.pdf", "dos.pdf"]);
@@ -1022,7 +1088,7 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
 
     abiertas[0]?.end("segunda");
     await expect.poll(sonda).toBe(400);
-    await subir.click();
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
     await expect(modal).toHaveCount(0);
     await expect(avisoEstado(p)).toContainText("Documento adjunto subido correctamente.");
     await expect(panelContexto(p)).toContainText("prueba-ocupado.pdf");

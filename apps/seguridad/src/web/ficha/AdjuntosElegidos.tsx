@@ -1,10 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  type DragEvent,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useBlocker } from "react-router";
 import { MAX_BYTES_ADJUNTO, sanearNombreLocalAdjunto } from "../../shared/fase3";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import { ErrorApi, subirAdjunto } from "../api";
+import { Icon } from "../Icon";
 
-export const ESTADOS = {
+const ESTADOS = {
   espera: "En espera",
   subiendo: "Subiendo…",
   subido: "Subido",
@@ -18,8 +27,14 @@ type Elegido = {
   motivo?: string | undefined;
 };
 
-export const MAX_MB = Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024));
+const MAX_MB = Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024));
 let ultimaClave = 0;
+
+function formatearTamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2).replace(".", ",")} MB`;
+}
 
 /** Why each file cannot be uploaded, by its key. It depends on the rest: removing one may make another valid. */
 function rechazar(
@@ -101,4 +116,122 @@ export function RetenerSubida() {
     return () => window.removeEventListener("beforeunload", preguntar);
   }, []);
   return null;
+}
+
+/** Drop zone, file picker and list of the chosen files with what happens to each one. */
+export function ListaAdjuntosElegidos({
+  adjuntos: { elegidos, rechazos, anadir, quitar },
+  bloqueado,
+}: {
+  adjuntos: ReturnType<typeof useAdjuntosElegidos>;
+  bloqueado: boolean;
+}) {
+  const id = useId();
+  const entrada = useRef<HTMLInputElement>(null);
+  const lista = useRef<HTMLUListElement>(null);
+  const [arrastrando, setArrastrando] = useState(false);
+
+  // Dropped beside the zone, the browser would open the file in place of the page.
+  useEffect(() => {
+    const impedir = (evento: globalThis.DragEvent) => {
+      if (evento.dataTransfer?.types.includes("Files")) evento.preventDefault();
+    };
+    window.addEventListener("dragover", impedir);
+    window.addEventListener("drop", impedir);
+    return () => {
+      window.removeEventListener("dragover", impedir);
+      window.removeEventListener("drop", impedir);
+    };
+  }, []);
+
+  const alSoltar = (evento: DragEvent<HTMLLabelElement>) => {
+    evento.preventDefault();
+    setArrastrando(false);
+    if (!bloqueado) anadir(evento.dataTransfer.files);
+  };
+
+  const alQuitar = (evento: MouseEvent<HTMLButtonElement>, clave: number) => {
+    // The focus goes to the next file, before its button disappears.
+    const botones = [...(lista.current?.querySelectorAll("button") ?? [])];
+    const indice = botones.indexOf(evento.currentTarget);
+    (botones[indice + 1] ?? botones[indice - 1] ?? entrada.current)?.focus();
+    quitar(clave);
+  };
+
+  return (
+    <div className="adjuntos-elegidos">
+      <input
+        ref={entrada}
+        id={id}
+        type="file"
+        multiple
+        className="sr-only"
+        onChange={(evento) => {
+          anadir(evento.target.files);
+          // So that choosing the same file again after removing it fires onChange.
+          evento.target.value = "";
+        }}
+        disabled={bloqueado}
+      />
+      <label
+        htmlFor={id}
+        className={arrastrando ? "zona-soltar activa" : "zona-soltar"}
+        onDragOver={(evento) => {
+          evento.preventDefault();
+          if (!bloqueado) setArrastrando(true);
+        }}
+        onDragLeave={(evento) => {
+          if (!evento.currentTarget.contains(evento.relatedTarget as Node | null))
+            setArrastrando(false);
+        }}
+        onDrop={alSoltar}
+      >
+        <Icon nombre="upload" tam="lg" />
+        <span className="zona-soltar-texto">
+          Arrastre archivos aquí o selecciónelos desde su equipo (hasta {MAX_MB} MB cada uno).
+        </span>
+        <span className="btn btn-compacto">
+          <Icon nombre="paperclip" tam="sm" />
+          <span>Seleccionar archivos</span>
+        </span>
+      </label>
+
+      <ul ref={lista} className="ficha-lista" aria-live="polite" aria-label="Archivos elegidos">
+        {elegidos.map(({ clave, archivo, estado, motivo }) => {
+          const error = rechazos.get(clave) ?? motivo;
+          const idError = `${id}-error-${clave}`;
+          return (
+            <li key={clave} className="archivo-seleccionado">
+              <div className="archivo-seleccionado-datos" aria-atomic="true">
+                <Icon nombre="file" tam="sm" />
+                <div>
+                  <p className="archivo-seleccionado-nombre">{archivo.name}</p>
+                  <p className="item-meta">
+                    {formatearTamano(archivo.size)} · {ESTADOS[error ? "fallido" : estado]}
+                  </p>
+                  {error && (
+                    <p id={idError} className="campo-error">
+                      {error}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {estado !== "subido" && (
+                <button
+                  type="button"
+                  className="btn-icono-sutil"
+                  onClick={(evento) => alQuitar(evento, clave)}
+                  disabled={bloqueado}
+                  aria-label={`Quitar ${archivo.name}`}
+                  aria-describedby={error ? idError : undefined}
+                >
+                  <Icon nombre="x" tam="sm" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
