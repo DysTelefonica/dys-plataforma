@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/shared/personas.ts": "7bd9b7e9d6a4",
+      "src/shared/personas.ts": "9c4cec7f5dfa",
     },
   },
   {
@@ -381,7 +381,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Personas.tsx": "3744dfba43cc",
       "src/web/editar.ts": "fbdfb38c5be4",
-      "src/shared/personas.ts": "7bd9b7e9d6a4",
+      "src/shared/personas.ts": "9c4cec7f5dfa",
     },
   },
   {

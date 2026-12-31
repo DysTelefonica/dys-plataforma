@@ -62,6 +62,10 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 `DOMINIO_CORREO`: dominio corporativo, sin arroba (por ejemplo, `ejemplo.test`). Con ella, para registrar a una persona que no está en la tabla de Access, su correo debe ser de ese dominio exacto y llevar al menos un punto delante de la arroba. Sin definir no se comprueba y al arrancar queda un aviso (WARN) en el registro. Un valor mal escrito impide arrancar. **En una instalación con datos reales es obligatorio definir `DOMINIO_CORREO`.** No se aplica a `alta-admin`, a la siembra ni a quien ya está en la tabla de Access.
 
+## Personas sin cuenta en la web
+
+`GET /api/admin/personas-sin-cuenta` da a la administración global las personas que figuran en Access y no tienen cuenta en la web, en cualquier estado, y `GET /api/admin/personas-sin-cuenta/:id/ficha`, la ficha de una. `:id` es el de su fila de Access, no el de una cuenta. Solo leen, nunca devuelven contraseñas y no se dan con un token personal (403).
+
 ## Tokens personales
 
 Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
