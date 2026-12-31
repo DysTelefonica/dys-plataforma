@@ -40,7 +40,7 @@ test(titulo("SO01"), async ({ page: p, abrir }) => {
   await expect(detalle(p)).toContainText("2 ficheros en 1 etapa");
   await expect(detalle(p)).toContainText("NC-2026-0041 (id 41)");
 
-  await detalle(p).getByRole("button", { name: "Cerrar vista previa" }).click();
+  await detalle(p).getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(detalle(p)).toHaveCount(0);
   await items(p).filter({ hasText: "PC-2026-0142" }).click();
   await expect(detalle(p)).toBeVisible();
