@@ -239,3 +239,11 @@ it("sin base de datos responde 503", async () => {
   const error = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
   expect([res.statusCode, res.json()]).toEqual([503, { error }]);
 });
+
+it("las opciones de los filtros no se confunden con un número de solicitud", async () => {
+  const res = await app.inject({
+    url: "/api/solicitudes/opciones",
+    headers: { [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioCalidad: true }) },
+  });
+  expect(res.json()).toHaveProperty("tipos");
+});

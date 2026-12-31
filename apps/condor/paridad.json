@@ -81,6 +81,7 @@
     },
     "CON-010": {
       "comportamientos": {
+        "editar-motivo-del-rechazo": { "legacy": "src/forms/frmGestionSolicitud.cls:1456 @ 26be0a2", "pendiente": 447 },
         "por-desglosar": { "legacy": "src/forms/frmGestionSolicitud.cls:507 @ 26be0a2", "pendiente": 447 }
       }
     },
