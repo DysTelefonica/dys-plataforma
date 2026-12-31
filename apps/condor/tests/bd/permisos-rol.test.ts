@@ -40,6 +40,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
   expect(opciones.statusCode, opciones.body).toBe(200);
+  expect(opciones.json().responsablesCalidad).toHaveLength(2);
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -65,6 +66,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "INSERT INTO condor_legacy.tbestados (idestado, nombreestado) VALUES (99, 'x')",
     "DELETE FROM expedientes_legacy.tbexpedientesresponsables",
     "SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT esusuarioadministrador FROM lanzadera_legacy.tbusuariosaplicacionespermisos",
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
@@ -90,7 +92,9 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores": "idexpediente idsuministrador",
     "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
-    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "fechabaja id nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicacionespermisos":
+      "correousuario esusuariocalidad idaplicacion",
   });
   const otros = await sql`SELECT has_table_privilege('condor.auditoria', 'TRIGGER') AS disparador,
     has_any_column_privilege('condor.auditoria', 'REFERENCES') AS referencias,

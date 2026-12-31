@@ -19,6 +19,8 @@ const SIN_FILTROS = "Los filtros avanzados no están disponibles para el perfil 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
 const DESARROLLO_TECNICO = 3;
 const APROBADA = 8;
+/** `IDAplicacion` of Condor in the Lanzadera permissions (`CONST_ID_APLICACION`). */
+const ID_APLICACION = 23;
 
 type Condicion = RawBuilder<unknown>;
 
@@ -109,7 +111,7 @@ async function listar(
 
 /** Lists of `frmFiltrosAvanzadosSolicitudes` at 26be0a2: same rows and order, except the types, where the Access lacks PC_SUB. */
 async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
-  const [estados, responsablesTecnicos, suministradores] = await Promise.all([
+  const [estados, responsablesTecnicos, responsablesCalidad, suministradores] = await Promise.all([
     sql<Opcion>`SELECT idestado AS id, nombreestado AS nombre
       FROM condor_legacy.tbestados ORDER BY orden, idestado`.execute(db),
     // Active project managers of an expediente with PECAL.
@@ -120,6 +122,14 @@ async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
         JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = r.idexpediente
         WHERE r.idusuario = u.id AND lower(r.esjefeproyecto) = 'sí' AND lower(e.pecal) = 'sí')
       ORDER BY u.nombre, u.id`.execute(db),
+    // Active people with the Calidad permission in Condor; the email only joins and is never selected.
+    sql<Opcion>`SELECT u.id, coalesce(u.nombre, '') AS nombre
+      FROM lanzadera_legacy.tbusuariosaplicaciones u
+      WHERE u.fechabaja IS NULL AND EXISTS (
+        SELECT 1 FROM lanzadera_legacy.tbusuariosaplicacionespermisos p
+        WHERE lower(p.correousuario) = lower(u.correousuario)
+          AND p.idaplicacion = ${ID_APLICACION} AND lower(p.esusuariocalidad) = 'sí')
+      ORDER BY u.nombre, u.id`.execute(db),
     // Shown by nemotécnico, but sorted by name.
     sql<Opcion>`SELECT idsuministrador AS id, coalesce(nullif(nemotecnico, ''), nombre, '') AS nombre
       FROM expedientes_legacy.tbsuministradores s ORDER BY s.nombre, idsuministrador`.execute(db),
@@ -128,6 +138,7 @@ async function listarOpciones(db: Kysely<Database>): Promise<OpcionesFiltros> {
     tipos: Object.entries(NOMBRE_TIPO).map(([id, nombre]) => ({ id, nombre })),
     estados: estados.rows,
     responsablesTecnicos: responsablesTecnicos.rows,
+    responsablesCalidad: responsablesCalidad.rows,
     suministradores: suministradores.rows,
   };
 }
