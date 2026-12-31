@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { type Kysely, sql } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type ActualizarGestionBody,
@@ -322,26 +322,32 @@ async function obtenerDatosExpedienteDb(
 }
 
 async function crearGestionDb(
-  db: Kysely<Database>,
+  trx: Transaction<Database>,
   usuarioNombre: string,
   body: CrearGestionBody,
 ): Promise<
   { estado: 201; datos: GestionMutadaResponse } | { estado: 400 | 404 | 409; error: string }
 > {
+  // Two creations on the same expediente take turns, so each one sees the ordinal of the other.
+  // There may be no project row to lock yet, hence an advisory lock on the expediente.
+  await sql`
+    SELECT pg_advisory_xact_lock(hashtext('gestion-riesgos.alta-gestion'), ${body.idExpediente}::int)
+  `.execute(trx);
+
   const [expediente, responsablesRows, proyectosExistentes] = await Promise.all([
-    db
+    trx
       .selectFrom("expedientes_legacy.tbexpedientes")
       .select(["idexpediente", "codexp"])
       .where("idexpediente", "=", body.idExpediente)
       .executeTakeFirst(),
-    db
+    trx
       .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
       .leftJoin("lanzadera_legacy.tbusuariosaplicaciones as u", "u.id", "r.idusuario")
       .select(["r.idusuario", "u.nombre"])
       .where("r.idexpediente", "=", body.idExpediente)
       .orderBy("u.nombre", "asc")
       .execute(),
-    db
+    trx
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
       .select(["idproyecto", "ordinal"])
       .where("idexpediente", "=", body.idExpediente)
@@ -392,78 +398,71 @@ async function crearGestionDb(
     .filter((n): n is string => Boolean(n))
     .join(";");
 
-  const creado = await db.transaction().execute(async (trx) => {
-    const proyectoInsertado = await trx
-      .insertInto("gestion_riesgos_legacy.tbproyectos")
-      .values({
-        idexpediente: body.idExpediente,
-        proyecto: body.proyecto,
-        juridica: body.juridica,
-        nombreproyecto: nombreProyectoFinal,
-        cliente: body.cliente?.trim() || null,
-        fechaprevistacierre: fechaPrevistaCierreDate,
-        fechacierre: null,
-        fecharegistroinicial: ahora,
-        elaborado: body.elaborado,
-        revisado: body.revisado,
-        aprobado: body.aprobado,
-        codigodocumento: body.codigoDocumento,
-        parainformeavisos: body.paraInformeAvisos,
-        fechafirmacontrato: body.fechaFirmaContrato?.trim() || null,
-        riesgosdelaoferta: "No",
-        riesgosdelsubcontratista: "No",
-        nombreusuariocalidad: body.nombreUsuarioCalidad,
-        enute: body.enUte,
-        fechamaxproximapublicacion: fechaMaxDate,
-        requiereriesgodebiblioteca: "Sí",
-        correorac: body.correoRac?.trim() || null,
-        ordinal,
-        cadenanombreautorizados: cadenaAutorizados || null,
-        nombreparanodo: nombreParaNodo,
-      })
-      .returning("idproyecto")
-      .executeTakeFirstOrThrow();
+  const proyectoInsertado = await trx
+    .insertInto("gestion_riesgos_legacy.tbproyectos")
+    .values({
+      idexpediente: body.idExpediente,
+      proyecto: body.proyecto,
+      juridica: body.juridica,
+      nombreproyecto: nombreProyectoFinal,
+      cliente: body.cliente?.trim() || null,
+      fechaprevistacierre: fechaPrevistaCierreDate,
+      fechacierre: null,
+      fecharegistroinicial: ahora,
+      elaborado: body.elaborado,
+      revisado: body.revisado,
+      aprobado: body.aprobado,
+      codigodocumento: body.codigoDocumento,
+      parainformeavisos: body.paraInformeAvisos,
+      fechafirmacontrato: body.fechaFirmaContrato?.trim() || null,
+      riesgosdelaoferta: "No",
+      riesgosdelsubcontratista: "No",
+      nombreusuariocalidad: body.nombreUsuarioCalidad,
+      enute: body.enUte,
+      fechamaxproximapublicacion: fechaMaxDate,
+      requiereriesgodebiblioteca: "Sí",
+      correorac: body.correoRac?.trim() || null,
+      ordinal,
+      cadenanombreautorizados: cadenaAutorizados || null,
+      nombreparanodo: nombreParaNodo,
+    })
+    .returning("idproyecto")
+    .executeTakeFirstOrThrow();
 
-    const edicionInsertada = await trx
-      .insertInto("gestion_riesgos_legacy.tbproyectosediciones")
-      .values({
-        idproyecto: proyectoInsertado.idproyecto,
-        fechaedicion: ahora,
-        edicion: 1,
-        elaborado: body.elaborado,
-        revisado: body.revisado,
-        aprobado: body.aprobado,
-        fechapublicacion: null,
-        entregadoaclienteorac: "No",
-        comentarios: null,
-        permitidoimprimirexcel: "Sí",
-        iddocumentoagedo: null,
-        nombrearchivoinforme: null,
-        fechamaxproximapublicacion: fechaMaxDate,
-        fechapreparadaparapublicar: null,
-        usuarioproponepublicar: null,
-        propuestarechazadaporcalidadfecha: null,
-        propuestarechazadaporcalidadmotivo: null,
-        usuariocalidadrechazapropuesta: null,
-        notascalidadparapublicar: null,
-        fechaultimocambio: ahora,
-        usuarioultimocambio: usuarioNombre,
-        propuestaesultimaedicion: 0,
-      })
-      .returning("idedicion")
-      .executeTakeFirstOrThrow();
-
-    return {
-      idProyecto: proyectoInsertado.idproyecto,
-      idEdicion: edicionInsertada.idedicion,
-    };
-  });
+  const edicionInsertada = await trx
+    .insertInto("gestion_riesgos_legacy.tbproyectosediciones")
+    .values({
+      idproyecto: proyectoInsertado.idproyecto,
+      fechaedicion: ahora,
+      edicion: 1,
+      elaborado: body.elaborado,
+      revisado: body.revisado,
+      aprobado: body.aprobado,
+      fechapublicacion: null,
+      entregadoaclienteorac: "No",
+      comentarios: null,
+      permitidoimprimirexcel: "Sí",
+      iddocumentoagedo: null,
+      nombrearchivoinforme: null,
+      fechamaxproximapublicacion: fechaMaxDate,
+      fechapreparadaparapublicar: null,
+      usuarioproponepublicar: null,
+      propuestarechazadaporcalidadfecha: null,
+      propuestarechazadaporcalidadmotivo: null,
+      usuariocalidadrechazapropuesta: null,
+      notascalidadparapublicar: null,
+      fechaultimocambio: ahora,
+      usuarioultimocambio: usuarioNombre,
+      propuestaesultimaedicion: 0,
+    })
+    .returning("idedicion")
+    .executeTakeFirstOrThrow();
 
   return {
     estado: 201,
     datos: {
-      idProyecto: creado.idProyecto,
-      idEdicion: creado.idEdicion,
+      idProyecto: proyectoInsertado.idproyecto,
+      idEdicion: edicionInsertada.idedicion,
       nombreProyecto: nombreProyectoFinal,
       fechaMaxProximaPublicacion: fechaMaxIso,
     },
@@ -1241,7 +1240,9 @@ export function registrarRutasProyectosEscritura(
     if (!body.success) {
       return reply.code(400).send({ error: primerErrorZod(body.error) });
     }
-    const res = await crearGestionDb(db, request.identidad?.nombre ?? "", body.data);
+    const res = await db
+      .transaction()
+      .execute((trx) => crearGestionDb(trx, request.identidad?.nombre ?? "", body.data));
     if (res.estado !== 201) return reply.code(res.estado).send({ error: res.error });
     return reply.code(201).send(res.datos);
   });

@@ -113,6 +113,44 @@ const payloadGestionValida = (overrides: Record<string, unknown> = {}) => ({
 });
 
 describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () => {
+  it.each([
+    ["No", [201, 201], [1, 2]],
+    ["Sí", [201, 409], [1]],
+  ])(
+    "dos altas simultáneas en un expediente, con «Para informe/avisos» = %s, no se pisan",
+    async (paraInformeAvisos, estados, ordinales) => {
+      const headers = await cabecerasCalidad();
+      const enCurso = await bd.db.transaction().execute(async (trx) => {
+        // Readers go on, but no request can insert until every one of them is waiting.
+        await sql`LOCK TABLE gestion_riesgos_legacy.tbproyectos IN EXCLUSIVE MODE`.execute(trx);
+        const lanzadas = ["Proyecto Prueba Dos", "Proyecto Prueba Tres"].map((nombreProyecto) =>
+          app.inject({
+            method: "POST",
+            url: "/api/gestiones",
+            headers,
+            payload: payloadGestionValida({ nombreProyecto, paraInformeAvisos }),
+          }),
+        );
+        for (let i = 0; i < 40; i++) {
+          const { rows } = await sql<{ n: number }>`
+          SELECT count(*)::int AS n FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'
+        `.execute(trx);
+          if ((rows[0]?.n ?? 0) >= lanzadas.length) break;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return { lanzadas };
+      });
+      const respuestas = await Promise.all(enCurso.lanzadas);
+      expect(respuestas.map((r) => r.statusCode).sort()).toEqual(estados);
+
+      const { rows } = await sql<{ ordinal: number }>`
+      SELECT ordinal FROM gestion_riesgos_legacy.tbproyectos WHERE idexpediente = 2 ORDER BY ordinal
+    `.execute(bd.db);
+      expect(rows.map((r) => r.ordinal)).toEqual(ordinales);
+    },
+  );
+
   it("busca expedientes y recarga datos derivados solo para Calidad/Admin", async () => {
     const resBuscar = await app.inject({
       url: "/api/expedientes/buscar?q=EXP-PRUEBA",
