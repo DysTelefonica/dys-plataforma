@@ -124,7 +124,7 @@
     "area": "Documentos",
     "audiencia": "usuario",
     "titulo": "La única evidencia de una tarea terminada",
-    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede; y el título del que queda se puede cambiar.",
+    "criterio": "DADA una tarea terminada con un solo documento, CUANDO se intenta eliminar, ENTONCES el servidor lo impide y se lee por qué; con otro añadido a la tarea, sí se puede; y el título del que queda se puede cambiar; otro de la no conformidad no puede llamarse igual, y se lee en qué tarea está.",
     "ref": "src/web/EdicionDocumentos.tsx"
   },
   {
