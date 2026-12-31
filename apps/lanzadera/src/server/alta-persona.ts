@@ -21,6 +21,7 @@ import {
   ADMINISTRADORA,
   CORREO_REPETIDO,
   escribirPermisos,
+  exigirAplicacionesConFila,
   Rechazo,
   valoresPorAplicacion,
 } from "./permisos-personas.js";
@@ -125,6 +126,12 @@ export async function comprobarPrecondicionesAlta(
     const repetidos = await camposRepetidos(trx, p.correo, p.datos, () => true);
     if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
     await resolverResponsable(trx, p.correo, p.datos, { responsable: null, usuarioRed: null });
+  }
+  if (p.permisos.length > 0) {
+    await exigirAplicacionesConFila(
+      trx,
+      p.permisos.map((a) => a.idAplicacion),
+    );
   }
   const guardados = await valoresPorAplicacion(trx, fila?.correousuario ?? p.correo);
   if (p.permisos.some((a) => guardados.has(a.idAplicacion))) {
