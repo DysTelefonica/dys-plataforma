@@ -212,7 +212,8 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
       method: "POST",
       url: "/api/gestiones/1/riesgos",
       headers: await cabecerasCalidad(),
-      payload: payloadRiesgoValido({ mitigacion }),
+      // Whether there is a contingency plan is not for the client to say.
+      payload: payloadRiesgoValido({ mitigacion, contingencia: "Sí" }),
     });
     expect(res.statusCode).toBe(201);
     const { rows } = await sql`
