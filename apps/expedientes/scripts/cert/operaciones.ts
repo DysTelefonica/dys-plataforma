@@ -301,8 +301,6 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     objetocontrato: `${run.marca}: objeto del contrato`,
     idgradoclasificacion: d.grado,
     idoficinaprograma: d.oficina,
-    idresponsablecalidad: d.calidad,
-    idresponsableseguridad: d.seguridad,
     observaciones: `${run.marca} registrar`,
     fechapreoferta: `${Y - 1}-01-10`,
   };
@@ -317,6 +315,33 @@ async function registrar(run: Run, am: Alta): Promise<void> {
       (d.seguridad === null || idsCombo(combos.seguridad).includes(d.seguridad)),
     JSON.stringify({ calidad: idsCombo(combos.calidad), seguridad: idsCombo(combos.seguridad) }),
   );
+  // Los responsables se asignan en Entidades; registrar la cabecera no cambia columnas, filas ni principal.
+  for (const [tipo, idUsuario] of [
+    ["calidad", d.calidad],
+    ["seguridad", d.seguridad],
+  ] as const) {
+    if (idUsuario === null) continue;
+    await ejecutar(
+      run,
+      S,
+      `POST entidades/${tipo} (primero, principal)`,
+      am.id,
+      () => peticion(run, "POST", `${url}/entidades/${tipo}`, { idUsuario }),
+      201,
+      "registra",
+    );
+  }
+  const responsables = () =>
+    filas(
+      run.db,
+      sql`SELECT e.idresponsablecalidad, e.idresponsableseguridad,
+          (SELECT json_agg(c ORDER BY c.idexpedienterespcalidad)
+            FROM expedientes_legacy.tbexpedientesrespcalidad c WHERE c.idexpediente = e.idexpediente) AS calidad,
+          (SELECT json_agg(s ORDER BY s.idexpedienterespseguridad)
+            FROM expedientes_legacy.tbexpedientesrespseguridad s WHERE s.idexpediente = e.idexpediente) AS seguridad
+        FROM expedientes_legacy.tbexpedientes e WHERE e.idexpediente = ${am.id}`,
+    );
+  const responsablesAntes = await responsables();
   const r1 = await ejecutar(
     run,
     S,
@@ -327,6 +352,13 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     "registra",
   );
   await comprobarPersonas(run, S, am.id, [], true);
+  comprobarIgual(
+    run,
+    S,
+    "PUT cabecera: responsables de calidad y seguridad idénticos (columnas, filas y principal)",
+    await responsables(),
+    responsablesAntes,
+  );
   comprobarFila(run, S, "respuesta: estado «PreOferta»", cuerpoDe(r1), { estado: "PreOferta" });
   comprobarFila(
     run,
@@ -762,7 +794,7 @@ async function entidades(run: Run, id: number): Promise<void> {
     comprobarIgual(
       run,
       S,
-      `${cfg.tabla}: estado inicial sincronizado desde cabecera (principal ${cfg.primero})`,
+      `${cfg.tabla}: estado inicial, asignado antes de registrar la cabecera (principal ${cfg.primero})`,
       await leerMulti(),
       [{ idusuario: cfg.primero, esprincipal: -1 }],
     );

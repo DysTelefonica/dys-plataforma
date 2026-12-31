@@ -349,8 +349,6 @@ test(titulo("U72"), async ({ page }) => {
       idorganocontratacion: idEd("idorganocontratacion"),
       idejercito: idEd("idejercito"),
       idoficinaprograma: idEd("idoficinaprograma"),
-      idresponsablecalidad: idEd("idresponsablecalidad"),
-      idresponsableseguridad: idEd("idresponsableseguridad"),
       cods4h: g("cods4h"),
       npedido: g("npedido"),
       codproyecto: g("codproyecto"),
