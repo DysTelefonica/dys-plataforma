@@ -204,22 +204,32 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(edRow?.fechamaxproximapublicacion).not.toBeNull();
   });
 
-  it.each([
-    ["Reducir", "Detectado"],
-    ["Aceptar", "AceptadoSinJustificar"],
-  ])("guarda el estado calculado al dar de alta con «%s»: %s", async (mitigacion, estado) => {
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/gestiones/1/riesgos",
-      headers: await cabecerasCalidad(),
-      payload: payloadRiesgoValido({ mitigacion }),
+  it("guarda el estado calculado y no deja dar de alta un riesgo ya aceptado", async () => {
+    const alta = async (mitigacion: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/gestiones/1/riesgos",
+        headers: await cabecerasCalidad(),
+        payload: payloadRiesgoValido({ mitigacion }),
+      });
+    const leer = async () =>
+      (
+        await sql`SELECT estado, contingencia, requiereplancontingencia
+          FROM gestion_riesgos_legacy.tbriesgos ORDER BY idriesgo`.execute(bd.db)
+      ).rows;
+    const antes = await leer();
+    const rechazo = await alta("Aceptar");
+    expect([rechazo.statusCode, rechazo.json().error]).toEqual([
+      409,
+      "Se ha marcado como aceptado y no se ha justificado.",
+    ]);
+    expect(await leer()).toEqual(antes);
+    expect((await alta("Reducir")).statusCode).toBe(201);
+    expect((await leer()).at(-1)).toEqual({
+      estado: "Detectado",
+      contingencia: "No",
+      requiereplancontingencia: "Sí",
     });
-    expect(res.statusCode).toBe(201);
-    const { rows } = await sql`
-      SELECT estado, contingencia, requiereplancontingencia
-      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${res.json().idRiesgo}
-    `.execute(bd.db);
-    expect(rows).toEqual([{ estado, contingencia: "No", requiereplancontingencia: "Sí" }]);
   });
 
   it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
