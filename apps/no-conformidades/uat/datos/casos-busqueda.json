@@ -156,7 +156,7 @@
     "area": "Filtros",
     "audiencia": "usuario",
     "titulo": "Dos filtros seguidos",
-    "criterio": "DADA la búsqueda de no conformidades, CUANDO se eligen dos filtros antes de que la pantalla se repinte, ENTONCES se conservan los dos; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
+    "criterio": "DADA la búsqueda de no conformidades, CUANDO se eligen dos filtros, o un filtro y un enlace del recuento, antes de que la pantalla se repinte, ENTONCES se conservan los dos cambios; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
     "ref": "src/web/parametros.ts, src/web/ListaBusqueda.tsx"
   }
 ]

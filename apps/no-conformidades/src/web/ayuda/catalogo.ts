@@ -99,9 +99,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "El informe Word admite hasta 1.000 no conformidades; si el resultado tiene más, acote la búsqueda.",
     ],
     revisado: {
-      "src/web/Buscar.tsx": "3246c6256f60",
+      "src/web/Buscar.tsx": "87f38a29e09d",
       "src/web/BuscarFiltros.tsx": "902dcc28c509",
-      "src/web/ListaBusqueda.tsx": "b4a5c010d586",
+      "src/web/ListaBusqueda.tsx": "9eee55290a04",
       "src/web/ExportarExcel.tsx": "2a9c201d2354",
     },
   },

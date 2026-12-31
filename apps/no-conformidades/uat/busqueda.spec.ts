@@ -593,4 +593,11 @@ test(titulo("BU20"), async ({ page: p, abrirConBase }) => {
   await expect.poll(() => enDireccion(p, "q")).toBe("prueba");
   expect(enDireccion(p, "estado")).toBe(estado);
   expect(enDireccion(p, "expediente")).toBeNull();
+
+  // Los enlaces del recuento también cambian un filtro.
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/proyecto`);
+  await expect(p.getByRole("link", { name: "Ver las de todos" })).toBeVisible();
+  const [otro] = await elegirSinRepintar(p, ["expediente"], undefined, "Ver las de todos");
+  await expect.poll(() => enDireccion(p, "expediente")).toBe(otro);
+  expect(enDireccion(p, "jefe")).toBeNull();
 });

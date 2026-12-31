@@ -238,25 +238,27 @@ export async function respuestaDeMe(
 }
 
 /**
- * Pulsa la pestaña, si se da, y elige la última opción de cada filtro, todo en la misma tarea del navegador: la
- * pantalla no se repinta entre un cambio y el siguiente. Devuelve lo elegido.
+ * Pulsa la pestaña, si se da, elige la última opción de cada filtro y pulsa el enlace, si se da, todo en la misma tarea
+ * del navegador: la pantalla no se repinta entre un cambio y el siguiente. Devuelve lo elegido.
  */
-export const elegirSinRepintar = (p: Page, filtros: string[], pestana?: string) =>
+export const elegirSinRepintar = (p: Page, filtros: string[], pestana?: string, enlace?: string) =>
   p.evaluate(
-    ([claves, nombre]) => {
+    ([claves, nombre, pulsado]) => {
       if (nombre) {
         const pestanas = [...document.querySelectorAll<HTMLElement>('[role="tab"]')];
         pestanas.find((x) => x.textContent?.startsWith(nombre))?.click();
       }
-      return claves.map((clave) => {
+      const elegidos = claves.map((clave) => {
         const lista = document.getElementById(`f-${clave}`) as HTMLSelectElement;
         lista.selectedIndex = lista.length - 1;
         const { value } = lista;
         lista.dispatchEvent(new Event("change", { bubbles: true }));
         return value;
       });
+      if (pulsado) [...document.links].find((x) => x.textContent === pulsado)?.click();
+      return elegidos;
     },
-    [filtros, pestana] as const,
+    [filtros, pestana, enlace] as const,
   );
 
 /** Un parámetro de la dirección que se ve. */
