@@ -1517,6 +1517,35 @@ describe("reactivar a quien tiene fecha de baja", () => {
     expect(await auditoria()).toEqual([]);
   });
 
+  it("si la cuenta de la web está retenida, tampoco cambia el Access", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const antes = await foto();
+    // NO KEY: no frena la clave ajena de la auditoría, solo el UPDATE de la cuenta.
+    const retenido = await retener((trx) =>
+      sql`SELECT 1 FROM lanzadera.usuarios WHERE id = ${id} FOR NO KEY UPDATE`.execute(trx),
+    );
+    try {
+      expect((await reactivar(cookie, id, VISTA)).statusCode).toBe(503);
+    } finally {
+      await retenido.liberar();
+    }
+    expect(await foto()).toEqual(antes);
+  }, 25_000);
+
+  it("dos administradoras a la vez: solo una reactivación se guarda y se anota", async () => {
+    const id = await idDe(LUCIA);
+    const marta = await comoMarta();
+    const ivan = (await sesionDe(app, IVAN)).cookie;
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const { datos } = (await ver(marta, id)).json() as { datos: Datos };
+    const cuerpo = { anterior: datos, nuevo: { ...datos, activado: true }, bajaVista: VISTA };
+    const res = await Promise.all([guardar(marta, id, cuerpo), guardar(ivan, id, cuerpo)]);
+    expect(res.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(await auditoria()).toHaveLength(1);
+  });
+
   it("cambiar otros datos no toca la fecha de baja", async () => {
     const id = await idDe(LUCIA);
     await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });

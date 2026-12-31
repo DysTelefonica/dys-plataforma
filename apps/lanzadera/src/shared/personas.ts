@@ -194,7 +194,7 @@ const bajaVistaSchema = z.strictObject({
 });
 export type BajaVista = z.infer<typeof bajaVistaSchema>;
 
-/** Solo desde la sesión web: con un token nadie ve la fecha, así que `bajaVista` no se admite. */
+/** Solo desde la sesión web: con un token no hay pantalla que enseñe la fecha a quien confirma. */
 export const cambioDatosEnSesionSchema = cambioDatosSchema.extend({
   bajaVista: bajaVistaSchema.optional(),
 });
