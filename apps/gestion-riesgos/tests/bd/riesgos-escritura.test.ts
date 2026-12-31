@@ -100,7 +100,7 @@ const payloadRiesgoValido = (overrides: Record<string, unknown> = {}) => ({
   coste: "Medio",
   calidad: "Medio",
   vulnerabilidad: "Medio",
-  mitigacion: "Mitigar",
+  mitigacion: "Reducir",
   priorizacion: null,
   ...overrides,
 });
@@ -196,6 +196,24 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(edRow?.usuarioultimocambio).toBe(REPARTO_PROPIO.tecnico1.usuariored);
     expect(edRow?.fechaultimocambio).not.toBeNull();
     expect(edRow?.fechamaxproximapublicacion).not.toBeNull();
+  });
+
+  it.each([
+    ["Reducir", "Detectado"],
+    ["Aceptar", "AceptadoSinJustificar"],
+  ])("guarda el estado calculado al dar de alta con «%s»: %s", async (mitigacion, estado) => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/gestiones/1/riesgos",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({ mitigacion }),
+    });
+    expect(res.statusCode).toBe(201);
+    const { rows } = await sql`
+      SELECT estado, contingencia, requiereplancontingencia
+      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${res.json().idRiesgo}
+    `.execute(bd.db);
+    expect(rows).toEqual([{ estado, contingencia: "No", requiereplancontingencia: "Sí" }]);
   });
 
   it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
