@@ -19,6 +19,8 @@ import {
   CODIGO_CONFLICTO_DEPENDENCIAS,
   conflictoBajaSchema,
   esFechaCalendarioValida,
+  longitudAlGuardar,
+  SIN_CAMBIOS,
   validarCuerpoParaTipo,
 } from "../src/shared/escritura.js";
 import { fichaRegistroSchema } from "../src/shared/ficha.js";
@@ -188,7 +190,7 @@ describe("validarCuerpoParaTipo", () => {
     expect(res3.ok).toBe(true);
   });
 
-  it("rejects unknown extra column keys and invalid extra calendar dates, and normalizes blanks to null", () => {
+  it("rejects unknown extra column keys and invalid extra calendar dates, keeps texts as typed and stores blanks as null", () => {
     const tipo1 = tipoObligatorio(1);
 
     const claveDesconocida = validarCuerpoParaTipo(tipo1, {
@@ -226,15 +228,32 @@ describe("validarCuerpoParaTipo", () => {
     });
     expect(normalizado.ok).toBe(true);
     if (normalizado.ok) {
-      expect(normalizado.datos.asunto).toBe("Asunto limpio");
+      expect(normalizado.datos.asunto).toBe("  Asunto limpio  ");
       expect(normalizado.datos.notas).toBeNull();
       expect(normalizado.datos.camposEspecificos).toEqual({
         numerorecibomatclasificadosintegracion: null,
         fecharecibidomatclasificadosintegracion: null,
-        refdelcontratomatclasificadosintegracion: "CTR-01",
+        refdelcontratomatclasificadosintegracion: "  CTR-01  ",
         clasificacion: null,
       });
     }
+  });
+});
+
+describe("what is stored of a text", () => {
+  it("counts line breaks as they are stored, and drops the outer blanks of a list value", () => {
+    const buzon = tipoObligatorio(5);
+    const notas = `${"n".repeat(250)}\n\n`;
+    expect(longitudAlGuardar(notas)).toBe(254);
+    expect(validarCuerpoParaTipo(buzon, { ...CUERPO_MINIMO, notas }).ok).toBe(true);
+    expect(longitudAlGuardar(`${notas}\n`)).toBe(256);
+    expect(validarCuerpoParaTipo(buzon, { ...CUERPO_MINIMO, notas: `${notas}\n` }).ok).toBe(false);
+
+    const conLista = validarCuerpoParaTipo(tipoObligatorio(1), {
+      ...CUERPO_MINIMO,
+      camposEspecificos: { clasificacion: " Reservado " },
+    });
+    expect(conLista.ok && conLista.datos.camposEspecificos.clasificacion).toBe("Reservado");
   });
 });
 
@@ -361,9 +380,9 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
     };
   }
 
-  it("rejects invalid body with 400 and erroresCampo before touching DB on POST and PUT", async () => {
+  it("rejects invalid body with 400 and erroresCampo without writing on POST and PUT", async () => {
     const { logger } = crearLoggerConCaptura();
-    const { db, consultas } = crearKyselySimulado(() => ({ rows: [] }));
+    const { db, consultas } = crearKyselySimulado(() => ({ rows: [crearMockFicha(1)] }));
     const app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
       logger,
       db,
@@ -387,6 +406,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
         error: expect.any(String),
         erroresCampo: expect.objectContaining({ asunto: expect.any(String) }),
       });
+      expect(consultas).toHaveLength(0);
 
       const resPut = await app.inject({
         method: "PUT",
@@ -400,7 +420,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
         erroresCampo: expect.objectContaining({ asunto: expect.any(String) }),
       });
 
-      expect(consultas).toHaveLength(0);
+      expect(consultas.filter((c) => /^\s*UPDATE/.test(c.sql))).toHaveLength(0);
     } finally {
       await app.close();
     }
@@ -484,11 +504,8 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
     const { logger, lineas } = crearLoggerConCaptura();
     let existe = true;
     const { db } = crearKyselySimulado((sqlText) => {
-      if (sqlText.includes("UPDATE")) {
-        return { rows: existe ? [{ id: 12 }] : [] };
-      }
-      if (sqlText.includes("tbfichacontratista")) {
-        return { rows: [crearMockFicha(12, "Asunto actualizado secreto")] };
+      if (existe && sqlText.includes("tbfichacontratista")) {
+        return { rows: [crearMockFicha(12)] };
       }
       return { rows: [] };
     });
@@ -526,6 +543,16 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       const textoLogs = lineas.join("\n");
       expect(textoLogs).not.toContain("Asunto actualizado secreto");
       expect(textoLogs).not.toContain("Nota actualizada secreta");
+
+      const sinCambios = await app.inject({
+        method: "PUT",
+        url: "/api/registros/11/12",
+        headers,
+        payload: { asunto: "Asunto confidencial prueba", juridicas: { tde: true } },
+      });
+      expect(sinCambios.statusCode).toBe(400);
+      expect(sinCambios.json()).toMatchObject({ error: SIN_CAMBIOS });
+      expect(lineas.filter((l) => l.includes("seguridad.registro.update"))).toHaveLength(1);
 
       existe = false;
       const res404 = await app.inject({

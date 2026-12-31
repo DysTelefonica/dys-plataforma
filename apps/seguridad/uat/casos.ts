@@ -259,6 +259,12 @@ export const CASOS: readonly CasoUat[] = [
       "En modo ver oculta los botones de escritura y muestra distintivo de solo lectura; en modo actuar bloquea el envío hasta marcar la confirmación explícita y envía X-Confirmar-Actuar: 1.",
   },
   {
+    id: "ES07",
+    titulo: "Editar un campo no altera los demás y sin cambios no se guarda nada",
+    criterio:
+      "Un registro con una entidad jurídica vacía, hora en las fechas, espacios y saltos de línea muestra marcada la entidad vacía; guardar sin cambios lo dice y no escribe; al cambiar solo el asunto, el resto queda igual en la base.",
+  },
+  {
     id: "FA01",
     titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
     criterio:
