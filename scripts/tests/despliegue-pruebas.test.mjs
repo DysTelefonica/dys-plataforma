@@ -63,6 +63,7 @@ test("aplicacionesAfectadas filtra por app y propaga cambios de paquetes solo a 
     "gestion-riesgos",
     "seguridad",
     "hps",
+    "condor",
   ]);
 });
 

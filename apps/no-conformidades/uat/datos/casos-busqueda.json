@@ -150,5 +150,13 @@
     "titulo": "Exportar a Excel",
     "criterio": "DADA una búsqueda con más de una página, CUANDO un técnico la exporta, ENTONCES se descarga un Excel con todas las del resultado, en el orden de la lista; sin resultados no se puede exportar, y si falla se avisa.",
     "ref": "NC-044; src/server/nc-proyecto.ts, src/web/Buscar.tsx"
+  },
+  {
+    "id": "BU20",
+    "area": "Filtros",
+    "audiencia": "usuario",
+    "titulo": "Dos filtros seguidos",
+    "criterio": "DADA la búsqueda de no conformidades, CUANDO se eligen dos filtros, o un filtro y un enlace del recuento, antes de que la pantalla se repinte, ENTONCES se conservan los dos cambios; y tras volver atrás, un filtro nuevo parte de lo que se ve.",
+    "ref": "src/web/parametros.ts, src/web/ListaBusqueda.tsx"
   }
 ]
