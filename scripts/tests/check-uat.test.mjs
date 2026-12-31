@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
 	analizarWorkflowUat,
 	appsConUat,
@@ -76,6 +86,79 @@ test("en ensayo el guard avisa y no falla; en exigente falla con hallazgos", () 
 	assert.equal(codigoDeSalida(["falta algo"], false), 0);
 	assert.equal(codigoDeSalida(["falta algo"], true), 1);
 	assert.equal(codigoDeSalida([], true), 0);
+});
+
+test("si git no puede calcular los cambios de la PR, el guard lo dice y en exigente falla", () => {
+	const carpeta = mkdtempSync(join(tmpdir(), "check-uat-"));
+	try {
+		const evento = join(carpeta, "evento.json");
+		writeFileSync(evento, JSON.stringify({ pull_request: { body: "" } }));
+		const guard = (modo) =>
+			spawnSync(
+				process.execPath,
+				[fileURLToPath(new URL("../check-uat.mjs", import.meta.url))],
+				{
+					encoding: "utf8",
+					env: {
+						...process.env,
+						GITHUB_EVENT_NAME: "pull_request",
+						GITHUB_EVENT_PATH: evento,
+						GITHUB_BASE_REF: "rama-que-no-existe",
+						GITHUB_STEP_SUMMARY: "",
+						UAT_GUARD_MODO: modo,
+					},
+				},
+			);
+		const mensaje =
+			"No se ha podido calcular qué ficheros cambia la PR frente a origin/rama-que-no-existe: sin esa lista no se sabe si necesita evidencia de UAT.\n";
+		const exigente = guard("exigente");
+		assert.equal(exigente.stdout, `::error::${mensaje}`);
+		assert.equal(exigente.status, 1);
+		const ensayo = guard("ensayo");
+		assert.equal(ensayo.stdout, `::warning::${mensaje}`);
+		assert.equal(ensayo.status, 0);
+	} finally {
+		rmSync(carpeta, { recursive: true, force: true });
+	}
+});
+
+test("si no se puede leer el evento de una PR, el guard lo dice y en exigente falla; en push sigue igual", () => {
+	const carpeta = mkdtempSync(join(tmpdir(), "check-uat-"));
+	try {
+		const roto = join(carpeta, "roto.json");
+		writeFileSync(roto, "{");
+		const guard = (evento, ruta, modo) =>
+			spawnSync(
+				process.execPath,
+				[fileURLToPath(new URL("../check-uat.mjs", import.meta.url))],
+				{
+					encoding: "utf8",
+					env: {
+						...process.env,
+						GITHUB_EVENT_NAME: evento,
+						GITHUB_EVENT_PATH: ruta,
+						GITHUB_BASE_REF: "",
+						GITHUB_STEP_SUMMARY: "",
+						UAT_GUARD_MODO: modo,
+					},
+				},
+			);
+		const mensaje =
+			"No se ha podido leer el evento de la PR (GITHUB_EVENT_PATH): sin su descripción no se sabe si enlaza la evidencia de UAT.\n";
+		for (const ruta of ["", join(carpeta, "no-existe.json"), roto]) {
+			const exigente = guard("pull_request", ruta, "exigente");
+			assert.equal(exigente.stdout, `::error::${mensaje}`, ruta);
+			assert.equal(exigente.status, 1, ruta);
+			const ensayo = guard("pull_request", ruta, "ensayo");
+			assert.equal(ensayo.stdout, `::warning::${mensaje}`, ruta);
+			assert.equal(ensayo.status, 0, ruta);
+			const push = guard("push", ruta, "exigente");
+			assert.equal(push.stdout, "", ruta);
+			assert.equal(push.status, 0, ruta);
+		}
+	} finally {
+		rmSync(carpeta, { recursive: true, force: true });
+	}
 });
 
 test("el workflow lanzadera-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
@@ -281,6 +364,32 @@ test("todos los workflows de UAT guardan su evidencia 7 días", () => {
 	assert.deepEqual(sinPlazo, []);
 });
 
+test("todos los workflows de UAT vigilan el servidor, exigen Roboto y anotan los commits probados", () => {
+	const carpeta = new URL("../../.github/workflows/", import.meta.url);
+	const nombres = readdirSync(carpeta).filter((n) => n.endsWith("-uat.yml"));
+	assert.ok(nombres.length > 0);
+	for (const nombre of nombres) {
+		const texto = readFileSync(new URL(nombre, carpeta), "utf8");
+		const app = nombre.slice(0, -"-uat.yml".length);
+		assert.ok(texto.includes(`      - apps/${app}/src/server/**\n`), nombre);
+		assert.match(
+			texto,
+			/^\s+fc-match system-ui \| grep -q '"Roboto"'$/m,
+			nombre,
+		);
+		assert.match(
+			texto,
+			/^\s+SHA_PR: \$\{\{ inputs\.sha \|\| github\.event\.pull_request\.head\.sha \}\}$/m,
+			nombre,
+		);
+		assert.match(
+			texto,
+			/"\$SHA_PR" "\$\(git rev-parse HEAD\)" >> "\$GITHUB_STEP_SUMMARY"$/m,
+			nombre,
+		);
+	}
+});
+
 test("el workflow apgedys-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
 	const texto = readFileSync(
 		new URL("../../.github/workflows/apgedys-uat.yml", import.meta.url),
@@ -314,7 +423,10 @@ test("el workflow apgedys-uat cubre la UAT y todas sus acciones van fijadas por 
 
 test("el workflow no-conformidades-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
 	const texto = readFileSync(
-		new URL("../../.github/workflows/no-conformidades-uat.yml", import.meta.url),
+		new URL(
+			"../../.github/workflows/no-conformidades-uat.yml",
+			import.meta.url,
+		),
 		"utf8",
 	);
 	const { dispara, publica } = analizarWorkflowUat(texto);
@@ -323,6 +435,40 @@ test("el workflow no-conformidades-uat cubre la UAT y todas sus acciones van fij
 	assert.match(texto, /apps\/no-conformidades\/src\/web\/\*\*/);
 	assert.match(texto, /apps\/no-conformidades\/uat\/\*\*/);
 	assert.match(texto, /apps\/no-conformidades\/src\/shared\/\*\*/);
+	assert.match(texto, /paquetes\/ui\/\*\*/);
+
+	const lineas = texto.split("\n");
+	const sueltas = lineas.filter(
+		(l) =>
+			/^\s*(?:- )?uses:/.test(l) &&
+			!/uses: [\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(l),
+	);
+	assert.deepEqual(sueltas, []);
+
+	const indiceCheckout = lineas.findIndex((l) =>
+		l.includes("uses: actions/checkout@"),
+	);
+	assert.notEqual(indiceCheckout, -1);
+	const resto = lineas.slice(indiceCheckout + 1);
+	const fin = resto.findIndex((l) => /^\s*- /.test(l));
+	const paso = fin < 0 ? resto : resto.slice(0, fin);
+	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
+});
+
+test("el workflow servicios-comunes-uat cubre la UAT y todas sus acciones van fijadas por commit", () => {
+	const texto = readFileSync(
+		new URL(
+			"../../.github/workflows/servicios-comunes-uat.yml",
+			import.meta.url,
+		),
+		"utf8",
+	);
+	const { dispara, publica } = analizarWorkflowUat(texto);
+	assert.equal(dispara, true);
+	assert.equal(publica, true);
+	assert.match(texto, /apps\/servicios-comunes\/src\/web\/\*\*/);
+	assert.match(texto, /apps\/servicios-comunes\/uat\/\*\*/);
+	assert.match(texto, /apps\/servicios-comunes\/src\/shared\/\*\*/);
 	assert.match(texto, /paquetes\/ui\/\*\*/);
 
 	const lineas = texto.split("\n");
@@ -353,6 +499,7 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 	assert.ok(apps.includes("gestion-riesgos"));
 	assert.ok(apps.includes("expedientes"));
 	assert.ok(apps.includes("no-conformidades"));
+	assert.ok(apps.includes("servicios-comunes"));
 	assert.deepEqual(
 		hallazgosDeCobertura(undefined, [
 			"lanzadera",
@@ -363,6 +510,7 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 			"apgedys",
 			"expedientes",
 			"no-conformidades",
+			"servicios-comunes",
 		]),
 		[],
 	);
@@ -375,4 +523,5 @@ test("la cobertura exige las aplicaciones obligatorias y solo informa de las dem
 	assert.equal(pendientes.includes("apgedys"), false);
 	assert.equal(pendientes.includes("expedientes"), false);
 	assert.equal(pendientes.includes("no-conformidades"), false);
+	assert.equal(pendientes.includes("servicios-comunes"), false);
 });

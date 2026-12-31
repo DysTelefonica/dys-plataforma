@@ -154,7 +154,7 @@ describe("S1 · registrar a una persona", () => {
       nombre,
       activado: -1,
       esadministrador: "No",
-      tienequecambiarlacontrasenia: 0,
+      tienequecambiarlacontrasenia: -1,
       usuarioimborrable: 0,
       permisosasignados: 0,
       passwordnuncacaduca: 0,

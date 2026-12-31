@@ -44,7 +44,9 @@ export function Cabecera({ me }: { me: Me }) {
       centro={
         marco ? undefined : (
           <nav aria-label="Lanzadera">
-            <a href="/">Volver a la Lanzadera</a>
+            <a href="/">
+              <span className="enlace-largo">Volver a la </span>Lanzadera
+            </a>
           </nav>
         )
       }
