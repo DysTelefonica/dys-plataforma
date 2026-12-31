@@ -6,6 +6,7 @@ import {
   type CuerpoHito,
   esDiaDeHito,
   esInstanteDeHito,
+  type HitoSustituido,
   hitoSchema,
   MAX_DESCRIPCION_HITO,
   MENSAJES_HITOS,
@@ -36,7 +37,9 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * Defecto del legacy corregido (docs/defectos-legacy.md): si hay varios hitos en la misma fecha,
  * `RegistrarHito` borra solo el primero (`rcdDatos.Delete`, :1797), vuelve a abrir el recordset y, al no estar
  * vacío, devuelve «0» sin insertar (:1796-1823): el hito antiguo se pierde y el nuevo no se guarda. La
- * web sustituye todos los de la fecha, como ya hace `EliminarHito`.
+ * web sustituye todos los de la fecha, como ya hace `EliminarHito`, pero solo si son los que la persona ha
+ * confirmado (`sustituir`: id, descripción e importe de cada uno). Si no lo son, 409 con los que hay ahora
+ * y no se escribe nada.
  *
  * El aviso a E2E (puerto) y el último cambio van tras confirmar y no son fatales, como en `registrar.ts`.
  * El legacy, al no usar transacción, registra el último cambio antes del aviso (:1821 y :1829): se
@@ -48,6 +51,8 @@ class Rechazo extends Error {
   constructor(
     readonly estado: 404 | 409,
     mensaje: string,
+    /** Los hitos que hay ahora en esa fecha, para volver a preguntar. */
+    readonly hitos?: HitoSustituido[],
   ) {
     super(mensaje);
   }
@@ -75,6 +80,15 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
 
 /** `FechaHito=#d#` de Jet: la fecha exacta; un día sin hora es medianoche. */
 const dia = (fecha: string) => sql`${fecha}::timestamp`;
+
+/** Los mismos hitos, con la misma descripción y el mismo importe, sin que falte ni sobre ninguno. */
+const sonLosConfirmados = (hitos: HitoSustituido[], confirmados: HitoSustituido[]): boolean =>
+  hitos.length === confirmados.length &&
+  hitos.every((h) =>
+    confirmados.some(
+      (c) => c.id === h.id && c.descripcion === h.descripcion && c.importe === h.importe,
+    ),
+  );
 
 export function registrarHitos(
   app: FastifyInstance,
@@ -111,8 +125,16 @@ export function registrarHitos(
     const finGarantia = textoRecortado(cuerpo.finGarantia);
 
     await bloquear(trx, id);
-    await sql`DELETE FROM expedientes_legacy.tbexpedienteshitos
-      WHERE idexpediente = ${id} AND fechahito = ${dia(fecha)}`.execute(trx);
+    // La baja bloquea las filas y devuelve lo que borra: si no es lo confirmado, el rechazo la deshace. Un
+    // `SELECT … FOR UPDATE` exigiría UPDATE en esta tabla, que el rol de la web no tiene (grants-web.sql).
+    const { rows: borrados } = await sql<HitoSustituido>`
+      DELETE FROM expedientes_legacy.tbexpedienteshitos
+      WHERE idexpediente = ${id} AND fechahito = ${dia(fecha)}
+      RETURNING idhitoexpediente AS id, descripcion, importe`.execute(trx);
+    if (!sonLosConfirmados(borrados, cuerpo.sustituir ?? [])) {
+      const deAhora = borrados.sort((a, b) => a.id - b.id);
+      throw new Rechazo(409, MENSAJES_HITOS.sustituirSinConfirmar, deAhora);
+    }
     await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
       (idexpediente, descripcion, fechahito, fechagarantiahito, importe)
       VALUES (${id}, ${descripcion}, ${dia(fecha)},
@@ -140,7 +162,9 @@ export function registrarHitos(
     try {
       await db.transaction().execute(operacion);
     } catch (error) {
-      if (error instanceof Rechazo) return reply.code(error.estado).send({ error: error.message });
+      if (error instanceof Rechazo) {
+        return reply.code(error.estado).send({ error: error.message, hitos: error.hitos });
+      }
       throw error;
     }
     await trasConfirmar(request, id);

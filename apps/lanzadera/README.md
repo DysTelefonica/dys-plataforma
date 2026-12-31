@@ -142,7 +142,7 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 
 Quién usa una aplicación, solo para la administración global y nunca durante una suplantación (403). Solo lee. Con versión web (`APLICACIONES_WEB`) responde `{ "estado": "web", "personas": [{ "nombre", "correo", "ultimaEntrada", "suplantacion" }] }`; las demás, `{ "estado": "access" }`, porque ahí la web no lo sabe.
 
-Cuenta quien tiene una sesión que el servidor aceptaría en ese momento y una entrada concedida en `entradas_aplicacion` con ella: una vez por persona y siempre quien ha iniciado la sesión. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…" }`, mientras dura. `ultimaEntrada` es la primera entrada de la sesión más reciente, porque la puerta anota una por sesión. Los tokens no dejan entrada y no cuentan.
+Cuenta quien tiene una sesión que el servidor aceptaría en ese momento y una entrada concedida en `entradas_aplicacion` con ella: una vez por persona y siempre quien ha iniciado la sesión. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…" }`, mientras dura; al terminar, lo que se abrió durante ella deja de contar. `ultimaEntrada` es la primera entrada de la sesión más reciente, porque la puerta anota una por sesión. Los tokens no dejan entrada y no cuentan.
 
 ## Los números reales del inicio
 

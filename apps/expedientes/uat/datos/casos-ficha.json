@@ -309,15 +309,17 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Añadir un hito en una fecha que ya tiene hitos avisa y sustituye todos los de esa fecha",
-    "criterio": "DADO una fecha que ya tiene hitos, CUANDO se añade otro con esa fecha, ENTONCES se avisa antes de guardar y, al confirmar, el nuevo sustituye a los anteriores.",
+    "criterio": "DADO una fecha que ya tiene hitos, CUANDO se añade otro con esa fecha, ENTONCES se avisa antes de guardar de cuántos y cuáles se van a sustituir y, al confirmar, el nuevo sustituye a los anteriores; si han cambiado entre tanto, se vuelve a preguntar.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0012: (dirección del entorno)/expedientes/12?pestana=hitos.",
       "Anota el hito del 04/07/2025 («Pruebas de aceptación en fábrica», con fin de garantía e importe).",
       "Escribe Descripción «Hito UAT sustituto» y Fecha 04/07/2025, y pulsa «Añadir hito».",
-      "En el aviso pulsa primero «Cancelar» y comprueba la tabla; repite el alta y pulsa «Sustituir»."
+      "En el aviso pulsa primero «Cancelar» y comprueba la tabla; repite el alta y pulsa «Sustituir».",
+      "Escribe Descripción «Hito UAT único» y Fecha 08/08/2025, que tiene dos hitos, y pulsa «Añadir hito». Mira el aviso también con la ventana a 360 px de ancho.",
+      "Sin responder al aviso, cambia desde otra sesión los hitos de esa fecha por uno solo, «Hito UAT de otra persona», con importe 20. Pulsa «Sustituir» en el aviso y, cuando vuelva a preguntar, pulsa «Sustituir» otra vez."
     ],
-    "esperado": "Aparece el diálogo «¿Sustituir los hitos del 04/07/2025?» con «Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.». Con «Cancelar» no cambia nada. Con «Sustituir» aparece «Hito guardado.»: el hito antiguo desaparece y el nuevo «Hito UAT sustituto» no tiene fin de garantía ni importe (se muestran «—»).",
+    "esperado": "Aparece el diálogo «¿Sustituir los hitos del 04/07/2025?» con «Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.» y el hito con su descripción e importe. Con «Cancelar» no cambia nada. Con «Sustituir» aparece «Hito guardado.»: el hito antiguo desaparece y el nuevo «Hito UAT sustituto» no tiene fin de garantía ni importe (se muestran «—»). Con dos hitos, el aviso dice «Ya hay 2 hitos con esa fecha en este expediente.» y lista los dos, uno con «1500,50 €» y otro con «—», sin desbordar a 360 px. Al cambiar entre tanto no se guarda nada y el aviso vuelve con «Los hitos de esa fecha han cambiado mientras confirmaba.» y el hito de ahora; al confirmar queda «Hito UAT único», y el de ese día a las 10:30 sigue.",
     "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (RegistrarHito borra solo el primero) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1796-1823 · tests/hitos.test.ts"
   },
   {

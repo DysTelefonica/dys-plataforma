@@ -20,6 +20,8 @@ export const MENSAJES_HITOS = {
   descripcionLarga: `La descripción del hito no puede superar los ${MAX_DESCRIPCION_HITO} caracteres.`,
   finGarantiaNoValida: "La fecha de fin de garantía del hito no es válida.",
   fechaNoValida: "La fecha del hito no es válida.",
+  sustituirSinConfirmar:
+    "Los hitos de esa fecha no son los que se han confirmado. Revíselos y vuelva a confirmar.",
 } as const;
 
 /**
@@ -38,10 +40,23 @@ export const esInstanteDeHito = (valor: string): boolean => {
   return m !== null && esDiaDeHito(m[1] as string);
 };
 
+/** Un hito que se va a sustituir, con lo que ve la persona al confirmarlo. */
+const hitoSustituidoSchema = z.strictObject({
+  id: z.number().int(),
+  descripcion: z.string().nullable(),
+  importe: z.number().nullable(),
+});
+export type HitoSustituido = z.infer<typeof hitoSustituidoSchema>;
+
+/** El 409 del alta cuando los hitos de esa fecha no son los confirmados: los que hay ahora. */
+export const respuestaSustituirSchema = z.object({ hitos: z.array(hitoSustituidoSchema) });
+
 export const hitoSchema = z.strictObject({
   descripcion: z.string().nullish(),
   fecha: z.string().nullish(),
   finGarantia: z.string().nullish(),
   importe: z.number().finite().nullish(),
+  /** Los hitos de esa fecha que la persona ha confirmado sustituir; sin ellos, no se sustituye ninguno. */
+  sustituir: z.array(hitoSustituidoSchema).optional(),
 });
 export type CuerpoHito = z.infer<typeof hitoSchema>;
