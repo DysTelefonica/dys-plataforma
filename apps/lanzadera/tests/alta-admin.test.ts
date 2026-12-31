@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
-import { insertarPersonaLegacy } from "../src/server/seed-datos.js";
+import { insertarPersonaLegacy, ponerAplicacionesLegacy } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
   conBd,
@@ -56,6 +56,7 @@ async function estado() {
     usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
     aplicaciones: await db.selectFrom("aplicaciones").selectAll().orderBy("id").execute(),
     sesiones: await db.selectFrom("sesiones").selectAll().orderBy("id").execute(),
+    auditoria: await db.selectFrom("auditoria_administracion").selectAll().orderBy("id").execute(),
     personas: (
       await sql<
         Record<string, unknown>
@@ -305,6 +306,33 @@ describe("alta de la persona administradora", () => {
       for (const texto of textos) expect(r.stderr).toContain(texto);
       expect(r.stderr.match(/\d+ \(/g)).toHaveLength(ids.length);
       expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it(
+    "se niega sin cambiar nada si faltan filas y, en cuanto se ponen, el alta funciona",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await sinAdministradores();
+      await conBd((db) =>
+        sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (5, 6)`.execute(db),
+      );
+      const antes = await estado();
+      expect(alta().status).toBe(1);
+      expect(await estado()).toEqual(antes);
+
+      await conBd((db) => ponerAplicacionesLegacy(db));
+      const r = alta();
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      const me = await yo(app, nueva, DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(me.esAdmin).toBe(true);
+      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      const despues = await estado();
+      expect(despues.permisos.filter(de(nueva))).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(despues.auditoria.slice(0, -1)).toEqual(antes.auditoria);
+      expect(despues.auditoria.at(-1)).toMatchObject({ accion: "administrador_registrado" });
     },
   );
 

@@ -8,20 +8,21 @@ import { ahoraEnMadrid } from "../ultimo-cambio.js";
  * Encolar la instantánea de una familia en `TbE2ECola` (`E2EQueue_EnqueueFamilySnapshot`,
  * ManualE2EExport.bas:78-160): el único camino de Enlazar (`index.ts`), el aviso de cambio (`aviso.ts`) y
  * «Exportar a E2E ahora» (`src/server/e2e-gestor.ts`), dentro de la transacción de quien llama:
- *  1. Ordinal: `nextval` de la secuencia que es el DEFAULT de `TbE2ECola.OrdinalE2E` (nunca MAX+1: el
- *     Access y la web son dos escritores). Se pide ANTES de insertar porque el `meta` del JSON lleva el
- *     ordinal (`IDExportacion` e `IDBatch`) y el JSON se guarda en la misma fila.
+ *  1. Ordinal: `nextval` del contador único de la cola, la identidad de `TbReservaOrdinalE2ECola`, de la
+ *     que también lo toman el Access y el valor por defecto de `TbE2ECola.OrdinalE2E` (nunca MAX+1). Se
+ *     pide ANTES de insertar porque el `meta` del JSON lleva el ordinal (`IDExportacion` e `IDBatch`) y el
+ *     JSON se guarda en la misma fila. La web solo usa la secuencia, no la tabla de reserva.
  *  2. JSON y hash de la familia (`generarJsonE2E`), leídos en la transacción: ven los enlaces y los
  *     ordinales recién escritos.
  *  3. INSERT con ese ordinal explícito, protegido por un SAVEPOINT: si el índice único del ordinal
- *     rechaza el valor (23505; p. ej. una fila escrita por el Access por delante de la secuencia), se
+ *     rechaza el valor (23505; p. ej. una fila escrita a mano por delante de la secuencia), se
  *     deshace solo el INSERT y se reintenta con el siguiente `nextval` (y su JSON), hasta 3 reintentos.
  *
  * La fila queda «Pendiente». La entrega, el estado «Enviado», `FechaProcesado` y `HashUltimaExportacion`
  * de la raíz son del proceso de Automatización: la web no los escribe.
  */
 
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 const INDICE_ORDINAL = "tbe2ecola_ux_tbe2ecola_ordinale2e";
 const REINTENTOS = 3;
 

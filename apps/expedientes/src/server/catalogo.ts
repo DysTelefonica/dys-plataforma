@@ -6,7 +6,10 @@ import {
   type Decision,
   datosCatalogoSchema,
   ETIQUETA_DECISION,
+  ETIQUETA_MARCA,
   type Resultados,
+  sePregunto,
+  textoPreguntado,
 } from "../shared/catalogo.js";
 import datosBrutos from "./catalogo/expedientes.json" with { type: "json" };
 import type { Database } from "./db.js";
@@ -15,7 +18,8 @@ import { SIN_SEPARADAS } from "./identidad/lanzadera/personas.js";
 
 /** El cuestionario de funciones del legacy, validado al arrancar: la versión sale de aquí. */
 export const CATALOGO = datosCatalogoSchema.parse(datosBrutos);
-const FUNCIONES = new Map(CATALOGO.funciones.map((f) => [f.id, f]));
+/** Las que se preguntaron: solo de ellas hay respuestas, resultados y filas en el Excel. */
+const FUNCIONES = new Map(CATALOGO.funciones.filter(sePregunto).map((f) => [f.id, f]));
 const AREAS = new Map(CATALOGO.areas.map((a) => [a.id, a.nombre]));
 
 const SOLO_ADMIN = "Solo las personas administradoras pueden hacer esto.";
@@ -105,7 +109,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
       }))
       .sort((a, b) => b.respondidas - a.respondidas || a.nombre.localeCompare(b.nombre, "es"));
 
-    const funciones = CATALOGO.funciones.map((f) => {
+    const funciones = [...FUNCIONES.values()].map((f) => {
       const delas = vigentes.filter((r) => r.funcion_id === f.id);
       const cuenta = (d: Decision) => delas.filter((r) => r.decision === d).length;
       const [queda, depreca, nose] = [cuenta("queda"), cuenta("depreca"), cuenta("nose")];
@@ -127,7 +131,7 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
     });
     return {
       version: CATALOGO.version,
-      totalFunciones: CATALOGO.funciones.length,
+      totalFunciones: FUNCIONES.size,
       personas: progreso,
       funciones,
     };
@@ -164,6 +168,8 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
           c5: f.comentario,
           c6: f.cierre === null ? "No" : "Sí",
           c7: f.version,
+          c8: funcion.marca ? ETIQUETA_MARCA[funcion.marca] : null,
+          c9: textoPreguntado(funcion),
         },
       ];
     });
@@ -182,6 +188,8 @@ export function registrarCatalogo(app: FastifyInstance, db: Kysely<Database>, ah
           { cabecera: "Comentario", tipo: "texto", ancho: 60 },
           { cabecera: "Ha terminado", tipo: "texto", ancho: 13 },
           { cabecera: "Versión", tipo: "texto", ancho: 10 },
+          { cabecera: "Situación", tipo: "texto", ancho: 36 },
+          { cabecera: "Descripción que se preguntó", tipo: "texto", ancho: 60 },
         ],
       },
     );

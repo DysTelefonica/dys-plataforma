@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useNavigate } from "react-router";
+import { flushSync } from "react-dom";
+import { type Location, useNavigate } from "react-router";
 import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
 import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
@@ -31,10 +32,15 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       idTipo: number;
       cuerpo: CuerpoEscrituraRegistro;
       confirmarActuar: boolean;
+      destino?: Location | undefined;
     }) => crearRegistro(idTipo, cuerpo, confirmarActuar),
-    onSuccess: async (creada) => {
+    onSuccess: async (creada, { destino }) => {
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
-      onCerrar();
+      // Read again the next time they are needed.
+      await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
+      // The form goes before the page changes: while it is there, it holds the navigation.
+      flushSync(onCerrar);
+      if (destino) return navigate(destino, { state: destino.state });
       navigate(`/registros/${creada.idTipo}/${creada.id}`, {
         state: {
           aviso:
@@ -113,8 +119,8 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
             me={me}
             guardando={mutacion.isPending}
             errorServidor={mutacion.error}
-            onGuardar={(idTipo, cuerpo, confirmarActuar) =>
-              mutacion.mutate({ idTipo, cuerpo, confirmarActuar })
+            onGuardar={(idTipo, cuerpo, confirmarActuar, destino) =>
+              mutacion.mutate({ idTipo, cuerpo, confirmarActuar, destino })
             }
             onCancelar={onCerrar}
             variante="modal"

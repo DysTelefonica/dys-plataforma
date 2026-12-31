@@ -35,7 +35,7 @@ describe("migración 0022: réplica de tbexpedientesrespcalidad y tbexpedientesr
     try {
       const migrator = crearMigratorReplica(bd.db);
       expect((await migrator.migrateTo("0021_replica_retirar_fk_copias")).error).toBeUndefined();
-      const subida = await migrator.migrateToLatest();
+      const subida = await migrator.migrateTo("0022_replica_resp_calidad_seguridad");
       expect(subida.error).toBeUndefined();
       expect(subida.results?.map((r) => r.migrationName)).toContain(
         "0022_replica_resp_calidad_seguridad",
