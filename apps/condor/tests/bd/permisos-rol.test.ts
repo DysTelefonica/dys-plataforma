@@ -35,25 +35,28 @@ it("el rol de la aplicación puede listar, pero no escribir ni leer de más en l
     "INSERT INTO condor_legacy.tbestados (idestado, nombreestado) VALUES (99, 'x')",
     "DELETE FROM expedientes_legacy.tbexpedientesresponsables",
     "SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
-  // Closed list: any extra privilege on a legacy table, or on a person's column, breaks it.
-  const { rows } = await sql<{ permiso: string }>`
-    SELECT c.oid::regclass || ' ' || p AS permiso
-    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace,
+  // Closed list by column: any extra privilege, also on a whole table, breaks it.
+  const { rows } = await sql<{ tabla: string; permiso: string; columnas: string }>`
+    SELECT c.oid::regclass::text AS tabla, p AS permiso,
+      string_agg(a.attname, ' ' ORDER BY a.attname) AS columnas
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped,
       unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE']) p
-    WHERE c.relkind = 'r' AND n.nspname LIKE '%\\_legacy' AND has_table_privilege(c.oid, p)
-    UNION ALL
-    SELECT a.attname || ' ' || p FROM pg_attribute a, unnest(ARRAY['SELECT', 'INSERT', 'UPDATE']) p
-    WHERE a.attrelid = 'lanzadera_legacy.tbusuariosaplicaciones'::regclass AND a.attnum > 0
-      AND has_column_privilege(a.attrelid, a.attnum, p)`.execute(db);
-  expect(rows.map((r) => r.permiso).sort()).toEqual([
-    "condor_legacy.tbestados SELECT",
-    "condor_legacy.tbsolicitudes SELECT",
-    "expedientes_legacy.tbexpedientes SELECT",
-    "expedientes_legacy.tbexpedientesresponsables SELECT",
-    "id SELECT",
-    "nombre SELECT",
-  ]);
+    WHERE c.relkind = 'r' AND n.nspname LIKE '%\\_legacy' AND CASE
+      WHEN p IN ('DELETE', 'TRUNCATE') THEN has_table_privilege(c.oid, p)
+      ELSE has_column_privilege(c.oid, a.attnum, p) END
+    GROUP BY c.oid, p`.execute(db);
+  expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
+    "SELECT condor_legacy.tbestados": "idestado nombreestado",
+    "SELECT condor_legacy.tbsolicitudes":
+      "codigosolicitud fechacreacion idestadointerno idexpediente idsolicitud tiposolicitud",
+    "SELECT expedientes_legacy.tbexpedientes":
+      "codexp idexpediente idresponsablecalidad nemotecnico",
+    "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "id nombre",
+  });
 });
