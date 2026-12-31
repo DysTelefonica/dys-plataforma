@@ -10,8 +10,10 @@ import {
   CABECERA_CONFIRMAR_ACTUAR,
   CODIGO_CONFLICTO_DEPENDENCIAS,
   conflictoBajaSchema,
+  SIN_CAMBIOS,
 } from "../../src/shared/escritura.js";
-import { fichaRegistroSchema } from "../../src/shared/ficha.js";
+import { type FichaRegistro, fichaRegistroSchema } from "../../src/shared/ficha.js";
+import { type DefinicionTipo, obtenerTipo, TIPOS_CERTIFICADOS } from "../../src/shared/tipos.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -158,7 +160,7 @@ describe("record create, update and safe delete over PostgreSQL", () => {
     expect(
       ficha2.camposEspecificos.find((c) => c.columna === "expedientematclasificadoreciboentrega")
         ?.valor,
-    ).toBe(expedienteLargo);
+    ).toBe(expedienteLargo.replaceAll("\n", "\r\n"));
 
     // Type 13 (tbcorrespondencia): all 9 extra fields
     const res13 = await app.inject({
@@ -277,6 +279,127 @@ describe("record create, update and safe delete over PostgreSQL", () => {
       },
     });
     expect(res404.statusCode).toBe(404);
+  });
+
+  /** Leaves in the row what the legacy data can hold and the form does not show as is. */
+  const conDatosDelLegacy = async (tipo: DefinicionTipo): Promise<number> => {
+    const tabla = sql.table(`seguridad_legacy.${tipo.tabla}`);
+    const { rows } = await sql<{ id: number }>`
+      SELECT min(${sql.ref(tipo.pk)})::int AS id FROM ${tabla}`.execute(bd.db);
+    const id = rows[0]?.id as number;
+    const textos = [
+      tipo.notas,
+      ...tipo.campos.filter((c) => c.tipo !== "fecha").map((c) => c.columna),
+    ];
+    const fechas = [
+      tipo.fecha,
+      ...tipo.campos.filter((c) => c.tipo === "fecha").map((c) => c.columna),
+    ];
+    await sql`UPDATE ${tabla} SET ${sql.join([
+      ...textos.map((c) => sql`${sql.ref(c)} = ${"  uno\r\ndos \r\n"}`),
+      ...fechas.map((c) => sql`${sql.ref(c)} = '2026-03-04 17:45:06'::timestamp`),
+      sql`juridicatde = 'Sí'`,
+      sql`juridicatme = NULL`,
+      sql`juridicatsol = 'No'`,
+      sql`juridicatis = ''`,
+      sql`usuarioregistra = 'anterior'`,
+      sql`fecharegistro = '2020-01-02 03:04:05'::timestamp`,
+    ])} WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(bd.db);
+    return id;
+  };
+  const filaDe = async (tipo: DefinicionTipo, id: number): Promise<Record<string, unknown>> => {
+    const { rows } = await sql<{ fila: Record<string, unknown> }>`
+      SELECT to_jsonb(r) AS fila FROM ${sql.table(`seguridad_legacy.${tipo.tabla}`)} r
+      WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(bd.db);
+    return rows[0]?.fila ?? {};
+  };
+  /** The whole record, as the edit form holds it. */
+  const cuerpoDe = (ficha: FichaRegistro) => ({
+    asunto: ficha.asunto,
+    fecha: ficha.fecha,
+    juridicas: ficha.juridicas,
+    notas: ficha.notas,
+    camposEspecificos: Object.fromEntries(ficha.camposEspecificos.map((c) => [c.columna, c.valor])),
+  });
+
+  it("PUT writes only the changed field in each of the 21 types, and nothing without changes", async () => {
+    const headers = await cabeceras({ EsUsuarioTecnico: true }, { usuario_red: "prueba02" });
+    for (const tipo of TIPOS_CERTIFICADOS) {
+      const id = await conDatosDelLegacy(tipo);
+      const url = `/api/registros/${tipo.id}/${id}`;
+      const antes = await filaDe(tipo, id);
+      const ficha = fichaRegistroSchema.parse((await app.inject({ url, headers })).json());
+      // An empty flag shows as checked, as in the legacy form; only «No» clears it.
+      expect(ficha.juridicas, tipo.nombre).toEqual({
+        tde: true,
+        tme: true,
+        tsol: false,
+        tis: true,
+      });
+
+      const igual = await app.inject({ method: "PUT", url, headers, payload: cuerpoDe(ficha) });
+      expect(igual.statusCode, tipo.nombre).toBe(400);
+      expect(igual.json()).toMatchObject({ error: SIN_CAMBIOS });
+      expect(await filaDe(tipo, id), tipo.nombre).toEqual(antes);
+
+      const res = await app.inject({
+        method: "PUT",
+        url,
+        headers,
+        payload: { ...cuerpoDe(ficha), asunto: "Solo cambia el asunto" },
+      });
+      expect(res.statusCode, `${tipo.nombre}: ${res.body}`).toBe(200);
+      const despues = await filaDe(tipo, id);
+      expect(despues, tipo.nombre).toEqual({
+        ...antes,
+        [tipo.asunto]: "Solo cambia el asunto",
+        usuarioregistra: "prueba02",
+        fecharegistro: despues.fecharegistro,
+      });
+      expect(despues.fecharegistro).not.toBe(antes.fecharegistro);
+    }
+  });
+
+  it("PUT accepts only the changed fields, checks the whole record and keeps line breaks as the legacy does", async () => {
+    const headers = await cabeceras({ EsUsuarioTecnico: true }, { usuario_red: "prueba02" });
+    const tipo = obtenerTipo(1) as DefinicionTipo;
+    const id = await conDatosDelLegacy(tipo);
+    const url = `/api/registros/1/${id}`;
+    const antes = await filaDe(tipo, id);
+    const editar = (payload: object) => app.inject({ method: "PUT", url, headers, payload });
+
+    const res = await editar({ notas: "  una\notra ", juridicas: { tme: false } });
+    expect(res.statusCode, res.body).toBe(200);
+    const despues = await filaDe(tipo, id);
+    expect(despues).toEqual({
+      ...antes,
+      [tipo.notas]: "  una\r\notra ",
+      juridicatme: "No",
+      usuarioregistra: "prueba02",
+      fecharegistro: despues.fecharegistro,
+    });
+
+    for (const payload of [
+      { asunto: "  " },
+      { fecha: "" },
+      { juridicas: { tde: false, tis: false } },
+      { camposEspecificos: { inventada: "x" } },
+      { inventado: "x" },
+    ]) {
+      expect((await editar(payload)).statusCode, JSON.stringify(payload)).toBe(400);
+    }
+    expect(await filaDe(tipo, id)).toEqual(despues);
+
+    // Blanks where there is nothing change nothing.
+    await sql`UPDATE ${sql.table(`seguridad_legacy.${tipo.tabla}`)} SET ${sql.ref(tipo.notas)} = NULL
+      WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(bd.db);
+    expect((await editar({ notas: "   " })).json()).toMatchObject({ error: SIN_CAMBIOS });
+
+    // What nobody has touched is not checked against the web limits.
+    await sql`UPDATE ${sql.table(`seguridad_legacy.${tipo.tabla}`)}
+      SET ${sql.ref(tipo.notas)} = ${"n".repeat(20_001)}, ${sql.ref(tipo.fecha)} = '1899-12-30'
+      WHERE ${sql.ref(tipo.pk)} = ${id}`.execute(bd.db);
+    expect((await editar({ asunto: "Con notas largas" })).statusCode).toBe(200);
   });
 
   it("DELETE blocks with 409 on attachments or relations (origin/destination), deletes clean records (204), and returns 404 when missing", async () => {

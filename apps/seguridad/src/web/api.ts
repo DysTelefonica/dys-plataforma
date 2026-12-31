@@ -10,7 +10,11 @@ import {
   respuestaTiposSchema,
   resumenRegistroSchema,
 } from "../shared/buscador";
-import { CABECERA_CONFIRMAR_ACTUAR, type CuerpoEscrituraRegistro } from "../shared/escritura";
+import {
+  CABECERA_CONFIRMAR_ACTUAR,
+  type CuerpoEdicionRegistro,
+  type CuerpoEscrituraRegistro,
+} from "../shared/escritura";
 import { CABECERA_NOMBRE_ADJUNTO, type CuerpoCrearRelacion } from "../shared/fase3";
 import {
   type AdjuntoFicha,
@@ -165,7 +169,7 @@ export const crearRegistro = async (
 export const actualizarRegistro = async (
   idTipo: number,
   id: number,
-  cuerpo: CuerpoEscrituraRegistro,
+  cuerpo: CuerpoEdicionRegistro,
   confirmarActuar?: boolean,
 ): Promise<FichaRegistro> =>
   fichaRegistroSchema.parse(

@@ -40,10 +40,10 @@ describe("esSi y esRiesgoRetirado", () => {
   });
 
   it("detecta riesgos retirados por fecha o por estado", () => {
-    expect(esRiesgoRetirado({ estado: "Abierto", fecharetirado: "2026-10-01" })).toBe(true);
+    expect(esRiesgoRetirado({ estado: "Detectado", fecharetirado: "2026-10-01" })).toBe(true);
     expect(esRiesgoRetirado({ estado: "Retirado", fecharetirado: null })).toBe(true);
     expect(esRiesgoRetirado({ estado: "Retirado sin visar", fecharetirado: null })).toBe(true);
-    expect(esRiesgoRetirado({ estado: "Abierto", fecharetirado: null })).toBe(false);
+    expect(esRiesgoRetirado({ estado: "Detectado", fecharetirado: null })).toBe(false);
   });
 });
 
@@ -73,7 +73,7 @@ describe("regla de publicabilidad 2026-11-02", () => {
       evaluarPublicabilidadPlan({
         publicada: true,
         tipo: "PM",
-        estadoRiesgo: "Abierto",
+        estadoRiesgo: "Detectado",
         riesgoRetirado: false,
         totalAcciones: 0,
       }),
@@ -158,7 +158,7 @@ describe("regla de publicabilidad 2026-11-02", () => {
       evaluarPublicabilidadPlan({
         publicada: false,
         tipo: "PM",
-        estadoRiesgo: "Abierto",
+        estadoRiesgo: "Detectado",
         riesgoRetirado: false,
         totalAcciones: 0,
       }).incompleto,
@@ -168,7 +168,7 @@ describe("regla de publicabilidad 2026-11-02", () => {
       evaluarPublicabilidadPlan({
         publicada: false,
         tipo: "PC",
-        estadoRiesgo: "Abierto",
+        estadoRiesgo: "Detectado",
         riesgoRetirado: false,
         totalAcciones: 0,
       }).incompleto,
@@ -198,7 +198,7 @@ describe("regla de publicabilidad 2026-11-02", () => {
       evaluarPublicabilidadPlan({
         publicada: false,
         tipo: "PM",
-        estadoRiesgo: "Abierto",
+        estadoRiesgo: "Detectado",
         riesgoRetirado: false,
         totalAcciones: 1,
       }),

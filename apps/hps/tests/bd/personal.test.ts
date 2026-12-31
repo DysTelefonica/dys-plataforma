@@ -1,8 +1,12 @@
 import { createLogger } from "@dys/registro";
+import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { buildApp } from "../../src/server/app.js";
+import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { consultaPersonal } from "../../src/server/personal.js";
+import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
@@ -19,10 +23,14 @@ type Ambitos = Partial<Record<"Nacional" | "OTAN" | "UE" | "ESA", Hps>>;
 let bd: BdTemporal;
 let datos: Kysely<Record<string, Fila>>;
 let db: Kysely<Database>;
+let claves: Claves;
+let app: FastifyInstance;
 beforeAll(async () => {
   bd = await crearBd(true);
   datos = bd.db as unknown as typeof datos;
   db = createDb<Database>(bd.url, logger);
+  claves = await crearClaves();
+  app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), { logger, db });
   await insertar("hpst_legacy.tbhpsgrado", [
     { tipohps: "Nacional", grado: "Secreto" },
     { tipohps: "OTAN", grado: "Confidencial" },
@@ -37,7 +45,7 @@ beforeEach(async () => {
   await datos.deleteFrom("hpst_legacy.tbusuarios").execute();
 });
 afterAll(async () => {
-  await db.destroy();
+  await app.close();
   await bd.cerrar();
 });
 
@@ -289,4 +297,85 @@ it("ordena por apellidos, nombre e ID", async () => {
     await persona(Number(id), {}, { apellido_1, apellido_2, nombre });
   }
   expect(await ids({})).toEqual([1, 2, 3, 4, 5]);
+});
+
+it("aplica cada filtro y los combina con Y", async () => {
+  const otan = { grado: "Confidencial" };
+  await persona(
+    1,
+    { Nacional: {}, OTAN: { ...otan, esp: "Sistemas" } },
+    {
+      ...{ apellido_2: "Uno", idexpediente: 201, idempresausuario: 10, idempresahps: 11 },
+      ...{ cadenacontratistas: "Cadena A", motivo_hps: "Motivo A", referenciabaja: "REF-1" },
+    },
+  );
+  await persona(2, { Nacional: {} }, { apellido_2: "50%_a\\b", idempresausuario: 11 });
+  await persona(3, { OTAN: otan, ESA: { esp: "Sistemas" } }, { idempresahps: 10 });
+  const casos: [string, number[]][] = [
+    ["nombre=PERSONA prueba01 uno", [1]],
+    ["nombre=prueba0", [1, 2, 3]],
+    ["nombre=%25", [2]],
+    ["nombre=_", [2]],
+    ["nombre=\\", [2]],
+    ["dni=dni-1", [1]],
+    ["dni=DNI", []],
+    ["idexpediente=201", [1]],
+    ["idempresausuario=10", [1]],
+    ["idempresahps=10", [3]],
+    ["cadenacontratistas=cadena a", [1]],
+    ["cadenacontratistas=cadena", []],
+    ["motivo=motivo a", [1]],
+    ["referenciabaja=ref-1", [1]],
+    ["nacional=secreto", [1, 2]],
+    ["otan=Confidencial", [1, 3]],
+    ["nacional=No Posee", [3]],
+    ["esa=no posee", [1, 2]],
+    ["especialidad=sistemas", [1, 3]],
+    ["nacional=Secreto&otan=Confidencial", [1, 2, 3]],
+    ["nacional=Secreto&otan=Confidencial&operador=Y", [1]],
+    ["nacional=Secreto&especialidad=Sistemas&operador=O", [1, 2, 3]],
+    ["nacional=Secreto&especialidad=Sistemas&operador=Y", [1]],
+    ["nacional=Secreto&especialidad=Sistemas&dni=DNI-3", [3]],
+    ["nacional=Secreto&idempresausuario=11&estado=No Posee", [2]],
+    ["idempresausuario=11&estado=Activo", []],
+  ];
+  const obtenidos: typeof casos = [];
+  for (const [consulta] of casos)
+    obtenidos.push([consulta, await ids(Object.fromEntries(new URLSearchParams(consulta)))]);
+  expect(obtenidos).toEqual(casos);
+});
+
+const pedir = async (consulta: string, permisos?: Record<string, boolean>) => {
+  const headers = permisos ? { [CABECERA_PASE]: await firmarPase(claves, permisos) } : {};
+  const res = await app.inject({ url: `/api/personal${consulta}`, headers });
+  return { estado: res.statusCode, cuerpo: res.json() };
+};
+
+it("Administrador y Calidad consultan igual; sin pase, 401; Técnico, 403", async () => {
+  await persona(1);
+  await persona(2);
+  const admin = await pedir("?dni=DNI-2", { EsUsuarioAdministrador: true });
+  expect(admin).toMatchObject({ estado: 200, cuerpo: { filas: [{ id: 2 }] } });
+  expect(await pedir("?dni=DNI-2", { EsUsuarioCalidad: true })).toEqual(admin);
+  expect((await pedir("")).estado).toBe(401);
+  expect((await pedir("", { EsUsuarioTecnico: true })).estado).toBe(403);
+});
+
+it.each([
+  ...["estado=Otro", "operador=X", "idexpediente=abc", "idempresausuario=2147483648", "nombre="],
+  ...["dni=%00", "dni=A&dni=B", "desconocido=1"],
+])("rechaza con 400 en castellano: %s", async (consulta) => {
+  expect(await pedir(`?${consulta}`, { EsUsuarioCalidad: true })).toMatchObject({
+    estado: 400,
+    cuerpo: { error: "La petición no es válida." },
+  });
+});
+
+it("sin base de datos no se registra la ruta", async () => {
+  const sinBd = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+    logger,
+  });
+  const headers = { [CABECERA_PASE]: await firmarPase(claves) };
+  expect((await sinBd.inject({ url: "/api/personal", headers })).statusCode).toBe(404);
+  await sinBd.close();
 });

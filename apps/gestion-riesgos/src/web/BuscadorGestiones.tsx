@@ -1,9 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { type EstadoGestion, estadoGestionSchema, type GestionResumen } from "../shared/gestiones";
+import type { EstadoGestion, FiltrosGestiones, GestionResumen } from "../shared/gestiones";
 import type { Me } from "../shared/me";
-import { ErrorApi, eliminarGestion, fetchGestiones, urlExportarGestiones } from "./api";
+import {
+  ErrorApi,
+  eliminarGestion,
+  fetchGestiones,
+  fetchOpcionesFiltro,
+  urlExportarGestiones,
+} from "./api";
+import { escribirFiltros, leerFiltros } from "./filtros-gestiones";
 
 const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -11,15 +18,51 @@ const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "cerradas", etiqueta: "Cerradas" },
 ];
 
+const SIN_FILTROS: FiltrosGestiones = { q: "", estado: "todas", responsable: "", calidad: "" };
+
+function FiltroPersona({
+  id,
+  etiqueta,
+  valor,
+  nombres = [],
+  onCambio,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  nombres?: readonly string[];
+  onCambio: (nombre: string) => void;
+}) {
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <select id={id} value={valor} onChange={(e) => onCambio(e.target.value)}>
+        <option value="">Todos</option>
+        {/* The applied name may have no project, or its list may not have loaded. */}
+        {valor && !nombres.includes(valor) && <option value={valor}>{valor}</option>}
+        {nombres.map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function BuscadorGestiones({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const qInicial = params.get("q") ?? "";
-  const estadoParsed = estadoGestionSchema.safeParse(params.get("estado") ?? "todas");
-  const estadoInicial: EstadoGestion = estadoParsed.success ? estadoParsed.data : "todas";
+  const aplicados = leerFiltros(params, me);
+  const direccion = params.toString();
 
-  const [texto, setTexto] = useState(qInicial);
-  const [estado, setEstado] = useState<EstadoGestion>(estadoInicial);
+  const [filtros, setFiltros] = useState(aplicados);
+  const [direccionLeida, setDireccionLeida] = useState(direccion);
+  // Back, forward and the menu link change the URL without remounting the form.
+  if (direccion !== direccionLeida) {
+    setDireccionLeida(direccion);
+    setFiltros(aplicados);
+  }
   const [pendienteEliminar, setPendienteEliminar] = useState<GestionResumen | null>(null);
   const [avisoExito, setAvisoExito] = useState<string | null>(null);
   const [errorEliminar, setErrorEliminar] = useState<string | null>(null);
@@ -29,8 +72,13 @@ export function BuscadorGestiones({ me }: { me: Me }) {
   const puedeGestionar = esCalidad && !modoConsulta;
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["gestiones", qInicial, estadoInicial],
-    queryFn: ({ signal }) => fetchGestiones(qInicial, estadoInicial, signal),
+    queryKey: ["gestiones", aplicados],
+    queryFn: ({ signal }) => fetchGestiones(aplicados, signal),
+  });
+
+  const { data: opciones } = useQuery({
+    queryKey: ["gestiones", "opciones-filtro"],
+    queryFn: ({ signal }) => fetchOpcionesFiltro(signal),
   });
 
   const mutacionEliminar = useMutation({
@@ -53,16 +101,12 @@ export function BuscadorGestiones({ me }: { me: Me }) {
 
   const aplicarFiltros = (e: FormEvent) => {
     e.preventDefault();
-    const next = new URLSearchParams();
-    if (texto.trim()) next.set("q", texto.trim());
-    if (estado !== "todas") next.set("estado", estado);
-    setParams(next);
+    setParams(escribirFiltros({ ...filtros, q: filtros.q.trim() }, me));
   };
 
   const limpiar = () => {
-    setTexto("");
-    setEstado("todas");
-    setParams({});
+    setFiltros(SIN_FILTROS);
+    setParams(escribirFiltros(SIN_FILTROS, me));
   };
 
   const mensajeError =
@@ -88,7 +132,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
           )}
           <a
             className="btn"
-            href={urlExportarGestiones(qInicial, estadoInicial)}
+            href={urlExportarGestiones(aplicados)}
             download="gestiones-riesgo.xlsx"
           >
             Exportar Excel
@@ -161,8 +205,8 @@ export function BuscadorGestiones({ me }: { me: Me }) {
           <input
             id="filtro-q"
             type="search"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
+            value={filtros.q}
+            onChange={(e) => setFiltros({ ...filtros, q: e.target.value })}
             placeholder="Expediente, proyecto, jurídica, cliente o código documental…"
           />
         </div>
@@ -170,8 +214,8 @@ export function BuscadorGestiones({ me }: { me: Me }) {
           <label htmlFor="filtro-estado">Estado</label>
           <select
             id="filtro-estado"
-            value={estado}
-            onChange={(e) => setEstado(e.target.value as EstadoGestion)}
+            value={filtros.estado}
+            onChange={(e) => setFiltros({ ...filtros, estado: e.target.value as EstadoGestion })}
           >
             {ESTADOS.map((op) => (
               <option key={op.valor} value={op.valor}>
@@ -180,11 +224,28 @@ export function BuscadorGestiones({ me }: { me: Me }) {
             ))}
           </select>
         </div>
+        <FiltroPersona
+          id="filtro-responsable"
+          etiqueta="Responsable del expediente"
+          valor={filtros.responsable}
+          nombres={opciones?.responsables}
+          onCambio={(responsable) => setFiltros({ ...filtros, responsable })}
+        />
+        <FiltroPersona
+          id="filtro-calidad"
+          etiqueta="Responsable de Calidad"
+          valor={filtros.calidad}
+          nombres={opciones?.calidad}
+          onCambio={(calidad) => setFiltros({ ...filtros, calidad })}
+        />
         <div className="filtros-botones">
           <button type="submit" className="btn pri">
             Buscar
           </button>
-          {(qInicial || estadoInicial !== "todas") && (
+          {(aplicados.q ||
+            aplicados.estado !== "todas" ||
+            aplicados.responsable ||
+            aplicados.calidad) && (
             <button type="button" className="btn" onClick={limpiar}>
               Limpiar
             </button>
@@ -207,7 +268,8 @@ export function BuscadorGestiones({ me }: { me: Me }) {
             <b>No se han encontrado gestiones de riesgo con los criterios indicados.</b>
           </p>
           <p className="sub">
-            Pruebe a modificar el texto de búsqueda o cambiar el filtro de estado.
+            Pruebe a modificar el texto de búsqueda, cambiar los filtros o pulsar «Limpiar» para ver
+            todas las gestiones disponibles para su perfil.
           </p>
         </div>
       ) : (
@@ -218,7 +280,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
               : `${data.total} gestiones de riesgo encontradas.`}
           </p>
           <div className="tabla-wrap">
-            <table className="tabla-datos">
+            <table className="tabla-datos tabla-gestiones">
               <thead>
                 <tr>
                   <th scope="col">Expediente</th>

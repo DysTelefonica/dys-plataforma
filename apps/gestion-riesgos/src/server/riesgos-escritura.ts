@@ -7,6 +7,7 @@ import {
   CODIGO_BIBLIOTECA_RETIPIFICAR,
   type CrearRiesgoBody,
   crearRiesgoBodySchema,
+  ESTRATEGIAS_MITIGACION,
   type OpcionesRiesgoRespuesta,
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
@@ -297,7 +298,6 @@ async function cargarOpcionesRiesgo(
     ofertasEdicion,
     matrizRows,
     areasRows,
-    mitigacionesRows,
   ] = await Promise.all([
     idEdicionActiva != null
       ? listarSuministradoresEdicion(db, idEdicionActiva)
@@ -349,11 +349,6 @@ async function cargarOpcionesRiesgo(
       .select(["tipo", "indice", "descripcion", "ordinal"])
       .orderBy("tipo", "asc")
       .orderBy("ordinal", "asc")
-      .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbvaloresposiblesmitigacion")
-      .select(["valores", "explicacion"])
-      .orderBy("valores", "asc")
       .execute(),
   ]);
 
@@ -410,11 +405,6 @@ async function cargarOpcionesRiesgo(
     .filter((p): p is number => p != null && p > 0)
     .sort((a, b) => a - b);
 
-  const estrategiasMitigacion = mitigacionesRows.map((m) => ({
-    valor: m.valores,
-    explicacion: m.explicacion?.trim() || null,
-  }));
-
   return {
     estado: 200,
     datos: {
@@ -444,7 +434,7 @@ async function cargarOpcionesRiesgo(
         descripcion: a.descripcion?.trim() || null,
         ordinal: a.ordinal,
       })),
-      estrategiasMitigacion,
+      estrategiasMitigacion: [...ESTRATEGIAS_MITIGACION],
       totalNoRetirados: noRetirados.length,
       priorizacionesUsadas,
       riesgosEliminablesIds,
