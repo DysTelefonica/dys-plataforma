@@ -74,7 +74,7 @@ afterAll(() => rmSync(carpeta, { recursive: true, force: true }));
 beforeEach(async () => {
   enMinuto(0);
   await limpiarSuplantaciones();
-  app = await crearAppConTokens([LUCIA], {
+  app = await crearAppConTokens([LUCIA, IVAN], {
     ahora: () => ahora,
     clavesPase: claves,
     entorno: {
@@ -193,7 +193,17 @@ it("en una suplantación sale quien está delante, y a quién ve o por quién ac
   await esperar(fila(MARTA, vista, { modo: "actuar", nombre }));
   // A los 15 minutos vence, aunque nadie haya salido de ella.
   enMinuto(16);
-  await esperar(fila(MARTA, vista));
+  await esperar(fila(MARTA, propia));
+});
+
+it("quien solo ha entrado viendo a otra persona deja de salir al dejar de verla", async () => {
+  const marta = await cookieDe(MARTA);
+  await suplantar(marta);
+  const vista = enMinuto(1);
+  await abrir(marta);
+  await esperar(fila(MARTA, vista, { modo: "ver", nombre: personas.get(LUCIA)?.nombre }));
+  enMinuto(16);
+  await esperar();
 });
 
 it("de una aplicación que sigue en Access no dice que no la use nadie", async () => {
@@ -224,9 +234,29 @@ it("solo es para la administración global y con su propia identidad", async () 
   });
   const marta = await cookieDe(MARTA);
   await suplantar(marta);
-  const viendo = await pedir(marta);
-  expect(viendo.statusCode).toBe(403);
-  expect(viendo.json()).toEqual({
-    error: "No se pueden consultar las aplicaciones mientras se ve o se actúa como otra persona.",
+  const suplantando = async () => {
+    const res = await pedir(marta);
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({
+      error: "No se pueden consultar las aplicaciones mientras se ve o se actúa como otra persona.",
+    });
+  };
+  await suplantando();
+  await post(marta, "/api/suplantacion/actuar", { motivo: "Comprobar quién la usa" });
+  await suplantando();
+});
+
+it("con un token personal se rechaza, también el de una administradora global", async () => {
+  const payload = {
+    nombre: "Asistente",
+    dias: 90,
+    ambitos: ["personas.datos:leer"],
+    contrasena: CONTRASENA(IVAN),
+  };
+  const { valor } = (await post(admin, "/api/tokens", payload)).json();
+  const res = await app.inject({
+    url: `/api/admin/aplicaciones/${EXPEDIENTES}/uso`,
+    headers: { authorization: `Bearer ${valor}` },
   });
+  expect([res.statusCode, res.json().codigo]).toEqual([403, "token_no_admitido"]);
 });
