@@ -76,3 +76,17 @@ a {
   border-color: var(--pri-hover);
   color: var(--pri-hover);
 }
+.top a {
+  color: inherit;
+  text-decoration: none;
+}
+.me,
+.me-datos {
+  min-width: 0;
+}
+.me b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
