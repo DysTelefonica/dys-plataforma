@@ -267,7 +267,7 @@ export const enDireccion = (p: Page, clave: string) => new URL(p.url()).searchPa
 /** La captura que prueba el criterio: `id` es el del caso. */
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
   await origen.screenshot({
-    path: join(EVIDENCIAS, `${id}${sufijo}.jpg`),
+    path: join(EVIDENCIAS, `${id}${sufijo}.webp`),
     quality: 80,
     animations: "disabled",
   });
