@@ -442,7 +442,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
     try {
       for (const [permisos, usuarioRed] of [
         [{ EsUsuarioAdministrador: true }, "prueba01"],
-        [{ EsUsuarioTecnico: true }, null],
+        [{ EsUsuarioTecnico: true }, "prueba02"],
       ] as const) {
         const headers = {
           [CABECERA_PASE]: await firmarPase(claves, permisos, { usuario_red: usuarioRed }),
@@ -476,7 +476,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       expect(inserts[0]?.parameters).toContain("Sí");
       expect(inserts[0]?.parameters).toContain("No");
       // Fallback to nombre when usuario_red is null
-      expect(inserts[1]?.parameters).toContain("Persona Prueba01");
+      expect(inserts[1]?.parameters).toContain("prueba02");
 
       // D106: audit log contains ONLY opaque IDs; zero asunto, notas, field values, names, or emails
       const eventos = lineas

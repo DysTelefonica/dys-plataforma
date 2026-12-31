@@ -96,6 +96,15 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
           return { estado: "duplicada" as const };
         }
 
+        // The legacy application tells the related records of an origin apart only by their number.
+        const mismoNumeroRes = await sql`
+          SELECT 1 FROM seguridad_legacy.tb0registrosrelacionados
+          WHERE idtiporegistroarelacionar = ${tipoOrigen.id}
+            AND idregistroarelacionar = ${id}
+            AND idregistrorelacionado = ${idRegistroDestino}
+          LIMIT 1`.execute(trx);
+        if (mismoNumeroRes.rows[0]) return { estado: "mismo_numero" as const };
+
         const insertRes = await sql<{ id: number }>`
           INSERT INTO seguridad_legacy.tb0registrosrelacionados (
             idtiporegistroarelacionar,
@@ -128,6 +137,13 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
       if (resultado.estado === "duplicada") {
         return reply.code(409).send({
           error: RELACION_DUPLICADA,
+          codigo: CODIGO_RELACION_DUPLICADA,
+        });
+      }
+
+      if (resultado.estado === "mismo_numero") {
+        return reply.code(409).send({
+          error: `Este registro ya está relacionado con otro de distinto tipo que también es el n.º ${idRegistroDestino}. No puede tener dos con el mismo número.`,
           codigo: CODIGO_RELACION_DUPLICADA,
         });
       }

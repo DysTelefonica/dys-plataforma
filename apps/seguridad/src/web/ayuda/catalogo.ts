@@ -148,7 +148,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     ],
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica).",
-      "Al subir un documento adjunto, la aplicación valida que el archivo no esté vacío, no supere los 25 MB y no repita el nombre de otro adjunto del mismo registro. Si el almacén de documentos no está disponible temporalmente, las acciones de subida, descarga y eliminación de adjuntos quedan deshabilitadas de forma segura mientras los metadatos y relaciones permanecen accesibles.",
+      "Al subir un documento adjunto, la aplicación valida que el archivo no esté vacío, no supere los 25 MB y no repita el nombre de otro adjunto del mismo registro. La extensión se conserva tal cual; si no se puede guardar, se lo dice y no se sube. Si el almacén de documentos no está disponible temporalmente, las acciones de subida, descarga y eliminación de adjuntos quedan deshabilitadas de forma segura mientras los metadatos y relaciones permanecen accesibles.",
       "La eliminación de registros es definitiva y únicamente se permite cuando el registro no tiene documentos adjuntos ni relaciones asociadas; al retirar todas las dependencias desde el panel izquierdo, la baja del registro queda habilitada.",
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
@@ -156,7 +156,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "src/web/PaginaFicha.tsx": "e2aa100ea3d2",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "51d507cf1ff3",
+      "src/web/ficha/FormularioRegistro.tsx": "04f65d6c9ada",
       "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",

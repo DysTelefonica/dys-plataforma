@@ -132,6 +132,19 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
     expect(resDupBa.statusCode).toBe(409);
     expect(resDupBa.json()).toMatchObject({ codigo: CODIGO_RELACION_DUPLICADA });
 
+    // As the legacy application does: the origin cannot have two related records with the same number.
+    const mismoNumero = await app.inject({
+      method: "POST",
+      url: "/api/registros/11/2/relaciones",
+      headers,
+      payload: { idTipoDestino: 22, idRegistroDestino: 2 },
+    });
+    expect(mismoNumero.statusCode).toBe(409);
+    expect(mismoNumero.json()).toMatchObject({
+      codigo: CODIGO_RELACION_DUPLICADA,
+      error: expect.stringContaining("n.º 2"),
+    });
+
     // GET ficha returns idRelacion on both endpoints
     const fichaOrigen = fichaRegistroSchema.parse(
       (await app.inject({ url: "/api/registros/11/2", headers })).json(),
@@ -190,7 +203,27 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
   it("uploads attachment with NULL adjuntoencriptado, streams exact download bytes, rejects duplicates, and deletes physical + missing files", async () => {
     const headersBase = await cabeceras({ EsUsuarioTecnico: true });
     const contenido = Buffer.from("%PDF-1.4 Documento de prueba fase 3\n", "utf8");
-    const nombreLocal = "Acta evaluación 2026.pdf";
+    const nombreLocal = "Acta evaluación 2026.PDF";
+
+    // An extension the storage does not admit -> 400, and nothing is stored
+    const rara = await app.inject({
+      method: "POST",
+      url: "/api/registros/11/2/adjuntos",
+      headers: {
+        ...headersBase,
+        "content-type": "application/octet-stream",
+        [CABECERA_NOMBRE_ADJUNTO]: encodeURIComponent("acta.a:b"),
+      },
+      payload: contenido,
+    });
+    expect(rara.statusCode).toBe(400);
+    expect(rara.json()).toMatchObject({ error: expect.stringContaining("extensión") });
+    expect(
+      (
+        await sql`SELECT 1 FROM seguridad_legacy.tb0adjuntos
+        WHERE idtiporegistro = 11 AND idregistro = 2`.execute(bd.db)
+      ).rows,
+    ).toEqual([]);
 
     // Upload -> 201
     const resUpload = await app.inject({
@@ -207,7 +240,7 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
     const adjunto = adjuntoFichaSchema.parse(resUpload.json());
     expect(adjunto.id).toBeGreaterThan(4);
     expect(adjunto.nombreLocal).toBe(nombreLocal);
-    const claveEsperada = `11_${String(adjunto.id).padStart(5, "0")}.pdf`;
+    const claveEsperada = `11_${String(adjunto.id).padStart(5, "0")}.PDF`;
     expect(adjunto.nombreAlmacen).toBe(claveEsperada);
     expect(adjunto.encriptado).toBe(false);
 
