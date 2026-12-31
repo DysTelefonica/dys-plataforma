@@ -11,6 +11,7 @@ import {
   TEXTO_MAX,
   USUARIO_RED_MAX,
   type ValoresLegacy,
+  validarCambios,
   validarDatos,
 } from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
@@ -194,7 +195,7 @@ function DialogoRegistrar({
 
   /** El primer campo con error, en el orden de la pantalla. */
   function enfocarPrimero(campos: Record<string, string>) {
-    const orden = ["matricula", "usuarioRed", "telefono", "movil", "responsable"];
+    const orden = ["correo", ...CAMPOS_DE_TEXTO.map((c) => c.campo), "responsable"];
     const primero = orden.find((c) => campos[c]);
     if (primero) document.getElementById(`${id}-${primero}`)?.focus();
   }
@@ -206,8 +207,8 @@ function DialogoRegistrar({
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    // Las mismas reglas que al modificar. Del nombre se ocupa el servidor, con su mensaje de siempre.
-    const invalidos: Record<string, string> = validarDatos(
+    // Del nombre, y de si hacen falta la matrícula y el usuario de red, se ocupa el servidor, con sus mensajes.
+    const invalidos: Record<string, string> = validarCambios(
       datosDe(datos),
       datosDe(formularioVacio),
     );
@@ -241,8 +242,18 @@ function DialogoRegistrar({
               maxLength={CORREO_MAX}
               autoComplete="off"
               value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
+              aria-invalid={errores.correo !== undefined}
+              aria-describedby={errores.correo && `${id}-correo-error`}
+              onChange={(e) => {
+                setErrores(({ correo: _quitado, ...resto }) => resto);
+                setCorreo(e.target.value);
+              }}
             />
+            {errores.correo && (
+              <p className="err" id={`${id}-correo-error`} role="alert">
+                {errores.correo}
+              </p>
+            )}
           </div>
           <div className="fld">
             <label htmlFor={`${id}-nombre`}>Nombre y apellidos</label>
@@ -253,18 +264,31 @@ function DialogoRegistrar({
               maxLength={NOMBRE_MAX}
               autoComplete="off"
               value={datos.nombre}
+              aria-invalid={errores.nombre !== undefined}
+              aria-describedby={errores.nombre && `${id}-nombre-error`}
               onChange={(e) => cambiar("nombre", e.target.value)}
             />
+            {errores.nombre && (
+              <p className="err" id={`${id}-nombre-error`} role="alert">
+                {errores.nombre}
+              </p>
+            )}
           </div>
           {CAMPOS_DE_TEXTO.filter((c) => c.campo !== "nombre").map(
-            ({ campo, etiqueta, maximo }) => (
+            ({ campo, etiqueta, obligatorio, maximo }) => (
               <CampoDeTexto
                 key={campo}
                 id={`${id}-${campo}`}
                 etiqueta={etiqueta}
+                obligatorio={obligatorio}
                 maximo={maximo}
                 valor={datos[campo]}
                 error={errores[campo]}
+                ayuda={
+                  obligatorio
+                    ? "Obligatorio, salvo que la persona ya esté en la Lanzadera de Access."
+                    : undefined
+                }
                 onCambio={(v) => cambiar(campo, v)}
               />
             ),
@@ -806,8 +830,8 @@ const CAMPOS_DE_TEXTO: {
   maximo: number;
 }[] = [
   { campo: "nombre", etiqueta: "Nombre", obligatorio: true, maximo: NOMBRE_MAX },
-  { campo: "matricula", etiqueta: "Matrícula", maximo: TEXTO_MAX },
-  { campo: "usuarioRed", etiqueta: "Usuario de red", maximo: USUARIO_RED_MAX },
+  { campo: "matricula", etiqueta: "Matrícula", obligatorio: true, maximo: TEXTO_MAX },
+  { campo: "usuarioRed", etiqueta: "Usuario de red", obligatorio: true, maximo: USUARIO_RED_MAX },
   { campo: "telefono", etiqueta: "Teléfono", maximo: TEXTO_MAX },
   { campo: "movil", etiqueta: "Móvil", maximo: TEXTO_MAX },
 ];

@@ -3,6 +3,7 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type CampoControl,
+  conservarPrevision,
   controlEficaciaSchema,
   MENSAJES_CONTROL,
   type RechazoControl,
@@ -38,6 +39,7 @@ const SIN_BASE =
   "El control de eficacia no está disponible: esta instalación no tiene base de datos.";
 const NO_REQUIERE = "Tiene marcado que no requiere control de eficacia. Se cambia en «General».";
 const SIN_INDICAR = "No tiene indicado si requiere control de eficacia. Se cambia en «General».";
+const SE_CONSERVA = "La previsión se conserva.";
 const FUTURA = "No puede ser posterior a hoy";
 const CON_TAREAS = "No puede ser conforme mientras queden tareas sin terminar";
 
@@ -119,7 +121,7 @@ async function guardar(
   clase: ClaseNc,
   id: number,
   base: ValoresControl,
-  valores: ValoresControl,
+  pedidos: ValoresControl,
   persona: number,
 ): Promise<Respuesta> {
   return enTransaccion(db, [], async (trx) => {
@@ -135,8 +137,12 @@ async function guardar(
       const cuerpo = await conflicto(trx, id, ahora, "idnc", undefined, origen.log);
       return { estado: 409, cuerpo };
     }
+    // CE:123-131 y 171-179.
+    const valores = conservarPrevision(base, pedidos);
     const cambia = (campo: CampoControl) => valores[campo] !== base[campo];
-    if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);
+    if (!CAMPOS.some(cambia)) {
+      return rechazo(409, valores === pedidos ? SIN_CAMBIOS : `${SIN_CAMBIOS} ${SE_CONSERVA}`);
+    }
 
     const terminadas = await tareasTerminadas(trx, origen, id);
     const campos = comprobar(valores, cambia, hoyEnMadrid(), terminadas);

@@ -12,6 +12,7 @@ const LIMITE = { timeout: 40_000 };
 
 let proceso: ChildProcess;
 let base: string;
+let registro: string;
 
 const puertoLibre = () =>
   new Promise<number>((bien) => {
@@ -27,7 +28,11 @@ beforeEach(async () => {
   base = `http://127.0.0.1:${puerto}`;
   proceso = spawn(process.execPath, ["--import", "tsx", "src/server/index.ts"], {
     env: { ...process.env, PORT: String(puerto), SESSION_SECRET, PASE_CLAVES: "" },
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  registro = "";
+  proceso.stdout?.on("data", (trozo) => {
+    registro += trozo;
   });
   await expect
     .poll(
@@ -90,6 +95,11 @@ async function peticionEnCurso() {
     },
   };
 }
+
+it("al arrancar sin DOMINIO_CORREO se avisa en el registro", LIMITE, async () => {
+  const aviso = () => registro.split("\n").find((l) => l.includes("dominio_correo.sin_definir"));
+  await expect.poll(aviso).toContain('"level":"WARN"');
+});
 
 // Windows no tiene señales: allí `kill` corta el proceso sin avisarle.
 describe.skipIf(process.platform === "win32")("parada del servidor", () => {

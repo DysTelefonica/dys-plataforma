@@ -7,6 +7,8 @@ import { join } from "node:path";
 
 const RAIZ = join(import.meta.dirname, "..");
 const RESULTADOS = join(import.meta.dirname, ".resultados");
+/** Ficticio: el que se exige al correo de las personas nuevas en esta instalación. */
+export const DOMINIO_CORREO = "ejemplo.test";
 const azar = () => randomBytes(8).toString("hex");
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
 
@@ -65,6 +67,7 @@ export default async function preparar(): Promise<() => Promise<void>> {
       DIRECCION_PUBLICA: `http://127.0.0.1:${puerto}`,
       // El aviso de errores inesperados, a una dirección inventada (UAT-89).
       CORREO_ERRORES: "errores@ejemplo.invalid",
+      DOMINIO_CORREO,
       // Dos aplicaciones con web: el botón de aplicaciones enseña las demás en Access.
       APLICACIONES_WEB: "expedientes=/expedientes/,nc=/no-conformidades/",
       MIGRAR_REPLICA: "1",
@@ -101,8 +104,15 @@ export default async function preparar(): Promise<() => Promise<void>> {
     const entrada = await enviar("/api/auth/login", admin);
     cookie = entrada.headers.getSetCookie()[0]?.split(";")[0] ?? "";
     const registrar = async (nombre: string) => {
-      const correo = `p${azar()}@ejemplo.invalid`;
-      const { id } = await (await enviar("/api/admin/personas", { correo, nombre })).json();
+      const correo = `p.${azar()}@${DOMINIO_CORREO}`;
+      const { id } = await (
+        await enviar("/api/admin/personas", {
+          correo,
+          nombre,
+          matricula: `M-${azar()}`,
+          usuarioRed: `u${azar()}`,
+        })
+      ).json();
       return { correo, id: id as number, nombre };
     };
     /** Una persona que puede entrar: elige su contraseña con un enlace, como en la aplicación. */
@@ -158,13 +168,18 @@ export default async function preparar(): Promise<() => Promise<void>> {
     app = arrancar({ TOKENS_PERSONAS: [admin.email, deAplicacion.email].map(idLegacy).join(",") });
     await lista();
 
-    modificar(admin.email, "usuariored = 'uprueba01'");
+    modificar(admin.email, "usuariored = 'uprueba01', matricula = 'M-0001'");
+    // Como una fila antigua de Access: sin matrícula ni usuario de red, que la ficha muestra como «Sin datos».
+    modificar(deAplicacion.email, "matricula = NULL, usuariored = NULL");
     // El móvil queda sin valor a propósito: la ficha lo muestra como «Sin datos».
     modificar(
       persona.email,
       "matricula = 'M-0002', telefono = '900 000 002', usuariored = 'uprueba02', fechaalta = '2029-02-01 09:00:00', jefedelusuario = 'uprueba01'",
     );
-    modificar(desactivada.correo, "activado = 0, fechabaja = '2029-03-15 00:00:00'");
+    modificar(
+      desactivada.correo,
+      "activado = 0, fechabaja = '2029-03-15 00:00:00', matricula = NULL, usuariored = NULL",
+    );
 
     process.env.UAT_URL = url;
     process.env.UAT_CONTENEDOR = contenedor;

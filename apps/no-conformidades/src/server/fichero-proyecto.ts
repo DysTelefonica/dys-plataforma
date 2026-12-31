@@ -8,7 +8,7 @@ import {
   tramosDeClave,
 } from "@dys/almacen-ficheros";
 import type { FastifyBaseLogger, FastifyInstance } from "fastify";
-import { type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import {
   EXTENSIONES_DOCUMENTO,
   MENSAJES_DOCUMENTO,
@@ -18,7 +18,7 @@ import type { FichaNc } from "../shared/ficha-proyecto.js";
 import type { Database } from "./db.js";
 import { SIN_ALMACEN } from "./documentos.js";
 import { PETICION_NO_VALIDA, type Respuesta, rechazo } from "./edicion-proyecto.js";
-import { tabla } from "./ficha-comun.js";
+import { type Origen, tabla } from "./ficha-comun.js";
 import type { EntradaHistorial } from "./historial.js";
 
 /*
@@ -100,28 +100,54 @@ export type Dueno = { de: Extract<EntradaHistorial["de"], "idnc" | "idar">; id: 
 export const COLUMNA = {
   idnc: "idnoconformidad",
   idar: "idaccionrealizada",
-  auditoria: "idauditoria",
 } as const;
 type TablaDocumentos = "tbncdocumentos" | "tbdocumentosauditorias";
+
+/** Unos documentos con los que no se puede repetir un título, y dónde está cada uno. */
+type Titulos = RawBuilder<unknown>;
+
+export const EN_LA_NC = "en la no conformidad";
+/**
+ * Los de una NC y los de sus tareas, sea de quien sea el nuevo (constructor.bas:738-772). El Access solo los mira todos al
+ * cambiar un título en la NC (Form_FormNCProyectoDocumentos.cls:383-399). Con `tarea`, solo los de esa.
+ */
+export const titulosDeNc = (
+  { documentos, tareas, acciones, clave }: Origen,
+  nc: number,
+  tarea?: number,
+): Titulos => sql`SELECT d.iddocumento, d.documento,
+    CASE WHEN d.idnoconformidad IS NOT NULL THEN ${EN_LA_NC}::text
+      ELSE coalesce('en la tarea ' || a.naccion || '.' || t.naccion, 'en una tarea') END AS donde
+  FROM ${tabla(documentos)} d
+  LEFT JOIN ${tabla(tareas)} t ON t.idaccionrealizada = d.idaccionrealizada
+  LEFT JOIN ${tabla(acciones)} a ON a.idaccioncorrectiva = t.idaccioncorrectiva
+  WHERE ${
+    tarea === undefined
+      ? sql`(d.idnoconformidad = ${nc} OR ${sql.ref(`a.${clave}`)} = ${nc})`
+      : sql`d.idaccionrealizada = ${tarea}`
+  }`;
+/** Los propios de una auditoría, sin los de sus NC (DocumentoAuditoriaOperaciones.cls:264-267). */
+export const titulosDeAuditoria = (id: number | RawBuilder<number>): Titulos =>
+  sql`SELECT iddocumento, documento, 'en la auditoría' AS donde
+    FROM noconformidades_legacy.tbdocumentosauditorias WHERE idauditoria = ${id}`;
 
 /** Lo que no vale del título y del fichero, si llega. `propio` es el documento que se cambia. */
 export async function comprobarDocumento(
   trx: Transaction<Database>,
-  { de, id }: { de: keyof typeof COLUMNA; id: number },
+  otros: Titulos,
   titulo: string,
   fichero?: File,
   propio = 0,
-  donde: TablaDocumentos = "tbncdocumentos",
 ): Promise<RechazoDocumento["campos"]> {
   const campos: RechazoDocumento["campos"] = {};
   if (titulo === "") campos.titulo = MENSAJES_DOCUMENTO.sinTitulo;
   else if (titulo.length > 255) campos.titulo = MENSAJES_DOCUMENTO.largo;
   else {
-    // DO:97-105 y DocumentoAuditoriaOperaciones.cls:268-281: entre los del mismo dueño, sin distinguir mayúsculas.
-    const { rows } = await sql`SELECT 1 FROM ${tabla(donde)}
-      WHERE ${sql.ref(COLUMNA[de])} = ${id} AND iddocumento <> ${propio}
-        AND lower(documento) = lower(${titulo})`.execute(trx);
-    if (rows.length > 0) campos.titulo = MENSAJES_DOCUMENTO.repetido;
+    // Sin distinguir mayúsculas, como el Access.
+    const { rows } = await sql<{ donde: string }>`SELECT o.donde FROM (${otros}) o
+      WHERE o.iddocumento <> ${propio} AND lower(o.documento) = lower(${titulo})
+      ORDER BY o.iddocumento LIMIT 1`.execute(trx);
+    if (rows[0]) campos.titulo = MENSAJES_DOCUMENTO.repetido(rows[0].donde);
   }
   if (fichero && !EXTENSIONES_DOCUMENTO.includes(partesDe(fichero.name).extension.toLowerCase())) {
     campos.fichero = MENSAJES_DOCUMENTO.extension;
@@ -243,10 +269,12 @@ export type ClaseDocumentos = {
   tabla: TablaDocumentos;
   /** Cómo acaban los títulos de su histórico. */
   deQue: string;
-  /** Lo que se bloquea antes que la NC cuando se escribe o se borra un fichero. */
+  /** Lo que se bloquea antes que la NC cuando se escribe o se borra un documento. */
   bloquear(trx: Transaction<Database>, nc: number): Promise<void>;
   /** Crea la fila, ya comprobada, y dice cómo se llama su fichero, sin la extensión, y dónde va. */
   crear(trx: Transaction<Database>, nc: number, dueno: Dueno, titulo: string): Promise<Escrito>;
+  /** Al cambiar un título, con cuáles tampoco se puede repetir, además de los de la NC y sus tareas. */
+  otrosAlCambiar?(nc: number): Titulos;
   /** Con su fila todavía: las carpetas de su fichero, de fuera adentro. */
   ubicar(trx: Transaction<Database>, id: number): Promise<string[]>;
   /** Con su fila ya eliminada y confirmada: si otro documento usa ese fichero de esas carpetas. */

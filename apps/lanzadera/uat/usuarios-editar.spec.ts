@@ -5,11 +5,11 @@ import {
   anonimo,
   aplicacionesAbiertas,
   aplicacionesCerradas,
-  azar,
   captura,
   caso,
   claveNueva,
   conAcceso,
+  correoNuevo,
   entrarPorLaPagina,
   menu,
   modificarFila,
@@ -28,6 +28,8 @@ import {
  */
 const NOMBRE = "El nombre es obligatorio y admite hasta 200 caracteres, sin caracteres de control.";
 const MATRICULA_VACIADA = "La matrícula no se puede vaciar: indique otra o deje la actual.";
+const MATRICULA_OBLIGATORIA = "La matrícula es obligatoria.";
+const USUARIO_OBLIGATORIO = "El usuario de red es obligatorio.";
 const USUARIO_FIJO = "El usuario de red ya está asignado: no se puede cambiar ni vaciar.";
 const REPETIDO_NOMBRE = "Ya hay otra persona con ese nombre.";
 const REPETIDO_USUARIO = "Ya hay otra persona con ese usuario de red.";
@@ -38,6 +40,9 @@ const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administ
 const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
 const CON_BAJA = "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.";
 const SOLO_ADMINISTRADORAS = "Solo las personas administradoras pueden hacer esto.";
+
+/** Como una fila antigua de Access, de antes de exigir la matrícula y el usuario de red. */
+const SIN_OBLIGATORIOS = "matricula = NULL, usuariored = NULL";
 
 type Datos = Record<string, string | boolean | null>;
 
@@ -99,6 +104,7 @@ const paginaAdmin = async (browser: Parameters<typeof paginaConSesion>[0]) =>
 caso("UAT-35", async ({ browser }) => {
   const quien = await sesionAdmin();
   const p = await conAcceso(quien, "Persona Prueba60");
+  modificarFila(p.email, SIN_OBLIGATORIOS);
   const nuevoNombre = "Persona Prueba70";
   const pagina = await paginaAdmin(browser);
   // Una marca en la página: si se recargase, desaparecería.
@@ -191,12 +197,8 @@ caso("UAT-36", async ({ browser }) => {
   const a = await conAcceso(quien, "Persona Prueba61");
   const b = await conAcceso(quien, "Persona Prueba62");
   const c = await conAcceso(quien, "Persona Prueba63");
-  expect(
-    (await guardarApi(quien, a.id, { matricula: "M-0061", usuarioRed: "uprueba61" })).status(),
-  ).toBe(200);
-  expect(
-    (await guardarApi(quien, b.id, { matricula: "M-0062", usuarioRed: "uprueba62" })).status(),
-  ).toBe(200);
+  modificarFila(b.email, "matricula = 'M-0062', usuariored = 'uprueba62'");
+  modificarFila(c.email, SIN_OBLIGATORIOS);
   const pagina = await paginaAdmin(browser);
   let envios = 0;
   pagina.on("request", (r) => {
@@ -241,20 +243,28 @@ caso("UAT-36", async ({ browser }) => {
   }
   expect(await datosDe(quien, a.id)).toEqual(antes);
 
-  // Sin matrícula ni usuario de red guardados, se guarda el resto sin rellenarlos.
+  // Sin matrícula ni usuario de red guardados, hay que indicarlos para guardar cualquier cambio.
   const otra = await abrirFormulario(pagina, c.nombre);
   await campo(otra.f, "Teléfono").fill("900 000 063");
   await guardar(otra.f).click();
-  await expect(otra.f).toHaveCount(0);
+  await expect(otra.f.locator("p.err")).toHaveText([MATRICULA_OBLIGATORIA, USUARIO_OBLIGATORIO]);
+  await expect(campo(otra.f, "Matrícula")).toBeFocused();
+  await captura(pagina, "UAT-36-obligatorios");
+  expect(envios).toBe(0);
+  const sinDatos = await guardarApi(quien, c.id, { telefono: "900 000 063" });
+  expect(sinDatos.status()).toBe(400);
+  expect((await sinDatos.json()).campos).toEqual({
+    matricula: MATRICULA_OBLIGATORIA,
+    usuarioRed: USUARIO_OBLIGATORIO,
+  });
   expect(await datosDe(quien, c.id)).toMatchObject({
-    telefono: "900 000 063",
+    telefono: null,
     matricula: null,
     usuarioRed: null,
   });
-  expect(envios).toBe(1);
 
   // Nombre, usuario de red y matrícula de otra persona, con otras mayúsculas: se rechazan sin decir de quién.
-  const f2 = await modificar(pagina, otra.ficha, c.nombre);
+  const f2 = otra.f;
   await campo(f2, "Nombre").fill(b.nombre.toUpperCase());
   await campo(f2, "Usuario de red").fill(" UPRUEBA62 ");
   await campo(f2, "Matrícula").fill("m-0062");
@@ -272,7 +282,7 @@ caso("UAT-36", async ({ browser }) => {
     REPETIDO_USUARIO,
   ]);
   await captura(pagina, "UAT-36-repetidos");
-  expect(envios).toBe(2);
+  expect(envios).toBe(1);
   expect(await datosDe(quien, c.id)).toMatchObject({ nombre: c.nombre, usuarioRed: null });
 
   // Con valores propios se guarda.
@@ -287,6 +297,23 @@ caso("UAT-36", async ({ browser }) => {
     usuarioRed: "uprueba63",
     matricula: "M-0063",
   });
+
+  // Sin los dos datos se puede desactivar; reactivar sí los exige.
+  const d = await conAcceso(quien, "Persona Prueba74");
+  modificarFila(d.email, SIN_OBLIGATORIOS);
+  const paginaD = await paginaAdmin(browser);
+  const baja = await abrirFormulario(paginaD, d.nombre);
+  await grupo(baja.f, "Activado").getByLabel("No").check();
+  await guardar(baja.f).click();
+  await siConfirmar(paginaD).click();
+  await expect(baja.f).toHaveCount(0);
+  const desactivada = { activado: false, matricula: null, usuarioRed: null };
+  expect(await datosDe(quien, d.id)).toMatchObject(desactivada);
+  const alta = await modificar(paginaD, baja.ficha, d.nombre);
+  await grupo(alta, "Activado").getByLabel("Sí").check();
+  await guardar(alta).click();
+  await expect(alta.locator("p.err")).toHaveText([MATRICULA_OBLIGATORIA, USUARIO_OBLIGATORIO]);
+  expect(await datosDe(quien, d.id)).toMatchObject(desactivada);
   await quien.dispose();
 });
 
@@ -944,7 +971,7 @@ async function elegirContrasenaDesdeElEnlace(pagina: Page, p: { nombre: string; 
 caso("UAT-51", async ({ browser }) => {
   const quien = await sesionAdmin();
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = "Persona Prueba81";
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
@@ -1000,18 +1027,24 @@ caso("UAT-51", async ({ browser }) => {
 caso("UAT-52", async ({ browser }) => {
   const quien = await sesionAdmin();
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = "Persona Prueba82";
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
   await d.getByLabel("Correo electrónico").fill(correo);
   await d.getByLabel("Nombre y apellidos").fill(nombre);
+  await campo(d, "Matrícula").fill("M-0082");
+  await campo(d, "Usuario de red").fill("uprueba82");
   await expect(d.getByText(SIN_PERMISOS)).toBeVisible();
   await captura(pagina, "UAT-52-sin-permisos");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   const password = await elegirContrasenaDesdeElEnlace(pagina, { nombre, email: correo });
   const id = (await personas(quien)).find((x) => x.email === correo)?.id ?? 0;
-  expect(await datosDe(quien, id)).toMatchObject({ nombre, matricula: null, usuarioRed: null });
+  expect(await datosDe(quien, id)).toMatchObject({
+    nombre,
+    matricula: "M-0082",
+    usuarioRed: "uprueba82",
+  });
   const suya = await entrarPorLaPagina(browser, { email: correo, password });
   await expect(aplicacionesDe(suya.pagina)).toHaveCount(0);
   await quien.dispose();
@@ -1020,17 +1053,16 @@ caso("UAT-52", async ({ browser }) => {
 caso("UAT-53", async ({ browser }) => {
   const quien = await sesionAdmin();
   const otra = await conAcceso(quien, "Persona Prueba83");
-  expect(
-    (await guardarApi(quien, otra.id, { usuarioRed: "uprueba83", matricula: "M-0083" })).status(),
-  ).toBe(200);
+  modificarFila(otra.email, "matricula = 'M-0083', usuariored = 'uprueba83'");
   const antes = (await personas(quien)).length;
   const pagina = await paginaAdmin(browser);
-  const correo = `p${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   await pagina.getByRole("button", { name: "Registrar a una persona" }).click();
   const d = dialogoDeAlta(pagina);
   await d.getByLabel("Correo electrónico").fill(correo);
   await d.getByLabel("Nombre y apellidos").fill("Persona Prueba84");
   await campo(d, "Usuario de red").fill(" UPRUEBA83 ");
+  await campo(d, "Matrícula").fill("M-0084");
   await campo(d, "Teléfono").fill("900 000 084");
   await marcarEnAlta(d, "Expedientes", "Técnico");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
@@ -1042,6 +1074,14 @@ caso("UAT-53", async ({ browser }) => {
   await expect(campo(d, "Usuario de red")).toHaveAttribute("aria-invalid", "true");
   // El mensaje no dice de quién es el usuario de red.
   await expect(d.locator("p.err")).toHaveText(["Ya hay otra persona con ese usuario de red."]);
+  // El nombre de otra persona, con otras mayúsculas y espacios, también se rechaza junto a su campo.
+  await campo(d, "Usuario de red").fill("uprueba84");
+  await d.getByLabel("Nombre y apellidos").fill(" PERSONA prueba83 ");
+  await d.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(d.locator("p.err")).toHaveText(["Ya hay otra persona con ese nombre."]);
+  await expect(d.getByLabel("Nombre y apellidos")).toBeFocused();
+  await expect(d.getByLabel("Nombre y apellidos")).toHaveAttribute("aria-invalid", "true");
+  await captura(pagina, "UAT-53-nombre-repetido");
   // Se conserva lo escrito, incluidos los permisos marcados.
   await expect(campo(d, "Teléfono")).toHaveValue("900 000 084");
   await expect(d.getByText("Se darán permisos en 1 aplicación.")).toBeVisible();
@@ -1060,7 +1100,7 @@ caso("UAT-53", async ({ browser }) => {
   expect(sql(`SELECT count(*) FROM lanzadera.usuarios WHERE email = '${correo}'`)).toBe("0");
 
   // Corregido, se registra.
-  await campo(d, "Usuario de red").fill("uprueba84");
+  await d.getByLabel("Nombre y apellidos").fill("Persona Prueba84");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(
     pagina.getByRole("dialog", { name: "Enlace de acceso para Persona Prueba84" }),
@@ -1103,9 +1143,10 @@ caso("UAT-54", async ({ browser }) => {
 
   // Un error lleva el foco al campo, que queda a la vista.
   await cuerpo.evaluate((e) => e.scrollTo(0, e.scrollHeight));
-  await d.getByLabel("Correo electrónico").fill(`p${azar()}@ejemplo.invalid`);
+  await d.getByLabel("Correo electrónico").fill(correoNuevo());
   await d.getByLabel("Nombre y apellidos").fill("Persona Prueba86");
   await campo(d, "Matrícula").fill("m-0085");
+  await campo(d, "Usuario de red").fill("uprueba86");
   await d.getByRole("button", { name: "Registrar", exact: true }).click();
   await expect(d.getByText("Ya hay otra persona con esa matrícula.")).toBeVisible();
   await expect(campo(d, "Matrícula")).toBeFocused();

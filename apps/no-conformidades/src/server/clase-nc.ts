@@ -91,7 +91,7 @@ export const NC_PROYECTO: ClaseNc = {
   sinAcciones: ({ codigonoconformidadasociada: original }: FilaNc) =>
     original === null
       ? undefined
-      : `Está vinculada a ${original}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`,
+      : `Está vinculada a ${original}: las acciones y tareas son las de la original y se cambian allí.`,
   // D-43; Form_FormNCProyectoDocumentos.cls:40-44 y 129-137.
   sinDocumentos: ({ codigonoconformidadasociada: original }: FilaNc) =>
     original === null

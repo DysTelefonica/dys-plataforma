@@ -165,7 +165,7 @@ describe("quién puede cambiar y cuándo", () => {
       "Solo Calidad y los administradores pueden cambiarlo.",
     ]);
     expect(nada(VINCULADA)).toEqual([
-      "Está vinculada a NC0007. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.",
+      "Está vinculada a NC0007: las acciones y tareas son las de la original y se cambian allí.",
       "Está vinculada a NC0007: el control de eficacia es el de la original y se cambia allí.",
       "Está vinculada a NC0007: es lo de la original y se cambia allí.",
       "Está vinculada a NC0007: es lo de la original y se cambia allí.",

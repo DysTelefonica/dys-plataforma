@@ -9,6 +9,8 @@ docker compose run --rm alta-admin      # da de alta a la primera persona admini
 
 Antes hay que definir en el entorno `POSTGRES_PASSWORD`, `SESSION_SECRET` (32 caracteres o más) y los datos de la persona administradora (`LANZADERA_ADMIN_EMAIL`, `LANZADERA_ADMIN_NOMBRE` y `LANZADERA_ADMIN_PASSWORD`); sin las dos primeras, `docker compose` no arranca. En Windows, `scripts/preparar-entorno.ps1` los pide y los deja en un fichero local que git ignora.
 
+La persona administradora se crea sin matrícula ni usuario de red. Complételos después en su ficha («Personas» › «Ficha» › «Modificar»): son obligatorios para guardar cualquier otro cambio en sus datos.
+
 Para tener además personas sintéticas: `docker compose exec -e ALLOW_DEV_SEED=1 -e SEED_CORREO_BASE -e SEED_PASSWORD -e SEED_ADMIN_PASSWORD app node dist/server/seed.js`, con esas tres variables definidas en el entorno. La siembra solo se ejecuta sobre una base sin usuarios ni datos copiados de Access: si ya hay alguno, se niega y no cambia nada.
 
 Para comprobar identidades cuando las respuestas del catálogo pasan de una aplicación a otra: `docker compose exec app node dist/server/identificadores-cli.js <fichero.json>`. Solo lee; escribe un fichero con el identificador del pase (`sub`) y el correo de cada persona con cuenta, y no sobrescribe uno existente. Si algún correo con cuenta está repetido en el legacy, se niega y no escribe nada. La salida son solo recuentos.
@@ -49,6 +51,10 @@ La web añade el mensaje a la cola común (`@dys/correos`) y no lo envía ella. 
 El enlace por correo está apagado salvo que se encienda con `ENLACE_POR_CORREO=si`: el mensaje lleva el enlace en claro, así que no se enciende con datos reales hasta que quien envía la cola borre el cuerpo después de enviarlo. Nunca se envía a una persona administradora general (esas usan la orden `enlace-admin`), como mucho se envían tres por hora a cada cuenta y, con `CORREO_DESTINATARIOS` distinto de `reales`, «He olvidado mi contraseña» solo escribe a la propia persona y la administradora no puede enviarlo.
 
 El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
+
+## Registro de personas
+
+`DOMINIO_CORREO`: dominio corporativo, sin arroba (por ejemplo, `ejemplo.test`). Con ella, para registrar a una persona que no está en la tabla de Access, su correo debe ser de ese dominio exacto y llevar al menos un punto delante de la arroba. Sin definir no se comprueba y al arrancar queda un aviso (WARN) en el registro. Un valor mal escrito impide arrancar. **En una instalación con datos reales es obligatorio definir `DOMINIO_CORREO`.** No se aplica a `alta-admin`, a la siembra ni a quien ya está en la tabla de Access.
 
 ## Tokens personales
 

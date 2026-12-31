@@ -69,7 +69,7 @@ export function impedimento(
   if (original) {
     const vinculada = `Está vinculada a ${original.codigo}`;
     if (parte === "acciones") {
-      return `${vinculada}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`;
+      return `${vinculada}: las acciones y tareas son las de la original y se cambian allí.`;
     }
     return parte === "eficacia"
       ? `${vinculada}: el control de eficacia es el de la original y se cambia allí.`
@@ -214,7 +214,7 @@ export function comprobarDocumento(
   return campos;
 }
 
-/** De quién es un documento. Los de una vinculada son de la original, y aquí no se sabe de qué tarea. */
+/** De quién es un documento. Los de una vinculada son de la original. */
 export function deQuien(
   { acciones, original }: Pick<FichaNc, "acciones" | "original">,
   { id, deTareaEliminada }: FichaNc["documentos"][number],
@@ -259,7 +259,6 @@ export const valoresControl = (e: FichaNc["eficacia"]): ValoresControl => ({
   resultado: e?.resultado ?? "",
   conforme: e?.conforme ?? "",
 });
-export const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
 const DEL_RESULTADO = ["fecha", "resultado", "conforme"] as const;
 export const conResultado = (v: ValoresControl): boolean => DEL_RESULTADO.some((c) => v[c] !== "");
 /** El Access pregunta por nuevas acciones al registrar un resultado no conforme. */
