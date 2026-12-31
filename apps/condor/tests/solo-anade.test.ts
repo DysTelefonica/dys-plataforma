@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   DummyDriver,
   Kysely,
@@ -15,7 +16,7 @@ import { proveedor } from "../src/server/migrator.js";
 const PROHIBIDO =
   /\bdrop\b|(?<!\bbefore )\btruncate\b|\bdelete\s+from\b|\brename\b|\balter\s+(?:column\s+)?\S+\s+(?:set\s+data\s+)?type\b/i;
 
-/** Captures SQL statements executed by a migration without needing a live database. */
+/** Captures SQL statements, with their bound values, executed by a migration without needing a live database. */
 async function sentenciasDe(migrar: (db: Kysely<unknown>) => Promise<void>): Promise<string[]> {
   const sentencias: string[] = [];
   const db = new Kysely<unknown>({
@@ -26,7 +27,8 @@ async function sentenciasDe(migrar: (db: Kysely<unknown>) => Promise<void>): Pro
       createQueryCompiler: () => new PostgresQueryCompiler(),
     },
     log: ({ query }) => {
-      sentencias.push(query.sql);
+      const valores = query.parameters.length ? ` -- ${JSON.stringify(query.parameters)}` : "";
+      sentencias.push(query.sql + valores);
     },
   });
   await migrar(db);
@@ -47,6 +49,25 @@ it.each(["web", "replica"] as const)("las migraciones de %s solo añaden", async
     // The web chain runs on the shared PostgreSQL: it must never touch `*_legacy`.
     if (cadena === "web") expect(sentencias.filter((s) => s.includes("_legacy"))).toEqual([]);
   }
+});
+
+/** SHA-256 of the SQL of each web migration. Add an entry with every new migration; never change one. */
+const HUELLAS_WEB: Record<string, string> = {
+  "0001_esquema": "25d273322bb385b8606fb8cdfc914d6766240d7a04cb31a69c83861936e26ab3",
+  "0002_auditoria": "3b9beb442928a622a86f66e71e905fb49792c0105e99a566a82838e6914fbec3",
+};
+
+it("las migraciones web ya aplicadas no se editan", async () => {
+  const migraciones = Object.entries(await proveedor("web").getMigrations());
+  const huellas: Record<string, string> = {};
+  for (const [nombre, { up }] of migraciones) {
+    const sentencias = JSON.stringify(await sentenciasDe(up));
+    huellas[nombre] = createHash("sha256").update(sentencias).digest("hex");
+  }
+  expect(
+    huellas,
+    "Una migración ya aplicada no se edita: añada una nueva, con su huella en HUELLAS_WEB.",
+  ).toEqual(HUELLAS_WEB);
 });
 
 it.each([
