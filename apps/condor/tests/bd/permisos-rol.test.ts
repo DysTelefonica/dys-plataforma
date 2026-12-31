@@ -38,10 +38,12 @@ it("el rol de la aplicación puede listar, pero no escribir ni leer de más en l
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
   expect(opciones.statusCode, opciones.body).toBe(200);
+  expect(opciones.json().responsablesCalidad).toHaveLength(2);
   for (const orden of [
     "INSERT INTO condor_legacy.tbestados (idestado, nombreestado) VALUES (99, 'x')",
     "DELETE FROM expedientes_legacy.tbexpedientesresponsables",
     "SELECT usuariored FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT esusuarioadministrador FROM lanzadera_legacy.tbusuariosaplicacionespermisos",
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
@@ -66,6 +68,8 @@ it("el rol de la aplicación puede listar, pero no escribir ni leer de más en l
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores": "idexpediente idsuministrador",
     "SELECT expedientes_legacy.tbsuministradores": "idsuministrador nemotecnico nombre",
-    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "fechabaja id nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicaciones": "correousuario fechabaja id nombre",
+    "SELECT lanzadera_legacy.tbusuariosaplicacionespermisos":
+      "correousuario esusuariocalidad idaplicacion",
   });
 });

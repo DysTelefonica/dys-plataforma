@@ -242,6 +242,7 @@ it("ofrece las opciones de los filtros con el origen y el orden del Access, solo
       { id: 900004, nombre: "Persona Prueba04" },
       { id: 900003, nombre: "Persona Prueba09" },
     ],
+    responsablesCalidad: [{ id: 900004, nombre: "Persona Prueba04" }],
     suministradores: [
       { id: 3, nombre: "Subcontratista Prueba C" },
       { id: 4, nombre: "SUB-D" },
@@ -249,6 +250,39 @@ it("ofrece las opciones de los filtros con el origen y el orden del Access, solo
       { id: 1, nombre: "SUM-A" },
     ],
   });
+});
+
+async function responsablesCalidad() {
+  const res = await pedirOpciones(admin());
+  expect(res.statusCode, res.body).toBe(200);
+  expect(res.body).not.toContain("@");
+  return (res.json() as OpcionesFiltros).responsablesCalidad;
+}
+
+it("ofrece por nombre los responsables de calidad activos de Condor, sin sus correos", async () => {
+  await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'Persona Prueba09'
+    WHERE id = 900002`.execute(bd.db);
+  // Left out by the seed: 900001 is not Calidad, 900003 only in another application, 900005 is inactive.
+  const esperados = [
+    { id: 900004, nombre: "Persona Prueba04" },
+    { id: 900002, nombre: "Persona Prueba09" },
+  ];
+  expect(await responsablesCalidad()).toEqual(esperados);
+  await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = NULL
+    WHERE id = 900005`.execute(bd.db);
+  expect((await responsablesCalidad()).map((r) => r.id)).toEqual([900004, 900005, 900002]);
+});
+
+it("reconoce al responsable de calidad sin distinguir mayúsculas y lo ofrece una sola vez", async () => {
+  // The certified foreign key already forces the same case; the Access rule does not rely on it.
+  await sql`ALTER TABLE lanzadera_legacy.tbusuariosaplicacionespermisos
+    DROP CONSTRAINT "fk_{d37b534e-7186-4341-95de-c52bb833445f}"`.execute(bd.db);
+  await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
+    (correousuario, idaplicacion, esusuariocalidad)
+    VALUES ('PRUEBA01@example.invalid', 23, 'SÍ'), ('PRUEBA02@example.invalid', 23, 'sí')`.execute(
+    bd.db,
+  );
+  expect((await responsablesCalidad()).map((r) => r.id)).toEqual([900001, 900002, 900004]);
 });
 
 it("no da las opciones al Técnico, que en el Access no tiene filtros avanzados", async () => {
