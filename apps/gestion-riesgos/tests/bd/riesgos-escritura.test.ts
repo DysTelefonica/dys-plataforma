@@ -198,6 +198,59 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(edRow?.fechamaxproximapublicacion).not.toBeNull();
   });
 
+  it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
+    const headers = await cabecerasCalidad();
+    const alta = (descripcion: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/gestiones/1/riesgos",
+        headers,
+        payload: payloadRiesgoValido({ codRiesgoBiblioteca: "R-PR-30", descripcion }),
+      });
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [alta("Primer riesgo simultáneo"), alta("Segundo riesgo simultáneo")],
+    );
+    expect(respuestas.map((r) => r.statusCode)).toEqual([201, 201]);
+    expect(respuestas.map((r) => r.json().codigoRiesgo).sort()).toEqual(["R005", "R006"]);
+    expect(respuestas.map((r) => r.json().codigoUnico).sort()).toEqual(["001R005", "001R006"]);
+  });
+
+  it.each([
+    [
+      "publica la edición",
+      sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`,
+    ],
+    [
+      "cierra la gestión",
+      sql`UPDATE gestion_riesgos_legacy.tbproyectos SET fechacierre = '2026-12-29' WHERE idproyecto = 1`,
+    ],
+  ])(
+    "responde 409 sin insertar si otra sesión %s mientras el alta espera",
+    async (_caso, cambio) => {
+      const contar = async () =>
+        (await sql`SELECT idriesgo FROM gestion_riesgos_legacy.tbriesgos`.execute(bd.db)).rows
+          .length;
+      const antes = await contar();
+      const headers = await cabecerasCalidad();
+      const [res] = await bloqueando(
+        bd,
+        (trx) => cambio.execute(trx),
+        () => [
+          app.inject({
+            method: "POST",
+            url: "/api/gestiones/1/riesgos",
+            headers,
+            payload: payloadRiesgoValido(),
+          }),
+        ],
+      );
+      expect(res?.statusCode).toBe(409);
+      expect(await contar()).toBe(antes);
+    },
+  );
+
   it("bloquea mutaciones en edición publicada (409) y en modo Ver como (403)", async () => {
     // Impersonation blocked before DB mutation.
     const resVerComo = await app.inject({
