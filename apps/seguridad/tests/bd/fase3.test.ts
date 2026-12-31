@@ -1,7 +1,11 @@
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
+import {
+  adaptadorAnexosFs,
+  ErrorAlmacenAnexos,
+  type PuertoAlmacenAnexos,
+} from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
@@ -10,7 +14,10 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
-import { CABECERA_CONFIRMAR_ACTUAR } from "../../src/shared/escritura.js";
+import {
+  CABECERA_CONFIRMAR_ACTUAR,
+  CODIGO_CONFLICTO_DEPENDENCIAS,
+} from "../../src/shared/escritura.js";
 import {
   CABECERA_NOMBRE_ADJUNTO,
   CODIGO_ADJUNTO_DUPLICADO,
@@ -332,6 +339,343 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       headers: headersBase,
     });
     expect(resDelMissingFile.statusCode).toBe(204);
+  });
+
+  describe("deleting a record with its attachments and relations", () => {
+    const URL_BORRAR = "/api/registros/11/2";
+    const CONFIRMADOS = "?adjuntos=2&relaciones=2";
+
+    const subir = async (url: string, nombre: string) => {
+      const res = await app.inject({
+        method: "POST",
+        url: `${url}/adjuntos`,
+        headers: await cabeceras(
+          { EsUsuarioTecnico: true },
+          {},
+          {
+            "content-type": "application/octet-stream",
+            [CABECERA_NOMBRE_ADJUNTO]: nombre,
+          },
+        ),
+        payload: Buffer.from(`contenido de ${nombre}`),
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      return adjuntoFichaSchema.parse(res.json());
+    };
+    const relacionar = async (url: string, idTipoDestino: number, idRegistroDestino: number) => {
+      const res = await app.inject({
+        method: "POST",
+        url: `${url}/relaciones`,
+        headers: await cabeceras(),
+        payload: { idTipoDestino, idRegistroDestino },
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      return relacionFichaSchema.parse(res.json());
+    };
+    /** 11:2 gets two attachments and a relation in each direction; 15:2 and 11:1 have their own. */
+    const preparar = async () => {
+      const propios = [
+        await subir(URL_BORRAR, "reservado-uno.pdf"),
+        await subir(URL_BORRAR, "reservado-dos.pdf"),
+      ];
+      await subir("/api/registros/15/2", "ajeno-mismo-numero.pdf");
+      await subir("/api/registros/11/1", "ajeno-mismo-tipo.pdf");
+      const relaciones = [
+        await relacionar(URL_BORRAR, 15, 2),
+        await relacionar("/api/registros/22/2", 11, 2),
+      ];
+      await relacionar("/api/registros/15/2", 18, 1);
+      await relacionar("/api/registros/11/1", 15, 2);
+      return { propios, relaciones };
+    };
+    type Fila = Record<string, unknown>;
+    const filas = async (tabla: string, orden: string) =>
+      (
+        await sql<{ fila: Fila }>`SELECT to_jsonb(t) AS fila
+          FROM ${sql.table(`seguridad_legacy.${tabla}`)} t ORDER BY ${sql.ref(orden)}`.execute(
+          bd.db,
+        )
+      ).rows.map((r) => r.fila);
+    const estado = async () => ({
+      adjuntos: await filas("tb0adjuntos", "idadjunto"),
+      relaciones: await filas("tb0registrosrelacionados", "idregistrorelacion"),
+      contratistas: await filas("tbfichacontratista", "idfichacontratista"),
+      relacionados: [
+        await filas("tbformacion", "idformacion"),
+        await filas("tbnormativas", "idnormativa"),
+      ],
+      ficheros: (await readdir(dirAnexos)).sort(),
+    });
+    const conAlmacen = async (almacen?: PuertoAlmacenAnexos, registro = logger) =>
+      buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+        logger: registro,
+        db: createDb<Database>(bd.url, logger),
+        ...(almacen ? { almacen } : {}),
+      });
+    const registroConCaptura = () => {
+      const lineas: string[] = [];
+      const destino = { write: (linea: string) => void lineas.push(linea) };
+      return {
+        lineas,
+        registro: createLogger({
+          serviceName: "prueba",
+          environment: "test",
+          stdout: destino,
+          stderr: destino,
+        }),
+      };
+    };
+
+    it("deletes everything of that record in one step and nothing of the others", async () => {
+      const { propios, relaciones } = await preparar();
+      const antes = await estado();
+      expect(antes.ficheros).toHaveLength(4);
+
+      const res = await app.inject({
+        method: "DELETE",
+        url: `${URL_BORRAR}${CONFIRMADOS}`,
+        headers: await cabeceras(),
+      });
+      expect(res.statusCode, res.body).toBe(204);
+
+      const idsAdjuntos = propios.map((a) => a.id);
+      const idsRelaciones = relaciones.map((r) => r.idRelacion);
+      const nombres = propios.map((a) => a.nombreAlmacen);
+      expect(await estado()).toEqual({
+        ...antes,
+        adjuntos: antes.adjuntos.filter((a) => !idsAdjuntos.includes(a.idadjunto as number)),
+        relaciones: antes.relaciones.filter(
+          (r) => !idsRelaciones.includes(r.idregistrorelacion as number),
+        ),
+        contratistas: antes.contratistas.filter((c) => c.idfichacontratista !== 2),
+        ficheros: antes.ficheros.filter((f) => !nombres.includes(f)),
+      });
+    });
+
+    it("deletes nothing and answers 409 with the real counts unless both are the confirmed ones", async () => {
+      await preparar();
+      const antes = await estado();
+      for (const consulta of [
+        "",
+        "?adjuntos=2",
+        "?relaciones=2",
+        "?adjuntos=1&relaciones=2",
+        "?adjuntos=2&relaciones=3",
+      ]) {
+        const res = await app.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${consulta}`,
+          headers: await cabeceras(),
+        });
+        expect(res.statusCode, consulta).toBe(409);
+        expect(res.json()).toEqual({
+          error:
+            "El registro tiene 2 documentos adjuntos y 2 relaciones. Para eliminarlo, confirme esos recuentos.",
+          codigo: CODIGO_CONFLICTO_DEPENDENCIAS,
+          adjuntos: 2,
+          relaciones: 2,
+        });
+      }
+      // Confirmed ones that are no longer there count as a change too.
+      const sinNada = await app.inject({
+        method: "DELETE",
+        url: "/api/registros/18/2?adjuntos=1",
+        headers: await cabeceras(),
+      });
+      expect(sinNada.statusCode).toBe(409);
+      expect(sinNada.json()).toMatchObject({
+        error:
+          "El registro no tiene documentos adjuntos ni relaciones. Para eliminarlo, confirme esos recuentos.",
+        adjuntos: 0,
+        relaciones: 0,
+      });
+      expect(await estado()).toEqual(antes);
+    });
+
+    it("deletes nothing while the storage is down, and does not need it without attachments", async () => {
+      await preparar();
+      const antes = await estado();
+      const conErrorDeLectura: PuertoAlmacenAnexos = {
+        ...adaptadorAnexosFs(dirAnexos),
+        existe: async () => {
+          throw new ErrorAlmacenAnexos("error-lectura", "read failure");
+        },
+      };
+      for (const [almacen, esperado] of [
+        [undefined, 503],
+        [adaptadorAnexosFs(join(dirAnexos, "no-montado")), 503],
+        [conErrorDeLectura, 502],
+      ] as const) {
+        const otra = await conAlmacen(almacen);
+        try {
+          const res = await otra.inject({
+            method: "DELETE",
+            url: `${URL_BORRAR}${CONFIRMADOS}`,
+            headers: await cabeceras(),
+          });
+          expect(res.statusCode, res.body).toBe(esperado);
+          expect(await estado()).toEqual(antes);
+          const soloRelacion = await otra.inject({
+            method: "DELETE",
+            url: "/api/registros/22/1?relaciones=9",
+            headers: await cabeceras(),
+          });
+          expect(soloRelacion.statusCode).toBe(409);
+        } finally {
+          await otra.close();
+        }
+      }
+      const sinAlmacen = await conAlmacen();
+      try {
+        const res = await sinAlmacen.inject({
+          method: "DELETE",
+          url: "/api/registros/22/1?relaciones=1",
+          headers: await cabeceras(),
+        });
+        expect(res.statusCode, res.body).toBe(204);
+      } finally {
+        await sinAlmacen.close();
+      }
+    });
+
+    it("answers 204 and logs only identifiers when a file cannot be removed", async () => {
+      const { propios } = await preparar();
+      const { lineas, registro } = registroConCaptura();
+      const [primero, segundo] = propios;
+      const real = adaptadorAnexosFs(dirAnexos);
+      const otra = await conAlmacen(
+        {
+          ...real,
+          borrar: async (clave) => {
+            if (clave === primero?.nombreAlmacen) {
+              throw new ErrorAlmacenAnexos("error-escritura", `cannot remove ${clave}`);
+            }
+            await real.borrar(clave);
+          },
+        },
+        registro,
+      );
+      try {
+        const res = await otra.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${CONFIRMADOS}`,
+          headers: await cabeceras(),
+        });
+        expect(res.statusCode, res.body).toBe(204);
+      } finally {
+        await otra.close();
+      }
+      const { adjuntos, ficheros } = await estado();
+      expect(adjuntos.filter((a) => a.idtiporegistro === 11 && a.idregistro === 2)).toEqual([]);
+      expect(ficheros).toContain(primero?.nombreAlmacen);
+      expect(ficheros).not.toContain(segundo?.nombreAlmacen);
+
+      const texto = lineas.join("\n");
+      const huerfanos = lineas.filter((l) => l.includes("seguridad.adjunto.fichero_huerfano"));
+      expect(huerfanos).toHaveLength(1);
+      expect(huerfanos[0]).toContain(`"adjunto_id":${primero?.id}`);
+      const baja = lineas
+        .map((l) => JSON.parse(l))
+        .filter((l) => l.event?.action === "seguridad.registro.delete");
+      expect(baja).toHaveLength(1);
+      expect(baja[0].details).toEqual({ tipo_id: 11, registro_id: 2, adjuntos: 2, relaciones: 2 });
+      for (const a of propios) {
+        expect(texto).not.toContain(a.nombreAlmacen);
+        expect(texto).not.toContain(a.nombreLocal);
+      }
+    });
+
+    it("counts and deletes attachments without a stored file name, without calling the storage for them", async () => {
+      await sql`INSERT INTO seguridad_legacy.tb0adjuntos (idtiporegistro, idregistro, fechaadjunto, nombreadjunto)
+        VALUES (18, 2, '2026-01-01', NULL), (18, 2, '2026-01-01', ''), (18, 2, '2026-01-01', '  ')`.execute(
+        bd.db,
+      );
+      const borrados: string[] = [];
+      const real = adaptadorAnexosFs(dirAnexos);
+      const otra = await conAlmacen({
+        ...real,
+        borrar: async (clave) => void borrados.push(clave),
+      });
+      try {
+        const pedir = async (adjuntos: number) =>
+          otra.inject({
+            method: "DELETE",
+            url: `/api/registros/18/2?adjuntos=${adjuntos}`,
+            headers: await cabeceras(),
+          });
+        const sinContarlos = await pedir(0);
+        expect(sinContarlos.statusCode).toBe(409);
+        expect(sinContarlos.json()).toMatchObject({ adjuntos: 3, relaciones: 0 });
+        const res = await pedir(3);
+        expect(res.statusCode, res.body).toBe(204);
+      } finally {
+        await otra.close();
+      }
+      const { adjuntos } = await estado();
+      expect(adjuntos.filter((x) => x.idtiporegistro === 18 && x.idregistro === 2)).toEqual([]);
+      expect(borrados).toEqual([]);
+    });
+
+    it("waits for what the legacy application is still saving, and gives up without deleting", async () => {
+      await preparar();
+      const borrar = async () =>
+        app.inject({
+          method: "DELETE",
+          url: `${URL_BORRAR}${CONFIRMADOS}`,
+          headers: await cabeceras(),
+        });
+      // As the legacy application does: the row first, then the file, and only then the commit.
+      const guardando = (dura: (peticion: ReturnType<typeof borrar>) => Promise<unknown>) =>
+        bd.db.transaction().execute(async (trx) => {
+          await sql`INSERT INTO seguridad_legacy.tb0adjuntos
+            (idtiporegistro, idregistro, fechaadjunto, nombreadjuntolocal, nombreadjunto)
+            VALUES (11, 2, now(), 'nuevo.pdf', '11_99999.pdf')`.execute(trx);
+          const peticion = borrar();
+          await dura(peticion);
+          return { peticion };
+        });
+      const antes = await estado();
+
+      const deshecha = guardando(async (peticion) => {
+        const res = await peticion;
+        expect(res.statusCode, res.body).toBe(503);
+        expect(res.json()).toEqual({ error: expect.stringContaining("Inténtelo de nuevo") });
+        throw new Error("rollback");
+      });
+      await expect(deshecha).rejects.toThrow("rollback");
+      expect(await estado()).toEqual(antes);
+
+      const { peticion } = await guardando((enCurso) =>
+        Promise.race([enCurso, new Promise((sigue) => setTimeout(sigue, 500))]),
+      );
+      const res = await peticion;
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toMatchObject({ adjuntos: 3, relaciones: 2 });
+      const despues = await estado();
+      expect(despues.adjuntos).toHaveLength(antes.adjuntos.length + 1);
+      expect({ ...despues, adjuntos: [] }).toEqual({ ...antes, adjuntos: [] });
+    });
+
+    it("keeps rows and files when the transaction fails", async () => {
+      await preparar();
+      // The record goes last: its attachments and relations are already deleted when this fails.
+      await sql
+        .raw(`CREATE FUNCTION public.falla() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'fallo provocado'; END $$`)
+        .execute(bd.db);
+      await sql
+        .raw(`CREATE TRIGGER falla BEFORE DELETE ON seguridad_legacy.tbfichacontratista
+        FOR EACH ROW EXECUTE FUNCTION public.falla()`)
+        .execute(bd.db);
+      const antes = await estado();
+      const res = await app.inject({
+        method: "DELETE",
+        url: `${URL_BORRAR}${CONFIRMADOS}`,
+        headers: await cabeceras(),
+      });
+      expect(res.statusCode).toBe(500);
+      expect(await estado()).toEqual(antes);
+    });
   });
 
   it("does not relate to a record that is being deleted", async () => {
