@@ -7,6 +7,7 @@ import {
   type PadreCandidato,
   type TipoCambio,
 } from "../shared/cambiar-tipo";
+import { fechaNumericaLarga } from "./fechas";
 
 /**
  * Lógica pura del diálogo de Cambiar Tipo (legacy `FormExpedienteCambioTipo`): qué conversiones
@@ -49,6 +50,20 @@ export function leerPadre(texto: string): PadreEscrito {
   }
   return { id: Number(limpio) };
 }
+
+/** El código con el que la web nombra el expediente y, si es otro, su Nº Exp. entre paréntesis. */
+export const codigoPadre = (c: Pick<PadreCandidato, "codigo" | "codexp">): string =>
+  c.codexp && c.codexp !== c.codigo ? `${c.codigo} (${c.codexp})` : c.codigo;
+
+/** Las tres fechas de la lista del legacy (`FInicio;FFin;FFinGarantía`), con su nombre. */
+export const fechasPadre = (c: Pick<PadreCandidato, "inicio" | "fin" | "finGarantia">): string[] =>
+  (
+    [
+      ["Inicio", c.inicio],
+      ["Fin", c.fin],
+      ["Fin de garantía", c.finGarantia],
+    ] as const
+  ).map(([nombre, dia]) => `${nombre}: ${dia ? fechaNumericaLarga(dia) : "—"}`);
 
 /** `ComandoSeleccionar_Click`: del buscador solo se puede elegir un AM o un Lote. */
 export const padreElegible = (c: Pick<PadreCandidato, "tipo">): boolean =>

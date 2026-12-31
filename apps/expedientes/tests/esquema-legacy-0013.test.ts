@@ -50,8 +50,10 @@ describe("migración 0013: secuencia del ordinal de TbE2ECola", () => {
   });
 
   it("con la cola vacía, el primer ordinal es 1", async () => {
-    const bd = await crearBd();
+    const bd = await crearBd(false);
     try {
+      const migrator = crearMigratorReplica(bd.db);
+      expect((await migrator.migrateTo("0013_replica_ordinale2e_cola")).error).toBeUndefined();
       await FILA("DEFAULT").execute(bd.db);
       const { rows } = await sql<{ o: number }>`SELECT ordinale2e AS o
         FROM expedientes_legacy.tbe2ecola`.execute(bd.db);

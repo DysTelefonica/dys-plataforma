@@ -166,6 +166,8 @@ afterEach(async () => {
 
 const eliminar = (id: number | string, headers: Record<string, string> = cookie) =>
   app.inject({ method: "DELETE", url: `/api/expedientes/${id}`, headers });
+const DERIVADOS =
+  "De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.";
 const existe = async (id: number) => (await filasDe(id)).tbexpedientes === 1;
 
 describe("DELETE /api/expedientes/:id", () => {
@@ -269,10 +271,11 @@ describe("DELETE /api/expedientes/:id", () => {
     expect(await existe(AM)).toBe(true);
   });
 
-  it("si de él derivan otros expedientes lo rechaza con 409 y el mensaje del legacy, sin consultar al puerto ni cambiar nada", async () => {
+  it("si de él derivan otros expedientes y además lo usan otras aplicaciones, el 409 dice todos los motivos, primero los derivados, y no cambia nada", async () => {
     await app.close();
     const { puerto, consultas } = adaptador([
       { aplicacion: "AGEDYS", filas: 1, elementos: ["DPD-1"] },
+      { aplicacion: "HPS", filas: 1, elementos: ["Usuaria Hps 01"] },
     ]);
     app = await arrancar(puerto);
     cookie = await sesionDe(app, TRAMITADORA);
@@ -281,10 +284,25 @@ describe("DELETE /api/expedientes/:id", () => {
       const res = await eliminar(id);
       expect(res.statusCode, String(id)).toBe(409);
       expect(res.json()).toEqual({
-        error: "De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.",
+        error: [
+          DERIVADOS,
+          "Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila) y HPS (1 fila).",
+          "Este expediente está vinculado a los DPDs: ",
+          "DPD-1",
+          "Este expediente está en uso por usuarios de HPS: ",
+          "Usuaria Hps 01",
+        ].join("\n"),
       });
     }
-    expect(consultas).toEqual([]);
+    expect(consultas.map((c) => c.id)).toEqual([AM, LOTE]);
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("si solo tiene derivados, el 409 da ese único motivo y no cambia nada", async () => {
+    const antes = await foto();
+    const res = await eliminar(AM);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: DERIVADOS });
     expect(await foto()).toEqual(antes);
   });
 
@@ -329,12 +347,15 @@ describe("puerto de uso del expediente", () => {
     });
     cookie = await sesionDe(app, TRAMITADORA);
     const antes = await foto();
-    const res = await eliminar(INDIVIDUAL);
-    expect(res.statusCode).toBe(503);
-    expect(res.json()).toEqual({
-      error:
-        "No se ha podido comprobar si el expediente se usa en HPS. No se ha eliminado nada; inténtelo más tarde o avise al administrador.",
-    });
+    // Como el Access, también con derivados: sin la comprobación completa no se dan motivos a medias.
+    for (const id of [INDIVIDUAL, AM]) {
+      const res = await eliminar(id);
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual({
+        error:
+          "No se ha podido comprobar si el expediente se usa en HPS. No se ha eliminado nada; inténtelo más tarde o avise al administrador.",
+      });
+    }
     expect(await foto()).toEqual(antes);
   });
 
@@ -393,7 +414,7 @@ describe("puerto de uso del expediente", () => {
     },
   );
 
-  it("con varias aplicaciones, el mensaje las nombra todas y lista las del Access en su orden (a diferencia del Access, que se detiene en la primera)", async () => {
+  it("con varias aplicaciones, el mensaje las nombra todas y lista las del Access en su orden", async () => {
     await app.close();
     app = await arrancar(
       adaptador([

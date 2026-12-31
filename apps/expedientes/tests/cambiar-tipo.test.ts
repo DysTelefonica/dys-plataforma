@@ -599,7 +599,9 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
     });
 
   it("busca por Nº Exp., título o nemotécnico, sin distinguir mayúsculas ni tildes, con el tipo de cada uno", async () => {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET titulo = 'Acuerdo de Cañones y Tácticas'
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET titulo = 'Acuerdo de Cañones y Tácticas',
+        codexplargo = 'CT/9201-LARGO', fechainiciocontrato = '2026-02-01', fechafincontrato = '2027-01-31',
+        fechafingarantia = '2028-12-31'
       WHERE idexpediente = ${AM_DESTINO}`.execute(bd.db);
     const porTitulo = await buscar("CAÑONES y TÁCTICAS");
     expect(porTitulo.statusCode, porTitulo.body).toBe(200);
@@ -608,13 +610,30 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
         {
           id: AM_DESTINO,
           tipo: "AM",
-          codigo: `CT/${AM_DESTINO}`,
+          codigo: "CT/9201-LARGO",
+          codexp: `CT/${AM_DESTINO}`,
           titulo: "Acuerdo de Cañones y Tácticas",
           nemotecnico: `NEM${AM_DESTINO}`,
+          inicio: "2026-02-01",
+          fin: "2027-01-31",
+          finGarantia: "2028-12-31",
         },
       ],
-      truncada: false,
     });
+    // Sin fechas ni código largo: nulos y el Nº Exp.
+    expect((await buscar(`nem${IND}`)).json().padres).toEqual([
+      {
+        id: IND,
+        tipo: "C",
+        codigo: `CT/${IND}`,
+        codexp: `CT/${IND}`,
+        titulo: `Título ${IND}`,
+        nemotecnico: `NEM${IND}`,
+        inicio: null,
+        fin: null,
+        finGarantia: null,
+      },
+    ]);
     const porCodigo = (await buscar("ct/920")).json();
     expect(porCodigo.padres.map((p: { id: number; tipo: string }) => [p.id, p.tipo])).toEqual([
       [AM_DESTINO, "AM"],
@@ -626,9 +645,21 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
       [IND, "C"],
       [AM_LIBRE, "AM"],
     ]);
-    expect((await buscar(`nem${IND}`)).json().padres.map((p: { id: number }) => p.id)).toEqual([
-      IND,
-    ]);
+  });
+
+  it("devuelve todos los que coinciden, sin tope", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, codexp, esam)
+      SELECT 93000 + g, 'Muchos padres', 'MUCHOS/' || lpad(g::text, 3, '0'), 'Sí'
+      FROM generate_series(1, 120) g`.execute(bd.db);
+    try {
+      const { padres } = (await buscar("muchos padres")).json();
+      expect(padres.map((p: { id: number }) => p.id)).toEqual(
+        Array.from({ length: 120 }, (_, i) => 93001 + i),
+      );
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente BETWEEN 93001 AND 93120`.execute(bd.db);
+    }
   });
 
   it("sin palabra clave: 400 (el legacy no lista nada)", async () => {

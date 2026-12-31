@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { EdicionAccion, ValoresAccion } from "../shared/acciones-proyecto";
 import type { PersonaElegible } from "../shared/alta-proyecto";
@@ -46,7 +46,7 @@ import {
 } from "./Formulario";
 import { useOpcionesAltaNc } from "./NcAuditoriaSecciones";
 import { useOpcionesAlta } from "./Nueva";
-import { Campo } from "./NuevaCampos";
+import { Campo, ListaOTexto } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
 
 type Accion = FichaNc["acciones"][number];
@@ -118,6 +118,39 @@ const leer = (jefes: PersonaElegible[]) => (campo: string, valor: string) => {
   return jefes.find((j) => j.valor === valor)?.nombre ?? valor;
 };
 
+/** El responsable: se elige o, en auditoría, también se escribe. */
+function Responsable({
+  jefes,
+  guardado,
+  nombre,
+  ...props
+}: Omit<ComponentProps<typeof Campo<"responsable">>, "campo" | "etiqueta" | "opciones"> & {
+  jefes: PersonaElegible[];
+  /** El que tenía al abrir, y su nombre. */
+  guardado: string;
+  nombre: string;
+  /** Lo guardado ahora: otra persona puede haber escrito otro. */
+  base: { responsable: string };
+}) {
+  const { nc } = useFicha();
+  const ahora = props.base.responsable;
+  const comunes = {
+    ...props,
+    campo: "responsable" as const,
+    etiqueta: "Responsable",
+    opciones: opcionesResponsable(jefes, ahora, ahora === guardado ? nombre : ""),
+  };
+  return nc.base === "nc-auditoria" ? (
+    <ListaOTexto
+      {...comunes}
+      otro="Otra persona: escribir su nombre"
+      etiquetaOtro="Nombre del responsable"
+    />
+  ) : (
+    <Campo {...comunes} />
+  );
+}
+
 function FormularioAccion({
   accion,
   valores,
@@ -161,14 +194,14 @@ function FormularioAccion({
     >
       <NoGrabado de={f} etiquetas={ETIQUETAS} mostrar={leer(jefes)} />
       <Campo {...f} campo="accion" etiqueta="Acción correctiva" tipo="lineas" obligatorio />
-      <Campo
+      <Responsable
         {...f}
-        campo="responsable"
-        etiqueta="Responsable"
         obligatorio={
           (nc.base === "nc-auditoria" && (!accion || f.base.responsable !== "")) || undefined
         }
-        opciones={opcionesResponsable(jefes, f.base.responsable, accion?.responsable ?? "")}
+        jefes={jefes}
+        guardado={valores.responsable}
+        nombre={accion?.responsable ?? ""}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
     </Ventana>
@@ -285,12 +318,12 @@ export function FormularioTarea({
           <Campo {...f} campo="tituloEvidencia" etiqueta="Título de la evidencia" />
         </>
       )}
-      <Campo
+      <Responsable
         {...f}
-        campo="responsable"
-        etiqueta="Responsable"
         ayuda="Si lo deja vacío, el de la acción."
-        opciones={opcionesResponsable(jefes, inicial.responsable, nombreResponsable)}
+        jefes={jefes}
+        guardado={inicial.responsable}
+        nombre={nombreResponsable}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
     </Ventana>
