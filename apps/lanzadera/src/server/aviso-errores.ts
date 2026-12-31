@@ -157,7 +157,10 @@ export function registrarAvisoDeErrores(
         correlacion: request.traceContext.correlation_id,
         codigoBd: codigoPostgres(error),
       },
-      request.identidad?.actorCorreo,
+      // Como el resto de lo que se guarda: al actuar por otra persona, consta ella; la auditoría guarda a las dos.
+      request.identidad?.suplantacion?.modo === "actuar"
+        ? request.identidad.efectivoCorreo
+        : request.identidad?.actorCorreo,
     );
   });
 }

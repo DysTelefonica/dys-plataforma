@@ -160,6 +160,26 @@ describe("S4 · el mensaje", () => {
     expect((await esperarCola(2)).map((c) => c.originador)).toEqual(["uprueba01", null]);
   });
 
+  it("al actuar por otra persona, el originador es ella", async () => {
+    const { app: a } = await arrancar();
+    await ponerPersona(MARTA, { usuariored: "uprueba01" });
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
+    const { cookie } = await sesionDe(a, MARTA);
+    for (const [url, payload, estado] of [
+      [
+        "/api/suplantacion",
+        { sujetoId: await idDe(LUCIA), motivo: "Comprobar el aviso", minutos: 15 },
+        201,
+      ],
+      ["/api/suplantacion/actuar", { motivo: "Comprobar el aviso al actuar" }, 200],
+    ] as const) {
+      const res = await a.inject({ method: "POST", url, headers: { cookie }, payload });
+      expect(res.statusCode, res.body).toBe(estado);
+    }
+    await fallar(a, undefined, { cookie });
+    expect((await esperarCola(1)).map((c) => c.originador)).toEqual(["uprueba25"]);
+  });
+
   it("si no se puede saber quién es, el aviso sale igual, sin originador", async () => {
     const { app: a } = await arrancar();
     const { cookie } = await sesionDe(a, MARTA);

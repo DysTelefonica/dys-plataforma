@@ -262,7 +262,8 @@ export async function comprobarPrecondicionesEdicion(
  * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
  * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
  * administración y la activación, además, con su valor nuevo. Como en el Access, las observaciones de la fila dicen quién
- * la ha actualizado y desactivar anota siempre el momento de esa desactivación.
+ * la ha actualizado y desactivar anota siempre el momento de esa desactivación:
+ * es lo único que mira el Access para no dejar entrar a la persona.
  */
 export async function editarPersona(
   trx: Kysely<Database>,
