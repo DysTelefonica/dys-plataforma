@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
 	analizarWorkflowUat,
@@ -262,6 +262,23 @@ test("el workflow expedientes-uat cubre la UAT y todas sus acciones van fijadas 
 	const fin = resto.findIndex((l) => /^\s*- /.test(l));
 	const paso = fin < 0 ? resto : resto.slice(0, fin);
 	assert.ok(paso.some((l) => /^\s+persist-credentials: false$/.test(l)));
+});
+
+test("todos los workflows de UAT guardan su evidencia 7 días", () => {
+	const carpeta = new URL("../../.github/workflows/", import.meta.url);
+	const nombres = readdirSync(carpeta).filter((n) => n.endsWith("-uat.yml"));
+	assert.ok(nombres.length > 0);
+	const sinPlazo = nombres.filter((nombre) => {
+		const texto = readFileSync(new URL(nombre, carpeta), "utf8");
+		const subidas = texto.split(/uses: actions\/upload-artifact@/).slice(1);
+		return (
+			subidas.length === 0 ||
+			subidas.some(
+				(s) => !/^\s+retention-days: 7$/m.test(s.split(/^\s*- /m)[0]),
+			)
+		);
+	});
+	assert.deepEqual(sinPlazo, []);
 });
 
 test("la cobertura exige las aplicaciones obligatorias y solo informa de las demás aplicaciones con uat/", () => {
