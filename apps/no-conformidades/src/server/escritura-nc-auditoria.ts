@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import { z } from "zod";
-import { TIPOS_NC, TITULOS_TIPO } from "../shared/auditorias.js";
+import { TIPOS_NC, TITULOS_TIPO, type TipoNcAuditoria } from "../shared/auditorias.js";
 import {
   altaNcAuditoriaSchema,
   type CampoNcAuditoria,
@@ -28,7 +28,6 @@ import {
   planVaciado,
 } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
-import { DE_AUDITORIA } from "./documentos.js";
 import { rutasDocumentos } from "./documentos-proyecto.js";
 import {
   APERTURA_TARDIA,
@@ -43,7 +42,7 @@ import {
   SOLO_CALIDAD,
   siNo,
 } from "./edicion-proyecto.js";
-import { enTransaccion, guardarEstado } from "./escritura.js";
+import { enTransaccion, guardarEstado, numeroOcupado } from "./escritura.js";
 import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { AUDITORIA } from "./ficha-auditoria.js";
@@ -71,10 +70,10 @@ const RUTA_OPCIONES = `${RAIZ}/alta/opciones`;
 const RUTA_EDICION = `${RAIZ}/:id/edicion`;
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const MUY_LARGO = "No puede pasar de 255 caracteres";
-const CON_DOCUMENTOS =
-  "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.";
+const REPETIDA = (tipo: string, numero: string) =>
+  `En esta auditoría ya hay otra de tipo «${TITULOS_TIPO[tipo as TipoNcAuditoria]}» con el número ${numero}, así que no se puede cambiar el tipo. No se ha guardado nada.`;
 
-/** Otro cambio a la vez ha usado el mismo número en esa auditoría y ese tipo: se calcula de nuevo. */
+/** Otra tiene ya el mismo número en esa auditoría y ese tipo: en un alta, se calcula de nuevo. */
 const NUMERACION = ["tbnoconformidadesauditoria_numeracion"];
 const CAMPOS = altaNcAuditoriaSchema.keyof().options;
 const DEL_CONTROL: CampoNcAuditoria[] = [
@@ -152,7 +151,7 @@ const columnasDe = (v: ValoresNcAuditoria, plan: ColumnasNc): ColumnasNc => ({
 
 /**
  * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Con la auditoría
- * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno.
+ * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno. Después del alta no cambia (OP:125-130).
  */
 async function siguienteNumero(
   trx: Transaction<Database>,
@@ -166,12 +165,6 @@ async function siguienteNumero(
       AND n.numero ~ '^[0-9]{1,9}$'`.execute(trx);
   if (!rows[0]) throw new Error("No se ha podido calcular el número");
   return rows[0].numero;
-}
-
-/** Tiene algún documento, suyo o de una de sus tareas: el número de la NC está en el nombre de su carpeta. */
-async function tieneDocumentos(trx: Transaction<Database>, id: number): Promise<boolean> {
-  const { rows } = await sql`SELECT 1 ${DE_AUDITORIA} WHERE n.id = ${id} LIMIT 1`.execute(trx);
-  return rows.length > 0;
 }
 
 /**
@@ -271,8 +264,9 @@ const editar = (
   peticionBase: Record<string, unknown>,
   peticion: Record<string, unknown>,
   persona: number,
-): Promise<Respuesta> =>
-  enTransaccion(db, NUMERACION, async (trx) => {
+): Promise<Respuesta> => {
+  let numero = "";
+  return enTransaccion(db, [], async (trx) => {
     const [base, valores] = [leer(peticionBase), leer(peticion)];
     const cambia = (campo: CampoNcAuditoria) => valores[campo] !== base[campo];
     // La auditoría, siempre antes que la NC: si no, podría esperar a quien le espera a ella.
@@ -282,6 +276,7 @@ const editar = (
     const nc = antes && (await leerEditable(trx, id));
     if (!antes || !nc) return rechazo(404, NO_EXISTE);
     if (nc.borrada) return rechazo(409, BORRADA);
+    numero = nc.numero;
 
     const { log } = AUDITORIA;
     const actuales = leer(nc.valores);
@@ -307,12 +302,7 @@ const editar = (
     const guardados = { ...valores };
     for (const c of CAMPOS) if (!cambia(c)) guardados[c] = nc.valores[c];
     const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
-    const fila = columnasDe(guardados, plan);
-    if (cambia("tipo")) {
-      if (await tieneDocumentos(trx, id)) return rechazo(409, CON_DOCUMENTOS);
-      fila.numero = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
-    }
-    const despues = await cambiarNc(trx, NC_AUDITORIA, id, fila);
+    const despues = await cambiarNc(trx, NC_AUDITORIA, id, columnasDe(guardados, plan));
     const entrada = { persona, de: "idnc", id, log } as const;
     const linea = NC_AUDITORIA.textoHistorial(antes, despues);
     await anotarHistorial(trx, { ...entrada, titulo: "Edición de NC de Auditoría", linea });
@@ -324,7 +314,12 @@ const editar = (
     }
     await registrarPuntoNorma(trx, valores.puntoNorma);
     return guardada(NC_AUDITORIA, antes, despues);
+  }).catch((error: unknown) => {
+    // El Access deja dos con el mismo número; el índice único, donde lo hay, no.
+    if (!numeroOcupado(error, NUMERACION)) throw error;
+    return rechazo(409, REPETIDA(String(peticion.tipo), numero));
   });
+};
 
 export function registrarEscrituraNcAuditoria(
   app: FastifyInstance,

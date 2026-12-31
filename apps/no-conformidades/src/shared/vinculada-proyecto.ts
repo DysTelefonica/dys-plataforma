@@ -5,6 +5,7 @@ import {
   type ExpedienteElegible,
   expedienteElegibleSchema,
 } from "./alta-proyecto.js";
+import { conSaltos } from "./texto.js";
 
 /*
  * El alta de una no conformidad de proyecto vinculada a otra, la original. Rechaza con `RechazoAlta` y, si la crea,
@@ -18,6 +19,12 @@ export const CAMPOS_ALTA_VINCULADA = [
   "fechaApertura",
   "detectadoPor",
 ] as const satisfies CampoAlta[];
+
+/** A diferencia de la de un alta corriente, se guarda tal cual (NCProyectoOperaciones.cls:651). */
+export const descripcionVinculada = z
+  .string()
+  .overwrite(conSaltos)
+  .refine((v) => v.trim() !== "");
 
 /** `POST /api/nc-proyecto/:id/vinculada`. Vale el `detectadoPor` de la original aunque no esté en la lista. */
 export type AltaVinculada = Pick<

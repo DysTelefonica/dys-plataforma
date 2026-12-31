@@ -90,6 +90,16 @@ describe("las reglas del alta vinculada", () => {
     expect(alta).toEqual(INICIO.valores);
   });
 
+  it("la descripción se envía tal cual, aunque sea solo un apóstrofo", () => {
+    for (const descripcion of [" L'avería; sigue ", "'"]) {
+      const { alta, errores } = comprobarVinculada(
+        { ...valoresVinculada(INICIO), descripcion },
+        INICIO,
+      );
+      expect([alta?.descripcion, errores]).toEqual([descripcion, {}]);
+    }
+  });
+
   it("dice lo que falta de los cuatro, y la apertura no puede ser anterior a la de la original", () => {
     const vacia = { ...valoresVinculada({ ...INICIO, expediente: null }), detectadoPor: "" };
     expect(comprobarVinculada({ ...vacia, descripcion: " " }, INICIO).errores).toEqual({

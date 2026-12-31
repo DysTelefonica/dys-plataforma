@@ -269,17 +269,15 @@ describe("la edición de una no conformidad de auditoría", () => {
     const html = pintar(RUTA);
     expect(html).toMatch(/id="pestana-general"[^>]*aria-selected="true"/);
     expect(html).toContain("Persona Prueba09 (valor actual)</option>");
-    expect(html).toContain("Si lo cambia, cambia también su número.");
+    expect(html).toContain("Si lo cambia, conserva su número.");
     expect(control(html, "tipo")).not.toContain("disabled");
     expect(html).not.toContain('role="alert"');
   });
 
-  it("con documentos, suyos o de sus tareas, el tipo no se cambia y dice por qué", () => {
+  it("con documentos, suyos o de sus tareas, el tipo también se puede cambiar", () => {
     const html = pintar(RUTA, { nc: { ...FICHA, documentos: [DOCUMENTO] } });
-    expect(control(html, "tipo")).toContain('disabled=""');
-    expect(html).toContain(
-      "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-    );
+    expect(control(html, "tipo")).not.toContain("disabled");
+    expect(html).not.toContain("Tiene documentos");
   });
 
   it("lo que ya faltaba se dice en calma; sin acciones, «Sí» al control no se puede elegir", () => {

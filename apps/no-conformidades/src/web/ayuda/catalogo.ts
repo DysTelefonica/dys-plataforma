@@ -156,7 +156,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Si sale con cambios sin grabar, la aplicación pregunta antes.",
     ],
     revisado: {
-      "src/web/Edicion.tsx": "ab6e1921db2f",
+      "src/web/Edicion.tsx": "51e3aec5fa63",
       "src/web/EdicionAcciones.tsx": "a2517eb365a6",
       "src/web/EdicionDocumentos.tsx": "906b81b96707",
       "src/web/EdicionEficacia.tsx": "ef522a960f9b",
@@ -192,7 +192,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     revisado: {
       "src/web/Nueva.tsx": "6d30f32d1125",
       "src/web/NuevaExpediente.tsx": "f4f8c131a6d6",
-      "src/web/NuevaSecciones.tsx": "047ab1363a99",
+      "src/web/NuevaSecciones.tsx": "54842701a4db",
       "src/web/AvisoDeAlta.tsx": "091e41daf98a",
     },
   },
@@ -303,8 +303,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "src/web/BuscarNcAuditoria.tsx": "2e1a3ca0f34d",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
       "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
-      "src/web/EdicionNcAuditoria.tsx": "924ee7bf9a3c",
-      "src/web/NcAuditoriaSecciones.tsx": "53bb014d784c",
+      "src/web/EdicionNcAuditoria.tsx": "0e512b6ce6c6",
+      "src/web/NcAuditoriaSecciones.tsx": "dc8b52b6731b",
     },
   },
   {
