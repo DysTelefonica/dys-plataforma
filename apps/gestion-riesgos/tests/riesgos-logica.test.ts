@@ -59,21 +59,28 @@ describe("buscarValoracionEnMatriz y calcularRequierePlanContingencia (GR-074)",
     expect(calcularRequierePlanContingencia({ estado: "Retirado", valoracion: "Muy Alto" })).toBe(
       "No",
     );
-    expect(
-      calcularRequierePlanContingencia({ estado: "Retirado sin visar", valoracion: "Alto" }),
-    ).toBe("No");
     expect(calcularRequierePlanContingencia({ estado: "Aceptado", valoracion: "Muy Alto" })).toBe(
       "No",
     );
     expect(calcularRequierePlanContingencia({ estado: "Materializado", valoracion: "Bajo" })).toBe(
       "Sí",
     );
-    expect(calcularRequierePlanContingencia({ estado: "Abierto", valoracion: "Alto" })).toBe("Sí");
-    expect(calcularRequierePlanContingencia({ estado: "Abierto", valoracion: "Muy Alto" })).toBe(
+    expect(calcularRequierePlanContingencia({ estado: "Detectado", valoracion: "Alto" })).toBe(
       "Sí",
     );
-    expect(calcularRequierePlanContingencia({ estado: "Abierto", valoracion: "Medio" })).toBe("No");
-    expect(calcularRequierePlanContingencia({ estado: "Abierto", valoracion: "Bajo" })).toBe("No");
+    expect(calcularRequierePlanContingencia({ estado: "Detectado", valoracion: "Muy Alto" })).toBe(
+      "Sí",
+    );
+    expect(calcularRequierePlanContingencia({ estado: "Detectado", valoracion: "Medio" })).toBe(
+      "No",
+    );
+    expect(calcularRequierePlanContingencia({ estado: "Detectado", valoracion: "Bajo" })).toBe(
+      "No",
+    );
+    // A retirement not yet approved does not exempt the risk (`Riesgo.cls:917`).
+    for (const estado of ["RetiradoSinJustificar", "RetiradoSinVisar", "RetiradoRechazado"]) {
+      expect(calcularRequierePlanContingencia({ estado, valoracion: "Alto" }), estado).toBe("Sí");
+    }
   });
 });
 
@@ -161,7 +168,7 @@ describe("retipificación R-PR-30 y limpieza de aceptación", () => {
       fecharechazoaceptacionporcalidad: null,
     };
     expect(limpiarCamposAceptacionSiNoAceptar("Aceptar", actuales)).toEqual(actuales);
-    expect(limpiarCamposAceptacionSiNoAceptar("Mitigar", actuales)).toEqual({
+    expect(limpiarCamposAceptacionSiNoAceptar("Reducir", actuales)).toEqual({
       fechamitigacionaceptar: null,
       justificacionaceptacionriesgo: null,
       fechajustificacionaceptacionriesgo: null,
@@ -247,7 +254,7 @@ describe("validarRiesgo (Riesgo.cls:4689-4930)", () => {
     coste: "Medio",
     calidad: "Medio",
     vulnerabilidad: "Medio",
-    mitigacion: "Mitigar",
+    mitigacion: "Reducir",
     origen: "Ejecución",
     codRiesgoBiblioteca: "BIB-001",
     itemBiblioteca: {

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { captura, test, titulo } from "./ayudas.js";
+import { captura, elegirSinRepintar, test, titulo } from "./ayudas.js";
 
 // La semilla: la auditoría 1, interna, con las NC 1 a 3, y la 2, externa, con las NC 4 y 5.
 const CALIDAD = {
@@ -261,4 +261,14 @@ test(titulo("AU08"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("alert")).toHaveText(
     "Las auditorías solo las ven Calidad y los administradores.",
   );
+});
+
+test(titulo("AU09"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await p.goto(`${url}/nc/auditorias`);
+  await expect(campo(p, "Año")).toBeVisible();
+  const [anio, tipo] = await elegirSinRepintar(p, ["anio", "tipo"]);
+  await expect(campo(p, "Tipo")).toHaveValue(String(tipo));
+  await expect(campo(p, "Año")).toHaveValue(String(anio));
+  await captura(p, "AU09");
 });

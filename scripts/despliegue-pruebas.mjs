@@ -67,6 +67,13 @@ export const CONSTRUCCION = {
     cacheScope: "hps",
     dependeDePaquetes: true,
   },
+  condor: {
+    imagen: APLICACIONES.condor.imagen,
+    context: ".",
+    dockerfile: "apps/condor/Dockerfile",
+    cacheScope: "condor",
+    dependeDePaquetes: true,
+  },
 };
 
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
