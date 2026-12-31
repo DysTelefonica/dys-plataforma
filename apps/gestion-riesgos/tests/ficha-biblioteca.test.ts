@@ -180,6 +180,7 @@ describe("guardias de rol y errores sin base de datos", () => {
       "/api/gestiones/1/riesgos/3",
       "/api/gestiones/1/anexos",
       "/api/gestiones/1/cambios",
+      "/api/gestiones/opciones-filtro",
     ]) {
       const res = await app.inject({
         url,
