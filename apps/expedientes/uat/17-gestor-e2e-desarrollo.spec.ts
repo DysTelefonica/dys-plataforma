@@ -1,4 +1,3 @@
-import { readdirSync } from "node:fs";
 import type { APIResponse, Page } from "@playwright/test";
 import { expect, iniciarSesion, test, titulo } from "./ayudas";
 import { aplicarPreparacion, psql, Registro, vitest } from "./desarrollo";
@@ -19,12 +18,6 @@ const enlace = (page: Page, nemotecnico: string) =>
   page
     .getByRole("table", { name: "Enlaces E2E (expedientes raíz)" })
     .getByRole("row", { name: new RegExp(nemotecnico) });
-
-const carpetaE2e = () => {
-  const carpeta = process.env.UAT_CARPETA_E2E;
-  if (!carpeta) throw new Error("Falta UAT_CARPETA_E2E");
-  return carpeta;
-};
 
 async function cuerpo(res: APIResponse): Promise<string> {
   return (await res.body()).toString("utf8");
@@ -50,10 +43,8 @@ test(titulo("ED01"), async ({ page }) => {
   const fila = `SELECT idexpediente, tipoorigen, estado, estadoimportacion, idusuarioorigen, hashdetectado ~ '^\\d{10}$' AS con_hash, jsongenerado IS NOT NULL AS con_json, ordinale2e FROM ${COLA} WHERE idexpediente = 9601 ORDER BY idcola;`;
   const hashes = `SELECT hashactual IS NULL, hashultimaexportacion IS NULL FROM ${EXPEDIENTES} WHERE idexpediente = 9601;`;
 
-  reg.nota("Paso 1: cola de la raíz 9601, carpeta de entrada de E2E y hashes antes de exportar");
+  reg.nota("Paso 1: cola de la raíz 9601 y hashes antes de exportar");
   const antes = psql(reg, fila);
-  const ficheros = readdirSync(carpetaE2e());
-  reg.literal("ls <carpeta de entrada de E2E>", ficheros.join("\n") || "(vacía)");
   const hashesAntes = psql(reg, hashes).filas;
 
   reg.nota("Paso 2: «Exportar a E2E ahora» sobre UATGE01 desde la pantalla");
@@ -85,8 +76,7 @@ test(titulo("ED01"), async ({ page }) => {
     expect(json).toContain(miembro);
   }
 
-  reg.nota("Paso 4: ni fichero en la carpeta ni hashes tocados");
-  expect(readdirSync(carpetaE2e())).toEqual(ficheros);
+  reg.nota("Paso 4: los hashes de la raíz no cambian");
   expect(psql(reg, hashes).filas).toEqual(hashesAntes);
 
   reg.nota("Paso 5: una segunda exportación inserta otra fila con otro ordinal (sin deduplicar)");
@@ -253,7 +243,7 @@ test(titulo("ED05"), async ({ page }) => {
       totales: Record<string, number>;
       filas: { idCola: number; ordinal: number; estado: string; estadoImportacion: string }[];
     };
-    ahora: { filas: { idCola: number; ordinal: number }[] };
+    ahora: { filas: { idCola: number; ordinal: number }[]; esperaMinutos: number | null };
   };
   reg.literal(
     "GET /api/e2e/cola (ayer.totales y filas de ayer)",
@@ -268,6 +258,13 @@ test(titulo("ED05"), async ({ page }) => {
   const ids = panel.ayer.filas.map((f) => f.ordinal).sort();
   expect(ids).toEqual([8001, 8002]);
   expect(panel.ayer.totales).toEqual({ total: 2, pendientes: 0, procesadas: 1, fallidas: 1 });
+
+  reg.nota("Paso 5: esperaMinutos es la espera de la fila «Pendiente» más antigua según SQL");
+  const minutos = psql(
+    reg,
+    `SELECT floor(extract(epoch FROM (now() AT TIME ZONE 'Europe/Madrid') - min(fechadeteccion)) / 60) FROM ${COLA} WHERE estado = 'Pendiente';`,
+  ).filas[0]?.[0];
+  expect(Math.abs(Number(minutos) - Number(panel.ahora.esperaMinutos))).toBeLessThan(2);
 });
 
 test(titulo("ED06"), async () => {

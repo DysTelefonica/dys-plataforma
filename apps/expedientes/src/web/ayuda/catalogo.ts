@@ -356,11 +356,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Para enlazar un expediente nuevo con E2E hágalo desde «Búsqueda de expedientes»; una vez enlazado aparece en «Gestor E2E».",
+      "Al enlazar una familia, al cambiar un expediente enlazado y al pulsar «Exportar a E2E ahora», la familia queda en la cola como «Pendiente». El proceso de Automatización la entrega a E2E y la pasa a «Enviado».",
+      "En «Ahora», bajo los totales, se indica cuánto lleva esperando la fila pendiente más antigua. Si no hay ninguna pendiente, no aparece.",
       "Solo las personas tramitadoras pueden abrir esta pantalla. En «Ver como» se consulta toda la información sin ejecutar acciones.",
     ],
     revisado: {
       "src/web/GestorE2e.tsx": "e81f7a4c088c",
-      "src/web/GestorE2eCola.tsx": "2149b743883e",
+      "src/web/GestorE2eCola.tsx": "1f748834775a",
     },
   },
   {

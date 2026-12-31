@@ -4,7 +4,8 @@ import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
 import { horaDeMadrid } from "./permisos-legacy.js";
 
-const APLICACIONES = [
+/** El catálogo propio de la web: clave, nombre y descripción de cada aplicación. */
+export const APLICACIONES = [
   ["expedientes", "Expedientes", "Contratación y seguimiento de expedientes"],
   ["contratos", "Gestión de Contratos", "Contratos y su seguimiento"],
   ["hps", "HPS", "Gestión de accesos y habilitaciones"],
@@ -128,21 +129,27 @@ const idLegacyDe = (clave: string): number => {
   return id;
 };
 
-/**
- * Deja registrado el catálogo de aplicaciones: el de la web y el de la réplica de `lanzadera_legacy`
- * (`tbaplicaciones`, con los ids del fichero de configuración). Lo que ya hubiera en la réplica no se toca.
- */
+/** Deja registrado el catálogo de aplicaciones propio de la web. No escribe en `lanzadera_legacy`. */
 export async function registrarAplicaciones(db: Kysely<Database>): Promise<void> {
   for (const [clave, nombre, descripcion] of APLICACIONES) {
-    const idaplicacion = idLegacyDe(clave);
     await db
       .insertInto("aplicaciones")
       .values({ clave, nombre, descripcion })
       .onConflict((oc) => oc.column("clave").doUpdateSet({ nombre, descripcion }))
       .execute();
+  }
+}
+
+/**
+ * Pone en `tbaplicaciones` las filas ficticias de las aplicaciones, con los ids del fichero de configuración; las que ya
+ * hubiera no se tocan. Solo para bases desechables (la siembra y `replica.ts`): en las demás vienen del traslado del
+ * Access, que exige «Sí» o «No» en los tres indicadores.
+ */
+export async function ponerAplicacionesLegacy<DB>(db: Kysely<DB>): Promise<void> {
+  for (const [clave, nombre] of APLICACIONES) {
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
-        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas)
-      VALUES (${idaplicacion}, ${nombre}, ${nombre}, ${nombre}, 'No')
+        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas, ejecucionenoficina, coniconoenlanzadera)
+      VALUES (${idLegacyDe(clave)}, ${nombre}, ${nombre}, ${nombre}, 'No', 'Sí', 'Sí')
       ON CONFLICT (idaplicacion) DO NOTHING`.execute(db);
   }
 }
@@ -286,6 +293,7 @@ export async function sembrar(
       if (await hayDatosLegacy(trx)) throw new BaseConDatosLegacy();
     }
     await registrarAplicaciones(trx);
+    await ponerAplicacionesLegacy<Database>(trx);
 
     for (const u of USUARIOS) {
       const fila = {

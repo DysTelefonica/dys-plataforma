@@ -9,6 +9,12 @@ docker compose run --rm alta-admin      # da de alta a la primera persona admini
 
 Antes hay que definir en el entorno `POSTGRES_PASSWORD`, `SESSION_SECRET` (32 caracteres o más) y los datos de la persona administradora (`LANZADERA_ADMIN_EMAIL`, `LANZADERA_ADMIN_NOMBRE` y `LANZADERA_ADMIN_PASSWORD`); sin las dos primeras, `docker compose` no arranca. En Windows, `scripts/preparar-entorno.ps1` los pide y los deja en un fichero local que git ignora.
 
+Las aplicaciones de `config/aplicaciones.json` tienen que estar en `tbaplicaciones`, la tabla de Access: la web solo la lee, nunca crea ni completa sus filas.
+
+- **Base desechable** (este arranque rápido, con `MIGRAR_REPLICA=1`): las filas, ficticias, las pone la migración si la tabla está vacía. Con alguna fila no toca nada.
+- **Primera instalación sobre la base común:** vienen del traslado del Access, que va antes de `alta-admin`. Si falta alguna, `alta-admin` termina con código 1, dice cuáles (identificador y nombre) y no cambia nada: complete el traslado y repita la orden.
+- **En uso normal** la aplicación arranca igual: la que no tiene fila no se ofrece en el menú y al arrancar queda el aviso `aplicaciones.sin_fila` (WARN), con los identificadores, en el registro. El menú vuelve a ofrecerla en cuanto tenga su fila; no hay que repetir `alta-admin`.
+
 La persona administradora se crea sin matrícula ni usuario de red. Complételos después en su ficha («Personas» › «Ficha» › «Modificar»): son obligatorios para guardar cualquier otro cambio en sus datos.
 
 Para tener además personas sintéticas: `docker compose exec -e ALLOW_DEV_SEED=1 -e SEED_CORREO_BASE -e SEED_PASSWORD -e SEED_ADMIN_PASSWORD app node dist/server/seed.js`, con esas tres variables definidas en el entorno. La siembra solo se ejecuta sobre una base sin usuarios ni datos copiados de Access: si ya hay alguno, se niega y no cambia nada.

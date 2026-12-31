@@ -35,7 +35,7 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
 /** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
-const COMPROBACIONES = 563;
+const COMPROBACIONES = 564;
 
 /** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
 const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {
@@ -426,6 +426,11 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(r.salida).toMatch(
         /PASA\s+\[personas\] persona de la Lanzadera \d+: .*es distinto del de la Lanzadera/,
       );
+      // Enlazar deja la fila pendiente de Automatización y no toca los hashes de la raíz.
+      expect(r.salida).toMatch(
+        /^PASA\s+\[e2e\] enlazar: TbE2ECola gana una única fila de la raíz, Auto\/Pendiente\/Pendiente/m,
+      );
+      expect(r.salida).toMatch(/^PASA\s+\[e2e\] enlazar: HashActual y HashUltimaExportacion/m);
       // Gestor E2E (L13 de odd/tasks/gestor-e2e.md): cada escritura y el permiso, con su comprobación.
       for (const nombre of [
         /Exportar a E2E ahora: TbE2ECola gana una única fila de la raíz, Manual\/Pendiente\/Pendiente/,

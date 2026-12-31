@@ -1022,7 +1022,7 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
 
   afterEach(limpiarUsuariosPrueba);
 
-  it("padre con responsables de baja: los combos los omiten y el derivado nace sin ellos", async () => {
+  it("padre con responsables de baja, con el rol o sin él: los combos no los ofrecen, pero el derivado los hereda", async () => {
     await q(sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (id, correousuario, nombre, fechabaja)
       VALUES (${BAJA_CALIDAD}, 'baja01@ejemplo.invalid', 'Persona Baja01', '2026-01-15'),
              (${BAJA_SEGURIDAD}, 'baja02@ejemplo.invalid', 'Persona Baja02', '2026-01-15')`);
@@ -1033,6 +1033,11 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
       WHERE idexpediente = ${AM}`);
 
     for (const tipo of ["lote", "basado"] as const) {
+      // El segundo, además, ya no tiene el rol.
+      if (tipo === "basado") {
+        await q(sql`DELETE FROM expedientes_legacy.tbresponsablesporrol
+          WHERE idresponsableporrol IN (9451, 9452)`);
+      }
       const { cuerpo, edicion } = (await propuesta(`tipo=${tipo}&padre=${AM}`)).json();
       expect(edicion.calidad.map((o: { id: number }) => o.id)).not.toContain(BAJA_CALIDAD);
       expect(edicion.seguridad.map((o: { id: number }) => o.id)).not.toContain(BAJA_SEGURIDAD);
@@ -1045,7 +1050,11 @@ describe("derivados con responsable de calidad o seguridad de baja", () => {
         codexp: `DER-BAJA-${tipo}`,
       });
       expect(res.statusCode, `${tipo}: ${res.body}`).toBe(201);
-      expect(await responsablesDe(res.json().id)).toEqual(SIN_RESPONSABLES);
+      expect(await responsablesDe(res.json().id)).toEqual({
+        columnas: [BAJA_CALIDAD, BAJA_SEGURIDAD],
+        calidad: [{ idusuario: BAJA_CALIDAD, esprincipal: -1 }],
+        seguridad: [{ idusuario: BAJA_SEGURIDAD, esprincipal: -1 }],
+      });
     }
   });
 

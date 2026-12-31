@@ -16,8 +16,7 @@ import {
 /*
  * UAT de la edición de catálogos: casos de desarrollo (GD*). Datos de uat/datos/preparacion-catalogos.sql
  * (ids 99N001-99N008 y expedientes 99601-99604, 99611-99614, 99621-99628 y 99630-99635). Cada caso crea sus propias filas por la API; los
- * que usan las filas del fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`,
- * porque la aplicación del UAT lleva `E2E_CARPETA_ENTRADA` (adaptador real).
+ * que usan las filas del fixture solo las leen o deshacen lo que hacen. Los avisos a E2E se ven en `tbe2ecola`.
  */
 test.setTimeout(600_000);
 test.beforeAll(() => aplicarPreparacion("preparacion-catalogos.sql"));

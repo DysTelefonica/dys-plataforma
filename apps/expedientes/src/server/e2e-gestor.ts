@@ -192,12 +192,11 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
             await asignarOrdinalesFaltantes(trx, familia);
 
             // Un instantánea de la familia entera, asociada a su raíz, sin comparar hashes (`:99-155`): fila
-            // «Manual»/«Pendiente» sin hashes de la raíz ni fichero; la entrega la hace el drainer de E2E.
+            // «Manual»/«Pendiente» sin tocar los hashes de la raíz.
             const fila = await insertarFilaColaE2E(trx, ahora(), {
               raiz: familia[0] as number,
               ids: familia,
               tipoOrigen: "Manual",
-              estado: "Pendiente",
               idUsuario: usuario,
               usuario: usuarioDe(identidad),
               log: request.log,
@@ -381,6 +380,14 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
         LIMIT ${FILAS_COLA_AHORA}`.execute(db)
     ).rows;
 
+    // La más antigua de toda la cola, no solo de las que se listan. `FechaDeteccion` es hora de Madrid sin zona.
+    const { minutos } = (
+      await sql<{ minutos: number | null }>`
+        SELECT floor(extract(epoch FROM
+                 ${instante}::timestamptz - (min(fechadeteccion) AT TIME ZONE 'Europe/Madrid')) / 60)::int AS minutos
+        FROM expedientes_legacy.tbe2ecola WHERE estado = 'Pendiente'`.execute(db)
+    ).rows[0] as { minutos: number | null };
+
     const cuenta = <T>(filas: T[], vale: (f: T) => boolean) => filas.filter(vale).length;
     return {
       generadoEl: ahoraEnMadrid(instante),
@@ -403,6 +410,7 @@ export function registrarGestorE2E(app: FastifyInstance, db: Kysely<Database>, a
           auto: cuenta(filasAhora, (f) => f.tipoOrigen === "Auto"),
           manual: cuenta(filasAhora, (f) => f.tipoOrigen === "Manual"),
         },
+        esperaMinutos: minutos === null ? null : Math.max(minutos, 0),
         filas: filasAhora,
       },
     } satisfies PanelCola;
