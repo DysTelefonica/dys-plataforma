@@ -1250,6 +1250,38 @@ a.tarjeta:hover {
   color: var(--muted);
 }
 
+/* Vista previa de valoración de riesgo (Fase 3A) */
+.val-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.val-card {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-alt);
+}
+.val-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.val-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.val-value {
+  font-size: 18px;
+  line-height: 22px;
+  color: var(--ink);
+}
+
 @media (max-width: 1100px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1257,7 +1289,8 @@ a.tarjeta:hover {
 }
 @media (max-width: 960px) {
   .form-grid,
-  .form-grid.two {
+  .form-grid.two,
+  .val-preview {
     grid-template-columns: minmax(0, 1fr);
   }
   .form-grid .campo.span-2 {

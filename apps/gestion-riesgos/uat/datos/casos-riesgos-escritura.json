@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F301",
+    "area": "Alta de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Alta de riesgo con biblioteca, retipificación R-PR-30 y cálculo en vivo de valoración",
+    "criterio": "DADA una gestión en edición activa, CUANDO se abre Nuevo riesgo, se selecciona R-PR-30 (desbloqueando la descripción con aviso de retipificación) y se valoran Plazo, Coste y Calidad en Medio con Vulnerabilidad Medio, ENTONCES la vista previa muestra Impacto global Alto y Valoración Alto, y al crear el riesgo se redirige a la ficha del riesgo creado.",
+    "ref": "src/web/FormularioRiesgo.tsx, src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "F302",
+    "area": "Edición de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Edición de un riesgo desde la ficha cambiando de R-PR-30 a biblioteca y ajustando valoración",
+    "criterio": "DADA la ficha de un riesgo en edición activa pendiente de retipificación, CUANDO se pulsa Editar riesgo, se elige un código de biblioteca normal (bloqueando la descripción) y se guarda, ENTONCES se actualiza la ficha con los nuevos datos y confirmación.",
+    "ref": "src/web/FichaRiesgo.tsx, src/web/FormularioRiesgo.tsx"
+  },
+  {
+    "id": "F303",
+    "area": "Eliminación de riesgo",
+    "audiencia": "usuario",
+    "titulo": "Eliminación de un riesgo desde el árbol con confirmación y refresco coordinado",
+    "criterio": "DADO un riesgo eliminable en la edición activa del árbol, CUANDO se pulsa Eliminar riesgo y se confirma en el diálogo, ENTONCES el riesgo desaparece del árbol y se refrescan árbol y resumen de tareas (GR-057).",
+    "ref": "src/web/ArbolRiesgos.tsx"
+  }
+]
