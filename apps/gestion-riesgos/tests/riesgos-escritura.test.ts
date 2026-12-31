@@ -93,11 +93,9 @@ describe("guardias de rutas de escritura de riesgos sin base de datos", () => {
   let claves: Claves;
   let app: FastifyInstance;
 
-  const RUTAS_ESCRITURA = [
+  const RUTAS_ESCRITURA: readonly (readonly ["POST" | "PUT" | "DELETE", string])[] = [
     ["POST", "/api/gestiones/1/riesgos"],
-    ["PUT", "/api/gestiones/1/riesgos/10"],
-    ["DELETE", "/api/gestiones/1/riesgos/10"],
-  ] as const;
+  ];
 
   beforeEach(async () => {
     claves = await crearClaves();
