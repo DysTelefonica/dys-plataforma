@@ -442,6 +442,7 @@ async function cargarArbol(
       codigoBiblioteca: r.codriesgobiblioteca,
       esAlto: r.valoracion === "Alto" || r.valoracion === "Muy Alto",
       esPrincipal: r.idriesgoprincipal != null,
+      idRiesgoPrincipal: r.idriesgoprincipal,
       retirado,
       retiradoSinVisar,
       incompleto: pubRiesgo.incompleto,

@@ -144,6 +144,18 @@ export const CASOS: readonly CasoUat[] = [
       "Avisa si faltan parámetros obligatorios, muestra error si la API falla y cabe sin scroll horizontal en 390 y 1366.",
   },
   {
+    id: "CO03",
+    titulo: "Población elegida y enlace de filtros en /consultas",
+    criterio:
+      "Por nombre y DNI envía la población elegida con un único selector y el enlace copiado restaura formulario y resultado.",
+  },
+  {
+    id: "CO04",
+    titulo: "Caducidades próximas y caducadas en /consultas",
+    criterio:
+      "Envía 9 meses por defecto y la situación elegida; el enlace de «Caducadas» restaura el formulario y la petición.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
