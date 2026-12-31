@@ -83,8 +83,11 @@ it("devuelve las columnas del listado del Access, con el nombre de cada tipo", a
   });
 });
 
-it("no lista una solicitud cuyo expediente no existe, como el Access", async () => {
-  await insertarSolicitud(2001, 999, 1);
+it.each([
+  ["expediente", 999, 1],
+  ["estado", 412, 99],
+])("no lista una solicitud cuyo %s no existe, como el Access", async (_que, expediente, estado) => {
+  await insertarSolicitud(2001, expediente, estado);
   expect(await ids("", admin())).not.toContain(2001);
 });
 
@@ -119,7 +122,8 @@ it("[CON-008/texto-en-codigo-nemotecnico-o-expediente] busca el texto contenido 
 it("[CON-008/pendientes-segun-perfil] cada perfil tiene pendientes sus estados", async () => {
   await insertarSolicitud(2006, 412, 6);
   await insertarSolicitud(2003, 305, 3);
-  const deCalidad = [1004, 1001, 1002, 1006, 2006];
+  await insertarSolicitud(2004, 412, 4);
+  const deCalidad = [1004, 1001, 1002, 1006, 2006, 2004];
   expect(await ids("?soloPendientes=true", calidad())).toEqual(deCalidad);
   expect(await ids("?soloPendientes=true", admin())).toEqual(deCalidad);
   expect(await ids("?soloPendientes=true", tecnico())).toEqual([1003]);
