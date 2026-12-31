@@ -37,7 +37,7 @@ import {
   MENSAJES_REGISTRAR,
   opcionAgedys,
 } from "../shared/registrar.js";
-import { type Combos, cargarCombos } from "./catalogo-combos.js";
+import { cargarCatalogos, cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import { altaRespPrincipal, sincronizarCabeceraPecal } from "./entidades-ficha.js";
 import { errorDeConsulta, errorDeCuerpo } from "./expedientes.js";
@@ -152,14 +152,13 @@ async function ordinalesHermanos(trx: Kysely<Database> | Trx, padre: number, tip
 /**
  * El responsable de calidad y el de seguridad con que nace un expediente: los principales del padre
  * (`EstablecerDTODeExpediente` copia los dos y nada los vacía antes de `Registrar`); sin padre, ninguno.
- * La web no hereda a quien ya no está activo: `combos` se carga con `soloActivos`.
+ * Como el Access, también se hereda a quien está de baja o ya no tiene el rol.
  */
-function responsablesHeredados(padre: Fila | null, combos: Pick<Combos, "calidad" | "seguridad">) {
-  const activo = (id: number | null, lista: { id: number }[]) =>
-    lista.some((o) => o.id === id) ? id : null;
+function responsablesHeredados(padre: Fila | null) {
+  // 0 es «N/A»: no es nadie.
   return {
-    idresponsablecalidad: activo(numero(padre?.idresponsablecalidad), combos.calidad),
-    idresponsableseguridad: activo(numero(padre?.idresponsableseguridad), combos.seguridad),
+    idresponsablecalidad: numero(padre?.idresponsablecalidad) || null,
+    idresponsableseguridad: numero(padre?.idresponsableseguridad) || null,
   };
 }
 
@@ -405,14 +404,7 @@ export function registrarAlta(
     comprobarPadre(tipoAlta, padre);
 
     // Los combos limitan lo que se puede elegir; en un derivado admiten también el valor heredado.
-    const combos = await cargarCombos(
-      trx,
-      {
-        calidad: numero(padre?.idresponsablecalidad),
-        seguridad: numero(padre?.idresponsableseguridad),
-      },
-      { soloActivos: true },
-    );
+    const combos = await cargarCatalogos(trx);
     const elegibles: [keyof CuerpoRegistrar, { id: number }[]][] = [
       ["idgradoclasificacion", combos.grados],
       ["idorganocontratacion", combos.organos],
@@ -427,7 +419,7 @@ export function registrarAlta(
     if (invalido) throw new Rechazo(400, `Parámetros no válidos: ${invalido[0]}.`);
 
     const agedys = agedysDe(cuerpo.agedys);
-    const responsables = responsablesHeredados(padre, combos);
+    const responsables = responsablesHeredados(padre);
     const formulario: Record<string, Valor> = {
       ...cuerpo,
       ...responsables,

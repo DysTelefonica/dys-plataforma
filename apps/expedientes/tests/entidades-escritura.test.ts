@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { sql } from "kysely";
@@ -1154,22 +1153,15 @@ describe.each(RELACIONES)("catálogo $clave: baja concurrente", (c) => {
   });
 });
 
-describe("aviso real a E2E al renombrar (adaptador de la carpeta de entrada)", () => {
-  let carpeta: string;
-
+describe("aviso real a E2E al renombrar", () => {
   beforeEach(async () => {
     await app.close();
-    carpeta = mkdtempSync(join(tmpdir(), "catalogos-e2e-"));
     app = await buildApp({
       commit: "test",
       db: bd.db,
       sessionSecret: SESSION_SECRET,
-      carpetaEntradaE2E: carpeta,
     });
     tramitadora = await sesionDe(app, TRAMITADORA);
-  });
-  afterEach(() => {
-    rmSync(carpeta, { recursive: true, force: true });
   });
 
   /** Raíces de las filas de la cola, en el orden en que se encolaron. */

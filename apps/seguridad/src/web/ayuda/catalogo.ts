@@ -105,9 +105,9 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
   },
   {
     id: "ficha-registro-y-adjuntos",
-    titulo: "Ficha completa: edición en sitio, copia, baja segura, adjuntos y relaciones",
+    titulo: "Ficha completa: edición en sitio, copia, baja, adjuntos y relaciones",
     resumen:
-      "Cómo consultar y editar en sitio cualquiera de los 21 tipos, copiar un registro a uno nuevo, eliminarlo de forma segura, subir, descargar o quitar adjuntos y gestionar relaciones bidireccionales.",
+      "Cómo consultar y editar en sitio cualquiera de los 21 tipos, copiar un registro a uno nuevo, eliminarlo con sus adjuntos y relaciones, subir, descargar o quitar adjuntos y gestionar relaciones bidireccionales.",
     categoria: "primeros-pasos",
     rutas: ["/registros/:idTipo/:id"],
     palabrasClave: [
@@ -144,14 +144,15 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Pulse «Copiar registro» para crear un nuevo registro del mismo tipo con todos los campos de datos copiados literalmente (sin añadir prefijos al asunto ni copiar adjuntos ni relaciones).",
       "En el panel izquierdo de «Documentos adjuntos», pulse «Subir adjunto» para arrastrar o seleccionar un archivo (hasta 25 MB), «Descargar» para abrirlo o «Quitar» para eliminar definitivamente tanto sus metadatos como el archivo guardado en el almacén.",
       "En el panel izquierdo de «Registros relacionados», pulse «Añadir relación» para buscar registros en cualquiera de los 21 tipos y pulsar «Vincular», navegue a un registro relacionado pulsando su tarjeta o pulse «Quitar» para retirar el vínculo sin modificar los registros.",
-      "Pulse «Eliminar» en la cabecera para borrar un registro sin dependencias; si todavía conserva documentos adjuntos o relaciones, retírelos antes desde el panel izquierdo para desbloquear la baja segura.",
+      "Pulse «Eliminar» en la cabecera para borrar el registro. Antes de confirmar, la aplicación le dice cuántos documentos adjuntos y cuántas relaciones se eliminarán con él; pulse «Eliminar definitivamente» para borrarlo todo de una vez.",
     ],
     contenido: [
       "La ficha valida antes de guardar que el asunto y la fecha principal estén informados, que haya al menos una entidad jurídica marcada y que cada campo respete la longitud máxima del tipo (por ejemplo, el límite de 255 caracteres en notas cuando aplica). En un registro nuevo la fecha empieza vacía: indíquela usted.",
+      "En registros antiguos puede haber una entidad jurídica sin indicar. La ficha la muestra marcada; las listas y los filtros solo tienen en cuenta las que constan como «Sí», así que ahí no aparece.",
       "Cada registro guarda el usuario de red de quien lo crea o lo edita por última vez. Si su cuenta no lo tiene, la aplicación se lo dice y no guarda nada: pida a la administración de la Lanzadera que lo complete.",
       "Un registro no puede tener relacionados dos registros con el mismo número, aunque sean de distinto tipo. Si lo intenta, la aplicación le explica por qué no se añade la relación.",
       "Al subir un documento adjunto, la aplicación valida que el archivo no esté vacío, no supere los 25 MB y no repita el nombre de otro adjunto del mismo registro. La extensión se conserva tal cual; si no se puede guardar, se lo dice y no se sube. Si el almacén de documentos no está disponible temporalmente, las acciones de subida, descarga y eliminación de adjuntos quedan deshabilitadas de forma segura mientras los metadatos y relaciones permanecen accesibles.",
-      "La eliminación de registros es definitiva y únicamente se permite cuando el registro no tiene documentos adjuntos ni relaciones asociadas; al retirar todas las dependencias desde el panel izquierdo, la baja del registro queda habilitada.",
+      "La eliminación de un registro es definitiva e incluye sus documentos adjuntos y sus relaciones en ambos sentidos; los registros relacionados se conservan. Si los adjuntos o las relaciones no coinciden con los que se mostraban, no se elimina nada: la aplicación le enseña los recuentos nuevos y le pide que marque que los ha revisado. Si en ese momento se están guardando otros adjuntos o relaciones, tampoco se elimina nada y se le pide que lo intente de nuevo. Si el registro tiene adjuntos y el almacén de documentos no está disponible, tampoco se elimina nada.",
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
     ],
     revisado: {
@@ -160,7 +161,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
       "src/web/ficha/FormularioRegistro.tsx": "04f65d6c9ada",
       "src/web/ficha/ModalRegistro.tsx": "26e6816ec81d",
-      "src/web/ficha/ModalEliminarRegistro.tsx": "c958aed5fbd6",
+      "src/web/ficha/ModalEliminarRegistro.tsx": "3f1a90f7c46a",
       "src/web/ficha/ModalSubirAdjunto.tsx": "cba4b60b1cc6",
       "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",
       "src/web/ficha/ModalAnadirRelacion.tsx": "a1b98268178f",
@@ -280,7 +281,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     ],
     contenido: [
       "El acceso a Seguridad se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa con alta, edición en sitio, copia, baja segura y gestión de documentos adjuntos y relaciones, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
+      "La aplicación distingue dos perfiles: «Administrador» y «Miembro de Seguridad». Ambos perfiles acceden al buscador unificado, a las búsquedas avanzadas por tipo, a la ficha completa con alta, edición en sitio, copia, baja y gestión de documentos adjuntos y relaciones, a «Registros con relaciones», a «Anexos inalcanzables», a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra la franja superior de aviso, funciona estrictamente en solo lectura (ocultando los botones de alta, edición, copia, eliminación y gestión de adjuntos y relaciones) y registra cada consulta en la auditoría.",
       "Cuando se entra en modo «Actuar como» otra persona, cada operación de escritura sobre registros, documentos adjuntos o relaciones exige marcar antes la casilla de confirmación explícita y queda auditada indicando quién actúa y en nombre de qué persona.",
     ],

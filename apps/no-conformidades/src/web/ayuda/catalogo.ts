@@ -69,9 +69,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Un técnico busca y consulta las no conformidades de proyecto, sigue sus tareas y descarga los Excel y los informes. No cambia nada.",
       "Calidad y los administradores, además, dan de alta, editan y borran no conformidades, envían correos, gestionan los tipos, consultan los indicadores y trabajan con las auditorías.",
+      "Si ve bajo la cabecera «Entorno de pruebas: los datos no son reales.», está en una instalación de pruebas: lo que consulte o cambie en ella no afecta a los datos reales.",
     ],
     revisado: {
-      "src/web/App.tsx": "b8de56ee0f3c",
+      "src/web/App.tsx": "5d241a75b98b",
     },
   },
   {

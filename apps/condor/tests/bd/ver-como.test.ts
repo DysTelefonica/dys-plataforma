@@ -91,6 +91,62 @@ it.each([
   },
 );
 
+it.each(["PUT", "PATCH", "DELETE"] as const)(
+  "en modo ver, %s se rechaza, no se atiende y queda anotado",
+  async (method) => {
+    let atendida = false;
+    app.route({
+      method,
+      url: "/api/prueba",
+      handler: async () => {
+        atendida = true;
+        return {};
+      },
+    });
+    const headers = { ...(await suplantando("ver")), "sec-fetch-site": "same-origin" };
+    const res = await app.inject({ method, url: "/api/prueba", headers });
+    expect([res.statusCode, atendida]).toEqual([403, false]);
+    expect(await filas()).toEqual([fila({ metodo: method, ruta: "/api/prueba" })]);
+  },
+);
+
+it.each([
+  ["un HEAD", "HEAD", "/api/me", {}, 200],
+  ["una dirección de /api que no existe", "GET", "/api/no-existe", {}, 404],
+  [
+    "un rechazo por venir de otro sitio",
+    "POST",
+    "/api/me",
+    { "sec-fetch-site": "cross-site" },
+    403,
+  ],
+] as const)("%s queda anotado", async (_caso, method, url, extra, estado) => {
+  const headers = {
+    ...(await suplantando("actuar")),
+    "x-confirmar-actuar": "1",
+    ...extra,
+  };
+  expect((await app.inject({ method, url, headers })).statusCode).toBe(estado);
+  expect(await filas()).toEqual([fila({ modo: "actuar", metodo: method, ruta: url })]);
+});
+
+it("no se puede suplantar a un administrador general, y sí a quien solo administra Condor", async () => {
+  const suplantacion = {
+    actor_id_lanzadera: "7",
+    actor_nombre: "Persona Prueba09",
+    modo: "ver",
+  };
+  const permisos = { EsUsuarioAdministrador: true };
+  const pedir = async (admin_general: boolean) => {
+    const pase = await firmarPase(claves, permisos, { suplantacion, admin_general });
+    return app.inject({ url: "/api/me", headers: { [CABECERA_PASE]: pase } });
+  };
+  expect((await pedir(true)).statusCode).toBe(401);
+  expect(await filas()).toEqual([]);
+  expect((await pedir(false)).json().rol).toBe("administrador");
+  expect(await filas()).toEqual([fila({})]);
+});
+
 it("actuando y con la confirmación, el POST se atiende y queda anotado", async () => {
   app.post("/api/prueba", async () => ({ hecho: true }));
   const headers = {
