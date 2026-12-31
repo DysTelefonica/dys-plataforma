@@ -127,8 +127,12 @@ describe("lo que se elige", () => {
   it("decir que no requiere acciones avisa de que se cierra y de que las suyas se conservan", () => {
     const cierra = "Al grabar quedará cerrada en su fecha de apertura.";
     expect(avisoCierre("", "No", 0)).toBe(cierra);
-    expect(avisoCierre("Sí", "No", 1)).toBe(`${cierra} La acción que ya tiene se conserva.`);
-    expect(avisoCierre("Sí", "No", 2)).toBe(`${cierra} Las 2 acciones que ya tiene se conservan.`);
+    expect(avisoCierre("Sí", "No", 1)).toBe(
+      `${cierra} La acción que ya tiene se conserva, pero no se podrá cambiar.`,
+    );
+    expect(avisoCierre("Sí", "No", 2)).toBe(
+      `${cierra} Las 2 acciones que ya tiene se conservan, pero no se podrán cambiar.`,
+    );
     expect(avisoCierre("No", "No", 2)).toBeUndefined();
     expect(avisoCierre("Sí", "Sí", 2)).toBeUndefined();
   });

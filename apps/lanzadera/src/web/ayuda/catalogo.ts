@@ -90,7 +90,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/auth.ts": "74e6564785b8",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {
@@ -330,7 +330,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/SesionCaducada.tsx": "c11b132c1d9b",
       "src/web/sesion-caducada.ts": "fafc136d1f61",
-      "src/server/sesiones.ts": "9cd14faa7495",
+      "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
   {

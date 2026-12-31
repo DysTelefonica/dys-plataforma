@@ -216,7 +216,7 @@ export async function buildApp({
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo, usoTokens);
   registrarFicha(app, deps, usoTokens);
-  registrarAplicacionesAdmin(app, deps);
+  registrarAplicacionesAdmin(app, deps, entorno);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps, usoTokens);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));

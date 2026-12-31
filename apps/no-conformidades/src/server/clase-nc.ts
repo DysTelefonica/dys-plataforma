@@ -52,6 +52,13 @@ export type ClaseNc = {
   /** Por qué no se pueden cambiar sus acciones y sus tareas, o los documentos de la NC y de sus tareas. */
   sinAcciones(nc: FilaComun): string | undefined;
   sinDocumentos(nc: FilaComun): string | undefined;
+  /**
+   * Lo que se puede cambiar en una borrada, confirmándolo. «acciones»: añadir y eliminar acciones y tareas, y los
+   * documentos de estas; «documentos»: añadir uno a la NC.
+   */
+  enBorrada: readonly ("nota" | "control" | "acciones" | "documentos")[];
+  /** Una tarea terminada no se puede quedar sin documentos, tampoco confirmándolo. */
+  exigeEvidencia: boolean;
   /** Su código o su número. */
   nombre(nc: FilaComun): string;
   documentos: ClaseDocumentos;
@@ -99,6 +106,10 @@ export const NC_PROYECTO: ClaseNc = {
     original === null
       ? undefined
       : `Está vinculada a ${original}: los documentos son los de la original y se cambian allí.`,
+  // Form_FormNCProyecto.cls:376-379.
+  enBorrada: [],
+  // DocumentoProyectoOperaciones.cls:38-43.
+  exigeEvidencia: true,
   nombre: (nc: FilaNc) => String(nc.codigonoconformidad),
   documentos: DOCUMENTOS_PROYECTO,
   faltaGeneral: FALTA_GENERAL,
@@ -116,6 +127,9 @@ export const NC_PROYECTO: ClaseNc = {
   guardaMaximos: true,
 };
 
+const sinAccion = (nc: FilaNcAuditoria) =>
+  String(nc.requiereaccioncorrectiva ?? "").toLowerCase() === "no";
+
 export const NC_AUDITORIA: ClaseNc = {
   origen: AUDITORIA,
   calculo: calculoAuditoria,
@@ -132,12 +146,21 @@ export const NC_AUDITORIA: ClaseNc = {
   sinNota: () => undefined,
   // NCaUDITORIAOperaciones.cls:602: quiere impedirlo, pero compara «Sí» con un booleano y no lo consigue.
   sinControl: (nc: FilaNcAuditoria) =>
-    String(nc.requiereaccioncorrectiva ?? "").toLowerCase() === "no"
+    sinAccion(nc)
       ? "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General»."
       : undefined,
-  // No hay vinculadas, y el Access deja añadir acciones también a la que no las requiere.
-  sinAcciones: () => undefined,
+  // El Access cierra su pestaña, la única entrada a ellas (FuncionesGenerales.bas:2186-2189): tampoco se cambian las que
+  // ya tuviera.
+  sinAcciones: (nc: FilaNcAuditoria) =>
+    sinAccion(nc)
+      ? "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General»."
+      : undefined,
   sinDocumentos: () => undefined,
+  // Solo lo mira para editar una acción o una tarea (Form_FormNCAuditoriaAC.cls:135 y Form_FormNCAuditoriaAR.cls:135) y
+  // para cambiar o eliminar un documento de la NC (Form_FormNCAuditoriaDocumentos.cls:296 y 431).
+  enBorrada: ["nota", "control", "acciones", "documentos"],
+  // DocumentoAuditoriaOperaciones.cls:148-182 no lo mira.
+  exigeEvidencia: false,
   nombre: (nc: FilaNcAuditoria) => String(nc.numero ?? ""),
   documentos: DOCUMENTOS_AUDITORIA,
   faltaGeneral: FALTA_GENERAL_AUDITORIA,

@@ -12,10 +12,10 @@ import {
 import { idSchema } from "../shared/nc-proyecto.js";
 import { noValida } from "./acciones-proyecto.js";
 import { type ClaseNc, type FilaComun, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn, impedida, sinConfirmar } from "./confirmar.js";
 import type { Database } from "./db.js";
 import { SIN_ALMACEN } from "./documentos.js";
 import {
-  BORRADA,
   conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
@@ -50,6 +50,8 @@ import { esDeCalidad, firmante } from "./identidad.js";
 
 const ULTIMA_EVIDENCIA =
   "Es la única evidencia de una tarea terminada. Añada otra antes de eliminar esta.";
+const SIN_EVIDENCIA =
+  "Es la única evidencia de una tarea terminada. Si la elimina, la tarea se queda sin ninguna y sigue terminada.";
 export const COMPARTIDO =
   "El documento se ha eliminado. Su fichero se conserva: lo usa otro documento.";
 export const FICHERO_NO_ELIMINADO =
@@ -75,7 +77,7 @@ async function escribir(
       await clase.documentos.bloquear(trx, id);
       const nc = await clase.leer(trx, id);
       if (!nc) return rechazo(404, NO_EXISTE);
-      const motivo = nc.borrado !== 0 ? BORRADA : clase.sinDocumentos(nc);
+      const motivo = clase.sinDocumentos(nc);
       if (motivo) return rechazo(409, motivo);
       const { entrada, ...respuesta } = await cambio(trx, nc);
       if (entrada) await anotarHistorial(trx, { persona, ...entrada, log: clase.origen.log });
@@ -132,6 +134,7 @@ const sobreDocumento =
     clase: ClaseNc,
     { id: idNc, documento: id }: { id: number; documento: number },
     base: string,
+    confirmado: string,
     cambio: (
       trx: Transaction<Database>,
       d: Guardado,
@@ -143,6 +146,10 @@ const sobreDocumento =
     const documento = await leerDocumento(trx, clase, idNc, id);
     if (!documento) return rechazo(404, NO_EXISTE);
     const dueno = duenoDe(documento, idNc);
+    const deTarea = dueno.de === "idar";
+    const motivo = nc.borrado !== 0 && deTarea ? clase.sinAcciones(nc) : undefined;
+    const rechazada = impedida(clase, nc, "acciones", motivo, deTarea ? confirmado : undefined);
+    if (rechazada) return rechazada;
     const { titulo } = documento;
     if (titulo.trim() !== base.trim()) {
       const { log } = clase.origen;
@@ -165,8 +172,9 @@ const cambiarTitulo = (
   ids: { id: number; documento: number },
   base: string,
   nuevo: string,
+  confirmado: string,
 ) =>
-  sobreDocumento(clase, ids, base, async (trx, { id, titulo, archivo }, dueno) => {
+  sobreDocumento(clase, ids, base, confirmado, async (trx, { id, titulo, archivo }, dueno) => {
     const { tabla: donde, deQue } = clase.documentos;
     // Form_FormNCProyectoDocumentos.cls:376: tampoco si solo cambian las mayúsculas.
     if (nuevo.toLowerCase() === titulo.trim().toLowerCase()) {
@@ -214,7 +222,7 @@ export function rutasDocumentos(
   aceptarFormularios(rutas, carpeta);
 
   for (const url of [ruta, `${raiz}/:id/tareas/:tarea/documentos`]) {
-    rutas.post(url, async ({ identidad, params, body, log }, reply) => {
+    rutas.post(url, async ({ identidad, params, body, log, headers }, reply) => {
       if (!identidad || !db) throw new Error("Falta la identidad o la base de datos");
       const ids = z.object({ id: idSchema, tarea: idSchema.optional() }).safeParse(params);
       if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -230,7 +238,11 @@ export function rutasDocumentos(
         elegido,
         documentos,
         (guardar) =>
-          escribir(db, clase, id, persona, async (trx) => {
+          escribir(db, clase, id, persona, async (trx, nc) => {
+            const que = tarea === undefined ? "documentos" : "acciones";
+            const motivo = tarea === undefined ? undefined : clase.sinAcciones(nc);
+            const rechazada = impedida(clase, nc, que, motivo, confirmadoEn(headers));
+            if (rechazada) return rechazada;
             if (tarea !== undefined) {
               const { rows } = await sql`SELECT 1 FROM ${tabla(origen.tareas)} t
                 JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
@@ -253,7 +265,7 @@ export function rutasDocumentos(
 
   const idsDocumento = z.object({ id: idSchema, documento: idSchema });
 
-  rutas.put(rutaDocumento, async ({ identidad, params, body }, reply) => {
+  rutas.put(rutaDocumento, async ({ identidad, params, body, headers }, reply) => {
     if (!identidad || !db) throw new Error("Falta la identidad o la base de datos");
     const ids = idsDocumento.safeParse(params);
     if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -264,13 +276,13 @@ export function rutasDocumentos(
           clase,
           ids.data.id,
           firmante(identidad),
-          cambiarTitulo(clase, ids.data, data.base, data.titulo.trim()),
+          cambiarTitulo(clase, ids.data, data.base, data.titulo.trim(), confirmadoEn(headers)),
         )
       : SIN_LA_BASE;
     return reply.code(estado).send(cuerpo);
   });
 
-  rutas.delete(rutaDocumento, async ({ identidad, params, body, log }, reply) => {
+  rutas.delete(rutaDocumento, async ({ identidad, params, body, log, headers }, reply) => {
     if (!identidad || !db || !carpeta) throw new Error("Falta la identidad, la base o la carpeta");
     const ids = idsDocumento.safeParse(params);
     if (!ids.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -278,8 +290,11 @@ export function rutasDocumentos(
     if (!data) return reply.code(SIN_LA_BASE.estado).send(SIN_LA_BASE.cuerpo);
     let nombre = "";
     let carpetas: string[] = [];
-    const eliminar = sobreDocumento(clase, ids.data, data.base, async (trx, d, dueno, nc) => {
-      if (d.unicaEvidencia) return rechazo(409, ULTIMA_EVIDENCIA);
+    const si = confirmadoEn(headers);
+    const eliminar = sobreDocumento(clase, ids.data, data.base, si, async (trx, d, dueno, nc) => {
+      if (d.unicaEvidencia && clase.exigeEvidencia) return rechazo(409, ULTIMA_EVIDENCIA);
+      const falta = d.unicaEvidencia && sinConfirmar("evidencia", SIN_EVIDENCIA, si);
+      if (falta) return falta;
       nombre = d.nombreanexo ?? "";
       // Antes de eliminar la fila, que es la que dice dónde está.
       if (nombre !== "") carpetas = await documentos.ubicar(trx, d.id);
@@ -288,7 +303,8 @@ export function rutasDocumentos(
       const deQuien =
         dueno.de === "idnc" ? `de NC:${clase.nombre(nc)}` : `AR:${d.textoTarea ?? ""}`;
       const titulo = `Eliminación de Documento; ${d.titulo} ${deQuien}`;
-      return { estado: 200, cuerpo: {}, entrada: { ...dueno, titulo, linea: null } };
+      const linea = d.unicaEvidencia ? "Era la única evidencia de la tarea, ya terminada." : null;
+      return { estado: 200, cuerpo: {}, entrada: { ...dueno, titulo, linea } };
     });
     const persona = firmante(identidad);
     const { estado, cuerpo } = await escribir(db, clase, ids.data.id, persona, eliminar);

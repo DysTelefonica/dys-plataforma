@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 import { type Location, useNavigate } from "react-router";
 import type { CuerpoEscrituraRegistro } from "../../shared/escritura";
@@ -22,6 +22,8 @@ type Props = {
 export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, onCerrar }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  /** Closes, asking first if there is something to lose. */
+  const salirRef = useRef<() => void>(null);
 
   const mutacion = useMutation({
     mutationFn: ({
@@ -52,7 +54,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     },
   });
 
-  const { isPending, reset } = mutacion;
+  const { reset } = mutacion;
 
   useEffect(() => {
     if (!abierto) {
@@ -61,11 +63,14 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     }
     const alTecla = (evento: KeyboardEvent) => {
       if (evento.defaultPrevented) return;
-      if (evento.key === "Escape" && !isPending) onCerrar();
+      if (evento.key !== "Escape") return;
+      // Otherwise the same key press would also close the question it opens.
+      evento.preventDefault();
+      salirRef.current?.();
     };
     window.addEventListener("keydown", alTecla);
     return () => window.removeEventListener("keydown", alTecla);
-  }, [abierto, isPending, onCerrar, reset]);
+  }, [abierto, reset]);
 
   if (!abierto) return null;
 
@@ -85,12 +90,12 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       aria-modal="true"
       aria-labelledby="titulo-modal-registro"
       onClick={(e) => {
-        if (e.target === e.currentTarget && !mutacion.isPending) onCerrar();
+        if (e.target === e.currentTarget) salirRef.current?.();
       }}
       onKeyDown={(e) => {
-        if (e.key === "Escape" && !mutacion.isPending) {
+        if (e.key === "Escape") {
           e.preventDefault();
-          onCerrar();
+          salirRef.current?.();
         }
       }}
     >
@@ -103,7 +108,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
           <button
             type="button"
             className="btn-icono"
-            onClick={onCerrar}
+            onClick={() => salirRef.current?.()}
             disabled={mutacion.isPending}
             aria-label="Cerrar formulario de registro"
           >
@@ -123,6 +128,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
               mutacion.mutate({ idTipo, cuerpo, confirmarActuar, destino })
             }
             onCancelar={onCerrar}
+            salirRef={salirRef}
             variante="modal"
           />
         </div>
