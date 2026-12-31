@@ -14,6 +14,7 @@ export const APLICACIONES_OBLIGATORIAS = [
 	"lanzadera",
 	"seguridad",
 	"hps",
+	"condor",
 	"gestion-riesgos",
 ];
 
