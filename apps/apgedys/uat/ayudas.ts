@@ -107,8 +107,8 @@ export async function respuestaDeMe(
 
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
   await origen.screenshot({
-    path: join(EVIDENCIAS, `${id}${sufijo}.jpg`),
-    type: "jpeg",
+    path: join(EVIDENCIAS, `${id}${sufijo}.webp`),
+    type: "webp",
     quality: 80,
     animations: "disabled",
   });
