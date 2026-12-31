@@ -20,7 +20,7 @@ import {
   SIN_ALMACEN,
 } from "./adjuntos-escritura.js";
 import { errorDeConsulta, SIN_BD } from "./buscador.js";
-import type { Database } from "./db.js";
+import { type Database, ESPERA_MAXIMA, sinBloqueo } from "./db.js";
 import { cargarFichaRegistro, leerRegistroEditable } from "./ficha.js";
 
 const SI = "Sí";
@@ -67,9 +67,6 @@ function asignaciones(
   ];
 }
 
-const ESPERA_MAXIMA_BAJA = "3s";
-/** Lock wait that ran out, and deadlock: the transaction is rolled back and can be tried again. */
-const SIN_BLOQUEO = new Set(["55P03", "40P01"]);
 const GUARDANDO_A_LA_VEZ =
   "No se ha eliminado nada: en este momento alguien está guardando este registro, o un documento adjunto o una relación de cualquier otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.";
 
@@ -277,7 +274,7 @@ export function registrarEscritura(
       }
 
       const borrar = db.transaction().execute(async (trx) => {
-        await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA_BAJA}'`).execute(trx);
+        await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
         const { rows: existentes } = await sql<{ id: number }>`
           SELECT ${sql.ref(tipo.pk)}::int AS id
           FROM ${tablaLegacy(tipo)}
@@ -333,7 +330,7 @@ export function registrarEscritura(
         return { estado: "borrado" as const, adjuntos, relaciones, adjuntosBorrados };
       });
       const resultado = await borrar.catch((error: unknown) => {
-        if (!SIN_BLOQUEO.has((error as { code?: string } | null)?.code ?? "")) throw error;
+        if (!sinBloqueo(error)) throw error;
         return { estado: "ocupado" as const };
       });
 
