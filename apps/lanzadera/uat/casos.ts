@@ -327,6 +327,30 @@ export const CASOS: readonly Caso[] = [
       "DADA una pantalla de 390 px, CUANDO se abre «Registrar a una persona», ENTONCES no hay desplazamiento horizontal, el cuerpo del diálogo se desplaza con los botones siempre a la vista, los permisos van plegados por aplicación y un error de un campo lleva el foco a ese campo, que queda a la vista.",
   },
   {
+    id: "UAT-55",
+    titulo: "El acceso está preparado para escribir y la aplicación no guarda el correo",
+    criterio:
+      "DADA la página de acceso sin nada escrito, CUANDO se abre, a 1366 y a 390 píxeles, ENTONCES el foco está en el correo y los campos se identifican para que el navegador pueda ofrecer lo que la persona haya decidido guardar en él; CUANDO la sesión caduca, ENTONCES el correo ya está escrito y el foco está en la contraseña, salvo viendo a otra persona, que sale vacío y con el foco en el correo; y tras entrar y salir, la aplicación no ha guardado el correo ni la contraseña en el navegador.",
+  },
+  {
+    id: "UAT-56",
+    titulo: "Cerrar y volver a abrir el navegador",
+    criterio:
+      "DADA una persona que ha entrado, CUANDO cierra el navegador y lo vuelve a abrir dentro del plazo de la sesión, ENTONCES sigue dentro sin escribir la contraseña; y CUANDO pulsa «Cerrar sesión» y lo cierra y lo abre otra vez, ENTONCES la página de acceso le pide la contraseña.",
+  },
+  {
+    id: "UAT-57",
+    titulo: "Cerrar el cambio de contraseña sin guardar",
+    criterio:
+      "DADA una persona que ha escrito en los tres campos de «Cambiar contraseña», CUANDO cierra con «Cancelar», con la cruz o con Escape, a 1366 y a 390 píxeles, ENTONCES no se envía nada, la contraseña de antes sigue entrando, la que había escrito no entra, su sesión sigue abierta y, al volver a abrir el diálogo, los campos están vacíos.",
+  },
+  {
+    id: "UAT-58",
+    titulo: "El cambio de contraseña no se cierra mientras se envía",
+    criterio:
+      "DADA una persona que ha enviado el cambio de contraseña y espera la respuesta, CUANDO pulsa «Cancelar», la cruz o Escape, a 1366 y a 390 píxeles, ENTONCES el diálogo sigue abierto y acaba diciendo si la contraseña se ha cambiado; después de la respuesta, también si es un error, se puede cerrar.",
+  },
+  {
     id: "UAT-71",
     titulo: "Los totales reales de Expedientes en su tarjeta",
     criterio:

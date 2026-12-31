@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { CONTRASENA_MAX, CONTRASENA_MIN } from "../shared/personas";
 import { ApiError, cambiarContrasena } from "./api";
 import { Dialogo } from "./Dialogo";
@@ -49,7 +49,16 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
   const [nueva, setNueva] = useState("");
   const [repetida, setRepetida] = useState("");
   const [intentado, setIntentado] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
   const cambiar = useMutation({ mutationFn: () => cambiarContrasena(actual, nueva) });
+
+  /** Mientras se envía no se cierra: la contraseña podría cambiar sin que la persona lo supiera. */
+  function cerrar() {
+    if (!cambiar.isPending) return onCerrar();
+    // Con Escape el navegador ya lo ha cerrado cuando avisa: se vuelve a abrir, con lo escrito.
+    const dialogo = formulario.current?.closest("dialog");
+    if (dialogo && !dialogo.open) dialogo.showModal();
+  }
 
   const errores = {
     actual: !actual && "Escriba su contraseña actual.",
@@ -67,7 +76,7 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
   }
 
   return (
-    <Dialogo icono="lock" titulo="Cambiar contraseña" onCerrar={onCerrar}>
+    <Dialogo icono="lock" titulo="Cambiar contraseña" onCerrar={cerrar}>
       {cambiar.isSuccess ? (
         <>
           <div className="db">
@@ -88,7 +97,7 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
           </div>
         </>
       ) : (
-        <form onSubmit={enviar} noValidate>
+        <form onSubmit={enviar} noValidate ref={formulario}>
           <div className="db">
             <Campo
               etiqueta="Contraseña actual"
@@ -123,7 +132,7 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
             )}
           </div>
           <div className="dfoot">
-            <button className="btn" type="button" onClick={onCerrar}>
+            <button className="btn" type="button" onClick={cerrar} disabled={cambiar.isPending}>
               Cancelar
             </button>
             <button

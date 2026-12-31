@@ -88,7 +88,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/auth.ts": "74e6564785b8",
       "src/server/sesiones.ts": "9cd14faa7495",
     },
@@ -119,7 +119,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
     ],
     revisado: {
-      "src/web/Login.tsx": "7cdd4d1c9780",
+      "src/web/Login.tsx": "65e7a2323a4e",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -275,10 +275,10 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "La contraseña nueva lleva entre 12 y 200 caracteres, debe ser distinta de la actual y las dos copias deben coincidir. Evite palabras comunes, secuencias, repeticiones, su correo y el nombre de la aplicación: si es demasiado fácil de adivinar, el diálogo lo dice y puede escribir otra. Debajo de cada campo, un mensaje dice qué falla.",
       "Esta sesión sigue abierta; las que tuviera abiertas en otro sitio se cierran. Si se equivoca con la contraseña actual, el diálogo dice «La contraseña actual no es correcta.»; los fallos cuentan igual que al iniciar sesión y, si son muchos, bloquean el acceso un tiempo.",
-      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
+      "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
     ],
     revisado: {
-      "src/web/CambiarContrasena.tsx": "f0107087c2a9",
+      "src/web/CambiarContrasena.tsx": "7b37ab81c910",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
