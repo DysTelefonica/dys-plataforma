@@ -28,7 +28,7 @@ import {
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
-  "En modo «Ver como» o suplantación solo se permite consultar; no puede modificar riesgos.";
+  "En modo «Ver como» solo se permite consultar; no puede modificar riesgos.";
 export const ERROR_SIN_PERMISO_RIESGO =
   "No tiene permisos para modificar riesgos en esta gestión de riesgo.";
 export const ERROR_EDICION_NO_ACTIVA =
@@ -51,10 +51,10 @@ function parsearFechaLocal(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Rejects any impersonation / "Ver como" session on write routes BEFORE touching DB. */
+/** Rejects "Ver como" sessions on write routes BEFORE touching DB. */
 function obtenerIdentidadEscritura(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
-  if (request.identidad.suplantacion) {
+  if (request.identidad.suplantacion?.modo === "ver") {
     reply.code(403).send({ error: ERROR_SUPLANTACION_RIESGO, codigo: SUPLANTACION });
     return null;
   }
@@ -371,7 +371,7 @@ async function cargarOpcionesRiesgo(
     riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
   );
 
-  const puedeEditar = esEdicionActiva && !identidad.suplantacion;
+  const puedeEditar = esEdicionActiva && identidad.suplantacion?.modo !== "ver";
 
   const riesgosEliminablesIds = puedeEditar
     ? riesgosEdicion
@@ -581,8 +581,6 @@ async function crearRiesgoDb(
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): not yet.
-  const contingenciaFinal = body.contingencia?.trim() || "No";
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -603,7 +601,8 @@ async function crearRiesgoDb(
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
       ...datosRiesgo,
-      contingencia: contingenciaFinal,
+      // Whether it has a contingency plan (`Riesgo.cls:2592`): a new risk has none yet.
+      contingencia: "No",
       requiereplancontingencia: requierePlanContingencia,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,

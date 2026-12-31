@@ -12,6 +12,7 @@ import { Dialogo } from "./Dialogo";
 import { type Ajeno, Campo, RequiereControl } from "./NuevaCampos";
 
 const DEL_EXPEDIENTE = "Lo pone el expediente. Se puede cambiar.";
+const PROPUESTO = "No tenía: se propone el del expediente.";
 
 /** Los datos generales de una no conformidad, menos el expediente: los del alta y los de la edición. */
 export function Secciones({
@@ -22,7 +23,7 @@ export function Secciones({
   fijos = [],
   ajenos = {},
   conservaPlan = false,
-  calidadPropuesta = false,
+  propuestos = [],
 }: {
   datos: DatosAlta;
   poner: (cambios: Partial<ValoresAlta>) => void;
@@ -33,8 +34,8 @@ export function Secciones({
   ajenos?: Partial<Record<CampoAlta, Ajeno>>;
   /** Con «No», el plan escrito solo se oculta: se pregunta al grabar. */
   conservaPlan?: boolean;
-  /** No tenía responsable de Calidad y se ha puesto el del expediente. */
-  calidadPropuesta?: boolean;
+  /** Los que no tenían a nadie y llevan el del expediente. */
+  propuestos?: CampoAlta[];
 }) {
   const [cambio, setCambio] = useState<CambioControl>();
   const { valores } = datos;
@@ -80,8 +81,8 @@ export function Secciones({
           <Campo
             {...obligatorio("responsableCalidad")}
             ayuda={
-              calidadPropuesta
-                ? "No tenía: se propone el del expediente. Se puede cambiar."
+              propuestos.includes("responsableCalidad")
+                ? `${PROPUESTO} Se puede cambiar.`
                 : DEL_EXPEDIENTE
             }
           />
@@ -90,7 +91,9 @@ export function Secciones({
             ayuda={
               fijos.includes("jefeProyecto")
                 ? "Sale del expediente: cambia al elegir otro."
-                : DEL_EXPEDIENTE
+                : propuestos.includes("jefeProyecto")
+                  ? `${PROPUESTO} Se puede cambiar.`
+                  : DEL_EXPEDIENTE
             }
             falta={
               expediente !== undefined &&

@@ -48,6 +48,16 @@ it.each([
     "ALTER TABLE $ ALTER COLUMN idadjunto SET GENERATED ALWAYS",
   ],
   [
+    "una identidad certificada empieza en otro número",
+    "tbadjuntos",
+    "ALTER TABLE $ ALTER COLUMN idadjunto SET START WITH 1000",
+  ],
+  [
+    "una identidad certificada salta de dos en dos",
+    "tbadjuntos",
+    "ALTER TABLE $ ALTER COLUMN idadjunto SET INCREMENT BY 2",
+  ],
+  [
     "falta una identidad certificada",
     "tbadjuntos",
     "ALTER TABLE $ ALTER COLUMN idadjunto DROP IDENTITY",

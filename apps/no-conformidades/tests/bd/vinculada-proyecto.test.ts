@@ -268,6 +268,17 @@ describe("lo que se rechaza, sin guardar nada", () => {
     });
   });
 
+  it("400 con una descripción de solo espacios", async () => {
+    await seRechaza(
+      await original(),
+      { ...ALTA, descripcion: " \n " },
+      {
+        estado: 400,
+        cuerpo: { error: NO_VALIDO, campos: { descripcion: "Escriba la descripción" } },
+      },
+    );
+  });
+
   it("400 con un expediente sin código, una apertura anterior y un origen que no es de la lista ni de la original", async () => {
     await seRechaza(
       await original(),
@@ -467,6 +478,19 @@ describe("lo que se guarda", () => {
     expect(lineaNc?.[1]).toBe("Alta de Observación");
     expect(lineaNc).toContain("ESTADO:Cerrada");
     expect(lineaNc).toContain(`CodigoNoConformidadAsociada:${await codigoDe(id)}`);
+  });
+
+  it.each([
+    ["con sus apóstrofos, sus «;» y sus espacios", " L'avería; sigue ", " L'avería; sigue "],
+    ["aunque sea solo un apóstrofo", "'", "'"],
+    ["con los saltos de línea de siempre", "Una\nDos;", "Una\r\nDos;"],
+  ])("la descripción se guarda tal cual, %s", async (_caso, descripcion, guardada) => {
+    const id = await original();
+    const antes = await todo();
+    expect((await crear(id, { ...ALTA, descripcion })).estado).toBe(201);
+    const { ncs, log } = anadidas(antes, await todo());
+    expect(ncs).toMatchObject([{ descripcion: guardada }]);
+    expect(log.at(-1)?.linea).toContain(`\r\nDESCRIPCION:${guardada}\r\n`);
   });
 
   it("de una original vinculada se copia lo que guarda ella, no lo de la suya", async () => {

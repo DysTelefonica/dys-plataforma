@@ -1203,58 +1203,60 @@ describe("eliminar un documento", () => {
   });
 });
 
-describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta", () => {
-  const CON_DOCUMENTOS = {
-    error: "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-  };
-
-  it("con un documento suyo o de una de sus tareas, no; lo demás se puede cambiar", async () => {
-    const { id } = await nuevaNc();
-    await anadir(id, "Suyo");
-    const { id: otra, tarea } = await conTarea();
-    await delAccess({ idaccionrealizada: tarea });
-    for (const nc of [id, otra]) {
-      await seRechaza(() => cambiarTipo(nc, "OB"), 409, CON_DOCUMENTOS);
-      const { valores: base } = (await llamar("GET", `${RAIZ}/${nc}/edicion`)).cuerpo;
-      const cambio = { base, valores: { ...base, causa: "Otra" } };
-      expect((await llamar("PUT", `${RAIZ}/${nc}`, cambio)).estado).toBe(200);
+describe("cambiar el tipo de la NC, que conserva su número y con él la carpeta", () => {
+  it("con documentos suyos y de sus tareas también, y cada fichero sigue donde estaba", async () => {
+    const { id, tarea, carpeta } = await conTarea();
+    const suyo = (await anadir(id, "Suyo", pdf("a.pdf", "suyo"))).cuerpo;
+    const deTarea = (await anadirATarea(id, tarea, "De la tarea", pdf("b.pdf", "de la tarea")))
+      .cuerpo;
+    const antes = await enCarpeta();
+    expect(antes).toMatchObject({
+      [`${carpeta}/NC01/${suyo.archivo}`]: "suyo",
+      [`${carpeta}/NC01/AR01/${deTarea.archivo}`]: "de la tarea",
+    });
+    expect(await cambiarTipo(id, "OB")).toMatchObject({
+      estado: 200,
+      cuerpo: { tipo: "OB", numero: "1" },
+    });
+    expect(await enCarpeta()).toEqual(antes);
+    for (const [documento, contenido] of [
+      [suyo.id, "suyo"],
+      [deTarea.id, "de la tarea"],
+    ]) {
+      const url = `${RAIZ}/documentos/${documento}`;
+      const res = await app.inject({ url, headers: await cabeceras() });
+      expect([res.statusCode, res.body]).toEqual([200, contenido]);
     }
   });
 
-  it("sin documentos, sí: los de la auditoría y los de otra NC no cuentan", async () => {
+  it("los documentos de otra con el mismo número comparten carpeta, y ninguno pisa al otro", async () => {
     const donde = await nuevaAuditoria();
-    const { id } = await nuevaNc({}, donde);
-    const { id: otra } = await nuevaNc({ tipo: "OB" }, donde);
-    await delAccess({ idauditoria: donde.auditoria });
-    await delAccess({ idnoconformidad: otra });
-    expect(await cambiarTipo(id, "OB")).toMatchObject({
-      estado: 200,
-      cuerpo: { tipo: "OB", numero: "2" },
+    const [{ id }, { id: otra }] = [await nuevaNc({}, donde), await nuevaNc({ tipo: "OB" }, donde)];
+    const uno = (await anadir(id, "Uno", pdf("a.pdf", "de una"))).cuerpo.archivo;
+    expect((await cambiarTipo(id, "OP")).estado).toBe(200);
+    const dos = (await anadir(otra, "Uno", pdf("a.pdf", "de otra"))).cuerpo.archivo;
+    const tres = (await anadir(id, "Dos", pdf("a.pdf", "de una, luego"))).cuerpo.archivo;
+    expect(await enCarpeta()).toMatchObject({
+      [`${donde.carpeta}/NC01/${uno}`]: "de una",
+      [`${donde.carpeta}/NC01/${dos}`]: "de otra",
+      [`${donde.carpeta}/NC01/${tres}`]: "de una, luego",
     });
   });
 
-  it("a la vez que se le añade un documento: se rechaza o el documento va a la carpeta nueva", async () => {
-    const conOtra = async () => {
-      const donde = await nuevaAuditoria();
-      await nuevaNc({ tipo: "OB" }, donde);
-      return nuevaNc({}, donde);
-    };
-    const primera = await conOtra();
-    const [anadido, rechazado] = await enOrden(db, bloquearAuditoria(primera.auditoria), [
-      () => anadir(primera.id, "Uno"),
-      () => cambiarTipo(primera.id, "OB"),
-    ]);
-    expect([anadido?.estado, rechazado]).toEqual([201, { estado: 409, cuerpo: CON_DOCUMENTOS }]);
-
-    const segunda = await conOtra();
-    const [cambiado, despues] = await enOrden(db, bloquearAuditoria(segunda.auditoria), [
-      () => cambiarTipo(segunda.id, "OB"),
-      () => anadir(segunda.id, "Uno"),
-    ]);
-    expect([cambiado?.cuerpo.numero, despues?.estado]).toEqual(["2", 201]);
-    const { archivo } = despues?.cuerpo ?? {};
-    expect(archivo).toMatch(/^NC02_w\d+\.pdf$/);
-    expect((await enCarpeta())[`${segunda.carpeta}/NC02/${archivo}`]).toBe("contenido");
+  it("a la vez que se le añade un documento: se hacen las dos cosas, y va a la misma carpeta", async () => {
+    for (const primeroElTipo of [true, false]) {
+      const { id, auditoria, carpeta } = await nuevaNc();
+      const escrituras = [() => cambiarTipo(id, "OB"), () => anadir(id, "Uno")];
+      const respuestas = await enOrden(
+        db,
+        bloquearAuditoria(auditoria),
+        primeroElTipo ? escrituras : escrituras.toReversed(),
+      );
+      const [cambiado, anadido] = primeroElTipo ? respuestas : respuestas.toReversed();
+      expect([cambiado?.estado, cambiado?.cuerpo.numero, anadido?.estado]).toEqual([200, "1", 201]);
+      const { archivo } = anadido?.cuerpo ?? {};
+      expect((await enCarpeta())[`${carpeta}/NC01/${archivo}`]).toBe("contenido");
+    }
   });
 });
 

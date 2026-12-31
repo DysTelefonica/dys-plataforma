@@ -505,7 +505,8 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
     });
     await expect(botonQuitarCorrespondencia).toBeVisible();
 
-    // Add a second relation (seeded Certificados #1) directly from PanelDetalleRelaciones.
+    // The seeded Certificados #1 has the number of the related Correspondencia #1: rejected, as in the legacy.
+    // Then add Certificados #2 directly from PanelDetalleRelaciones.
     await botonAnadir.click();
     const modalAnadir = dialogoAnadirRelacion(p);
     await expect(modalAnadir).toBeVisible();
@@ -519,6 +520,16 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
       hasText: "#1 · Certificado seguridad sistema prueba 01",
     });
     await expect(candidato).toBeVisible();
+    await candidato.getByRole("button", { name: "Vincular", exact: true }).click();
+    await expect(modalAnadir.getByRole("alert")).toContainText("también es el n.º 1");
+    await captura(p, "FA04", "-mismo-numero");
+
+    await modalAnadir.getByLabel(/^Buscar registro/).fill("Certificado conformidad prueba 02");
+    await modalAnadir.getByRole("button", { name: "Buscar", exact: true }).click();
+    const segundo = modalAnadir.locator(".relacion-candidato-item", {
+      hasText: "#2 · Certificado conformidad prueba 02",
+    });
+    await expect(segundo).toBeVisible();
 
     const [respuestaAnadir] = await Promise.all([
       p.waitForResponse(
@@ -526,7 +537,7 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
           r.request().method() === "POST" &&
           new URL(r.url()).pathname === `/seguridad/api/registros/18/${nuevoId}/relaciones`,
       ),
-      candidato.getByRole("button", { name: "Vincular", exact: true }).click(),
+      segundo.getByRole("button", { name: "Vincular", exact: true }).click(),
     ]);
     expect(respuestaAnadir.status()).toBe(201);
     const relAnadida = (await respuestaAnadir.json()) as { idRelacion: number };
@@ -534,11 +545,11 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
     await expect(modalAnadir).toHaveCount(0);
     await expect(avisoEstado(p)).toContainText("Relación añadida correctamente.");
     await expect(detalle).toContainText("Registros relacionados (2)");
-    await expect(detalle.locator('a[href="/seguridad/registros/18/1"]')).toBeVisible();
+    await expect(detalle.locator('a[href="/seguridad/registros/18/2"]')).toBeVisible();
     await captura(p, "FA04", "-relaciones");
 
     // Remove the newly added relation via UI (DELETE -> 204).
-    await detalle.getByRole("button", { name: "Quitar relación con Certificados #1" }).click();
+    await detalle.getByRole("button", { name: "Quitar relación con Certificados #2" }).click();
     const modalQuitar = dialogoEliminarRelacion(p);
     await expect(modalQuitar).toBeVisible();
     const [respuestaQuitarSegunda] = await Promise.all([

@@ -1,8 +1,9 @@
+import { consultarDespliegueCompartido } from "@dys/ui/despliegue";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
 import type { TareasResumen } from "../shared/tareas";
-import { fetchTareasResumen } from "./api";
+import { fetchTareasResumen, fetchUltimoProyecto } from "./api";
 import { Icon } from "./Icon";
 import {
   ACTIVIDAD_INMEDIATA,
@@ -35,9 +36,11 @@ function EstadoTareas({ resumen }: { resumen: TareasResumen }) {
 function Tarjeta({
   entrada: e,
   resumenTareas,
+  ultimoProyecto,
 }: {
   entrada: Entrada;
   resumenTareas?: TareasResumen;
+  ultimoProyecto?: string | null;
 }) {
   const contenido = (
     <>
@@ -48,6 +51,9 @@ function Tarjeta({
         <b>{e.nombre}</b>
         <span className="sub">{e.descripcion}</span>
         {e.ruta === "/tareas" && resumenTareas && <EstadoTareas resumen={resumenTareas} />}
+        {e.ruta === "/ultimo-proyecto" && ultimoProyecto && (
+          <span className="tarjeta-estado">{ultimoProyecto}</span>
+        )}
         {!e.ruta && <small>Próximamente</small>}
       </span>
     </>
@@ -69,12 +75,14 @@ function Area({
   titulo,
   entradas,
   resumenTareas,
+  ultimoProyecto,
 }: {
   me: Me;
   id: string;
   titulo: string;
   entradas: readonly Entrada[];
   resumenTareas?: TareasResumen;
+  ultimoProyecto?: string | null;
 }) {
   const visibles = entradas.filter((e) => me.rol !== "tecnico" || !e.restringida);
   if (visibles.length === 0) return null;
@@ -84,7 +92,7 @@ function Area({
       <ul className="tarjetas">
         {visibles.map((e) => (
           <li key={e.nombre} className={e.destacada ? "doble" : undefined}>
-            <Tarjeta entrada={e} resumenTareas={resumenTareas} />
+            <Tarjeta entrada={e} resumenTareas={resumenTareas} ultimoProyecto={ultimoProyecto} />
           </li>
         ))}
       </ul>
@@ -99,6 +107,16 @@ export function Inicio({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchTareasResumen(signal),
     retry: false,
   });
+  const { data: ultimo } = useQuery({
+    queryKey: ["ultimo-proyecto"],
+    queryFn: ({ signal }) => fetchUltimoProyecto(signal),
+    retry: false,
+  });
+  // Shared with the header: a single request to the health endpoint.
+  const { data: version } = useQuery({
+    queryKey: ["version"],
+    queryFn: () => consultarDespliegueCompartido(),
+  });
 
   return (
     <>
@@ -109,6 +127,7 @@ export function Inicio({ me }: { me: Me }) {
         titulo="Actividad inmediata"
         entradas={ACTIVIDAD_INMEDIATA}
         resumenTareas={resumenTareas}
+        ultimoProyecto={ultimo?.nombreProyecto ?? ultimo?.proyecto}
       />
       <Area
         me={me}
@@ -118,6 +137,11 @@ export function Inicio({ me }: { me: Me }) {
       />
       {me.rol !== "tecnico" && (
         <Area me={me} id="gobierno" titulo="Gobierno y referencia" entradas={GOBIERNO_REFERENCIA} />
+      )}
+      {version && (
+        <p className="sub">
+          Versión: {version.commit ? `${version.commit} · ${version.corto}` : version.corto}
+        </p>
       )}
     </>
   );

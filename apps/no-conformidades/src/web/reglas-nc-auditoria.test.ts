@@ -7,7 +7,6 @@ import {
 } from "../shared/escritura-nc-auditoria";
 import {
   avisoCierre,
-  avisoNumero,
   comprobarAltaNc,
   comprobarEdicionNc,
   elegirAccion,
@@ -123,16 +122,6 @@ describe("lo que se elige", () => {
       requiereAccion: "Sí",
       requiereControlEficacia: "Sí",
     });
-  });
-
-  it("cambiar el tipo avisa de que cambia el número", () => {
-    expect(avisoNumero("NC", "OB", "3")).toBe(
-      "Al grabar cambia su número: deja de ser la 3 y toma el siguiente de las observaciones.",
-    );
-    expect(avisoNumero("NC", "OP", "3")).toContain("de las oportunidades de mejora.");
-    expect(avisoNumero("OB", "NC", "1")).toContain("de las no conformidades.");
-    expect(avisoNumero("NC", "NC", "3")).toBeUndefined();
-    expect(avisoNumero("NC", "", "3")).toBeUndefined();
   });
 
   it("decir que no requiere acciones avisa de que se cierra y de que las suyas se conservan", () => {
@@ -253,18 +242,20 @@ describe("lo que se dice al grabar", () => {
       estadoAntes: "ENEJECUCION",
       estado: "ENEJECUCION",
     };
-    expect(loGrabado(guardada, edicion, BASE, false)).toEqual({
+    expect(loGrabado(guardada, "2026_Externa", BASE, false)).toEqual({
       hecho: "Grabada: no conformidad 3 de 2026_Externa",
       ademas: undefined,
     });
-    const otra = { ...guardada, numero: "2", tipo: "OB", estado: "Cerrada" };
-    expect(loGrabado(otra, edicion, { ...SIN_ACCION, tipo: "OB" }, false)).toEqual({
-      hecho: "Grabada: observación 2 de 2026_Externa",
-      ademas: "Antes era la 3. Queda cerrada en su fecha de apertura.",
+    const otra = { ...guardada, tipo: "OB", estado: "Cerrada" };
+    expect(loGrabado(otra, "2026_Externa", { ...SIN_ACCION, tipo: "OB" }, false)).toEqual({
+      hecho: "Grabada: observación 3 de 2026_Externa",
+      ademas: "Queda cerrada en su fecha de apertura.",
     });
     const reabierta = { ...guardada, estadoAntes: "Cerrada" };
-    expect(loGrabado(reabierta, edicion, BASE, false).ademas).toBe("Ha dejado de estar cerrada.");
+    expect(loGrabado(reabierta, "2026_Externa", BASE, false).ademas).toBe(
+      "Ha dejado de estar cerrada.",
+    );
     const alCerrar = { ...guardada, estadoAntes: "CERRADAPTECE", estado: "Cerrada" };
-    expect(loGrabado(alCerrar, edicion, BASE, false).ademas).toBe("Pasa a estar cerrada.");
+    expect(loGrabado(alCerrar, "2026_Externa", BASE, false).ademas).toBe("Pasa a estar cerrada.");
   });
 });

@@ -21,6 +21,7 @@ import {
 } from "../shared/proyectos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
+import { type AccionPlan, calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad } from "./identidad.js";
 import {
   calcularFechaMaxPrimeraEdicion,
@@ -29,12 +30,14 @@ import {
   detectarEnUte,
   esRiesgoBibliotecaParaRetipificar,
   mismoTextoNormalizado,
+  priorizacionPropuesta,
   siguienteCodigoRiesgo,
   siguienteCodigoRiesgoOferta,
   validarDatosGestion,
   validarRiesgoOferta,
 } from "./proyectos-escritura-logica.js";
 import { escaparLike, esSi, fechaIso } from "./publicabilidad.js";
+import { calcularCodigoUnico } from "./riesgos-logica.js";
 
 const ID_APLICACION_RIESGOS = 5;
 const LIMITE_EXPEDIENTES = 50;
@@ -694,7 +697,7 @@ async function cargarContextoEdicionUnoOferta(db: Kysely<Database>, idProyecto: 
   const [proyecto, ediciones] = await Promise.all([
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idproyecto", "proyecto", "juridica", "requiereriesgodebiblioteca"])
+      .select(["idproyecto", "requiereriesgodebiblioteca"])
       .where("idproyecto", "=", idProyecto)
       .executeTakeFirst(),
     db
@@ -730,6 +733,75 @@ async function buscarRiesgoBiblioteca(db: Kysely<Database>, codigo: string | nul
   );
 }
 
+/**
+ * Creates the project risk of a transferred offer risk (`RiesgoExterno.cls:996`). For origin
+ * "Oferta" the legacy leaves empty who detected it, so it is born incomplete and unpublishable.
+ */
+async function insertarRiesgoTrasladado(
+  trx: Transaction<Database>,
+  idProyecto: number,
+  idEdicion: number,
+  existentes: Awaited<ReturnType<typeof cargarRiesgosEdicion>>,
+  body: CrearRiesgoOfertaBody,
+  { requiereBiblioteca, codigo }: { requiereBiblioteca: boolean; codigo: string | null },
+) {
+  const codigoRiesgo = siguienteCodigoRiesgo(existentes.map((r) => r.codigoriesgo));
+  const datos = {
+    descripcion: body.descripcion,
+    causaraiz: requiereBiblioteca ? body.causaRaiz?.trim() || null : null,
+    fechadetectado: parsearFechaLocal(body.fechaDetectado),
+  };
+  return trx
+    .insertInto("gestion_riesgos_legacy.tbriesgos")
+    .values({
+      ...datos,
+      idedicion: idEdicion,
+      codigounico: calcularCodigoUnico(idProyecto, codigoRiesgo),
+      codigoriesgo: codigoRiesgo,
+      priorizacion: requiereBiblioteca ? null : priorizacionPropuesta(existentes),
+      requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
+      codriesgobiblioteca: codigo,
+      contingencia: "No",
+      requiereplancontingencia: "No",
+      estado: calcularEstadoRiesgo(datos),
+      fechaestado: fechaIso(new Date()),
+      riesgopendienteretipificacion: "No",
+      origen: "Oferta",
+      hayerrorenriesgo: "No",
+    })
+    .returning(["idriesgo", "codigoriesgo"])
+    .executeTakeFirstOrThrow();
+}
+
+const cargarRiesgosEdicion = (db: Kysely<Database>, idEdicion: number) =>
+  db
+    .selectFrom("gestion_riesgos_legacy.tbriesgos")
+    .selectAll()
+    .where("idedicion", "=", idEdicion)
+    .execute();
+
+/** Actions of each mitigation plan of a risk. */
+async function cargarPlanesMitigacion(
+  trx: Transaction<Database>,
+  idRiesgo: number,
+): Promise<AccionPlan[][]> {
+  const acciones = await trx
+    .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigacionppal as p")
+    .innerJoin(
+      "gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle as d",
+      "d.idmitigacion",
+      "p.idmitigacion",
+    )
+    .select(["p.idmitigacion", "d.fechainicio", "d.fechafinprevista", "d.fechafinreal"])
+    .where("p.idriesgo", "=", idRiesgo)
+    .execute();
+  const planes = new Map<number, AccionPlan[]>();
+  for (const a of acciones) {
+    planes.set(a.idmitigacion, [...(planes.get(a.idmitigacion) ?? []), a]);
+  }
+  return [...planes.values()];
+}
+
 async function crearRiesgoOfertaDb(
   db: Kysely<Database>,
   usuarioNombre: string,
@@ -748,11 +820,7 @@ async function crearRiesgoOfertaDb(
       .select(["idriesgoext", "codriesgo", "descripcion"])
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbriesgos")
-      .select(["idriesgo", "codigoriesgo", "descripcion"])
-      .where("idedicion", "=", edicion.idedicion)
-      .execute(),
+    cargarRiesgosEdicion(db, edicion.idedicion),
     buscarRiesgoBiblioteca(db, body.codRiesgoBiblioteca),
   ]);
 
@@ -783,11 +851,13 @@ async function crearRiesgoOfertaDb(
     requiereRiesgoDeBiblioteca: requiereBiblioteca,
     codRiesgoBiblioteca: codBibLimpio,
     esRiesgoBibliotecaParaRetipificar: esRetipificar,
-    existeDuplicadoEnOferta: ofertasExistentes.some((o) =>
-      mismoTextoNormalizado(o.descripcion, body.descripcion),
-    ),
-    existeDuplicadoEnRiesgosEdicion: riesgosExistentes.some((r) =>
-      mismoTextoNormalizado(r.descripcion, body.descripcion),
+    existeDuplicadoEnOferta:
+      !requiereBiblioteca &&
+      ofertasExistentes.some((o) => mismoTextoNormalizado(o.descripcion, body.descripcion)),
+    existeDuplicadoEnRiesgosEdicion: riesgosExistentes.some(
+      (r) =>
+        mismoTextoNormalizado(r.descripcion, body.descripcion) &&
+        (!requiereBiblioteca || mismoTextoNormalizado(r.causaraiz, body.causaRaiz)),
     ),
   });
 
@@ -800,58 +870,22 @@ async function crearRiesgoOfertaDb(
     ofertasExistentes.map((o) => o.codriesgo ?? ""),
   );
   const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
-  const prefijoProyecto = proyecto.proyecto?.trim() || `PRY-${proyecto.idproyecto}`;
+  // The legacy only asks for the root cause in projects that use the library.
+  const causaRaiz = requiereBiblioteca ? body.causaRaiz?.trim() || null : null;
 
   const resultado = await db.transaction().execute(async (trx) => {
     let idRiesgoTrasladado: number | null = null;
     let codigoRiesgoTrasladado: string | null = null;
 
     if (body.trasladar === "Sí") {
-      const codigoRiesgo = siguienteCodigoRiesgo(riesgosExistentes.map((r) => r.codigoriesgo));
-      const riesgoInsertado = await trx
-        .insertInto("gestion_riesgos_legacy.tbriesgos")
-        .values({
-          idedicion: edicion.idedicion,
-          codigounico: `${prefijoProyecto}-${codigoRiesgo}`,
-          codigoriesgo: codigoRiesgo,
-          fechadetectado: fechaDetectadoDate,
-          detectadopor: usuarioNombre,
-          entidaddetecta: proyecto.juridica,
-          plazo: null,
-          calidad: null,
-          coste: null,
-          impactoglobal: null,
-          vulnerabilidad: null,
-          valoracion: null,
-          mitigacion: null,
-          contingencia: null,
-          requiereplancontingencia: "No",
-          descripcion: body.descripcion,
-          causaraiz: body.causaRaiz?.trim() || null,
-          estado: "Abierto",
-          fechaestado: hoyIso,
-          priorizacion: null,
-          fechamaterializado: null,
-          fecharetirado: null,
-          fechacerrado: null,
-          fechamitigacionaceptar: null,
-          justificacionaceptacionriesgo: null,
-          fechajustificacionaceptacionriesgo: null,
-          fechaaprobacionaceptacionporcalidad: null,
-          fecharechazoaceptacionporcalidad: null,
-          justificacionretiroriesgo: null,
-          fechajustificacionretiroriesgo: null,
-          fechaaprobacionretiroporcalidad: null,
-          fecharechazoretiroporcalidad: null,
-          requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
-          codriesgobiblioteca: bibliotecaRow?.codigo?.trim() || codBibLimpio,
-          riesgopendienteretipificacion: "No",
-          origen: "Oferta",
-          hayerrorenriesgo: "No",
-          idriesgoprincipal: null,
-        })
-        .returning(["idriesgo", "codigoriesgo"])
-        .executeTakeFirstOrThrow();
+      const riesgoInsertado = await insertarRiesgoTrasladado(
+        trx,
+        idProyecto,
+        edicion.idedicion,
+        riesgosExistentes,
+        body,
+        { requiereBiblioteca, codigo: bibliotecaRow?.codigo?.trim() || codBibLimpio },
+      );
 
       idRiesgoTrasladado = riesgoInsertado.idriesgo;
       codigoRiesgoTrasladado = riesgoInsertado.codigoriesgo;
@@ -865,7 +899,7 @@ async function crearRiesgoOfertaDb(
         origen: body.origen?.trim() || "Oferta",
         idedicion: edicion.idedicion,
         descripcion: body.descripcion,
-        causaraiz: body.causaRaiz?.trim() || null,
+        causaraiz: causaRaiz,
         fechadetectado: fechaDetectadoDate,
         fechaaltaregistro: ahora,
         usuarioregistra: usuarioNombre,
@@ -933,11 +967,7 @@ async function actualizarRiesgoOfertaDb(
       .select(["idriesgoext", "codriesgo", "descripcion"])
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbriesgos")
-      .select(["idriesgo", "codigoriesgo", "descripcion"])
-      .where("idedicion", "=", edicion.idedicion)
-      .execute(),
+    cargarRiesgosEdicion(db, edicion.idedicion),
     buscarRiesgoBiblioteca(db, body.codRiesgoBiblioteca),
   ]);
 
@@ -975,13 +1005,17 @@ async function actualizarRiesgoOfertaDb(
     requiereRiesgoDeBiblioteca: requiereBiblioteca,
     codRiesgoBiblioteca: codBibLimpio,
     esRiesgoBibliotecaParaRetipificar: esRetipificar,
-    existeDuplicadoEnOferta: ofertasExistentes.some(
-      (o) =>
-        o.idriesgoext !== idRiesgoExt && mismoTextoNormalizado(o.descripcion, body.descripcion),
-    ),
+    existeDuplicadoEnOferta:
+      !requiereBiblioteca &&
+      ofertasExistentes.some(
+        (o) =>
+          o.idriesgoext !== idRiesgoExt && mismoTextoNormalizado(o.descripcion, body.descripcion),
+      ),
     existeDuplicadoEnRiesgosEdicion: riesgosExistentes.some(
       (r) =>
-        r.idriesgo !== actual.idriesgo && mismoTextoNormalizado(r.descripcion, body.descripcion),
+        r.idriesgo !== actual.idriesgo &&
+        mismoTextoNormalizado(r.descripcion, body.descripcion) &&
+        (!requiereBiblioteca || mismoTextoNormalizado(r.causaraiz, body.causaRaiz)),
     ),
   });
 
@@ -1007,7 +1041,7 @@ async function actualizarRiesgoOfertaDb(
   }
 
   const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
-  const prefijoProyecto = proyecto.proyecto?.trim() || `PRY-${proyecto.idproyecto}`;
+  const causaRaiz = requiereBiblioteca ? body.causaRaiz?.trim() || null : null;
   const codBibFinal = bibliotecaRow?.codigo?.trim() || codBibLimpio;
 
   const resultado = await db.transaction().execute(async (trx) => {
@@ -1018,62 +1052,34 @@ async function actualizarRiesgoOfertaDb(
         : null;
 
     if (body.trasladar === "Sí" && actual.idriesgo == null) {
-      const codigoRiesgo = siguienteCodigoRiesgo(riesgosExistentes.map((r) => r.codigoriesgo));
-      const riesgoInsertado = await trx
-        .insertInto("gestion_riesgos_legacy.tbriesgos")
-        .values({
-          idedicion: edicion.idedicion,
-          codigounico: `${prefijoProyecto}-${codigoRiesgo}`,
-          codigoriesgo: codigoRiesgo,
-          fechadetectado: fechaDetectadoDate,
-          detectadopor: usuarioNombre,
-          entidaddetecta: proyecto.juridica,
-          plazo: null,
-          calidad: null,
-          coste: null,
-          impactoglobal: null,
-          vulnerabilidad: null,
-          valoracion: null,
-          mitigacion: null,
-          contingencia: null,
-          requiereplancontingencia: "No",
-          descripcion: body.descripcion,
-          causaraiz: body.causaRaiz?.trim() || null,
-          estado: "Abierto",
-          fechaestado: hoyIso,
-          priorizacion: null,
-          fechamaterializado: null,
-          fecharetirado: null,
-          fechacerrado: null,
-          fechamitigacionaceptar: null,
-          justificacionaceptacionriesgo: null,
-          fechajustificacionaceptacionriesgo: null,
-          fechaaprobacionaceptacionporcalidad: null,
-          fecharechazoaceptacionporcalidad: null,
-          justificacionretiroriesgo: null,
-          fechajustificacionretiroriesgo: null,
-          fechaaprobacionretiroporcalidad: null,
-          fecharechazoretiroporcalidad: null,
-          requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
-          codriesgobiblioteca: codBibFinal,
-          riesgopendienteretipificacion: "No",
-          origen: "Oferta",
-          hayerrorenriesgo: "No",
-          idriesgoprincipal: null,
-        })
-        .returning(["idriesgo", "codigoriesgo"])
-        .executeTakeFirstOrThrow();
+      const riesgoInsertado = await insertarRiesgoTrasladado(
+        trx,
+        idProyecto,
+        edicion.idedicion,
+        riesgosExistentes,
+        body,
+        { requiereBiblioteca, codigo: codBibFinal },
+      );
 
       idRiesgoTrasladado = riesgoInsertado.idriesgo;
       codigoRiesgoTrasladado = riesgoInsertado.codigoriesgo;
     } else if (body.trasladar === "Sí" && actual.idriesgo != null) {
+      const cambios = {
+        descripcion: body.descripcion,
+        ...(requiereBiblioteca && { causaraiz: causaRaiz }),
+        fechadetectado: fechaDetectadoDate,
+        codriesgobiblioteca: codBibFinal,
+      };
+      const vinculado = riesgosExistentes.find((r) => r.idriesgo === actual.idriesgo);
       await trx
         .updateTable("gestion_riesgos_legacy.tbriesgos")
         .set({
-          descripcion: body.descripcion,
-          causaraiz: body.causaRaiz?.trim() || null,
-          fechadetectado: fechaDetectadoDate,
-          codriesgobiblioteca: codBibFinal,
+          ...cambios,
+          estado: calcularEstadoRiesgo(
+            { ...vinculado, ...cambios },
+            await cargarPlanesMitigacion(trx, actual.idriesgo),
+          ),
+          fechaestado: hoyIso,
         })
         .where("idriesgo", "=", actual.idriesgo)
         .execute();
@@ -1096,7 +1102,7 @@ async function actualizarRiesgoOfertaDb(
         idriesgo: idRiesgoTrasladado,
         origen: body.origen?.trim() || actual.origen || "Oferta",
         descripcion: body.descripcion,
-        causaraiz: body.causaRaiz?.trim() || null,
+        causaraiz: requiereBiblioteca ? causaRaiz : actual.causaraiz,
         fechadetectado: fechaDetectadoDate,
         trasladar: body.trasladar,
         motivonointegrado: body.trasladar === "No" ? body.motivoNoIntegrado?.trim() || null : null,
