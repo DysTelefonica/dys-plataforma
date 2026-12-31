@@ -261,7 +261,8 @@ const mal = (campos: object) => ({
 });
 const NO_EXISTE = { error: "No existe o ya no está." };
 const BORRADA = { error: "Está borrada. Para cambiarla, primero hay que habilitarla." };
-const REPETIDO = mal({ titulo: "Ya hay otro documento con ese título" });
+const repetido = (donde: string) =>
+  mal({ titulo: `Ya hay otro documento con ese título ${donde}` });
 const cambiada = (que: string, ahora: object) => ({
   error: `No se ha grabado: Persona Prueba04 ha cambiado ${que}.`,
   codigo: "cambiada",
@@ -969,12 +970,20 @@ describe("añadir un documento", () => {
     },
   );
 
-  it("un título no se repite entre los de la NC ni entre los de la tarea; lo que falta se dice", async () => {
-    const { id, tarea } = await conTarea();
+  it("un título no se repite entre los de la NC y los de sus tareas; lo que falta se dice", async () => {
+    const { id, auditoria, tarea } = await conTarea();
     expect((await anadir(id, "Título ñ")).estado).toBe(201);
-    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, REPETIDO);
-    expect((await anadirATarea(id, tarea, "Título ñ")).estado).toBe(201);
-    await seRechaza(() => anadirATarea(id, tarea, "título ñ"), 400, REPETIDO);
+    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, repetido("en la no conformidad"));
+    await seRechaza(
+      () => anadirATarea(id, tarea, "título ñ"),
+      400,
+      repetido("en la no conformidad"),
+    );
+    expect((await anadirATarea(id, tarea, "De la tarea")).estado).toBe(201);
+    await seRechaza(() => anadir(id, "DE LA TAREA"), 400, repetido("en la tarea 1.1"));
+    // Al añadir, los de la propia auditoría no cuentan.
+    await delAccess({ idauditoria: auditoria, documento: "Informe" });
+    expect((await anadir(id, "Informe")).estado).toBe(201);
     const nada = mal({ titulo: "Escriba el título", fichero: "Elija un fichero" });
     await seRechaza(() => anadir(id, " ", ""), 400, nada);
     const { tarea: ajena } = await conTarea();
@@ -1021,14 +1030,17 @@ describe("cambiar el título de un documento", () => {
     const deNc = await delAccess({ idnoconformidad: id, nombreanexo: "NC01_01.pdf" });
     await delAccess({ idnoconformidad: id, documento: "Otro" });
     const deTarea = await delAccess({ idaccionrealizada: tarea });
-    await seRechaza(() => renombrar(id, deNc, "Antiguo", "OTRO"), 400, REPETIDO);
+    for (const suyo of [deNc, deTarea]) {
+      const pedir = () => renombrar(id, suyo, "Antiguo", "OTRO");
+      await seRechaza(pedir, 400, repetido("en la no conformidad"));
+    }
     const antes = await todo();
     expect(await renombrar(id, deNc, "Antiguo", " Nuevo ", { sub: "4" })).toEqual({
       estado: 200,
       cuerpo: { id: deNc, titulo: "Nuevo", archivo: "NC01_01.pdf" },
     });
-    expect((await renombrar(id, deTarea, "Antiguo", "Otro")).estado).toBe(200);
-    const cambios = { [deNc]: { documento: "Nuevo" }, [deTarea]: { documento: "Otro" } };
+    expect((await renombrar(id, deTarea, "Antiguo", "Libre")).estado).toBe(200);
+    const cambios = { [deNc]: { documento: "Nuevo" }, [deTarea]: { documento: "Libre" } };
     await soloCambia(antes, { tbdocumentosauditorias: cambios }, { tblogauditoria: 2 });
     expect(await historial("idnc", id)).toMatchObject([
       {
@@ -1040,6 +1052,30 @@ describe("cambiar el título de un documento", () => {
     const ahora = cambiada("esta no conformidad", { titulo: "Nuevo" });
     await seRechaza(() => renombrar(id, deNc, "Antiguo", "Mío"), 409, ahora);
     await seRechaza(() => eliminar(id, deNc), 409, ahora);
+  });
+
+  it("tampoco se le puede poner el de uno de la propia auditoría, aunque se añada a la vez", async () => {
+    const { id, auditoria, tarea } = await conTarea();
+    const deNc = await delAccess({ idnoconformidad: id });
+    const deTarea = await delAccess({ idaccionrealizada: tarea, documento: "Suyo" });
+    const respuestas = await enOrden(db, bloquearAuditoria(auditoria), [
+      () =>
+        mandar("POST", `/api/auditorias/${auditoria}/documentos`, {
+          titulo: "Informe",
+          fichero: pdf(),
+        }),
+      () => renombrar(id, deNc, "Antiguo", "INFORME", { sub: "4" }),
+    ]);
+    expect(respuestas).toMatchObject([
+      { estado: 201 },
+      { estado: 400, cuerpo: repetido("en la auditoría") },
+    ]);
+    await seRechaza(
+      () => renombrar(id, deTarea, "Suyo", "informe"),
+      400,
+      repetido("en la auditoría"),
+    );
+    expect(await una("tbdocumentosauditorias", deNc)).toMatchObject({ documento: "Antiguo" });
   });
 
   it("404 si es de otra NC o de la auditoría", async () => {
@@ -1126,7 +1162,7 @@ describe("eliminar un documento", () => {
     const { id, carpeta, tarea: una } = await conTarea();
     const otra = await nuevaTarea(await nuevaAccion(id, { naccion: 2, accioncorrectiva: "Otra" }));
     const suya = `${carpeta}/NC01/AR01`;
-    const [a, b] = [await anadirATarea(id, una, "Uno"), await anadirATarea(id, otra, "Uno")];
+    const [a, b] = [await anadirATarea(id, una, "Uno"), await anadirATarea(id, otra, "Dos")];
     expect(Object.keys(await enCarpeta())).toEqual(
       expect.arrayContaining([`${suya}/${a.cuerpo.archivo}`, `${suya}/${b.cuerpo.archivo}`]),
     );

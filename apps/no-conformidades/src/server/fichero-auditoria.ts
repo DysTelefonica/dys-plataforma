@@ -16,6 +16,7 @@ import {
   estaMontada,
   falloDelAlmacen,
   partesDe,
+  titulosDeAuditoria,
 } from "./fichero-proyecto.js";
 
 /*
@@ -260,6 +261,10 @@ export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
     // carpeta: `NC01_w7`, `AR01_w8`.
     return { id, nombre: `${subcarpeta.at(-1)}_w${id}`, subcarpeta };
   },
+  // Form_FormNCAuditoriaDocumentos.cls:386 y DocumentoAuditoriaOperaciones.cls:222. Al añadir uno no los mira (:123).
+  otrosAlCambiar: (nc) =>
+    titulosDeAuditoria(sql`(SELECT n.idauditoria
+      FROM noconformidades_legacy.tbnoconformidadesauditoria n WHERE n.id = ${nc})`),
   ubicar: leerCarpetas,
   estaCompartido: async (db, nombre, carpetas) =>
     (await leerCompartidos(db, carpetas, [nombre])).length > 0,

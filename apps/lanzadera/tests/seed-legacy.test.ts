@@ -92,7 +92,8 @@ describe("la siembra escribe el catálogo, las personas y los permisos en la ré
         tienequecambiarlacontrasenia: -1,
         usuarioimborrable: 0,
         passwordnuncacaduca: 0,
-        mantenerlanzaderaabierta: 0,
+        mantenerlanzaderaabierta: -1,
+        observaciones: null,
         paratareasprogramadas: 0,
       });
       expect(typeof fila?.permisosasignados).toBe("number");

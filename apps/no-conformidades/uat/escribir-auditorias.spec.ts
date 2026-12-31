@@ -232,7 +232,7 @@ test(titulo("AE05"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await campo(p, "Título").fill("INFORME DEL AUDITOR");
   await boton(p, "Grabar").click();
   await expect(campo(p, "Título")).toHaveAccessibleDescription(
-    "Ya hay otro documento con ese título",
+    "Ya hay otro documento con ese título en la auditoría",
   );
   await boton(p, "Cancelar").click();
   await boton(p, "Salir sin grabar").click();

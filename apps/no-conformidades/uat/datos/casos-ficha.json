@@ -12,7 +12,7 @@
     "area": "Vinculadas",
     "audiencia": "usuario",
     "titulo": "Una vinculada a otra",
-    "criterio": "DADA una no conformidad vinculada, CUANDO se abre, ENTONCES enseña su propio estado y, aparte, el de la original, dice qué datos son de ella y enlaza a su ficha.",
+    "criterio": "DADA una no conformidad vinculada, CUANDO se abre, ENTONCES enseña el estado de la original, dice qué datos son de ella y enlaza a su ficha, también desde las acciones.",
     "ref": "NC-058"
   },
   {

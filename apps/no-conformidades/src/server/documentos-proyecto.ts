@@ -33,9 +33,11 @@ import {
   conFichero,
   type Documento,
   type Dueno,
+  EN_LA_NC,
   estaMontada,
   ficheroDe,
   textoDe,
+  titulosDeNc,
 } from "./fichero-proyecto.js";
 import { anotarHistorial, type EntradaHistorial, textoHistorialDocumento } from "./historial.js";
 import { esDeCalidad, firmante } from "./identidad.js";
@@ -60,18 +62,17 @@ export const SIN_LA_BASE: Respuesta = {
 /** Lo ya escrito, con lo que se anota, o el rechazo. */
 type Escrita = Respuesta & { entrada?: Omit<EntradaHistorial, "persona"> };
 
-/** Con la NC bloqueada: escribe y lo anota, todo o nada. `conFichero`, si se guarda o se borra uno. */
+/** Con la NC bloqueada: escribe y lo anota, todo o nada. */
 async function escribir(
   db: Kysely<Database>,
   clase: ClaseNc,
   id: number,
   persona: number,
-  conFichero: boolean,
   cambio: (trx: Transaction<Database>, nc: FilaComun) => Promise<Escrita>,
 ): Promise<Respuesta> {
   try {
     return await enTransaccion(db, [], async (trx) => {
-      if (conFichero) await clase.documentos.bloquear(trx, id);
+      await clase.documentos.bloquear(trx, id);
       const nc = await clase.leer(trx, id);
       if (!nc) return rechazo(404, NO_EXISTE);
       const motivo = nc.borrado !== 0 ? BORRADA : clase.sinDocumentos(nc);
@@ -83,7 +84,7 @@ async function escribir(
   } catch (error) {
     // El Access, que no bloquea la NC, puede haber guardado a la vez uno con ese título.
     const repetido = error instanceof pg.DatabaseError && error.constraint === "tbncdocumentos_sec";
-    if (repetido) return noValida({ titulo: MENSAJES_DOCUMENTO.repetido });
+    if (repetido) return noValida({ titulo: MENSAJES_DOCUMENTO.repetido(EN_LA_NC) });
     throw error;
   }
 }
@@ -171,7 +172,10 @@ const cambiarTitulo = (
     if (nuevo.toLowerCase() === titulo.trim().toLowerCase()) {
       return noValida({ titulo: MENSAJES_DOCUMENTO.igual });
     }
-    const campos = await comprobarDocumento(trx, dueno, nuevo, undefined, id, donde);
+    const suyos = titulosDeNc(clase.origen, ids.id);
+    const mas = clase.documentos.otrosAlCambiar?.(ids.id);
+    const otros = mas ? sql`${suyos} UNION ALL ${mas}` : suyos;
+    const campos = await comprobarDocumento(trx, otros, nuevo, undefined, id);
     if (campos.titulo) return noValida({ titulo: campos.titulo });
     // DO:299.
     await sql`UPDATE ${tabla(donde)} SET documento = ${nuevo}
@@ -226,7 +230,7 @@ export function rutasDocumentos(
         elegido,
         documentos,
         (guardar) =>
-          escribir(db, clase, id, persona, true, async (trx) => {
+          escribir(db, clase, id, persona, async (trx) => {
             if (tarea !== undefined) {
               const { rows } = await sql`SELECT 1 FROM ${tabla(origen.tareas)} t
                 JOIN ${tabla(origen.acciones)} a USING (idaccioncorrectiva)
@@ -236,8 +240,7 @@ export function rutasDocumentos(
             }
             const dueno: Dueno =
               tarea === undefined ? { de: "idnc", id } : { de: "idar", id: tarea };
-            const donde = documentos.tabla;
-            const campos = await comprobarDocumento(trx, dueno, titulo, elegido, 0, donde);
+            const campos = await comprobarDocumento(trx, titulosDeNc(origen, id), titulo, elegido);
             if (!elegido) campos.fichero = MENSAJES_DOCUMENTO.sinFichero;
             if (!elegido || Object.keys(campos).length > 0) return noValida(campos);
             const { documento, entrada } = await guardar(trx, id, dueno, titulo, elegido);
@@ -261,7 +264,6 @@ export function rutasDocumentos(
           clase,
           ids.data.id,
           firmante(identidad),
-          false,
           cambiarTitulo(clase, ids.data, data.base, data.titulo.trim()),
         )
       : SIN_LA_BASE;
@@ -289,7 +291,7 @@ export function rutasDocumentos(
       return { estado: 200, cuerpo: {}, entrada: { ...dueno, titulo, linea: null } };
     });
     const persona = firmante(identidad);
-    const { estado, cuerpo } = await escribir(db, clase, ids.data.id, persona, true, eliminar);
+    const { estado, cuerpo } = await escribir(db, clase, ids.data.id, persona, eliminar);
     if (estado !== 200) return reply.code(estado).send(cuerpo);
 
     // Ya confirmado: pase lo que pase con el fichero, el documento no vuelve.

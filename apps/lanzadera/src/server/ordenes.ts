@@ -223,7 +223,8 @@ const DECLARACIONES: readonly Declaracion[] = [
         tipo: "texto",
         requerido: false,
         donde: "cuerpo",
-        ayuda: "Matrícula de la persona; puede omitirse o ir en null.",
+        ayuda:
+          "Matrícula de la persona. Obligatoria, salvo que ya figure en la Lanzadera de Access: entonces no se admite.",
         limites: { largoMax: TEXTO_MAX },
       },
       {
@@ -231,7 +232,8 @@ const DECLARACIONES: readonly Declaracion[] = [
         tipo: "texto",
         requerido: false,
         donde: "cuerpo",
-        ayuda: "Usuario de red corporativo; puede omitirse o ir en null.",
+        ayuda:
+          "Usuario de red corporativo. Obligatorio, salvo que la persona ya figure en la Lanzadera de Access: entonces no se admite.",
         limites: { largoMax: USUARIO_RED_MAX },
       },
       {
@@ -273,6 +275,8 @@ const DECLARACIONES: readonly Declaracion[] = [
       cuerpo: {
         correo: "persona.ejemplo@ejemplo.invalid",
         nombre: "Persona Nueva Ejemplo",
+        matricula: "M-0100",
+        usuarioRed: "uejemplo100",
         telefono: "910 000 100",
       },
     },
@@ -307,7 +311,7 @@ const DECLARACIONES: readonly Declaracion[] = [
         requerido: true,
         donde: "cuerpo",
         ayuda:
-          "Bloque «datos» completo con los valores nuevos que desea solicitar (nombre, matricula, usuarioRed, telefono, movil, responsable, administrador y activado).",
+          "Bloque «datos» completo con los valores nuevos que desea solicitar (nombre, matricula, usuarioRed, telefono, movil, responsable, administrador y activado). «matricula» y «usuarioRed» no pueden quedar sin valor, aunque antes no lo tuvieran.",
         limites: {},
       },
     ],

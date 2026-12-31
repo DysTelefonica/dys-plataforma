@@ -2,6 +2,7 @@ import { hash } from "@node-rs/argon2";
 import { type Kysely, sql } from "kysely";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
+import { horaDeMadrid } from "./permisos-legacy.js";
 
 const APLICACIONES = [
   ["expedientes", "Expedientes", "Contratación y seguimiento de expedientes"],
@@ -151,7 +152,7 @@ export async function registrarAplicaciones(db: Kysely<Database>): Promise<void>
  * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. No comprueba si ya existe.
  *
  * `tienequecambiarlacontrasenia` va a -1, como en el alta de la Lanzadera de Access: la persona aún no tiene contraseña
- * allí y debe obtener una.
+ * allí y debe obtener una. `mantenerlanzaderaabierta` va también a -1, como en ese alta.
  */
 export async function insertarPersonaLegacy(
   db: Kysely<Database>,
@@ -161,6 +162,8 @@ export async function insertarPersonaLegacy(
     esAdministrador: boolean;
     permisosAsignados: 0 | -1;
     fechaAlta: Date | null;
+    /** Quién la registra; sin nadie conectado (la siembra y la orden del servidor), no se escribe. */
+    observaciones?: string;
     /** Los datos opcionales de la persona, ya normalizados; sin valor, `null`. */
     datos?: {
       matricula: string | null;
@@ -172,7 +175,7 @@ export async function insertarPersonaLegacy(
   },
 ): Promise<void> {
   // Solo las columnas con valor: PostgreSQL pide permiso sobre cada columna nombrada, aunque vaya a NULL, y el registro
-  // sencillo tiene que seguir funcionando con un rol que aún no tenga los permisos de estas cinco.
+  // sencillo tiene que seguir funcionando con un rol que aún no tenga los permisos de los cinco datos de la persona.
   const d = p.datos;
   const opcionales = Object.entries({
     matricula: d?.matricula,
@@ -180,6 +183,7 @@ export async function insertarPersonaLegacy(
     telefono: d?.telefono,
     movil: d?.movil,
     jefedelusuario: d?.responsable,
+    observaciones: p.observaciones,
   }).filter(([, valor]) => valor != null);
   const columnas = opcionales.map(([columna]) => sql`, ${sql.ref(columna)}`);
   const valores = opcionales.map(([, valor]) => sql`, ${valor}`);
@@ -187,8 +191,8 @@ export async function insertarPersonaLegacy(
       (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable,
        esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
        paratareasprogramadas, fechabaja, fechabloqueo${sql.join(columnas, sql``)})
-    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, -1, 0, ${p.esAdministrador ? "Sí" : "No"},
-       ${p.permisosAsignados}, 0, 0, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
+    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta && horaDeMadrid(p.fechaAlta)}, -1, -1, 0, ${p.esAdministrador ? "Sí" : "No"},
+       ${p.permisosAsignados}, 0, -1, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
 }
 
 /**

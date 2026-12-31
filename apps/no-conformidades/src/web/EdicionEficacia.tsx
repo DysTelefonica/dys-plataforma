@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ValoresControl } from "../shared/control-eficacia";
+import { conservarPrevision, SIN_RESULTADO, type ValoresControl } from "../shared/control-eficacia";
 import type { FichaNc } from "../shared/ficha-proyecto";
 import { grabarControl } from "./api-ficha";
 import { Dialogo } from "./Dialogo";
@@ -9,7 +9,6 @@ import {
   fraseEstado,
   impedimento,
   recienNoConforme,
-  SIN_RESULTADO,
   valoresControl,
 } from "./edicion-ficha";
 import { useFicha } from "./FichaEditable";
@@ -49,6 +48,11 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
 
   const enviar = () => {
     const { base, valores } = f;
+    const vaciada = conservarPrevision(base, valores) !== valores;
+    if (vaciada && conResultado(base)) {
+      setPregunta("quitar");
+      return;
+    }
     grabar(
       { base, valores },
       (guardada) => {
@@ -56,7 +60,11 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
         avisar({ hecho: "Control de eficacia grabado.", ademas: fraseEstado(guardada, nc.base) });
         if (recienNoConforme(base, valores)) setPregunta("noConforme");
       },
-      f.rechazar,
+      (error) => {
+        // No hay nada que grabar: vuelve la que se conserva.
+        if (vaciada) f.descartar();
+        f.rechazar(error);
+      },
     );
   };
   const quitar = () => {
@@ -66,8 +74,8 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
     grabar(
       { base, valores: sinResultado },
       (guardada) => {
-        // Lo que se haya escrito en la previsión sigue ahí, sin grabar.
-        f.grabado(sinResultado, { ...valores, ...SIN_RESULTADO });
+        // Lo que se haya escrito en la previsión sigue ahí, sin grabar; si se ha vaciado, vuelve la que se conserva.
+        f.grabado(sinResultado, { ...conservarPrevision(base, valores), ...SIN_RESULTADO });
         avisar({ hecho: "Resultado quitado.", ademas: fraseEstado(guardada, nc.base) });
       },
       f.rechazar,
@@ -96,6 +104,11 @@ export function EdicionEficacia({ eficacia }: { eficacia: NonNullable<FichaNc["e
       )}
       <section className="bloque" aria-labelledby="control-prevision">
         <h2 id="control-prevision">Previsión</h2>
+        {(f.base.fechaPrevista || f.base.control) && (
+          <p className="sub">
+            Si vacía los dos datos y graba, la previsión se conserva y solo se quita el resultado.
+          </p>
+        )}
         <div className="columnas">
           <Campo {...f} campo="fechaPrevista" etiqueta={ETIQUETAS.fechaPrevista} tipo="date" />
           <Campo {...f} campo="control" etiqueta={ETIQUETAS.control} tipo="lineas" />

@@ -503,6 +503,7 @@ export function registrarConfirmaciones(
               createdId = await registrarPersonaEnBd(trx, {
                 alta: preparada.datos,
                 actorId: identidad.actorId,
+                actorCorreo: identidad.actorCorreo,
                 momento,
                 asistenteId: fila.token_id,
               });
@@ -521,6 +522,7 @@ export function registrarConfirmaciones(
               const guardados = await editarPersona(trx, {
                 momento,
                 actorId: identidad.actorId,
+                actorCorreo: identidad.actorCorreo,
                 sujetoId: fila.sujeto_id,
                 anterior: datos.anterior,
                 nuevo: datos.nuevo,

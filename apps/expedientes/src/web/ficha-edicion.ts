@@ -31,10 +31,24 @@ const texto = (v: string | number | null | undefined): string =>
   v === null || v === undefined ? "" : String(v);
 const valorDe = (campos: Campo[], clave: string) => campos.find((c) => c.clave === clave)?.valor;
 
+// 21 cifras significativas son más de las que tiene cualquier número guardado: no se redondea ninguno.
+const IMPORTE_EDITABLE = new Intl.NumberFormat("es-ES", {
+  useGrouping: true,
+  maximumSignificantDigits: 21,
+});
+
+/** Un importe guardado, como texto editable: `parseImporte` de lo que se muestra da el mismo número. */
+export const textoImporte = (importe: number | null): string =>
+  importe === null ? "" : IMPORTE_EDITABLE.format(importe);
+
 /** El formulario con lo que está guardado (`EstablecerDatos` de los dos subformularios). */
 export function formularioDe(ficha: Ficha): Formulario {
   const g = (clave: string) => texto(valorDe(ficha.general, clave));
   const f = (clave: string) => texto(valorDe(ficha.fechas, clave));
+  const importe = (clave: string) => {
+    const valor = valorDe(ficha.general, clave) ?? null;
+    return textoImporte(valor === null ? null : Number(valor));
+  };
   const e = ficha.edicion;
   return {
     ambito: g("ambito"),
@@ -43,8 +57,8 @@ export function formularioDe(ficha: Ficha): Formulario {
     hpsaplica: g("hpsaplica"),
     codexp: g("codexp"),
     codexplargo: g("codexplargo"),
-    importelicitacion: g("importelicitacion"),
-    importecontratacion: g("importecontratacion"),
+    importelicitacion: importe("importelicitacion"),
+    importecontratacion: importe("importecontratacion"),
     titulo: g("titulo"),
     objetocontrato: g("objetocontrato"),
     idgradoclasificacion: texto(e.idgradoclasificacion),
@@ -86,32 +100,40 @@ export function formularioDeCuerpo(c: CuerpoRegistrar): Formulario {
     Object.entries(c).map(([k, v]) => [k, texto(v as string | number | null)]),
   ) as Formulario;
   // Sin valor, el control muestra «Sí» (`Form_FormExpedienteGeneral.cls:411-413`).
-  return { ...f, agedys: c.agedys ?? "", postagedo: c.postagedo || "Sí" };
+  return {
+    ...f,
+    agedys: c.agedys ?? "",
+    importelicitacion: textoImporte(c.importelicitacion),
+    importecontratacion: textoImporte(c.importecontratacion),
+    postagedo: c.postagedo || "Sí",
+  };
 }
 
 /**
- * Un importe escrito a mano: coma o punto decimal y, si hay coma, el punto es de millares
- * («1.234,56»). Vacío es «sin importe» (`null`); `undefined` si no es un número.
+ * Un importe escrito a mano: el punto es siempre de millares y la coma, decimal («1.234,56»). Vacío es
+ * «sin importe» (`null`); `undefined` si no es un número o un punto no separa grupos de tres cifras.
  */
 export function parseImporte(valor: string): number | null | undefined {
   const t = valor.trim();
   if (t === "") return null;
-  const normal = t.includes(",") ? t.replaceAll(".", "").replace(",", ".") : t;
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(normal)) return undefined;
-  const n = Number(normal);
+  if (!/^[+-]?((\d+|\d{1,3}(\.\d{3})+)(,\d*)?|,\d+)$/.test(t)) return undefined;
+  const n = Number(t.replaceAll(".", "").replace(",", "."));
   return Number.isFinite(n) ? n : undefined;
 }
+
+/** Lo que sigue al nombre del campo cuando `parseImporte` rechaza lo escrito. */
+export const FORMATO_IMPORTE =
+  "no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.";
 
 const idDe = (valor: string): number | null => (valor === "" ? null : Number(valor));
 
 /** El cuerpo del `PUT`, o el motivo por el que el formulario no se puede enviar. */
 export function cuerpoDe(f: Formulario): { cuerpo: CuerpoRegistrar } | { error: string } {
   const licitacion = parseImporte(f.importelicitacion);
-  if (licitacion === undefined)
-    return { error: "El importe de licitación no es un número válido." };
+  if (licitacion === undefined) return { error: `El importe de licitación ${FORMATO_IMPORTE}` };
   const contratacion = parseImporte(f.importecontratacion);
   if (contratacion === undefined) {
-    return { error: "El importe de contratación no es un número válido." };
+    return { error: `El importe de contratación ${FORMATO_IMPORTE}` };
   }
   const agedys = f.agedys === "" ? null : (AGEDYS.find((a) => a === f.agedys) ?? null);
   if (f.agedys !== "" && agedys === null) return { error: "La opción de AGEDYS no es válida." };

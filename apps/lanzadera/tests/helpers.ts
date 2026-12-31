@@ -139,6 +139,15 @@ export const ponerPersona = (
       WHERE correousuario = ${correo}`.execute(db),
   );
 
+/** Da matrícula y usuario de red a quien no los tenga (la siembra no los pone): sin ellos no se puede modificar. */
+export const completarObligatorios = () =>
+  conBd(async (db) => {
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+      SET matricula = coalesce(matricula, 'M-' || id), usuariored = coalesce(usuariored, 'u' || id)`.execute(
+      db,
+    );
+  });
+
 /** Sustituye la fila de permisos de una persona en una aplicación (crea la aplicación si no existe). */
 export const fijarPermisos = (
   correo: string,
@@ -213,6 +222,8 @@ export async function sesionDe(app: FastifyInstance, email: string): Promise<{ c
 /** Identidades nuevas de una prueba: nunca se repiten y nunca existen en el repositorio. */
 export const correoNuevo = () => `n${azar()}@ejemplo.invalid`;
 export const nombreNuevo = () => `Persona ${azar()}`;
+/** Los datos obligatorios de quien no está en el legacy, además del correo y el nombre: distintos en cada llamada. */
+export const obligatorios = () => ({ matricula: `M-${azar()}`, usuarioRed: `u${azar()}` });
 export const contrasenaNueva = () => `clave-${azar()}-${azar()}`;
 
 /** Vacía las cuentas de la web en la base de este fichero de pruebas; la réplica de Access se queda. */

@@ -121,7 +121,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Login.tsx": "7cdd4d1c9780",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
-      "src/server/enlace-correo.ts": "9f8f76173048",
+      "src/server/enlace-correo.ts": "032767e415c0",
     },
   },
   {
@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/shared/personas.ts": "fc07807c1eb5",
+      "src/shared/personas.ts": "7bd9b7e9d6a4",
     },
   },
   {
@@ -351,7 +351,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -366,7 +366,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     pasos: [
       "En «Personas», pulse «Registrar a una persona».",
       "Escriba el «Correo electrónico» y el «Nombre y apellidos», que son obligatorios.",
-      "Si los conoce, rellene «Matrícula», «Usuario de red», «Teléfono» y «Móvil», y elija el «Responsable» entre las personas con usuario de red.",
+      "Rellene «Matrícula» y «Usuario de red», también obligatorios salvo que la persona ya figure en la Lanzadera anterior: en ese caso, déjelos vacíos.",
+      "Si los conoce, rellene «Teléfono» y «Móvil», y elija el «Responsable» entre las personas con usuario de red.",
       "En «Permisos por aplicación», despliegue cada aplicación y use sus casillas. Sin ninguna, la persona entra pero no abre ninguna aplicación.",
       "Pulse «Registrar». Se abre el diálogo del enlace de acceso para que se lo haga llegar (vea el artículo sobre el enlace de acceso).",
     ],
@@ -376,9 +377,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/web/editar.ts": "fbdfb38c5be4",
-      "src/shared/personas.ts": "fc07807c1eb5",
+      "src/shared/personas.ts": "7bd9b7e9d6a4",
     },
   },
   {
@@ -407,13 +408,13 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para desactivar a la persona, ponga «Activado» en «No» y guarde. Para reactivarla o desbloquearla, ponga «Activado» en «Sí» y guarde.",
     ],
     contenido: [
-      "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar.",
+      "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global» y «Activado». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar. El nombre, la matrícula y el usuario de red son obligatorios: si alguno estaba sin valor, hay que indicarlo para guardar cualquier cambio. Para solo desactivar a la persona no se exigen la matrícula ni el usuario de red.",
       "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
       "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Una persona con fecha de baja no se puede reactivar desde aquí. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/web/editar.ts": "fbdfb38c5be4",
       "src/web/ficha.ts": "3f688420aefc",
     },
@@ -445,8 +446,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El botón «Permisos» no sale en las personas administradoras globales, que ven todas las aplicaciones, ni en las desactivadas. Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
-      "src/server/rutas-personas.ts": "ca4c1db14681",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
+      "src/server/rutas-personas.ts": "2adcd651f8ce",
       "src/server/permisos-personas.ts": "24462423d7bd",
     },
   },
@@ -470,9 +471,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/server/enlaces.ts": "c290bf98fdcc",
-      "src/server/enlace-correo.ts": "9f8f76173048",
+      "src/server/enlace-correo.ts": "032767e415c0",
     },
   },
   {
@@ -505,7 +506,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "474dbdd4c3d8",
+      "src/web/Personas.tsx": "48b3b66c4ad1",
       "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",

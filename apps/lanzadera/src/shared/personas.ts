@@ -66,7 +66,7 @@ export const permisosGuardadosSchema = z.object({ permisos: valoresLegacySchema.
 /** Cuerpo del 409 por cambio concurrente: los valores reales de ahora. */
 export const conflictoPermisosSchema = z.object({ actual: valoresLegacySchema.nullable() });
 
-/** Un texto opcional que llega tal cual: el recorte, la longitud y los caracteres se revisan con `validarDatos`. */
+/** Un texto opcional que llega tal cual: el recorte, la longitud y los caracteres se revisan con `validarCambios`. */
 const textoEditable = z.string().max(1000).nullable();
 
 export const altaPersonaSchema = z.object({
@@ -77,7 +77,8 @@ export const altaPersonaSchema = z.object({
     .min(1)
     .max(NOMBRE_MAX)
     .regex(/^\P{C}*$/u),
-  // Los datos opcionales son los mismos que se modifican después y siguen sus reglas (`validarDatos`).
+  // Los datos opcionales son los mismos que se modifican después y siguen sus reglas (`validarCambios`); si la
+  // persona no está en el legacy, el servidor exige además la matrícula y el usuario de red.
   matricula: textoEditable.optional(),
   usuarioRed: textoEditable.optional(),
   telefono: textoEditable.optional(),
@@ -186,6 +187,8 @@ export const MENSAJE_USUARIO_RED_FIJO =
   "El usuario de red ya está asignado: no se puede cambiar ni vaciar.";
 export const MENSAJE_MATRICULA_VACIADA =
   "La matrícula no se puede vaciar: indique otra o deje la actual.";
+export const MENSAJE_USUARIO_RED_OBLIGATORIO = "El usuario de red es obligatorio.";
+export const MENSAJE_MATRICULA_OBLIGATORIA = "La matrícula es obligatoria.";
 
 const CAMPOS_TEXTO = ["nombre", "matricula", "usuarioRed", "telefono", "movil"] as const;
 const LONGITUD: Record<(typeof CAMPOS_TEXTO)[number], number> = {
@@ -213,9 +216,9 @@ export const normalizarDatos = (d: DatosEditables): DatosEditables => ({
 /**
  * Los campos de texto que no valen, con su mensaje. Se comprueba sobre los datos normalizados, comparados con
  * los que había: la longitud y los caracteres de control, solo en lo que cambia; el nombre es obligatorio; la matrícula no se vacía y el usuario de red no se cambia ni se vacía
- * una vez asignados.
+ * una vez asignados. No exige el usuario de red ni la matrícula: en el alta, solo el servidor sabe si hacen falta.
  */
-export function validarDatos(nuevo: DatosEditables, anterior: DatosEditables): ErroresDatos {
+export function validarCambios(nuevo: DatosEditables, anterior: DatosEditables): ErroresDatos {
   const errores: ErroresDatos = {};
   for (const campo of CAMPOS_TEXTO) {
     const valor = nuevo[campo];
@@ -241,6 +244,33 @@ export function validarDatos(nuevo: DatosEditables, anterior: DatosEditables): E
   }
   return errores;
 }
+
+/** El usuario de red y la matrícula, si faltan, con su mensaje. */
+export const obligatoriosQueFaltan = (datos: DatosEditables): ErroresDatos => ({
+  ...(datos.usuarioRed === null && { usuarioRed: MENSAJE_USUARIO_RED_OBLIGATORIO }),
+  ...(datos.matricula === null && { matricula: MENSAJE_MATRICULA_OBLIGATORIA }),
+});
+
+/** Si el único cambio es desactivar a la persona. El responsable puede llegar con otras mayúsculas: es el mismo. */
+const soloDesactiva = (nuevo: DatosEditables, anterior: DatosEditables): boolean =>
+  anterior.activado &&
+  !nuevo.activado &&
+  (Object.keys(anterior) as CampoDatos[]).every(
+    (campo) =>
+      campo === "activado" ||
+      nuevo[campo] === anterior[campo] ||
+      (campo === "responsable" &&
+        nuevo.responsable?.toLowerCase() === anterior.responsable?.toLowerCase()),
+  );
+
+/**
+ * Lo que impide guardar una edición: lo de `validarCambios` y los obligatorios que falten, aunque ya faltaran
+ * antes. Para solo desactivar no se exigen: retirar un acceso no puede esperar a que se averigüe un dato.
+ */
+export const validarDatos = (nuevo: DatosEditables, anterior: DatosEditables): ErroresDatos => ({
+  ...(!soloDesactiva(nuevo, anterior) && obligatoriosQueFaltan(nuevo)),
+  ...validarCambios(nuevo, anterior),
+});
 
 const personaResponsableSchema = z.object({ usuarioRed: z.string(), nombre: z.string() });
 export const edicionPersonaSchema = z.object({

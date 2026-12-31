@@ -687,7 +687,7 @@ describe("los documentos propios de una auditoría", () => {
     await delAccess({ idauditoria: id, documento: "Título ñ" });
     // Los de sus NC no cuentan.
     await delAccess({ idnoconformidad: await conNc(id), documento: "De la NC" });
-    const repetido = mal({ titulo: "Ya hay otro documento con ese título" });
+    const repetido = mal({ titulo: "Ya hay otro documento con ese título en la auditoría" });
     await seRechaza(() => anadir(id, "TÍTULO Ñ"), 400, repetido);
     expect((await anadir(id, "De la NC")).estado).toBe(201);
     await seRechaza(() => anadir(999_999, "Uno"), 404, NO_EXISTE);
@@ -732,7 +732,7 @@ describe("los documentos propios de una auditoría", () => {
     for (const [titulo, mensaje] of [
       [" ", "Escriba el título"],
       ["ANTIGUO", "Es el mismo título que ya tiene"],
-      ["OTRO", "Ya hay otro documento con ese título"],
+      ["OTRO", "Ya hay otro documento con ese título en la auditoría"],
     ] as const) {
       await seRechaza(() => renombrar(id, suyo, "Antiguo", titulo), 400, mal({ titulo: mensaje }));
     }

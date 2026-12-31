@@ -1002,6 +1002,19 @@ describe("el control de eficacia", () => {
       },
       "Registrar Eliminación de Resultado de Control de Eficacia",
     ],
+    [
+      "sin resultado si se vacía el plan, que se conserva",
+      FILA_CONFORME,
+      CONFORME,
+      { fechaPrevista: "", control: "" },
+      {
+        fechacontroleficacia: null,
+        resultadocontroleficacia: null,
+        conformecontroleficacia: null,
+        estado: "CERRADAPTECE",
+      },
+      "Registrar Eliminación de Resultado de Control de Eficacia",
+    ],
   ])("se guarda %s", async (_caso, guardada, base, cambios, cambiadas, titulo) => {
     const id = await conAcciones({ ...TERMINADA, ...guardada }, ["2026-02-10"]);
     const [antes, suya] = [await todo(), await fila(id)];
@@ -1026,6 +1039,13 @@ describe("el control de eficacia", () => {
       400,
       mal({ conforme: "No puede ser conforme mientras queden tareas sin terminar" }),
     );
+  });
+
+  it("vaciar el plan sin resultado: se conserva y se dice", async () => {
+    const id = await nueva();
+    await seRechaza(() => controlar(id, { fechaPrevista: "", control: "" }), 409, {
+      error: "No hay cambios que guardar. La previsión se conserva.",
+    });
   });
 
   it("no se cambia si está borrada, no requiere control o no requiere acciones", async () => {

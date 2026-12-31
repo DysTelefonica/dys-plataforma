@@ -110,6 +110,15 @@ export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YY
 /** Como está guardado: la lista del Access tiene la errata «Provedor» (Form_FormNCProyectoGeneral.form.txt:1656). */
 export const DETECTADO_POR = sql<string>`coalesce(n.detectadopor, '')`;
 
+/**
+ * De qué NC se lee lo que una vinculada enseña de otra: «o» es su original y «f», la fuente, que es la original o, si no
+ * está vinculada o la original ya no existe, la propia «n» (modNCVinculada.bas:13). Una original borrada también cuenta.
+ */
+export const CON_FUENTE = sql`
+  LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
+  JOIN noconformidades_legacy.tbnoconformidades f
+    ON f.idnoconformidad = coalesce(o.idnoconformidad, n.idnoconformidad)`;
+
 const desdeNc = (hoy: string) => sql`noconformidades_legacy.tbnoconformidades n
   JOIN ${calculoProyecto(hoy)} ON calculo.id = n.idnoconformidad
   LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente`;
@@ -119,24 +128,27 @@ const ordenar = (c: ConsultaExcel) =>
   sql`${ORDEN[c.sort]} ${c.dir === "desc" ? sql`DESC` : sql`ASC`} NULLS LAST, n.idnoconformidad`;
 
 async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
-  const desde = desdeNc(hoyEnMadrid());
+  const hoy = hoyEnMadrid();
+  const desde = desdeNc(hoy);
   const donde = condiciones(c);
   const enEstado = condicionEstado(c);
   const [recuento, filas] = await Promise.all([
     sql<{ total: number; todas: number }>`
       SELECT (count(*) FILTER (WHERE ${enEstado}))::int AS total, count(*)::int AS todas
       FROM ${desde} WHERE ${donde}`.execute(db),
-    // La original de una vinculada: modListaNCProyecto.bas:138-153.
+    // La original de una vinculada: modListaNCProyecto.bas:138-153. El estado y el cierre que se ven son los de ella,
+    // salvo si la vinculada está borrada (modNCVinculada.bas:70); se filtra y se ordena por los propios (G:1061).
     sql<PaginaNc["items"][number]>`
       SELECT n.idnoconformidad AS id, n.codigonoconformidad AS codigo,
         coalesce(n.descripcion, '') AS descripcion, ${TEXTO_EXPEDIENTE} AS expediente,
-        calculo.estado, ${dia(sql`n.fechaapertura`)} AS apertura,
-        ${dia(sql`calculo.fechacierre`)} AS cierre,
+        visto.estado, ${dia(sql`n.fechaapertura`)} AS apertura,
+        ${dia(sql`visto.fechacierre`)} AS cierre,
         CASE WHEN n.idncasociada IS NOT NULL THEN
           coalesce(nullif(n.codigonoconformidadasociada, ''), o.codigonoconformidad)
         END AS "vinculadaCon"
-      FROM ${desde}
-      LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
+      FROM ${desde} ${CON_FUENTE}
+      JOIN (SELECT * FROM ${calculoProyecto(hoy)}) visto
+        ON visto.id = CASE WHEN n.borrado <> 0 THEN n.idnoconformidad ELSE f.idnoconformidad END
       WHERE ${donde} AND ${enEstado}
       ORDER BY ${ordenar(c)}
       LIMIT ${c.size} OFFSET ${(c.page - 1) * c.size}`.execute(db),
@@ -155,7 +167,7 @@ async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
 /**
  * Las diez columnas del Access, en su orden y con sus rótulos (FuncionesGenerales.bas:4199). El expediente es solo el
  * nemotécnico guardado en la NC, aunque esté vacío (FuncionesGenerales.bas:4372). El estado y las fechas de
- * cierre son los calculados, como en la lista; el Access exporta los guardados.
+ * cierre son los calculados, y los suyos también en una vinculada; el Access exporta los guardados.
  */
 const LIBRO: LibroXlsx = {
   hoja: "No conformidades de proyecto",
