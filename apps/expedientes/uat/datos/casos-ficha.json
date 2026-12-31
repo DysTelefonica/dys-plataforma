@@ -664,16 +664,16 @@
     "audiencia": "desarrollo",
     "origen": "solicitado",
     "titulo": "Lo que la web escribe en las tablas legacy tiene el formato del Access",
-    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access y los tabuladores y saltos de línea se conservan.",
+    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access, los tabuladores se conservan y los saltos de línea se guardan como CR+LF.",
     "pasos": [
       "En la web, como tramitadora, abre (dirección del entorno)/expedientes/108, pulsa «Editar», vacía «Objeto del contrato» y escribe en Observaciones «Línea 1», Intro, «Línea 2», Intro, un tabulador (pégalo) y «con tabulador» seguido de dos espacios. Pulsa «Registrar».",
-      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\nLínea 2\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;\"",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\r\\nLínea 2\\r\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;\"",
       "Añade en (dirección del entorno)/expedientes/108?pestana=hitos un hito con Descripción «D06» y Fecha 05/05/2027, sin fin de garantía ni importe, y comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT fechahito, fechagarantiahito, importe FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 108 AND descripcion = 'D06';\"",
       "Comprueba las fechas de la cabecera: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FILTER (WHERE fechainiciocontrato::time <> '00:00:00' OR fechafincontrato::time <> '00:00:00') AS con_hora FROM expedientes_legacy.tbexpedientes;\"",
       "Comprueba los Sí/No: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT DISTINCT aplicaestado, esam, eslote FROM expedientes_legacy.tbexpedientes ORDER BY 1, 2, 3;\"",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el ordinal numérico se guarda con dos cifras\" y node_modules/.bin/vitest run tests/registrar.test.ts -t \"conserva tabuladores\""
     ],
-    "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
+    "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador se conserva y los saltos quedan como CR+LF). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:101-410 (UPDATE con vacío = NULL) y :78 (ordinal a dos cifras) · docs/contrato-postgresql.md (forma Access) · tests/registrar.test.ts «un valor vacío se guarda como NULL, no como cadena vacía»"
   },
   {

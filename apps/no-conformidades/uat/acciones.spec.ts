@@ -129,6 +129,19 @@ test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
   await p.unroute("**/tareas/*");
   await grabar(p);
 
+  await boton(p, "Editar la tarea 1.1").click();
+  await campo(p, "Fin previsto").fill("");
+  await boton(p, "Grabar").click();
+  await expect(campo(p, "Fin previsto")).toHaveAccessibleDescription(
+    "Ponga otra fecha o quite también el inicio",
+  );
+  await captura(p, "AC02", "-c-quitar-el-fin");
+  await campo(p, "Inicio").fill("");
+  await grabar(p);
+  await expect(panel(p).getByRole("row", { name: /Imprimir/ })).toContainText("Registrada");
+  await expect(estado(p)).toHaveText("Planificada");
+  await captura(p, "AC02", "-d-sin-planificar");
+
   await boton(p, "Eliminar la tarea 1.1").click();
   await grabar(p, "Eliminar");
   await expect(panel(p).getByRole("row", { name: /Imprimir/ })).toHaveCount(0);

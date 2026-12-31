@@ -62,6 +62,8 @@ export function PaginaFicha({ me }: { me: Me }) {
     onSuccess: async (actualizada) => {
       queryClient.setQueryData(["registro-ficha", idTipo, id], actualizada);
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
+      // Read again the next time they are needed.
+      await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
       setEditando(false);
       setAviso("Cambios guardados correctamente.");
     },

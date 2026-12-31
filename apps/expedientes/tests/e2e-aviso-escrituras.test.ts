@@ -22,7 +22,7 @@ let app: FastifyInstance;
 let cookie: { cookie: string };
 
 const INSTANTE = new Date("2026-12-14T10:00:00Z");
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 
 // Suministradores: familia enlazada RAIZ/HIJO y un expediente libre.
 const RAIZ = 9701;

@@ -770,15 +770,15 @@
     "titulo": "Dar de alta o mover una empresa reescribe JuridicaExp de las no conformidades de ese expediente y de ningún otro",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO un expediente con dos no conformidades (una sin cadena y otra con un valor viejo), CUANDO se coloca una empresa como contratista principal, se coloca una segunda y se sube o baja una subcontratista, ENTONCES las no conformidades de ese expediente reciben la cadena de contratistas («UNC30», «UNC30|UNC31») en la misma operación, y el expediente de control y la no conformidad sin expediente no se tocan.",
+    "criterio": "DADO un expediente con dos no conformidades (una sin cadena y otra con un valor viejo), CUANDO se coloca una empresa como contratista principal, se coloca una segunda y se sube o baja una subcontratista, ENTONCES las no conformidades de ese expediente reciben la cadena de contratistas («UNC30», «UNC30|UNC31») en la misma operación, y el expediente de control y la no conformidad sin expediente no se tocan; además, la empresa movida guarda la descripción de su nueva posición.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Restablece el fixture y consulta `noconformidades_legacy.tbnoconformidades` con su `xmin` (11 filas).",
       "POST /api/expedientes/99730/suministradores con la empresa 99700030 y después con la 99700031, ambas en la raíz; consulta las no conformidades.",
-      "PATCH /api/expedientes/99737/suministradores/99719010 con idpadre null (sube a «UNC31») y después con idpadre 99719009 (la baja); consulta las no conformidades tras cada paso.",
+      "PATCH /api/expedientes/99737/suministradores/99719010 con idpadre null (sube a «UNC31») y después con idpadre 99719009 (la baja); consulta las no conformidades y las empresas del 99737 tras cada paso.",
       "Compara la versión (`xmin`) de las filas de los otros expedientes."
     ],
-    "esperado": "Tras la primera empresa, las filas 99741001 y 99741002 pasan a «UNC30»; tras la segunda, a «UNC30|UNC31» (orden por nemotécnico). Al subir «UNC31» la fila 99741010 pasa a «UNC30|UNC31» y al bajarla vuelve a «UNC30». La fila de control 99741007 («UAT-NC-CONTROL»), la 99741011 (sin `idexpediente`) y el resto conservan valor y `xmin`. Todas las respuestas son 201 o 200.",
+    "esperado": "Tras la primera empresa, las filas 99741001 y 99741002 pasan a «UNC30»; tras la segunda, a «UNC30|UNC31» (orden por nemotécnico). Al subir «UNC31» la fila 99741010 pasa a «UNC30|UNC31» y al bajarla vuelve a «UNC30»; la descripción de «UNC31» pasa a «Adjudicatario» y vuelve a «Subcontratista», y la de «UNC30» no cambia. La fila de control 99741007 («UAT-NC-CONTROL»), la 99741011 (sin `idexpediente`) y el resto conservan valor y `xmin`. Todas las respuestas son 201 o 200.",
     "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
   },
   {

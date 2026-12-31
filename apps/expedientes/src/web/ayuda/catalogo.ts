@@ -189,7 +189,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Con permiso de tramitación (fuera de «Ver como»), cada lista ofrece además acciones sobre la fila seleccionada: alta derivada, «Cambio de tipo», «Eliminar» y enlace o desvinculación con E2E.",
-      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
+      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados; el aviso indica todos los motivos. En «Cambio de tipo», «Buscar padre» muestra todos los expedientes que contienen la palabra clave, con su tipo, código, título y fechas. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
@@ -197,7 +197,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
-      "src/web/CambiarTipo.tsx": "9d69c07cc395",
+      "src/web/CambiarTipo.tsx": "aa3d2921964c",
       "src/web/DialogoConsulta.tsx": "93c6a5c5c71d",
     },
   },
@@ -379,9 +379,11 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "El cuestionario de esta pantalla está cerrado y es de solo lectura: sirve para consultar las respuestas que ya había guardado a su nombre y enlazar con el catálogo activo en «Desarrollo».",
+      "Una función con el distintivo «Ya no existe…» se retiró después de preguntarla: su respuesta se conserva y sigue contando.",
+      "Pulse «La descripción ha cambiado desde que se preguntó» o «El nombre ha cambiado desde que se preguntó», en las funciones que lo llevan, para leer el texto al que contestó.",
     ],
     revisado: {
-      "src/web/Catalogo.tsx": "9a26a0034bc3",
+      "src/web/Catalogo.tsx": "b2978e0842ad",
     },
   },
   {
@@ -408,9 +410,11 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Esta pantalla es exclusiva para personas administradoras. Las funciones con votos a la vez en «Se queda» y «Se depreca» aparecen destacadas con la marca «Discrepan».",
+      "Las funciones que ya no existen conservan sus respuestas y llevan un distintivo, que en el Excel es la columna «Situación». Las de «Añadida después del cierre» van al final con «No se preguntó»: no cuentan en ningún total ni salen en el Excel.",
+      "«La descripción ha cambiado desde que se preguntó», o «El nombre…», despliega el texto al que contestaron las personas; en el Excel es la columna «Descripción que se preguntó».",
     ],
     revisado: {
-      "src/web/CatalogoResultados.tsx": "e4ddd8e81ae0",
+      "src/web/CatalogoResultados.tsx": "0f794c4fcb37",
     },
   },
   {

@@ -59,6 +59,8 @@ export type ClaseNc = {
   faltaGeneral: RawBuilder<boolean>;
   /** Los responsables que se ofrecen en una acción o en una tarea. */
   responsables(db: Kysely<Database>): Promise<PersonaElegible[]>;
+  /** También se puede escribir uno que no se ofrezca. */
+  responsableLibre: boolean;
   /** El responsable que se propone en sus acciones, si es obligatorio poner uno. */
   responsablePropuesto(nc: FilaComun): string | undefined;
   /** La fecha de una acción nueva. */
@@ -102,6 +104,9 @@ export const NC_PROYECTO: ClaseNc = {
   faltaGeneral: FALTA_GENERAL,
   // Los jefes de proyecto (FuncionesGenerales.bas:1763).
   responsables: async (db) => (await leerOpciones(db)).jefes,
+  // Se guarda el usuario de red del elegido: sin él, no hay nada que guardar (Form_FormNCProyectoAC.cls:247 y
+  // Form_FormNCProyectoAR.cls:422).
+  responsableLibre: false,
   responsablePropuesto: () => undefined,
   fechaAccion: ahoraEnMadrid,
   textoAccion: textoHistorialAccion,
@@ -138,6 +143,8 @@ export const NC_AUDITORIA: ClaseNc = {
   faltaGeneral: FALTA_GENERAL_AUDITORIA,
   // Los de Calidad, por su nombre (FuncionesGenerales.bas:2830-2850).
   responsables: async (db) => (await leerDeCalidad(db)).rows,
+  // Form_FormNCAuditoriaAC.cls:235 y Form_FormNCAuditoriaAR.cls:409.
+  responsableLibre: true,
   // ACAuditoriaOperaciones.cls:82-85 y Form_FormNCAuditoriaAC.cls:60-62.
   responsablePropuesto: (nc: FilaNcAuditoria) => String(nc.responsableimplantacion ?? ""),
   // Nadie le da valor.

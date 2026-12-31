@@ -4,8 +4,8 @@ import {
   CAMBIOS_POR_ORIGEN,
   cambiarTipoSchema,
   consultaPadresSchema,
-  MAX_PADRES,
   MENSAJES,
+  type PadreCandidato,
   type Padres,
   type ResultadoCambioTipo,
   TIPOS_CAMBIO,
@@ -16,7 +16,7 @@ import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import { contiene } from "./busqueda.js";
 import type { Database } from "./db.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { dia, errorDeConsulta } from "./expedientes.js";
 import { avisarPorFamilia, type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { CODIGO } from "./tareas.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
@@ -279,29 +279,25 @@ export function registrarCambiarTipo(
   );
 
   // El selector de padre (FormExpedientesParaCambioTipo.Filtrar y getColBusquedaParaCambio,
-  // FUNCIONES UTILES.bas:1223-1277): todos los expedientes cuyo Nº Exp., título o nemotécnico
-  // contienen la palabra clave; el legacy solo deja elegir un AM o un Lote (:138-141).
+  // FUNCIONES UTILES.bas:1103-1157): todos los expedientes cuyo Nº Exp., título o nemotécnico
+  // contienen la palabra clave, sin tope y con sus fechas (:64-65); el legacy solo deja elegir un AM o un
+  // Lote (:177-180).
   app.get("/api/cambiar-tipo/padres", async (request, reply): Promise<Padres | undefined> => {
     if (!exigirTramitacion(request, reply)) return;
     const consulta = consultaPadresSchema.safeParse(request.query);
     if (!consulta.success) return reply.code(400).send({ error: errorDeConsulta(consulta.error) });
     const { q } = consulta.data;
-    const { rows } = await sql<{
-      id: number;
-      tipo: "AM" | "C" | "L" | "B";
-      codigo: string;
-      titulo: string;
-      nemotecnico: string | null;
-    }>`
+    const { rows } = await sql<PadreCandidato>`
       SELECT e.idexpediente AS id,
              CASE WHEN lower(e.esam) = 'sí' THEN 'AM' WHEN lower(e.eslote) = 'sí' THEN 'L'
                   WHEN lower(e.esbasado) = 'sí' THEN 'B' ELSE 'C' END AS tipo,
-             ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo, e.nemotecnico
+             ${CODIGO} AS codigo, coalesce(e.codexp, '') AS codexp, coalesce(e.titulo, '') AS titulo,
+             e.nemotecnico, ${dia(sql`e.fechainiciocontrato`)} AS inicio,
+             ${dia(sql`e.fechafincontrato`)} AS fin, ${dia(sql`e.fechafingarantia`)} AS "finGarantia"
       FROM expedientes_legacy.tbexpedientes e
       WHERE ${contiene(sql`e.codexp`, q)} OR ${contiene(CODIGO, q)}
          OR ${contiene(sql`e.titulo`, q)} OR ${contiene(sql`e.nemotecnico`, q)}
-      ORDER BY ${CODIGO}, e.idexpediente
-      LIMIT ${MAX_PADRES + 1}`.execute(db);
-    return { padres: rows.slice(0, MAX_PADRES), truncada: rows.length > MAX_PADRES };
+      ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
+    return { padres: rows };
   });
 }

@@ -1083,8 +1083,8 @@ async function suministradores(run: Run, id: number): Promise<void> {
     "registra",
   );
   await comprobarArbol(
-    "mover a la raíz: roles de contratista (Sí/No) y la descripción no se toca",
-    [raiz(a1), raiz(propio), { s: a2, padre: null, cp: SI, sub: NO, desc: "Subcontratista" }],
+    "mover a la raíz: roles de contratista (Sí/No) y «Adjudicatario»",
+    [raiz(a1), raiz(propio), raiz(a2)],
     SI,
   );
 
@@ -1935,7 +1935,7 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
 
 // ── Gestor E2E ───────────────────────────────────────────────────────────────────────────────────
 
-const SECUENCIA_COLA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA_COLA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 const SECUENCIA_MIEMBROS = "expedientes_legacy.tbexpedientes_ordinale2e_seq";
 /** `MOTIVO_BAJA_GESTOR` literal: el motivo exacto del Access (`Form_FormE2EGestionEnlaces.cls:98`). */
 const MOTIVO_GESTOR = "Baja desde form de Gestión";
@@ -2065,7 +2065,7 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
   comprobar(
     run,
     S,
-    `Exportar a E2E ahora: OrdinalE2E de la cola de tbe2ecola_ordinale2e_seq (${ordinalCola} > last_value previo ${secuenciaCola}, sin MAX+1) y HashDetectado presente`,
+    `Exportar a E2E ahora: OrdinalE2E de la cola de tbreservaordinale2ecola_id_seq (${ordinalCola} > last_value previo ${secuenciaCola}, sin MAX+1) y HashDetectado presente`,
     Number.isInteger(ordinalCola) && ordinalCola > secuenciaCola && Number(fila?.largo_hash) > 0,
     `ordinal ${fila?.ordinale2e}, previo ${secuenciaCola}, largo del hash ${fila?.largo_hash}`,
   );

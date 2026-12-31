@@ -24,6 +24,7 @@ import {
   prepararDatosAlta,
   registrarPersonaEnBd,
 } from "./alta-persona.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import {
   type AuthDeps,
@@ -112,17 +113,20 @@ function rechazar(reply: FastifyReply, error: unknown) {
   throw error;
 }
 
-/** Las aplicaciones del catálogo en las que se pueden dar permisos, con su `idaplicacion` del legacy. */
+/**
+ * Las aplicaciones del catálogo en las que se pueden dar permisos, con su `idaplicacion` del legacy: como en el menú, no
+ * están las que no tienen fila en `tbaplicaciones`.
+ */
 async function catalogoDePermisos(db: AuthDeps["db"]) {
-  const catalogo = await db
-    .selectFrom("aplicaciones")
-    .select(["clave", "nombre"])
-    .orderBy("id")
-    .execute();
+  const [catalogo, sinFila] = await Promise.all([
+    db.selectFrom("aplicaciones").select(["clave", "nombre"]).orderBy("id").execute(),
+    aplicacionesSinFila(db),
+  ]);
   const idDe = new Map(APLICACIONES_LEGACY.map((a) => [a.clave, a.idaplicacion]));
   return catalogo.flatMap((a) => {
     const idAplicacion = idDe.get(a.clave);
-    return idAplicacion === undefined ? [] : [{ idAplicacion, ...a }];
+    if (idAplicacion === undefined || sinFila.some((s) => s.clave === a.clave)) return [];
+    return [{ idAplicacion, ...a }];
   });
 }
 

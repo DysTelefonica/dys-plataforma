@@ -1,9 +1,13 @@
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
+import { createDb } from "../src/server/db.js";
 import { generarJsonE2E } from "../src/server/e2e-json/index.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
+import { createLogger } from "../src/server/logging/index.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E } from "../src/shared/e2e.js";
 import { PASSWORD_PRUEBAS } from "./contrasena-pruebas.js";
@@ -26,7 +30,7 @@ const OTRO = 9403; // individual, otra familia
 const FAMILIA = [RAIZ, HIJO];
 const IDS = [RAIZ, HIJO, OTRO];
 const INSTANTE = new Date("2026-12-14T10:00:00Z"); // 11:00 en Madrid
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 
 async function crear(id: number, flags: [string, string, string, string], padre: number | null) {
   const [esam, eslote, esbasado, esexpediente] = flags;
@@ -221,6 +225,66 @@ describe("Enlazar encola la familia", () => {
       expect(await instantanea()).toBe(antes);
     } finally {
       await sql`DROP INDEX expedientes_legacy.t_ajeno`.execute(bd.db);
+    }
+  });
+
+  it("una fila sin ordinal, como la inserta Automatización, toma el siguiente del mismo contador", async () => {
+    expect((await alternar(RAIZ)).statusCode).toBe(200);
+    await sql`INSERT INTO expedientes_legacy.tbe2ecola
+      (idexpediente, fechadeteccion, tipoorigen, estado, estadoimportacion)
+      VALUES (${OTRO}, '2026-01-01 00:00:00', 'Auto', 'Pendiente', 'Pendiente')`.execute(bd.db);
+    expect((await alternar(OTRO)).statusCode).toBe(200);
+    expect((await cola()).map((f) => [f.idexpediente, f.ordinale2e])).toEqual([
+      [RAIZ, 101],
+      [OTRO, 102],
+      [OTRO, 103],
+    ]);
+  });
+
+  it("con el rol de la web basta USAGE sobre el contador; sin él, 500, el motivo en el registro y todo deshecho", async () => {
+    const permiso = `GRANT USAGE ON SEQUENCE ${SECUENCIA} TO <rol_web>;`;
+    const lista = readFileSync(new URL("../scripts/cert/grants-web.sql", import.meta.url), "utf8");
+    expect(lista).toContain(permiso);
+    const rol = `web_e2e_${randomBytes(4).toString("hex")}`;
+    const conceder = (texto: string) => sql.raw(texto.replaceAll("<rol_web>", rol)).execute(bd.db);
+    await sql.raw(`CREATE ROLE ${rol}`).execute(bd.db);
+    const db = createDb(`${bd.url}?options=${encodeURIComponent(`-c role=${rol}`)}`);
+    const errores: string[] = [];
+    const appRol = await buildApp({
+      commit: "test",
+      db,
+      sessionSecret: SESSION_SECRET,
+      ahora: () => INSTANTE,
+      logger: createLogger({
+        serviceName: "expedientes-web",
+        environment: "test",
+        stdout: { write: () => {} },
+        stderr: { write: (l) => errores.push(l) },
+      }),
+    });
+    const enlazar = () =>
+      appRol.inject({ method: "POST", url: `/api/expedientes/${RAIZ}/e2e`, headers: cookie });
+    try {
+      // Tampoco el permiso de la secuencia anterior: la web ya no la usa.
+      await conceder(
+        lista.replace(permiso, "").replace(/^GRANT .*tbe2ecola_ordinale2e_seq.*$/m, ""),
+      );
+      const antes = await instantanea();
+      const sin = await enlazar();
+      expect(sin.statusCode, sin.body).toBe(500);
+      // El registro no lleva el mensaje de PostgreSQL, por diseño: sí el código y dónde falló.
+      expect(errores.join("")).toMatch(/"code":"42501".*insertarFilaColaE2E/);
+      expect(await instantanea()).toBe(antes);
+
+      await conceder(permiso);
+      const con = await enlazar();
+      expect(con.statusCode, con.body).toBe(200);
+      expect((await cola()).map((f) => f.ordinale2e)).toEqual([101]);
+    } finally {
+      await appRol.close();
+      await db.destroy();
+      await sql.raw(`DROP OWNED BY ${rol}`).execute(bd.db);
+      await sql.raw(`DROP ROLE ${rol}`).execute(bd.db);
     }
   });
 
