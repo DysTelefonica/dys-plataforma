@@ -14,7 +14,7 @@
     "uat": "pnpm run build && playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
     "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "db:migrate": "tsx src/server/migrate.ts"
+    "db:migrate": "tsx --conditions=development src/server/migrate.ts"
   },
   "dependencies": {
     "@dys/identidad": "workspace:*",
