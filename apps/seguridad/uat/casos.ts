@@ -278,6 +278,12 @@ export const CASOS: readonly CasoUat[] = [
       "Con cambios en edición, copia o alta, Cancelar, Escape, clic fuera, la X y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
   },
   {
+    id: "ES10",
+    titulo: "Alta y copia con varios adjuntos, también si alguno falla",
+    criterio:
+      "Elegir archivos cuenta como cambio sin guardar; al crear se guarda el registro y después sus archivos; mientras suben nadie sale; si uno falla, el registro se crea una sola vez y su ficha dice qué archivo no se ha adjuntado y por qué; en modo actuar la misma confirmación cubre todos los envíos.",
+  },
+  {
     id: "FA01",
     titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
     criterio:
@@ -312,6 +318,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Suplantación «Ver como» y «Actuar como» en relaciones y adjuntos",
     criterio:
       "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
+  },
+  {
+    id: "FA07",
+    titulo: "Subir varios adjuntos a la vez y reintentar solo el que falla",
+    criterio:
+      "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás, y si el servidor falla con uno sigue con el resto y al reintentar no repite los ya subidos.",
   },
   {
     id: "CA01",

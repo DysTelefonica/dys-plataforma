@@ -1,4 +1,4 @@
-import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -339,6 +339,37 @@ describe("Phase-3 relations and attachments write API over PostgreSQL", () => {
       headers: headersBase,
     });
     expect(resDelMissingFile.statusCode).toBe(204);
+  });
+
+  it("stores an attachment of exactly 50 MB and rejects one more byte without leaving anything", async () => {
+    const limite = 50 * 1024 * 1024;
+    const headers = {
+      ...(await cabeceras()),
+      "content-type": "application/octet-stream",
+      [CABECERA_NOMBRE_ADJUNTO]: "grande.pdf",
+    };
+    const subir = (payload: Buffer) =>
+      app.inject({ method: "POST", url: "/api/registros/11/2/adjuntos", headers, payload });
+    const guardados = async () =>
+      (
+        await sql`SELECT 1 FROM seguridad_legacy.tb0adjuntos
+        WHERE idtiporegistro = 11 AND idregistro = 2`.execute(bd.db)
+      ).rows.length;
+
+    const excedido = Buffer.alloc(limite + 1, 1);
+    const rechazado = await subir(excedido);
+    expect(rechazado.statusCode).toBe(413);
+    expect(rechazado.json()).toEqual({
+      error: "El archivo supera el tamaño máximo permitido de 50 MB.",
+    });
+    expect(await guardados()).toBe(0);
+    expect(await readdir(dirAnexos)).toEqual([]);
+
+    const res = await subir(excedido.subarray(1));
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await guardados()).toBe(1);
+    const [fichero = ""] = await readdir(dirAnexos);
+    expect((await stat(join(dirAnexos, fichero))).size).toBe(limite);
   });
 
   describe("deleting a record with its attachments and relations", () => {

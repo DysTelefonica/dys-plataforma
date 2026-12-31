@@ -34,6 +34,7 @@ import {
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
+import { type AdjuntosElegidos, ListaAdjuntosElegidos } from "./AdjuntosElegidos";
 import { PreguntaSalir } from "./PreguntaSalir";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
@@ -67,6 +68,8 @@ export type PropsFormularioRegistro = PropsComunes &
       }
     | {
         modo: "crear" | "copiar";
+        /** Files to attach once the record is created. */
+        adjuntos: AdjuntosElegidos;
         onGuardar: (
           idTipo: number,
           cuerpo: CuerpoEscrituraRegistro,
@@ -243,7 +246,10 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     notas,
     camposEspecificos,
   };
-  const hayCambios = idTipo !== idTipoAlAbrir || difiere(tipo, fichaInicial, cuerpo);
+  const hayCambios =
+    idTipo !== idTipoAlAbrir ||
+    difiere(tipo, fichaInicial, cuerpo) ||
+    (props.modo !== "editar" && props.adjuntos.elegidos.length > 0);
 
   const [preguntando, setPreguntando] = useState(false);
   const retener = hayCambios || guardando;
@@ -666,6 +672,13 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
           )}
         </div>
       </div>
+
+      {props.modo !== "editar" && (
+        <div className="formulario-seccion">
+          <h3 className="formulario-subtitulo">Documentos adjuntos</h3>
+          <ListaAdjuntosElegidos adjuntos={props.adjuntos} bloqueado={guardando} />
+        </div>
+      )}
 
       <div className={variante === "en-sitio" ? "formulario-pie fijo" : "formulario-pie"}>
         {modoActuar && (

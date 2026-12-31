@@ -7,6 +7,7 @@ import type { FichaRegistro } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { crearRegistro } from "../api";
 import { Icon } from "../Icon";
+import { useAdjuntosElegidos } from "./AdjuntosElegidos";
 import { FormularioRegistro } from "./FormularioRegistro";
 
 type Props = {
@@ -25,8 +26,11 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
   /** Closes, asking first if there is something to lose. */
   const salirRef = useRef<() => void>(null);
 
+  const adjuntos = useAdjuntosElegidos();
+  const { vaciar } = adjuntos;
+
   const mutacion = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       idTipo,
       cuerpo,
       confirmarActuar,
@@ -35,22 +39,24 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
       cuerpo: CuerpoEscrituraRegistro;
       confirmarActuar: boolean;
       destino?: Location | undefined;
-    }) => crearRegistro(idTipo, cuerpo, confirmarActuar),
-    onSuccess: async (creada, { destino }) => {
+    }) => {
+      const creada = await crearRegistro(idTipo, cuerpo, confirmarActuar);
+      // From here on nothing fails: the record is already there, and trying again would create another one.
+      const resultado = await adjuntos.subir(creada.idTipo, creada.id, confirmarActuar);
+      return { creada, ...resultado };
+    },
+    onSuccess: async ({ creada, subidos, fallidos }, { destino }) => {
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
       // Read again the next time they are needed.
       await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
       // The form goes before the page changes: while it is there, it holds the navigation.
       flushSync(onCerrar);
-      if (destino) return navigate(destino, { state: destino.state });
-      navigate(`/registros/${creada.idTipo}/${creada.id}`, {
-        state: {
-          aviso:
-            modo === "copiar"
-              ? "Registro copiado correctamente."
-              : "Registro creado correctamente.",
-        },
-      });
+      if (destino && fallidos.length === 0) return navigate(destino, { state: destino.state });
+      let aviso =
+        modo === "copiar" ? "Registro copiado correctamente." : "Registro creado correctamente.";
+      if (subidos === 1) aviso += " Se ha adjuntado 1 documento.";
+      else if (subidos > 1) aviso += ` Se han adjuntado ${subidos} documentos.`;
+      navigate(`/registros/${creada.idTipo}/${creada.id}`, { state: { aviso, fallidos } });
     },
   });
 
@@ -59,6 +65,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
   useEffect(() => {
     if (!abierto) {
       reset();
+      vaciar();
       return;
     }
     const alTecla = (evento: KeyboardEvent) => {
@@ -70,7 +77,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
     };
     window.addEventListener("keydown", alTecla);
     return () => window.removeEventListener("keydown", alTecla);
-  }, [abierto, reset]);
+  }, [abierto, reset, vaciar]);
 
   if (!abierto) return null;
 
@@ -122,6 +129,7 @@ export function ModalRegistro({ abierto, modo, idTipoInicial, fichaInicial, me, 
             idTipoInicial={idTipoInicial}
             fichaInicial={fichaInicial}
             me={me}
+            adjuntos={adjuntos}
             guardando={mutacion.isPending}
             errorServidor={mutacion.error}
             onGuardar={(idTipo, cuerpo, confirmarActuar, destino) =>

@@ -211,7 +211,7 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
     const bytesDescargados = readFileSync(rutaDescarga as string);
     expect(bytesDescargados.equals(contenidoPdf)).toBe(true);
 
-    // Re-open upload modal with the same filename to confirm client duplicate warning & server 409.
+    // Re-open upload modal with the same filename: it says so and cannot be uploaded; the server rejects it too.
     await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
     await expect(modal).toBeVisible();
     await modal.locator('input[type="file"]').setInputFiles({
@@ -219,24 +219,26 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
       mimeType: "application/pdf",
       buffer: contenidoPdf,
     });
-    await expect(modal.getByRole("status")).toContainText(
+    await expect(modal.getByRole("listitem")).toContainText(
       "Ya existe un archivo adjunto con el mismo nombre en este registro.",
     );
-
-    const [respuestaDuplicado] = await Promise.all([
-      p.waitForResponse(
-        (r) =>
-          r.request().method() === "POST" &&
-          new URL(r.url()).pathname === `/seguridad/api/registros/18/${nuevoId}/adjuntos`,
-      ),
-      modal.getByRole("button", { name: "Subir adjunto", exact: true }).click(),
-    ]);
+    await expect(modal.getByRole("button", { name: "Subir adjunto", exact: true })).toBeDisabled();
+    const respuestaDuplicado = await p.request.post(
+      `${url}/seguridad/api/registros/18/${nuevoId}/adjuntos`,
+      {
+        headers: {
+          "content-type": "application/octet-stream",
+          "x-nombre-archivo": encodeURIComponent(nombreArchivo),
+          ...cabecerasBase(),
+        },
+        data: contenidoPdf,
+      },
+    );
     expect(respuestaDuplicado.status()).toBe(409);
-    const cuerpoDuplicado = (await respuestaDuplicado.json()) as { codigo?: string };
-    expect(cuerpoDuplicado.codigo).toBe("adjunto_duplicado");
-    await expect(modal.getByRole("alert")).toContainText(
-      "Ya existe un archivo adjunto con el mismo nombre en este registro.",
-    );
+    expect(await respuestaDuplicado.json()).toEqual({
+      error: "Ya existe un archivo adjunto con el mismo nombre en este registro.",
+      codigo: "adjunto_duplicado",
+    });
     await p.keyboard.press("Escape");
     await expect(modal).toHaveCount(0);
 
@@ -874,5 +876,124 @@ testConBase(titulo("FA06"), async ({ page: p, abrir }) => {
     await expect(modalDelRel).toHaveCount(0);
   } finally {
     await limpiarDependenciasYRegistroApi(p, puertaActuar.url, 18, nuevoId, true);
+  }
+});
+
+testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const pdf = (name: string, texto = "%PDF-1.4\nPrueba\n%%EOF\n") => ({
+    name,
+    mimeType: "application/pdf",
+    buffer: Buffer.from(texto),
+  });
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT varios adjuntos",
+      fecha: "2026-04-26",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    // The server fails once with one of the files, and does not answer the first one until it is released.
+    const enviados: string[] = [];
+    let soltar = () => {};
+    const retenido = new Promise<void>((sigue) => {
+      soltar = sigue;
+    });
+    await p.route(`**/api/registros/18/${id}/adjuntos`, async (ruta) => {
+      const nombre = ruta.request().headers()["x-nombre-archivo"] ?? "";
+      enviados.push(nombre);
+      if (nombre === "uno.pdf") await retenido;
+      if (nombre === "dos.pdf" && enviados.filter((n) => n === nombre).length === 1)
+        return ruta.fulfill({ status: 502, json: { error: "Fallo de prueba del almacén." } });
+      return ruta.continue();
+    });
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await p.getByRole("link", { name: "Inicio", exact: true }).click();
+    await p.evaluate(() => window.history.back());
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    const entrada = modal.getByLabel(/Seleccionar archivos/);
+    // A regular expression tells apart capital letters; a text does not.
+    const fila = (nombre: string) =>
+      modal.getByRole("listitem").filter({ hasText: new RegExp(`^${nombre}`) });
+
+    // Chosen in several goes, and dropped: each one with its own reason if it cannot be uploaded.
+    await entrada.setInputFiles([pdf("uno.pdf"), pdf("vacio.pdf", ""), pdf("dos.pdf")]);
+    await entrada.setInputFiles([pdf("DOS.pdf")]);
+    const soltados = await p.evaluateHandle(() => {
+      const datos = new DataTransfer();
+      datos.items.add(new File([new Uint8Array(50 * 1024 * 1024 + 1)], "grande.pdf"));
+      datos.items.add(new File(["Prueba"], "tres.pdf"));
+      return datos;
+    });
+    await modal.locator(".zona-soltar").dispatchEvent("drop", { dataTransfer: soltados });
+    await expect(modal.getByRole("listitem")).toHaveCount(6);
+    await expect(fila("uno.pdf")).toContainText("En espera");
+    await expect(fila("vacio.pdf")).toContainText("El archivo está vacío.");
+    await expect(fila("DOS.pdf")).toContainText("Ya ha elegido otro archivo con el mismo nombre.");
+    await expect(fila("grande.pdf")).toContainText("tamaño máximo permitido de 50 MB");
+    await captura(p, "FA07", "-claro");
+
+    // Removing with the keyboard leaves the focus in the next one.
+    const quitar = (nombre: string) =>
+      modal.getByRole("button", { name: `Quitar ${nombre}`, exact: true });
+    await expect(quitar("vacio.pdf")).toHaveAccessibleDescription("El archivo está vacío.");
+    await quitar("DOS.pdf").press("Enter");
+    await expect(quitar("grande.pdf")).toBeFocused();
+    await p.keyboard.press("Enter");
+    await expect(quitar("tres.pdf")).toBeFocused();
+
+    // One fails: the rest go on, and it stays open with what has happened to each one.
+    await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
+    // Meanwhile nobody leaves: the files still waiting would be lost without a word.
+    await expect(fila("uno.pdf")).toContainText("Subiendo…");
+    const direccion = p.url();
+    await p.evaluate(
+      () =>
+        new Promise((sigue) => {
+          // Forward, and back again by itself.
+          let cambios = 0;
+          window.addEventListener("popstate", () => {
+            cambios += 1;
+            if (cambios === 2) setTimeout(sigue);
+          });
+          setTimeout(sigue, 2_000);
+          window.history.forward();
+        }),
+    );
+    await expect(p).toHaveURL(direccion);
+    const [aviso] = await Promise.all([
+      p.waitForEvent("dialog"),
+      p.evaluate(() => setTimeout(() => window.location.reload())),
+    ]);
+    expect(aviso.type()).toBe("beforeunload");
+    await aviso.dismiss();
+    await expect(p).toHaveURL(direccion);
+    await expect(modal).toBeVisible();
+    soltar();
+    await expect(fila("tres.pdf")).toContainText("Subido");
+    await expect(fila("uno.pdf")).toContainText("Subido");
+    await expect(fila("dos.pdf")).toContainText("Fallo de prueba del almacén.");
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
+    expect(enviados).toEqual(["uno.pdf", "dos.pdf", "tres.pdf"]);
+    await p.evaluate(() => {
+      document.documentElement.dataset.tema = "oscuro";
+    });
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "FA07", "-oscuro-movil");
+    await p.setViewportSize({ width: 1366, height: 768 });
+
+    // Trying again only uploads the one that failed.
+    await quitar("vacio.pdf").click();
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(avisoEstado(p)).toContainText("Se han subido 3 documentos adjuntos.");
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (3)");
+    expect(enviados).toEqual(["uno.pdf", "dos.pdf", "tres.pdf", "dos.pdf"]);
+    await captura(p, "FA07");
+  } finally {
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
   }
 });

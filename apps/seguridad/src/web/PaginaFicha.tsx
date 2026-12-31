@@ -7,6 +7,7 @@ import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
 import { formatearFecha, JURIDICAS } from "./buscador/formato";
+import type { ArchivoFallido } from "./ficha/AdjuntosElegidos";
 import { DatosFicha } from "./ficha/DatosFicha";
 import { FormularioRegistro } from "./ficha/FormularioRegistro";
 import { ModalEliminarRegistro } from "./ficha/ModalEliminarRegistro";
@@ -45,6 +46,8 @@ export function PaginaFicha({ me }: { me: Me }) {
   const [copiarAbierto, setCopiarAbierto] = useState(false);
   const [eliminarAbierto, setEliminarAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Files that could not be attached when creating the record. */
+  const [fallidos, setFallidos] = useState<readonly ArchivoFallido[]>([]);
 
   const fichaQuery = useQuery({
     queryKey: ["registro-ficha", idTipo, id],
@@ -81,13 +84,15 @@ export function PaginaFicha({ me }: { me: Me }) {
     setEditando(false);
     setCopiarAbierto(false);
     setEliminarAbierto(false);
+    setFallidos([]);
     reiniciarEdicion();
   }, [idTipo, id, reiniciarEdicion]);
 
   useEffect(() => {
-    const estado = location.state as { aviso?: string } | null;
+    const estado = location.state as { aviso?: string; fallidos?: ArchivoFallido[] } | null;
     if (estado?.aviso) {
       setAviso(estado.aviso);
+      setFallidos(estado.fallidos ?? []);
       navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
     }
   }, [location.pathname, location.search, location.state, navigate]);
@@ -194,6 +199,26 @@ export function PaginaFicha({ me }: { me: Me }) {
             aria-label="Cerrar aviso"
           >
             <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
+
+      {fallidos.length > 0 && (
+        <div className="note amb" role="alert">
+          <p>
+            No se han podido adjuntar estos archivos. Puede subirlos con «Subir adjunto», en
+            «Documentos adjuntos».
+          </p>
+          <ul className="ficha-lista">
+            {fallidos.map(({ nombre, motivo }, indice) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: names may be repeated and the list does not change.
+              <li key={indice}>
+                <b>{nombre}</b>: {motivo}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-compacto" onClick={() => setFallidos([])}>
+            Cerrar
           </button>
         </div>
       )}

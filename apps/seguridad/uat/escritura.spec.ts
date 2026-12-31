@@ -990,3 +990,99 @@ testConBase(titulo("ES09"), async ({ page: p, abrir }) => {
     await borrarRegistroApi(p, url, 18, copiaId);
   }
 });
+
+testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const actuar = await abrir({
+    cambios: {
+      suplantacion: { actor_id_lanzadera: "7", actor_nombre: "Persona Prueba09", modo: "actuar" },
+    },
+  });
+  const pdf = (name: string) => ({
+    name,
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\nPrueba\n%%EOF\n"),
+  });
+  const modal = dialogoRegistro(p);
+  const entrada = modal.getByLabel(/Seleccionar archivos/);
+  let id: number | undefined;
+  let copiaId: number | undefined;
+  try {
+    // With only a file chosen, leaving asks.
+    await p.goto(`${url}/seguridad/buscador?tipo=18`);
+    await p.getByRole("button", { name: "Nuevo registro", exact: true }).click();
+    await entrada.setInputFiles([pdf("uno.pdf")]);
+    await p.keyboard.press("Escape");
+    await responder(p, "Seguir editando");
+    await entrada.setInputFiles([pdf("dos.pdf")]);
+    await expect(modal.getByRole("listitem")).toHaveText([/uno\.pdf/, /dos\.pdf/]);
+
+    await modal.getByLabel("Asunto").fill("Prueba UAT alta con adjuntos");
+    await modal.getByLabel(/^Fecha\b/).fill("2026-04-27");
+    await juridicaCheckbox(modal, "TdE").check();
+    await entrada.scrollIntoViewIfNeeded();
+    await captura(p, "ES10", "-alta");
+    await modal.getByRole("button", { name: "Crear registro", exact: true }).click();
+    await expect(avisoEstado(p)).toContainText(
+      "Registro creado correctamente. Se han adjuntado 2 documentos.",
+    );
+    id = extraerIdDeUrl(p.url(), 18);
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
+
+    // A copy, acting as another person and on the way to another page, with a file that fails.
+    await p.goto(`${actuar.url}/seguridad/buscador`);
+    await p.goto(`${actuar.url}/seguridad/registros/18/${id}`);
+    await p.getByRole("link", { name: "Inicio", exact: true }).click();
+    await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
+    await p.evaluate(() => window.history.back());
+    const envios: string[] = [];
+    p.on("request", (r) => {
+      if (r.method() !== "POST") return;
+      const { "x-nombre-archivo": nombre, "x-confirmar-actuar": confirmado } = r.headers();
+      envios.push(`${nombre ?? "registro"} ${confirmado}`);
+    });
+    let soltar = () => {};
+    const retenida = new Promise<void>((r) => {
+      soltar = r;
+    });
+    await p.route("**/api/registros/18/*/adjuntos", async (ruta) => {
+      if (ruta.request().headers()["x-nombre-archivo"] !== "falla.pdf") return ruta.continue();
+      await retenida;
+      return ruta.fulfill({ status: 502, json: { error: "Fallo de prueba del almacén." } });
+    });
+    await p.getByRole("button", { name: "Copiar registro", exact: true }).click();
+    await expect(modal.getByRole("listitem")).toHaveCount(0);
+    await entrada.setInputFiles([pdf("falla.pdf"), pdf("tres.pdf")]);
+    await modal.getByRole("checkbox", { name: /actuando en nombre de/ }).check();
+    await p.evaluate(() => window.history.forward());
+    await responder(p, "Guardar");
+
+    // While they upload, nobody leaves.
+    await expect(modal.getByRole("listitem").first()).toContainText("Subiendo…");
+    await p.evaluate(() => window.history.forward());
+    await p.keyboard.press("Escape");
+    await expect(modal).toBeVisible();
+    await expect(preguntaSalir(p)).toHaveCount(0);
+    soltar();
+
+    // The record stays, and its page says what could not be attached.
+    await expect(avisoEstado(p)).toContainText(
+      "Registro copiado correctamente. Se ha adjuntado 1 documento.",
+    );
+    copiaId = extraerIdDeUrl(p.url(), 18);
+    expect(copiaId).not.toBe(id);
+    const fallos = p.getByRole("alert").filter({ hasText: "No se han podido adjuntar" });
+    await expect(fallos.getByRole("listitem")).toHaveText([
+      "falla.pdf: Fallo de prueba del almacén.",
+    ]);
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
+    await expect(modal).toHaveCount(0);
+    expect(envios).toEqual(["registro 1", "falla.pdf 1", "tres.pdf 1"]);
+    await captura(p, "ES10");
+    await fallos.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await expect(fallos).toHaveCount(0);
+  } finally {
+    await borrarRegistroApi(p, url, 18, id);
+    await borrarRegistroApi(p, actuar.url, 18, copiaId, true);
+  }
+});
