@@ -4,6 +4,7 @@ import type { Me } from "../shared/auth";
 import {
   type Catalogo as DatosCatalogo,
   ETIQUETA_DECISION,
+  ETIQUETA_MARCA,
   type Funcion,
   type Respuesta,
 } from "../shared/catalogo";
@@ -38,6 +39,7 @@ function TarjetaFuncion({ funcion, respuesta }: { funcion: Funcion; respuesta: R
         >
           {d ? ETIQUETA_DECISION[d] : "Sin respuesta"}
         </span>
+        {funcion.marca && <span className="badge b-blu">{ETIQUETA_MARCA[funcion.marca]}</span>}
       </header>
       <p>{funcion.descripcion}</p>
       <p className="ct-donde">

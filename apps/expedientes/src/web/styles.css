@@ -1869,6 +1869,10 @@ fieldset.ct-op legend {
 .ct-nombre .badge {
   margin-left: 8px;
 }
+.ct-fn .badge,
+.ct-nombre .badge {
+  white-space: normal;
+}
 .ct-coms {
   display: grid;
   gap: 4px;

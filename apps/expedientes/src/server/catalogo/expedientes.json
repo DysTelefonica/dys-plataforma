@@ -90,6 +90,7 @@
       "descripcion": "Indica la versión de la aplicación, el nombre del usuario y, si no es administrador, «(Sólo lectura)».",
       "donde": "Título de las ventanas",
       "quien": "Todos los usuarios",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -99,6 +100,7 @@
       "descripcion": "Carga los datos de la prueba de aceptación tras confirmar; el botón sólo se ve en el entorno de pruebas.",
       "donde": "Menú principal › Cargar datos UAT",
       "quien": "Todos los usuarios del entorno de pruebas",
+      "marca": "posterior",
       "uso": "escaso"
     },
     {
@@ -297,6 +299,7 @@
       "descripcion": "Marca con «Sí» los expedientes con cambios pendientes de enviar a E2E.",
       "donde": "Menú principal › Búsqueda de Expedientes › columna «Cambio» de las tres listas",
       "quien": "Todos los usuarios",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -306,6 +309,7 @@
       "descripcion": "Al guardar un expediente se repite la búsqueda y se vuelven a seleccionar el Acuerdo Marco y el lote que estaban elegidos.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Registrar",
       "quien": "Sólo administradores",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -315,6 +319,7 @@
       "descripcion": "Muestra el identificador y el tipo (AM, C, LOTE o BASADO) del último expediente pulsado en las listas.",
       "donde": "Menú principal › Búsqueda de Expedientes › «Elemento Seleccionado»",
       "quien": "Todos los usuarios",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -498,12 +503,53 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-069",
+      "area": "a6",
+      "nombre": "Alta de Expediente sólo para HPS",
+      "descripcion": "Pantalla simplificada para dar de alta un expediente exclusivamente de HPS: título, nemotécnico, código, clasificación, observaciones, lugares y empresas.",
+      "donde": "Menú principal › Alta AM/Lote/Exp › Alta de Expediente Sólo para HPS",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-070",
+      "area": "a6",
+      "nombre": "Alta HPS: lugares de ejecución",
+      "descripcion": "Añade o quita lugares de ejecución del nuevo expediente HPS.",
+      "donde": "Menú principal › Alta HPS › L.EJECUCIÓN",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-071",
+      "area": "a6",
+      "nombre": "Alta HPS: contratistas y subcontratistas",
+      "descripcion": "Añade o quita empresas contratistas y subcontratistas del nuevo expediente HPS.",
+      "donde": "Menú principal › Alta HPS › Contratistas / SubContratistas",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-072",
+      "area": "a6",
+      "nombre": "Alta HPS: botones «+» para crear nuevas empresas, lugares o clasificaciones",
+      "descripcion": "Cuatro botones «+» que en teoría crearían una empresa, lugar o clasificación nuevos desde el propio alta.",
+      "donde": "Menú principal › Alta HPS › botones «+»",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
+      "uso": "sin_uso"
+    },
+    {
       "id": "EXP-187",
       "area": "a6",
       "nombre": "Alta: completar la ficha antes del primer «Registrar»",
       "descripcion": "Permite añadir entidades, anualidades, empresas, anexos e hitos antes de guardar el expediente nuevo; se graba todo a la vez. Los responsables de calidad y de seguridad se añaden después de guardar.",
       "donde": "Menú principal › Alta AM/Lote/Exp › ficha en blanco › Entidades, Empresas, Anexos e Hitos",
       "quien": "Sólo administradores",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -513,6 +559,7 @@
       "descripcion": "Al registrar un alta desde la búsqueda se actualizan las listas y se vuelven a seleccionar el Acuerdo Marco y el lote que estaban elegidos.",
       "donde": "Menú principal › Búsqueda de Expedientes › Alta / Alta Deriv. › Registrar",
       "quien": "Sólo administradores",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -579,6 +626,16 @@
       "uso": "normal"
     },
     {
+      "id": "EXP-083",
+      "area": "a7",
+      "nombre": "General: responsables de calidad y seguridad",
+      "descripcion": "Selección del responsable de calidad y del de seguridad del expediente.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
+      "uso": "normal"
+    },
+    {
       "id": "EXP-084",
       "area": "a7",
       "nombre": "General: ámbito",
@@ -630,6 +687,7 @@
       "descripcion": "Muestra el número de orden del expediente en E2E, sólo si tiene un enlace activo; no se puede modificar.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › General › Ordinal E2E (enlace activo)",
       "quien": "Todos los usuarios",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -675,6 +733,16 @@
       "descripcion": "Añadir o quitar códigos CPV.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › CPV'S",
       "quien": "Sólo administradores",
+      "uso": "normal"
+    },
+    {
+      "id": "EXP-096",
+      "area": "a9",
+      "nombre": "Entidades: lugares de ejecución",
+      "descripcion": "Añadir o quitar lugares de ejecución.",
+      "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › L.EJECUCIÓN",
+      "quien": "Sólo administradores",
+      "marca": "retirada",
       "uso": "normal"
     },
     {
@@ -765,6 +833,7 @@
       "descripcion": "Añadir o quitar varios responsables de cada tipo y elegir cuál es el principal; el primero lo es sin preguntar.",
       "donde": "Menú principal › Búsqueda de Expedientes › Detalle › Entidades › RESP. CALIDAD / RESP. SEGURIDAD",
       "quien": "Sólo administradores",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1215,6 +1284,7 @@
       "descripcion": "Quien no es administrador puede abrir la ficha de cualquier registro, sin guardar cambios.",
       "donde": "Menú principal › Entidades › cualquier listado › Editar (o doble clic)",
       "quien": "Perfil Calidad",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1395,6 +1465,7 @@
       "descripcion": "Al cambiar el nombre de un valor de Entidades (salvo los CPV) se actualizan los expedientes que lo usan, incluido el PECAL de su cabecera.",
       "donde": "Al guardar en Entidades (invisible para el usuario)",
       "quien": "Automático",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1404,6 +1475,7 @@
       "descripcion": "Al abrir la aplicación se crea la copia de las entidades, que leen otras aplicaciones, para los expedientes que aún no la tienen.",
       "donde": "Al arrancar (invisible para el usuario)",
       "quien": "Automático",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1413,6 +1485,7 @@
       "descripcion": "La primera vez que una persona abre la aplicación se guarda su preferencia «Mostrar Estado» con el valor «Sí».",
       "donde": "Al arrancar (invisible para el usuario)",
       "quien": "Automático",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1422,6 +1495,7 @@
       "descripcion": "Al cambiar los contratistas de un expediente, o el nombre de uno de ellos, se actualizan en sus no conformidades.",
       "donde": "Al guardar las empresas del expediente o en Entidades › Empresas (invisible para el usuario)",
       "quien": "Automático",
+      "marca": "posterior",
       "uso": "normal"
     },
     {
@@ -1431,6 +1505,7 @@
       "descripcion": "Los avisos de error se envían al buzón de administración configurado y todos los correos llevan la copia oculta configurada; si falta el buzón, se avisa al usuario.",
       "donde": "Al enviar un correo (invisible para el usuario)",
       "quien": "Automático",
+      "marca": "posterior",
       "uso": "normal"
     },
     {

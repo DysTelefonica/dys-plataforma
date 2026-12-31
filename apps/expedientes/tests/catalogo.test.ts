@@ -20,11 +20,13 @@ const EXCLUIDAS = [
   ...[63, 64, 73, 75, 76, 90, 95, 97, 109, 110, 114, 122, 129, 131, 163, 180, 184, 185],
 ].map((n) => `EXP-${String(n).padStart(3, "0")}`);
 
-/** Las que ya no existen en la 2026-013: el alta solo para HPS, los responsables en General y los lugares de ejecución. */
+/** Se preguntaron y ya no existen en la 2026-013: siguen en el catálogo, marcadas, con sus respuestas. */
 const RETIRADAS = ["EXP-069", "EXP-070", "EXP-071", "EXP-072", "EXP-083", "EXP-096"];
+/** Añadidas después del cierre: de EXP-186 a EXP-200. */
+const POSTERIORES = Array.from({ length: 15 }, (_, i) => `EXP-${186 + i}`);
 
-/** 143 de la 2026-011, menos las 6 retiradas, más las 15 que faltaban (EXP-186 a EXP-200). */
-const TOTAL = 152;
+/** Las funciones que se preguntaron, con cualquier versión del catálogo. */
+const TOTAL = 143;
 
 const INICIO = new Date("2026-12-15T10:00:00Z");
 
@@ -155,13 +157,13 @@ const leer = (headers: Cabeceras | undefined, url = "/api/catalogo") =>
   app.inject({ method: "GET", url, ...(headers && { headers }) });
 
 describe("GET /api/catalogo", () => {
-  it("devuelve el cuestionario de la versión 2026-013 con sus 17 áreas y 152 funciones, sin respuestas", async () => {
+  it("devuelve el cuestionario de la versión 2026-013 con sus 17 áreas y 143 funciones preguntadas, sin respuestas", async () => {
     const res = await leer(await sesionDe(app, TRAMITADORA));
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json();
     expect(cuerpo).toMatchObject({ version: VERSION, respuestas: {}, terminado: false });
     expect(cuerpo.areas).toHaveLength(17);
-    expect(cuerpo.funciones).toHaveLength(TOTAL);
+    expect(cuerpo.funciones).toHaveLength(TOTAL + POSTERIORES.length);
     expect(cuerpo.areas[0]).toEqual({ id: "a1", nombre: "Avisos del menú principal" });
     expect(cuerpo.funciones[0]).toMatchObject({
       id: "EXP-008",
@@ -174,14 +176,21 @@ describe("GET /api/catalogo", () => {
     expect(cuerpo).not.toHaveProperty("excluidas");
   });
 
-  it("no sirve las funciones excluidas ni las retiradas, y no reutiliza sus identificadores", async () => {
+  it("no sirve las excluidas, marca las retiradas y las posteriores, y no repite identificadores", async () => {
     const cuerpo = (await leer(await sesionDe(app, TRAMITADORA))).json();
-    const servidas = new Set(cuerpo.funciones.map((f: { id: string }) => f.id));
+    const funciones: { id: string; marca?: string }[] = cuerpo.funciones;
+    const marcadas = (marca: string) =>
+      funciones
+        .filter((f) => f.marca === marca)
+        .map((f) => f.id)
+        .sort();
+    expect(marcadas("retirada")).toEqual(RETIRADAS);
+    expect(marcadas("posterior")).toEqual(POSTERIORES);
+    expect(funciones.filter((f) => "marca" in f)).toHaveLength(21);
+    // Ningún identificador se repite ni se reutiliza: entre las servidas y las excluidas están todos, del 001 al 200.
     expect(EXCLUIDAS).toHaveLength(42);
-    for (const id of [...EXCLUIDAS, ...RETIRADAS]) expect(servidas.has(id)).toBe(false);
-    // Ningún identificador se repite ni se reutiliza: entre las tres listas están todos, del 001 al 200.
-    expect([...servidas, ...EXCLUIDAS, ...RETIRADAS].sort()).toEqual(
-      Array.from({ length: 200 }, (_, i) => `EXP-${String(i + 1).padStart(3, "0")}`),
+    expect([...funciones.map((f) => f.id), ...EXCLUIDAS].sort()).toEqual(
+      Array.from({ length: 200 }, (_, n) => `EXP-${String(n + 1).padStart(3, "0")}`),
     );
   });
 
@@ -430,15 +439,11 @@ describe("GET /api/catalogo con respuestas", () => {
     expect((await leer(await sesionDe(app, ADMIN1))).json().terminado).toBe(true);
   });
 
-  it("no devuelve las respuestas de funciones que ya no están en el cuestionario, pero las conserva", async () => {
+  it("no devuelve las respuestas de funciones que ya no están en el cuestionario", async () => {
     await responder(TRAMITADORA, "EXP-001", "queda");
     await responder(TRAMITADORA, "EXP-008", "queda");
-    await responder(TRAMITADORA, "EXP-083", "depreca", "Ahora está en Entidades");
-    const antes = await nada();
-    expect(antes.respuestas).toHaveLength(3);
     const { respuestas } = (await leer(await sesionDe(app, TRAMITADORA))).json();
     expect(Object.keys(respuestas)).toEqual(["EXP-008"]);
-    expect(await nada()).toEqual(antes);
   });
 });
 
@@ -511,6 +516,14 @@ describe("GET /api/catalogo/resultados", () => {
   });
 });
 
+/** Las filas del Excel, con sus nueve columnas: una celda vacía es `null`. */
+async function filasDe(contenido: Buffer) {
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.load(contenido as unknown as ExcelJS.Buffer);
+  const filas = (libro.worksheets[0]?.getSheetValues().slice(1) ?? []) as unknown[][];
+  return filas.map((fila) => Array.from({ length: 9 }, (_, i) => fila[i + 1] ?? null));
+}
+
 describe("GET /api/catalogo/resultados.xlsx", () => {
   it.each([
     ["sin sesión", undefined, 401],
@@ -523,25 +536,16 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
 
   it("exporta una fila por persona y función respondida", async () => {
     await sembrarRespuestas();
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/catalogo/resultados.xlsx",
-      headers: await sesionDe(app, ADMIN1),
-    });
+    const res = await leer(await sesionDe(app, ADMIN1), "/api/catalogo/resultados.xlsx");
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toBe(XLSX);
     expect(res.headers["content-disposition"]).toBe(
       'attachment; filename="catalogo-funciones-20261215.xlsx"',
     );
-    const libro = new ExcelJS.Workbook();
-    await libro.xlsx.load(res.rawPayload as unknown as ExcelJS.Buffer);
-    const hoja = libro.worksheets[0];
-    if (!hoja) throw new Error("sin hoja");
-    const filas = hoja.getSheetValues().slice(1) as unknown[][];
+    const filas = await filasDe(res.rawPayload);
     const tramitadora1 = await nombreDe(TRAMITADORA);
     const consulta3 = await nombreDe(CONSULTA);
-    const texto = (fila: unknown[]) => Array.from(fila.slice(1), (c) => c ?? null);
-    expect(texto(filas[0] ?? [])).toEqual([
+    expect(filas[0]).toEqual([
       "Persona",
       "Función",
       "Área",
@@ -550,8 +554,9 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
       "Comentario",
       "Ha terminado",
       "Versión",
+      "Situación",
     ]);
-    expect(filas.slice(1).map(texto)).toEqual([
+    expect(filas.slice(1).map((f) => f.slice(0, 8))).toEqual([
       // Orden por nombre de la persona: «Consulta 03» va antes que «Tramitadora 01».
       [
         consulta3,
@@ -594,6 +599,106 @@ describe("GET /api/catalogo/resultados.xlsx", () => {
         RESPONDIDA,
       ],
     ]);
+  });
+});
+
+/** Los valores esperados son los que daba el catálogo 2026-011, con las mismas filas guardadas. */
+describe("poner al día el catálogo no cambia los resultados del cuestionario cerrado", () => {
+  beforeEach(async () => {
+    await responder(TRAMITADORA, "EXP-008", "queda");
+    await responder(TRAMITADORA, "EXP-083", "depreca", "Ya no hace falta");
+    await responder(TRAMITADORA, "EXP-096", null, "Dudo");
+    await responder(CONSULTA, "EXP-083", "queda");
+    // Una fila de una función que no se preguntó no se veía ni se contaba: tampoco ahora.
+    await responder(CONSULTA, "EXP-186", "queda", "No se preguntó");
+    await terminar(TRAMITADORA);
+  });
+
+  it("GET /api/catalogo devuelve las mismas respuestas", async () => {
+    const tramitadora = (await leer(await sesionDe(app, TRAMITADORA))).json();
+    expect(tramitadora.terminado).toBe(true);
+    expect(tramitadora.respuestas).toEqual({
+      "EXP-008": { decision: "queda", comentario: "" },
+      "EXP-083": { decision: "depreca", comentario: "Ya no hace falta" },
+      "EXP-096": { decision: null, comentario: "Dudo" },
+    });
+    const consulta = (await leer(await sesionDe(app, CONSULTA))).json();
+    expect(consulta.respuestas).toEqual({ "EXP-083": { decision: "queda", comentario: "" } });
+  });
+
+  it("los resultados dan los mismos totales, respondidas, recuentos y comentarios", async () => {
+    const r = (await leer(await sesionDe(app, ADMIN1), "/api/catalogo/resultados")).json();
+    const persona = await nombreDe(TRAMITADORA);
+    const personas: number = r.personas.length;
+    expect(r.totalFunciones).toBe(TOTAL);
+    expect(r.funciones).toHaveLength(TOTAL);
+    const nadie = { queda: 0, depreca: 0, nose: 0, sinRespuesta: personas, comentarios: [] };
+    const conDatos = r.funciones.filter(
+      ({ id, ...f }: { id: string }) => JSON.stringify(f) !== JSON.stringify(nadie),
+    );
+    expect(conDatos).toEqual([
+      { ...nadie, id: "EXP-008", queda: 1, sinRespuesta: personas - 1 },
+      {
+        id: "EXP-083",
+        queda: 1,
+        depreca: 1,
+        nose: 0,
+        sinRespuesta: personas - 2,
+        comentarios: [{ persona, decision: "depreca", texto: "Ya no hace falta" }],
+      },
+      { ...nadie, id: "EXP-096", comentarios: [{ persona, decision: null, texto: "Dudo" }] },
+    ]);
+    const respondidas = r.personas.map((p: { nombre: string; respondidas: number }) => [
+      p.nombre,
+      p.respondidas,
+    ]);
+    expect(respondidas.slice(0, 2)).toEqual([
+      [persona, 2],
+      [await nombreDe(CONSULTA), 1],
+    ]);
+    expect(respondidas.slice(2).every(([, n]: [string, number]) => n === 0)).toBe(true);
+  });
+
+  const excel = async () => {
+    const res = await leer(await sesionDe(app, ADMIN1), "/api/catalogo/resultados.xlsx");
+    return (await filasDe(res.rawPayload)).slice(1);
+  };
+
+  it("el Excel da las mismas filas en sus ocho columnas", async () => {
+    const [t, c] = [await nombreDe(TRAMITADORA), await nombreDe(CONSULTA)];
+    const general = [
+      "Ficha del expediente: guardar y datos generales",
+      "General: responsables de calidad y seguridad",
+    ];
+    expect((await excel()).map((f) => f.slice(0, 8))).toEqual([
+      [c, "EXP-083", ...general, "Se queda", null, "No", RESPONDIDA],
+      [
+        t,
+        "EXP-008",
+        "Avisos del menú principal",
+        "Menú principal: aviso de tareas pendientes",
+        "Se queda",
+        null,
+        "Sí",
+        RESPONDIDA,
+      ],
+      [t, "EXP-083", ...general, "Se depreca", "Ya no hace falta", "Sí", RESPONDIDA],
+      [
+        t,
+        "EXP-096",
+        "Ficha del expediente: entidades y responsables",
+        "Entidades: lugares de ejecución",
+        null,
+        "Dudo",
+        "Sí",
+        RESPONDIDA,
+      ],
+    ]);
+  });
+
+  it("el Excel dice en la última columna cuáles ya no existen", async () => {
+    const retirada = "Ya no existe en el Access 2026-013";
+    expect((await excel()).map((f) => f[8])).toEqual([retirada, null, retirada, retirada]);
   });
 });
 

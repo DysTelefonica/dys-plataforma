@@ -376,9 +376,10 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "El cuestionario de esta pantalla está cerrado y es de solo lectura: sirve para consultar las respuestas que ya había guardado a su nombre y enlazar con el catálogo activo en «Desarrollo».",
+      "Una función con el distintivo «Ya no existe…» se retiró después de preguntarla: su respuesta se conserva y sigue contando.",
     ],
     revisado: {
-      "src/web/Catalogo.tsx": "9a26a0034bc3",
+      "src/web/Catalogo.tsx": "da2554c49458",
     },
   },
   {
@@ -405,9 +406,10 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Esta pantalla es exclusiva para personas administradoras. Las funciones con votos a la vez en «Se queda» y «Se depreca» aparecen destacadas con la marca «Discrepan».",
+      "Las funciones que ya no existen conservan sus respuestas y llevan un distintivo, que en el Excel es la columna «Situación». Las de «Añadida después del cierre» van al final con «No se preguntó»: no cuentan en ningún total ni salen en el Excel.",
     ],
     revisado: {
-      "src/web/CatalogoResultados.tsx": "e4ddd8e81ae0",
+      "src/web/CatalogoResultados.tsx": "a71056c367d2",
     },
   },
   {
