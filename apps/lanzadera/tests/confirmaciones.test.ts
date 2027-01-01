@@ -1,7 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadDatabaseUrl } from "../src/server/config.js";
 import {
   crearConfirmacion,
   registrarConfirmaciones,
@@ -30,6 +29,7 @@ import {
   ponerPersona,
   SESSION_SECRET,
   sesionDe,
+  urlDelRol,
   vaciarLegacy,
   vaciarUsuarios,
 } from "./helpers.js";
@@ -147,8 +147,8 @@ beforeEach(async () => {
   await limpiarSuplantaciones();
   await vaciarUsuarios();
   await vaciarLegacy();
-  const db = createDb(loadDatabaseUrl());
-  await sembrar(db, CREDENCIALES);
+  await conBd((db) => sembrar(db, CREDENCIALES));
+  const db = createDb(urlDelRol());
   await completarObligatorios();
   const personas = await Promise.all([MARTA, IVAN, LUCIA].map(idLegacyDe));
   const deps = { db, ahora: () => ahora };
@@ -1055,7 +1055,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
       })
     ).json() as { confirmacionId: number };
 
-    const dbToken = createDb(loadDatabaseUrl());
+    const dbToken = createDb(urlDelRol());
     const appToken = Fastify();
     appToken.decorateRequest("identidad", null);
     appToken.decorateRequest("tokenValor", null);

@@ -17,6 +17,7 @@ import {
   ponerPersona,
   quitarPermisos,
   sesionDe,
+  urlDelRol,
 } from "./helpers.js";
 
 /** La persona que se da de alta: otra en cada prueba, porque su fila del legacy no se borra. */
@@ -28,6 +29,7 @@ beforeEach(() => {
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
 const DATOS = {
+  DATABASE_URL: urlDelRol(),
   LANZADERA_ADMIN_NOMBRE: "Persona Administradora",
   LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
 };
