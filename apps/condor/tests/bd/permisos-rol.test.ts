@@ -95,6 +95,12 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     expect(res.statusCode, res.body).toBe(200);
   };
   for (const id of [1001, 1002, 1003, 1004]) await leerDatos(id);
+  // In the states 2, 5, 3 and 4; each one also reads the RAC rounds and the attachments.
+  for (const id of [1001, 1002, 1003, 1004]) {
+    const url = `/api/solicitudes/${id}/requisitos`;
+    const res = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
+    expect(res.statusCode, res.body).toBe(200);
+  }
   // Without stored data, they are calculated from the expediente.
   for (const tabla of ["tbdatospcsub", "tbdatoscdca", "tbdatoscdcasub"])
     await sql`DELETE FROM ${sql.table(`condor_legacy.${tabla}`)}`.execute(bd.db);
