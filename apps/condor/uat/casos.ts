@@ -60,7 +60,8 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "EU11",
     titulo: "Suplantación (ver y actuar) rechazada con 403 suplantacion",
-    criterio: "En T5.1 ambos modos se rechazan con código suplantacion y mensaje específico.",
+    criterio:
+      "Sin base de datos, ambos modos se rechazan con código suplantacion y mensaje específico.",
   },
   {
     id: "ED01",
@@ -760,5 +761,40 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Adjuntos en los dos temas y de 1366 a 390",
     criterio:
       "Con nombres largos y un aviso de error no hay desplazamiento horizontal en ningún tema. Donde no caben las columnas, cada adjunto es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "VC01",
+    titulo: "«Ver como» con cada perfil de la persona vista",
+    criterio:
+      "La franja dice a quién se ve, que es solo lectura y quién mira. El menú, el nombre y los datos son los de esa persona: Administrador de Condor, Calidad o Técnico.",
+  },
+  {
+    id: "VC02",
+    titulo: "«Actuar como» otra persona",
+    criterio:
+      "La franja dice en nombre de quién se actúa, quién es de verdad y cómo se registra. No dice que sea solo lectura.",
+  },
+  {
+    id: "VC03",
+    titulo: "Volver a la sesión propia",
+    criterio:
+      "La franja lleva a la Lanzadera. Al terminar allí, Condor enseña la sesión propia, sin franja, también en una pestaña que ya estaba abierta.",
+  },
+  {
+    id: "VC04",
+    titulo: "La franja en todas las pantallas",
+    criterio:
+      "Sigue a la vista al bajar hasta el final de cada pantalla, y no tapa la ficha ni lo que recibe el foco.",
+  },
+  {
+    id: "VC05",
+    titulo: "La franja solo con teclado",
+    criterio: "El tabulador llega a «Salir desde la Lanzadera», se ve el foco e Intro lo abre.",
+  },
+  {
+    id: "VC06",
+    titulo: "La franja en los dos temas, a 1366 y a 390",
+    criterio:
+      "Los dos modos se leen en los dos temas, también con nombres largos y sin desplazamiento horizontal.",
   },
 ];

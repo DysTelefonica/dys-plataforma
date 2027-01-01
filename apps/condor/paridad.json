@@ -20,8 +20,8 @@
     },
     "CON-004": {
       "comportamientos": {
-        "administrador-ve-como-tecnico": { "legacy": "src/forms/frm0Ppal.cls:228 @ 26be0a2", "pendiente": 445 },
-        "volver-a-la-sesion-propia": { "legacy": "src/forms/frm0PpalTecnico.cls:116 @ 26be0a2", "pendiente": 445 }
+        "administrador-ve-como-tecnico": { "legacy": "src/forms/frm0Ppal.cls:228 @ 26be0a2", "pruebas": ["navegador"] },
+        "volver-a-la-sesion-propia": { "legacy": "src/forms/frm0PpalTecnico.cls:116 @ 26be0a2", "pruebas": ["navegador"] }
       }
     },
     "CON-006": {

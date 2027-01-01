@@ -420,15 +420,23 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "calidad",
       "tecnico",
       "lanzadera",
+      "ver como",
+      "actuar como",
+      "suplantacion",
+      "solo lectura",
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
       "La aplicación distingue tres perfiles: «Administrador» (todas las solicitudes y, en «Administración», los registros de cambios y de errores y la búsqueda de expedientes, que los demás perfiles no pueden abrir), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
-      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
+      "Quien administra la Lanzadera puede entrar en Condor con «Ver como» o «Actuar como» otra persona. Ese modo se empieza y se termina en la Lanzadera, no en Condor, y cada consulta queda registrada con las dos personas.",
+      "Mientras dura, una franja fija dice, en todas las pantallas, a quién se ve o en nombre de quién se actúa, y quién es de verdad. El menú, las listas y la ayuda son los del perfil de esa persona. «Ver como» es de solo lectura.",
+      "Para volver a su sesión, pulse «Salir desde la Lanzadera» en la franja y, ya en la Lanzadera, pulse «Salir».",
+      "Si al entrar así un aviso dice que no se puede, es que esa instalación de Condor no tiene base de datos donde registrarlo: salga antes de ese modo en la Lanzadera.",
     ],
     revisado: {
-      "src/web/App.tsx": "bf5d3a2c4329",
+      "src/web/App.tsx": "3ed2860b6f9e",
+      "src/web/Banner.tsx": "9f73378cd79f",
     },
   },
   {
@@ -461,6 +469,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "«Ver como» y «Actuar como»",
+    resumen:
+      "Quien administra la Lanzadera ya puede entrar en Condor como otra persona. Una franja lo dice en todas las pantallas.",
+  },
   {
     fecha: "2027-01",
     titulo: "Búsqueda de expedientes con PECAL",

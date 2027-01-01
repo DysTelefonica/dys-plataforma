@@ -1,6 +1,10 @@
 * {
   box-sizing: border-box;
 }
+/* What gets the focus stays below the impersonation banner. */
+html {
+  scroll-padding-top: var(--bh);
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -99,6 +103,24 @@ a.btn {
   color: var(--muted);
   opacity: 0.7;
   cursor: default;
+}
+.vbar .vexit {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+/* In the dark theme --red is a light pink, unreadable on the white exit link. */
+.vbar.actuar {
+  --red: var(--dng);
+}
+.quien-mira {
+  padding: 4px 18px;
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.vtx,
+.quien-mira {
+  overflow-wrap: anywhere;
 }
 .top a {
   color: inherit;
@@ -523,8 +545,8 @@ fieldset:disabled {
   grid-row: 1 / span 2;
   grid-column: 2;
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: calc(16px + var(--bh));
+  max-height: calc(100vh - 32px - var(--bh));
   overflow-y: auto;
 }
 .sol-ficha-cabecera {
