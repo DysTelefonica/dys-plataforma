@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { request } from "node:http";
 import { expect, type Page } from "@playwright/test";
+import pg from "pg";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
 const panelContexto = (p: Page) =>
@@ -1138,4 +1139,65 @@ testConBase(titulo("FA09"), async ({ page: p, abrir }) => {
     "La subida ha tardado demasiado y el servidor no ha confirmado que el archivo se haya guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.",
   );
   await captura(p, "FA09", "-tarde");
+});
+
+testConBase(titulo("FA10"), async ({ page: p, abrir, servidorConBase }) => {
+  const { url } = await abrir({});
+  const base = new pg.Client({ connectionString: servidorConBase.databaseUrl });
+  const ids: number[] = [];
+  try {
+    await base.connect();
+    for (const asunto of ["Prueba UAT origen", "Prueba UAT relacionado"]) {
+      const juridicas = { tde: true, tme: false, tsol: false, tis: false };
+      ids.push(await crearRegistroApi(p, url, 18, { asunto, fecha: "2026-04-27", juridicas }));
+    }
+    const [origen = 0, relacionado = 0] = ids;
+    await crearRelacionApi(p, url, 18, origen, 18, relacionado);
+
+    const tarjetas = panelContexto(p).locator(".ficha-relacion-item");
+    const quitar = dialogoEliminarRelacion(p);
+    const confirmar = quitar.getByRole("button", { name: "Quitar relación", exact: true });
+    const esElOrigen = "Vinculado desde este registro, que es el origen";
+    const elOrigenEs = `Vinculado hacia este registro. El origen es Certificados #${origen}`;
+
+    await p.goto(`${url}/seguridad/registros/18/${origen}`);
+    await expect(tarjetas).toContainText(esElOrigen);
+    await captura(p, "FA10", "-origen");
+
+    // Removed from the record that is not the origin: it disappears from both.
+    await tarjetas.getByRole("link").click();
+    await expect(tarjetas).toContainText(elOrigenEs);
+    await tarjetas.getByRole("button").click();
+    await expect(quitar).toContainText(elOrigenEs);
+    await expect(quitar).toContainText("La relación dejará de verse en los dos registros.");
+    await captura(p, "FA10", "-quitar");
+    await confirmar.click();
+    await expect(tarjetas).toHaveCount(0);
+    await p.goto(`${url}/seguridad/registros/18/${origen}`);
+    await expect(panelContexto(p)).toContainText("Registros relacionados (0)");
+
+    // Old data: the pair stored in both directions, and a record that no longer exists.
+    await base.query(
+      `INSERT INTO seguridad_legacy.tb0registrosrelacionados
+        (idtiporegistroarelacionar, idregistroarelacionar, idtiporegistrorelacionado, idregistrorelacionado)
+        VALUES (18, $1, 18, $2), (18, $2, 18, $1), (18, $1, 13, 999999)`,
+      [origen, relacionado],
+    );
+    await p.reload();
+    await expect(tarjetas).toHaveCount(3);
+    await expect(tarjetas.nth(2)).toContainText("#999999 · No se encuentra este registro");
+    await captura(p, "FA10", "-antiguos");
+    await tarjetas.nth(1).getByRole("button").click();
+    await expect(quitar).toContainText("están relacionados más de una vez");
+    await confirmar.click();
+    await expect(tarjetas).toHaveCount(2);
+    await expect(tarjetas.first()).toContainText(esElOrigen);
+    await tarjetas.nth(1).getByRole("button").click();
+    await expect(quitar).toContainText("El otro ya no se encuentra.");
+    await confirmar.click();
+    await expect(tarjetas).toHaveCount(1);
+  } finally {
+    await base.end();
+    for (const id of ids) await limpiarDependenciasYRegistroApi(p, url, 18, id);
+  }
 });

@@ -405,7 +405,7 @@ describe("relaciones HTTP routes with simulated DB and Excel exports", () => {
     }
   });
 
-  it("exports 9-column Excel for master list and detail, enforces MAX_FILAS_EXPORTACION, and logs opaque D106 audit", async () => {
+  it("exports 9-column Excel for master list, adds the origin to the detail, enforces MAX_FILAS_EXPORTACION, and logs opaque D106 audit", async () => {
     const { logger, lineas } = crearLoggerConCaptura();
     let totalSimulado = 1;
     const { db } = crearKyselySimulado((sqlText) => {
@@ -516,6 +516,7 @@ describe("relaciones HTTP routes with simulated DB and Excel exports", () => {
         "TME",
         "TSOL",
         "TIS",
+        "Origen",
       ]);
       expect(filasDetalle[1]?.slice(0, 4)).toEqual([
         1,
@@ -523,7 +524,13 @@ describe("relaciones HTTP routes with simulated DB and Excel exports", () => {
         "BUZÓN TE_Seguridad_Industrial",
         "Consulta buzón prueba 01",
       ]);
-      expect(filasDetalle[1]?.slice(5)).toEqual(["Sí", "No", "No", "Sí"]);
+      expect(filasDetalle[1]?.slice(5)).toEqual([
+        "Sí",
+        "No",
+        "No",
+        "Sí",
+        "#1 · BUZÓN TE_Seguridad_Industrial",
+      ]);
 
       // Detail export returns 404 when record does not exist, and detail marks almacenDisponible=false when almacen is omitted
       const resDetalleSinAlmacen = await app.inject({ url: "/api/relaciones/13/1", headers });

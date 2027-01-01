@@ -5,11 +5,14 @@ import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
 import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
+import { resumenRegistroSchema } from "../../src/shared/buscador.js";
+import { fichaRegistroSchema } from "../../src/shared/ficha.js";
 import { respuestaInalcanzablesSchema } from "../../src/shared/inalcanzables.js";
 import { detalleRelacionesSchema, respuestaRelacionesSchema } from "../../src/shared/relaciones.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
@@ -99,6 +102,59 @@ describe("related records overview and unreachable attachments over PostgreSQL",
       "TIS",
     ]);
     expect(filas).toHaveLength(9);
+  });
+
+  it("tells the origin of each relation, in the last column, when exported from either record", async () => {
+    const headers = await cabeceras();
+    // Seeded relation: 5/1 is the origin and 13/1 the related record.
+    for (const [desde, otro] of [
+      ["5/1", [1, 13]],
+      ["13/1", [1, 5]],
+    ] as const) {
+      const res = await app.inject({ url: `/api/relaciones/${desde}/exportar.xlsx`, headers });
+      expect(res.statusCode).toBe(200);
+      const [cabecera, ...filas] = await leerHojaXlsx(res.rawPayload);
+      expect(cabecera?.slice(8)).toEqual(["TIS", "Origen"]);
+      expect(filas).toHaveLength(1);
+      expect(filas[0]?.slice(0, 2)).toEqual(otro);
+      expect(filas[0]?.[9]).toBe("#1 · BUZÓN TE_Seguridad_Industrial");
+    }
+  });
+
+  it("lists a pair stored twice and a missing record, and removes only the chosen relation", async () => {
+    const headers = await cabeceras();
+    // Old data, next to the seeded 5/1 -> 13/1: the same pair the other way round, and a record that is gone.
+    const { rows } = await sql<{ id: number }>`INSERT INTO seguridad_legacy.tb0registrosrelacionados
+      (idtiporegistroarelacionar, idregistroarelacionar, idtiporegistrorelacionado, idregistrorelacionado)
+      VALUES (13, 1, 5, 1), (18, 999, 13, 1) RETURNING idregistrorelacion::int AS id`.execute(bd.db);
+    const [repetida, perdida] = rows.map((r) => r.id);
+
+    const leer = async (url: string) => (await app.inject({ url, headers })).json();
+    const ficha = async () =>
+      fichaRegistroSchema.parse(await leer("/api/registros/13/1")).relaciones;
+    const listas = [
+      await ficha(),
+      resumenRegistroSchema.parse(await leer("/api/registros/13/1/resumen")).relaciones,
+      detalleRelacionesSchema.parse(await leer("/api/relaciones/13/1")).relacionados,
+    ];
+    for (const lista of listas) {
+      expect(
+        lista.map((r) => [r.idRelacion, r.idTipo, r.idRegistro, r.direccion, r.noEncontrado]),
+      ).toEqual([
+        [2, 5, 1, "destino", undefined],
+        [repetida, 5, 1, "origen", undefined],
+        [perdida, 18, 999, "destino", true],
+      ]);
+    }
+
+    for (const [quitada, quedan] of [
+      [repetida, [2, perdida]],
+      [perdida, [2]],
+    ] as const) {
+      const url = `/api/registros/13/1/relaciones/${quitada}`;
+      expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(204);
+      expect((await ficha()).map((r) => r.idRelacion)).toEqual(quedan);
+    }
   });
 
   it("detects unreachable attachments on demand and exports Excel without server path leakage", async () => {

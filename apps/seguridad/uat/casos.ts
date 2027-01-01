@@ -201,7 +201,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "RL02",
     titulo: "Exportación a Excel de 9 columnas desde Registros con relaciones y su detalle",
     criterio:
-      "Exportación a Excel de 9 columnas (IDRegistro..TIS) desde Registros con relaciones y desde los relacionados de un registro.",
+      "Exportación a Excel de 9 columnas (IDRegistro..TIS) desde Registros con relaciones y, con la columna Origen al final, desde los relacionados de un registro.",
   },
   {
     id: "RL03",
@@ -336,6 +336,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Subida sin respuesta del servidor",
     criterio:
       "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
+  },
+  {
+    id: "FA10",
+    titulo: "Ver cuál es el origen de una relación y quitarla desde cualquiera de los dos registros",
+    criterio:
+      "Los dos registros y el diálogo de quitar dicen cuál es el origen, y al quitarla desde el relacionado desaparece de ambos. Con datos antiguos, un par guardado dos veces se ve dos veces y se quita solo la elegida, y un registro que ya no existe se indica y su relación se puede quitar.",
   },
   {
     id: "CA01",

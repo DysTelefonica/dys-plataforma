@@ -152,6 +152,7 @@ testConBase(titulo("BU03"), async ({ page: p, abrir }) => {
   await expect(vistaRapida(p)).toContainText("oficio-entrada-01.pdf");
   await expect(vistaRapida(p)).toContainText("Cifrado");
   await expect(vistaRapida(p)).toContainText("Registros relacionados (1)");
+  await expect(vistaRapida(p)).toContainText(/origen/);
   await expect(vistaRapida(p)).toContainText("Consulta buzón seguridad industrial prueba 01");
   await captura(p, "BU03");
 
