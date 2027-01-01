@@ -9,6 +9,7 @@ import {
   crearRiesgoBodySchema,
   ESTRATEGIAS_MITIGACION,
   type OpcionesRiesgoRespuesta,
+  type RiesgoEliminadoResponse,
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
@@ -279,6 +280,56 @@ async function registrarActualizacionEdicionTrx(
   return nuevaFechaIso;
 }
 
+/** Loads what decides whether a risk can be deleted, so the options and the deletion agree. */
+async function prepararEliminacion(
+  db: Kysely<Database>,
+  ctx: Extract<ContextoProyecto, { estado: 200 }>,
+) {
+  const { ediciones, ultimaEdicion } = ctx;
+  const idEdicion = ultimaEdicion?.idedicion ?? 0;
+  const idsAnteriores = ediciones
+    .filter((e) => ultimaEdicion != null && e.edicion < ultimaEdicion.edicion)
+    .map((e) => e.idedicion);
+  const [anteriores, ofertas, secundarios] = await Promise.all([
+    idsAnteriores.length > 0
+      ? db
+          .selectFrom("gestion_riesgos_legacy.tbriesgos")
+          .select("codigoriesgo")
+          .where("idedicion", "in", idsAnteriores)
+          .execute()
+      : Promise.resolve([]),
+    db
+      .selectFrom("gestion_riesgos_legacy.tbriesgosaintegrar")
+      .select(["idriesgo", "codriesgo"])
+      .where("idedicion", "=", idEdicion)
+      .execute(),
+    // Linked from any edition (`Riesgo.cls:5766`).
+    db
+      .selectFrom("gestion_riesgos_legacy.tbriesgos as s")
+      .innerJoin("gestion_riesgos_legacy.tbriesgos as p", "p.idriesgo", "s.idriesgoprincipal")
+      .select("p.idriesgo")
+      .where("p.idedicion", "=", idEdicion)
+      .execute(),
+  ]);
+  const normalizar = (codigo: string | null) => codigo?.trim().toLowerCase() || null;
+  const codigosAnteriores = new Set(anteriores.map((r) => normalizar(r.codigoriesgo)));
+  const idsExternos = new Set(ofertas.map((o) => o.idriesgo));
+  const codigosExternos = new Set(ofertas.map((o) => normalizar(o.codriesgo)));
+  const idsConSecundarios = new Set(secundarios.map((s) => s.idriesgo));
+
+  return (r: { idriesgo: number; idedicion: number; codigoriesgo: string }) => {
+    const codigo = normalizar(r.codigoriesgo);
+    return evaluarEliminacionRiesgo({
+      esEdicionActiva: ctx.esEdicionActiva && r.idedicion === idEdicion,
+      usuarioAutorizado: ctx.puedeModificar,
+      haNacidoEnEstaEdicion: !codigosAnteriores.has(codigo),
+      provieneDeRiesgoExterno:
+        idsExternos.has(r.idriesgo) || (codigo != null && codigosExternos.has(codigo)),
+      tieneRiesgosSecundarios: idsConSecundarios.has(r.idriesgo),
+    });
+  };
+}
+
 async function cargarOpcionesRiesgo(
   db: Kysely<Database>,
   identidad: Identidad,
@@ -286,20 +337,15 @@ async function cargarOpcionesRiesgo(
 ): Promise<{ estado: 200; datos: OpcionesRiesgoRespuesta } | { estado: 403 | 404; error: string }> {
   const ctx = await cargarContextoAutorizado(db, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
-  const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
+  const { proyecto, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
   const idEdicionActiva = ultimaEdicion?.idedicion ?? null;
-  const idsEdicionesAnteriores =
-    ultimaEdicion != null
-      ? ediciones.filter((e) => e.edicion < ultimaEdicion.edicion).map((e) => e.idedicion)
-      : [];
 
   const [
     suministradoresEdicion,
     bibliotecaRows,
     riesgosEdicion,
-    riesgosAnteriores,
-    ofertasEdicion,
+    evaluarEliminacion,
     matrizRows,
     areasRows,
   ] = await Promise.all([
@@ -317,33 +363,20 @@ async function cargarOpcionesRiesgo(
           .selectFrom("gestion_riesgos_legacy.tbriesgos")
           .select([
             "idriesgo",
+            "idedicion",
             "codigoriesgo",
             "codigounico",
             "descripcion",
             "estado",
             "fecharetirado",
             "priorizacion",
-            "idriesgoprincipal",
           ])
           .where("idedicion", "=", idEdicionActiva)
           .orderBy("codigoriesgo", "asc")
           .orderBy("idriesgo", "asc")
           .execute()
       : Promise.resolve([]),
-    idsEdicionesAnteriores.length > 0
-      ? db
-          .selectFrom("gestion_riesgos_legacy.tbriesgos")
-          .select("codigoriesgo")
-          .where("idedicion", "in", idsEdicionesAnteriores)
-          .execute()
-      : Promise.resolve([]),
-    idEdicionActiva != null
-      ? db
-          .selectFrom("gestion_riesgos_legacy.tbriesgosaintegrar")
-          .select(["idriesgo", "codriesgo"])
-          .where("idedicion", "=", idEdicionActiva)
-          .execute()
-      : Promise.resolve([]),
+    prepararEliminacion(db, ctx),
     db
       .selectFrom("gestion_riesgos_legacy.tbriesgosvaloracion")
       .select(["impacto", "vulnerabilidad", "valoracion"])
@@ -367,41 +400,11 @@ async function cargarOpcionesRiesgo(
       activo: esSi(b.activo),
     }));
 
-  const codigosAnteriores = new Set(
-    riesgosAnteriores.map((r) => r.codigoriesgo.trim().toLowerCase()),
-  );
-  const idsExternos = new Set(
-    ofertasEdicion.map((o) => o.idriesgo).filter((id): id is number => id != null),
-  );
-  const codigosExternos = new Set(
-    ofertasEdicion
-      .map((o) => o.codriesgo?.trim().toLowerCase())
-      .filter((c): c is string => Boolean(c)),
-  );
-  const idsConSecundarios = new Set(
-    riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
-  );
-
   const puedeEditar = esEdicionActiva && ctx.puedeModificar;
 
-  const riesgosEliminablesIds = puedeEditar
-    ? riesgosEdicion
-        .filter((r) => {
-          const codNorm = r.codigoriesgo.trim().toLowerCase();
-          const haNacidoEnEstaEdicion = !codigosAnteriores.has(codNorm);
-          const provieneDeRiesgoExterno =
-            idsExternos.has(r.idriesgo) || codigosExternos.has(codNorm);
-          const tieneRiesgosSecundarios = idsConSecundarios.has(r.idriesgo);
-          return evaluarEliminacionRiesgo({
-            esEdicionActiva,
-            usuarioAutorizado: true,
-            haNacidoEnEstaEdicion,
-            provieneDeRiesgoExterno,
-            tieneRiesgosSecundarios,
-          }).permitido;
-        })
-        .map((r) => r.idriesgo)
-    : [];
+  const riesgosEliminablesIds = riesgosEdicion
+    .filter((r) => evaluarEliminacion(r).permitido)
+    .map((r) => r.idriesgo);
 
   const noRetirados = riesgosEdicion.filter((r) => !esRiesgoRetirado(r));
   const priorizacionesUsadas = noRetirados
@@ -769,6 +772,59 @@ async function guardarRiesgoDb(
   };
 }
 
+/**
+ * Deletes a risk (`Riesgo.cls:3881`). As the legacy, it neither stamps the edition nor renumbers
+ * priorities, and it keeps the rows of `tbriesgosmaterializaciones`.
+ */
+async function eliminarRiesgoDb(
+  trx: Transaction<Database>,
+  identidad: Identidad,
+  idProyecto: number,
+  idRiesgo: number,
+): Promise<
+  { estado: 200; datos: RiesgoEliminadoResponse } | { estado: 403 | 404 | 409; error: string }
+> {
+  const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
+  if (ctx.estado !== 200) return ctx;
+  if (!ctx.puedeModificar) return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
+
+  const riesgo = await trx
+    .selectFrom("gestion_riesgos_legacy.tbriesgos")
+    .select(["idriesgo", "idedicion", "codigoriesgo"])
+    .where("idriesgo", "=", idRiesgo)
+    .executeTakeFirst();
+  if (!riesgo) return { estado: 404, error: "No se ha encontrado el riesgo solicitado." };
+  const edicion = ctx.ediciones.find((e) => e.idedicion === riesgo.idedicion);
+  if (!edicion) {
+    return { estado: 404, error: "El riesgo solicitado no pertenece a esta gestión de riesgo." };
+  }
+
+  const { permitido, motivo, estadoHttp } = (await prepararEliminacion(trx, ctx))(riesgo);
+  if (!permitido) return { estado: estadoHttp ?? 409, error: motivo ?? ERROR_EDICION_NO_ACTIVA };
+
+  // No foreign key reaches the annexes; plans and their actions go in cascade with the risk.
+  await trx
+    .deleteFrom("gestion_riesgos_legacy.tbanexos")
+    .where("idriesgo", "=", idRiesgo)
+    .execute();
+  await trx
+    .deleteFrom("gestion_riesgos_legacy.tbriesgos")
+    .where("idriesgo", "=", idRiesgo)
+    .execute();
+
+  return {
+    estado: 200,
+    datos: {
+      eliminado: true,
+      idRiesgo,
+      idEdicion: edicion.idedicion,
+      fechaMaxProximaPublicacion: fechaIso(
+        edicion.fechamaxproximapublicacion ?? ctx.proyecto.fechamaxproximapublicacion,
+      ),
+    },
+  };
+}
+
 export function registrarRutasRiesgosEscritura(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get("/api/gestiones/:id/riesgos/opciones", async (request, reply) => {
     if (!request.identidad) throw new Error("Falta la identidad");
@@ -819,6 +875,23 @@ export function registrarRutasRiesgosEscritura(app: FastifyInstance, db?: Kysely
       guardarRiesgoDb(trx, identidad, params.data.id, params.data.riesgoId, body.data),
     );
     if (!("datos" in res)) return reply.code(res.estado).send({ error: res.error });
+    return res.datos;
+  });
+
+  app.delete("/api/gestiones/:id/riesgos/:riesgoId", async (request, reply) => {
+    const identidad = obtenerIdentidadEscritura(request, reply);
+    if (!identidad) return;
+    const params = paramsRiesgoSchema.safeParse(request.params);
+    if (!params.success) {
+      return reply
+        .code(400)
+        .send({ error: "El identificador de proyecto o de riesgo no es válido." });
+    }
+    if (!db) return reply.code(503).send({ error: SIN_BASE });
+    const res = await conProyectoBloqueado(db, params.data.id, (trx) =>
+      eliminarRiesgoDb(trx, identidad, params.data.id, params.data.riesgoId),
+    );
+    if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });
 }

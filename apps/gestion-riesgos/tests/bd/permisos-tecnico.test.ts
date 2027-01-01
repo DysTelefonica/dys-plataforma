@@ -50,7 +50,7 @@ afterEach(async () => {
   await bd.cerrar();
 });
 
-type Metodo = "GET" | "PATCH" | "POST" | "PUT";
+type Metodo = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
 const pedir = async (
   persona: Record<string, unknown>,
@@ -89,7 +89,7 @@ const RIESGO = {
   mitigacion: "Reducir",
 };
 /** Writes open to a responsible Técnico: method, route, body, success status and refusal. */
-const ESCRITURAS: [Metodo, string, object, number, string][] = [
+const ESCRITURAS: [Metodo, string, object | undefined, number, string][] = [
   ["PATCH", "/api/gestiones/1/ediciones/2", FIRMAS, 200, SIN_AUTORIZACION_PROYECTO],
   [
     "PATCH",
@@ -106,6 +106,7 @@ const ESCRITURAS: [Metodo, string, object, number, string][] = [
     200,
     ERROR_SIN_PERMISO_RIESGO,
   ],
+  ["DELETE", "/api/gestiones/1/riesgos/5", undefined, 200, ERROR_SIN_PERMISO_RIESGO],
 ];
 
 const quitarResponsables = () =>
