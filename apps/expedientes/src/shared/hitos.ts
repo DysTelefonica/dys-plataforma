@@ -45,6 +45,8 @@ const hitoSustituidoSchema = z.strictObject({
   id: z.number().int(),
   descripcion: z.string().nullable(),
   importe: z.number().nullable(),
+  /** Como día (`YYYY-MM-DD`), igual que en la ficha, aunque se guardara con hora. */
+  finGarantia: z.string().nullable(),
 });
 export type HitoSustituido = z.infer<typeof hitoSustituidoSchema>;
 
@@ -56,7 +58,10 @@ export const hitoSchema = z.strictObject({
   fecha: z.string().nullish(),
   finGarantia: z.string().nullish(),
   importe: z.number().finite().nullish(),
-  /** Los hitos de esa fecha que la persona ha confirmado sustituir; sin ellos, no se sustituye ninguno. */
-  sustituir: z.array(hitoSustituidoSchema).optional(),
+  /**
+   * Los hitos de esa fecha que la persona ha confirmado sustituir; sin ellos, no se sustituye ninguno. Las
+   * versiones anteriores no lo envían o lo envían sin `finGarantia`: se admite para pedirles que recarguen.
+   */
+  sustituir: z.array(hitoSustituidoSchema.partial({ finGarantia: true })).optional(),
 });
 export type CuerpoHito = z.infer<typeof hitoSchema>;

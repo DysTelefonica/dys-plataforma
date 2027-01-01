@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { captura, testQueEscribe as test, titulo } from "./ayudas.js";
@@ -316,7 +316,7 @@ test(titulo("AE06"), async ({ page: p, abrirConBase }) => {
   await expect(resumen(p)).toContainText("Elija la auditoría");
 });
 
-test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
+test(titulo("AE07"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2017);
   await nuevaNcDe(p, auditoria, { tipo: "OB" });
@@ -363,6 +363,14 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
 
   // Se confirma otro número, con lo demás que se ha escrito. Mientras tanto, alguien toma el que se enseñaba.
   const { id: tercera } = await nuevaNcDe(p, auditoria);
+  // El fichero de su documento ya no está: se graba igual y se dice.
+  const archivo = await p.evaluate(async (ruta) => {
+    const datos = new FormData();
+    datos.set("titulo", "Acta");
+    datos.set("fichero", new File(["Un acta inventada"], "acta.pdf"));
+    return (await (await fetch(ruta, { method: "POST", body: datos })).json()).archivo;
+  }, `/nc/api/nc-auditoria/${tercera}/documentos`);
+  rmSync(join(anexos, "auditorias", "2017_Interna", "NC01", archivo));
   await p.goto(`${url}/nc/nc-auditoria/${tercera}/editar`);
   await campo(p, "Tipo").selectOption({ label: "Observación" });
   await campo(p, "Descripción").fill("Lo que no se pierde.");
@@ -379,7 +387,13 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await captura(p, "AE07", "-f-ofrece-otro-oscuro");
   await p.keyboard.press("Shift+Tab");
   await p.keyboard.press("Enter");
-  await expect(hecho(p)).toHaveText("Grabada: observación 3 de 2017_Interna");
+  await expect(hecho(p)).toHaveText(
+    "Grabada: observación 3 de 2017_InternaEstos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos: Acta.",
+  );
+  await expect(hecho(p)).toBeFocused();
+  await captura(p, "AE07", "-g-aviso-390-oscuro");
+  await p.emulateMedia({ colorScheme: "light" });
+  await captura(p, "AE07", "-h-aviso-390");
   await expect(p.locator("main")).toContainText("Lo que no se pierde.");
 
   // La 1 de la semilla tiene documentos.

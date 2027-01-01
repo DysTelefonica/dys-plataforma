@@ -68,6 +68,7 @@ test(titulo("U19"), async ({ page }) => {
   await expect(antiguo).toContainText("04/07/2025");
   await expect(antiguo.locator("td").nth(2)).not.toHaveText("—");
   await expect(antiguo.locator("td").nth(3)).not.toHaveText("—");
+  const finAntiguo = await antiguo.locator("td").nth(2).textContent();
   const importeAntiguo = await antiguo.locator("td").nth(3).textContent();
   await foto(page, "U19", "hito-antiguo");
   await descripcion(page).fill("Hito UAT sustituto");
@@ -79,8 +80,10 @@ test(titulo("U19"), async ({ page }) => {
     "Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.",
   );
   const sustituidos = aviso.locator("tbody tr");
+  await expect(aviso.locator("th")).toHaveText(["Descripción", "Fin de garantía", "Importe"]);
   await expect(sustituidos.locator("td")).toHaveText([
     "Pruebas de aceptación en fábrica",
+    finAntiguo ?? "",
     importeAntiguo ?? "",
   ]);
   await foto(page, "U19", "aviso-sustituir");
@@ -106,6 +109,7 @@ test(titulo("U19"), async ({ page }) => {
   await anadir(page);
   await expect(aviso).toContainText("Ya hay 2 hitos con esa fecha en este expediente.");
   await expect(sustituidos.locator("td:first-child")).toHaveText([repetido, repetido]);
+  await expect(sustituidos.locator("td:nth-child(2)")).toHaveText(["08/08/2027", "—"]);
   await expect(sustituidos.locator("td:last-child")).toHaveText([/^1500,50\s*€$/, "—"]);
   await foto(page, "U19", "aviso-dos-hitos");
   const ventana = page.viewportSize();
@@ -119,11 +123,20 @@ test(titulo("U19"), async ({ page }) => {
   // Otra persona los cambia antes de responder: no se guarda nada y se vuelve a preguntar.
   const url = "/api/expedientes/12/hitos";
   expect((await page.request.delete(`${url}/2025-08-08`)).status()).toBe(204);
-  const deOtra = { descripcion: "Hito UAT de otra persona", fecha: "2025-08-08", importe: 20 };
+  const deOtra = {
+    descripcion: "Hito UAT de otra persona",
+    fecha: "2025-08-08",
+    finGarantia: "2027-09-09",
+    importe: 20,
+  };
   expect((await page.request.post(url, { data: deOtra })).status()).toBe(204);
   await aviso.getByRole("button", { name: "Sustituir" }).click();
   await expect(aviso).toContainText("Los hitos de esa fecha han cambiado mientras confirmaba.");
-  await expect(sustituidos.locator("td")).toHaveText(["Hito UAT de otra persona", /^20,00\s*€$/]);
+  await expect(sustituidos.locator("td")).toHaveText([
+    "Hito UAT de otra persona",
+    "09/09/2027",
+    /^20,00\s*€$/,
+  ]);
   await expect(fila(page, "Hito UAT de otra persona")).toHaveCount(2);
   await expect(fila(page, "Hito UAT único")).toHaveCount(0);
   await foto(page, "U19", "vuelve-a-preguntar");
@@ -133,6 +146,20 @@ test(titulo("U19"), async ({ page }) => {
   await expect(fila(page, "Hito UAT único")).toHaveCount(1);
   await expect(fila(page, "Hito UAT con hora")).toHaveCount(1);
   await foto(page, "U19", "dos-hitos-sustituidos");
+
+  // Otra persona añade uno en una fecha que en pantalla está libre: se pregunta, no se pide recargar.
+  const otraFecha = { ...deOtra, fecha: "2025-10-10" };
+  expect((await page.request.post(url, { data: otraFecha })).status()).toBe(204);
+  await descripcion(page).fill("Hito UAT en fecha ocupada");
+  await fecha(page).fill("2025-10-10");
+  await anadir(page);
+  await expect(aviso).toContainText("Ya hay un hito con esa fecha en este expediente.");
+  await expect(sustituidos.locator("td:first-child")).toHaveText(["Hito UAT de otra persona"]);
+  await expect(page.getByText("Esta pantalla está desactualizada")).toHaveCount(0);
+  await foto(page, "U19", "fecha-ocupada-entre-tanto");
+  await aviso.getByRole("button", { name: "Cancelar" }).click();
+  await expect(fila(page, "Hito UAT de otra persona")).toHaveCount(1);
+  await expect(fila(page, "Hito UAT en fecha ocupada")).toHaveCount(0);
 });
 
 test(titulo("U20"), async ({ page }) => {

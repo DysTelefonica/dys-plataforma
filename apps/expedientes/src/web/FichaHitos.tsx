@@ -124,6 +124,7 @@ function ConfirmarSustituir({
             <thead>
               <tr>
                 <th scope="col">Descripción</th>
+                <th scope="col">Fin de garantía</th>
                 <th scope="col" className="r">
                   Importe
                 </th>
@@ -133,6 +134,7 @@ function ConfirmarSustituir({
               {hitos.map((h) => (
                 <tr key={h.id}>
                   <td>{h.descripcion ? h.descripcion : <Vacio />}</td>
+                  <td className="num">{fecha(h.finGarantia)}</td>
                   <td className="r num">{h.importe === null ? <Vacio /> : euros(h.importe)}</td>
                 </tr>
               ))}
