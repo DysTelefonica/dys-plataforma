@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { CALIDAD, EVIDENCIAS, test, testConBase, titulo } from "./ayudas.js";
+import { ADMIN, CALIDAD, EVIDENCIAS, test, testConBase, titulo } from "./ayudas.js";
 
 test(titulo("CA01"), async ({ page: p, abrir }) => {
   const { url } = await abrir({ permisos: { EsUsuarioAdministrador: true } });
@@ -53,4 +53,12 @@ testConBase(titulo("CA06"), async ({ page: p, abrir }) => {
   await p.goto(`${url}/condor/expedientes/412`);
   await expect(p.getByRole("region", { name: "Datos del expediente" })).toBeVisible();
   await p.screenshot({ path: join(EVIDENCIAS, "expediente.webp"), animations: "disabled" });
+});
+
+testConBase(titulo("CA07"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(ADMIN);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/condor/registros/cambios`);
+  await expect(p.getByText("4 cambios", { exact: true })).toBeVisible();
+  await p.screenshot({ path: join(EVIDENCIAS, "registros.webp"), animations: "disabled" });
 });

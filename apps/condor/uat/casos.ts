@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) y las próximas según el perfil (Administración solo para Admin), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) según el perfil, los dos registros de Administración (solo para Administrador), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -153,6 +153,11 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA06",
     titulo: "Captura de ayuda de la ficha de un expediente",
     criterio: "Genera la captura expediente.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA07",
+    titulo: "Captura de ayuda del registro de cambios",
+    criterio: "Genera la captura registros.webp para el catálogo de ayuda.",
   },
   {
     id: "SO01",
@@ -538,5 +543,76 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Filtros de las peticiones recogidos junto a la ficha",
     criterio:
       "Con una ficha abierta, el botón «Filtros» dice cuántos hay puestos. Escape los recoge y devuelve el foco. Siguen filtrando sin cerrar la ficha.",
+  },
+  {
+    id: "RG01",
+    titulo: "Registros solo para el Administrador",
+    criterio:
+      "El menú y el inicio ofrecen los dos registros, dentro de «Administración», solo al Administrador. Calidad y Técnico, si escriben la dirección, ven el texto del servidor, sin filtros ni tabla.",
+  },
+  {
+    id: "RG02",
+    titulo: "Lista y detalle del registro de cambios",
+    criterio:
+      "Salen las ocho columnas del Access, de lo más reciente a lo más antiguo. El detalle enseña todo lo de la línea, también quién suplantaba.",
+  },
+  {
+    id: "RG03",
+    titulo: "Lista y detalle del registro de errores",
+    criterio:
+      "Salen las cinco columnas del Access, de lo más reciente a lo más antiguo. El detalle añade quién suplantaba, el procedimiento y el contexto, y «N/A» en lo que falta.",
+  },
+  {
+    id: "RG04",
+    titulo: "Filtros de los registros",
+    criterio:
+      "Cada filtro deja solo lo suyo y la dirección lleva solo ese filtro. Se suman, también lo escrito sin pulsar «Buscar». «Quitar filtros» lo deja todo vacío. Sin resultados, lo dice.",
+  },
+  {
+    id: "RG05",
+    titulo: "ID Registro no válido",
+    criterio:
+      "Se explica junto al campo, sin borrar lo escrito ni preguntar al servidor, también al recargar. Al corregirlo o quitar los filtros vuelve la lista.",
+  },
+  {
+    id: "RG06",
+    titulo: "Páginas y total de los registros",
+    criterio:
+      "Con 31 cambios hay dos páginas de 25 y 6, y al cambiar de página el recuento recibe el foco. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "RG07",
+    titulo: "Atrás, recargar y compartir los registros",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña. Ir atrás cierra el detalle.",
+  },
+  {
+    id: "RG08",
+    titulo: "Textos largos, con HTML y saltos de línea",
+    criterio:
+      "La lista los corta y el detalle los enseña enteros, como texto. Se copian enteros con sus saltos de línea, el detalle sigue abierto si la lista cambia, y nada llega a la dirección, a la consola ni al almacenamiento del navegador.",
+  },
+  {
+    id: "RG09",
+    titulo: "Registros solo con teclado",
+    criterio:
+      "Se filtra, se abre el detalle y se recorre con el teclado. Al cerrarlo, el foco vuelve a su línea.",
+  },
+  {
+    id: "RG10",
+    titulo: "Carga, fallo del servidor y sesión caducada en los registros",
+    criterio:
+      "Avisa mientras busca y si fallan la lista o las opciones, y «Reintentar» las recupera. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "RG11",
+    titulo: "Registros en los dos temas y de 1366 a 360",
+    criterio:
+      "La lista y el detalle se leen en los dos temas, con los valores más largos y sin desplazamiento horizontal. Donde no caben las columnas, cada línea es una ficha.",
+  },
+  {
+    id: "RG12",
+    titulo: "Registros sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
   },
 ];

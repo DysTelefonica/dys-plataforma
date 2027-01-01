@@ -142,7 +142,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» no puede registrar la gestión. En modo «Actuar como», al guardar se le pedirá que confirme en nombre de quién lo hace; si cancela, no se guarda nada y conserva los datos del formulario.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "718c74d65972",
+      "src/web/NuevaGestion.tsx": "2b0b8d75cbdc",
     },
   },
   {
@@ -306,11 +306,12 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "Con perfil Técnico, la pantalla es solo de consulta en cualquier proyecto, también en aquellos de los que es responsable. En modo «Ver como» también se muestra únicamente para consulta; en modo «Actuar como», si esa persona puede modificar los datos, se le pedirá confirmación antes de guardar cada cambio.",
+      "Al guardar, la fecha de firma del contrato se toma del expediente solo si la gestión aún no la tiene; si el expediente tampoco la tiene, queda vacía.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "e6834834573c",
+      "src/web/DatosProyecto.tsx": "f8e0d8d1fd70",
     },
   },
   {

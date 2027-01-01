@@ -169,6 +169,8 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
     "/riesgos/gestiones/20/arbol",
   );
   expect(creadoPayload).not.toBeNull();
+  // The server takes the signature date from the expediente.
+  expect(creadoPayload).not.toHaveProperty("fechaFirmaContrato");
   await captura(p, "F201", "-nueva-gestion");
 
   // Técnico must be blocked from /gestiones/nueva.
@@ -182,6 +184,7 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
 test(titulo("F202"), async ({ page: p, abrir }) => {
   const estadoProyecto = proyectoEdicionUno();
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  let guardadoPayload: Record<string, unknown> | null = null;
 
   puerta.interceptarApi = (rutaApp, metodo, cuerpo) => {
     if (rutaApp === "/api/gestiones/1/proyecto" && metodo === "GET") {
@@ -199,6 +202,7 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
     }
     if (rutaApp === "/api/gestiones/1" && metodo === "PATCH") {
       const datos = JSON.parse(cuerpo ?? "{}") as Record<string, unknown>;
+      guardadoPayload = datos;
       estadoProyecto.datosGenerales.nombreProyecto = String(datos.nombreProyecto ?? "");
       estadoProyecto.datosGenerales.juridica = String(datos.juridica ?? "");
       estadoProyecto.datosGenerales.enUte = datos.enUte === "Sí";
@@ -226,6 +230,8 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
   await p.getByRole("button", { name: "Guardar cambios" }).click();
   await expect(p.getByText("Datos del proyecto guardados correctamente.")).toBeVisible();
   await expect(p.getByText("En UTE: Sí")).toBeVisible();
+  expect(guardadoPayload).not.toBeNull();
+  expect(guardadoPayload).not.toHaveProperty("fechaFirmaContrato");
   await captura(p, "F202", "-editar-gestion");
 });
 

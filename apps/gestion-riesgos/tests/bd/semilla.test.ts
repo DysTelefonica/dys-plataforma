@@ -99,6 +99,14 @@ describe("en una réplica recién creada", () => {
     expect(await contar("gestion_riesgos_legacy.tbbibliotecariesgos")).toBe(3);
   });
 
+  it("el proyecto guarda la fecha de firma de su expediente como dd/mm/aaaa", async () => {
+    const { rows } = await sql`
+      SELECT to_char(e.fechafirmacontrato, 'DD/MM/YYYY') AS expediente, p.fechafirmacontrato AS proyecto
+      FROM expedientes_legacy.tbexpedientes e
+      JOIN gestion_riesgos_legacy.tbproyectos p USING (idexpediente)`.execute(bd.db);
+    expect(rows).toEqual([{ expediente: "12/06/2026", proyecto: "12/06/2026" }]);
+  });
+
   it("cada riesgo lleva el estado que le corresponde y un valor de los catálogos", async () => {
     const db = bd.db as Kysely<Database>;
     const riesgos = await db

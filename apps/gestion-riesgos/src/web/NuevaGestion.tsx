@@ -25,7 +25,6 @@ type FormularioNuevaGestion = {
   enUte: SiNo;
   correoRac: string;
   fechaPrevistaCierre: string;
-  fechaFirmaContrato: string;
 };
 
 const FORMULARIO_VACIO: FormularioNuevaGestion = {
@@ -42,7 +41,6 @@ const FORMULARIO_VACIO: FormularioNuevaGestion = {
   enUte: "No",
   correoRac: "",
   fechaPrevistaCierre: "",
-  fechaFirmaContrato: "",
 };
 
 function calcularNombreSugerido(exp: ExpedienteCandidato): string {
@@ -119,7 +117,6 @@ export function NuevaGestion({ me }: { me: Me }) {
       enUte: exp.enUteSugerido ? "Sí" : "No",
       correoRac: conservarFirmas ? prev.correoRac : "",
       fechaPrevistaCierre: exp.fechaFinContrato ?? "",
-      fechaFirmaContrato: exp.fechaFirmaContrato ?? "",
     }));
   };
 
@@ -200,7 +197,6 @@ export function NuevaGestion({ me }: { me: Me }) {
       enUte: form.enUte,
       correoRac: form.correoRac.trim() || null,
       fechaPrevistaCierre: form.fechaPrevistaCierre.trim() || null,
-      fechaFirmaContrato: form.fechaFirmaContrato.trim() || null,
     });
   };
 

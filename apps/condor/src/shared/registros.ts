@@ -22,40 +22,58 @@ export const consultaErroresSchema = z.strictObject({
 export type ConsultaErrores = z.infer<typeof consultaErroresSchema>;
 
 /** Texts as stored, whole and without escaping: they can be long and hold line breaks or HTML. */
-export type FilaCambio = {
-  id: number;
-  fecha: string;
-  usuario: string;
+const filaCambioSchema = z.object({
+  id: z.number(),
+  fecha: z.string(),
+  usuario: z.string(),
   /** Who was impersonating `usuario`; empty or null if nobody. */
-  suplantadoPor: string | null;
-  tabla: string;
-  registro: number;
-  campo: string | null;
-  valorAnterior: string | null;
-  valorNuevo: string | null;
-  operacion: string;
-};
+  suplantadoPor: z.string().nullable(),
+  tabla: z.string(),
+  registro: z.number(),
+  campo: z.string().nullable(),
+  valorAnterior: z.string().nullable(),
+  valorNuevo: z.string().nullable(),
+  operacion: z.string(),
+});
+export type FilaCambio = z.infer<typeof filaCambioSchema>;
 
 /** Texts as stored, like those of a change. */
-export type FilaError = {
-  id: number;
-  fecha: string;
-  usuario: string | null;
+const filaErrorSchema = z.object({
+  id: z.number(),
+  fecha: z.string(),
+  usuario: z.string().nullable(),
   /** The Access does not fill it in for every error (`ErrorLogger.bas:51` at 26be0a2). */
-  suplantadoPor: string | null;
-  modulo: string;
-  procedimiento: string | null;
-  numeroError: number;
+  suplantadoPor: z.string().nullable(),
+  modulo: z.string(),
+  procedimiento: z.string().nullable(),
+  numeroError: z.number(),
   /** It can contain file or server paths. */
-  descripcionError: string;
-  contexto: string | null;
-};
+  descripcionError: z.string(),
+  contexto: z.string().nullable(),
+});
+export type FilaError = z.infer<typeof filaErrorSchema>;
 
 /** One page of rows; `total` counts every page. */
 export type Pagina<Fila> = { filas: Fila[]; total: number };
-export type RespuestaCambios = Pagina<FilaCambio>;
-export type RespuestaErrores = Pagina<FilaError>;
+export const respuestaCambiosSchema = z.object({
+  filas: z.array(filaCambioSchema),
+  total: z.number(),
+});
+export type RespuestaCambios = z.infer<typeof respuestaCambiosSchema>;
+export const respuestaErroresSchema = z.object({
+  filas: z.array(filaErrorSchema),
+  total: z.number(),
+});
+export type RespuestaErrores = z.infer<typeof respuestaErroresSchema>;
 
 /** `GET /api/registros/cambios/opciones` and `/errores/opciones`: values in use of the filters. */
-export type OpcionesCambios = { usuarios: string[]; tablas: string[] };
-export type OpcionesErrores = { usuarios: string[]; modulos: string[] };
+export const opcionesCambiosSchema = z.object({
+  usuarios: z.array(z.string()),
+  tablas: z.array(z.string()),
+});
+export type OpcionesCambios = z.infer<typeof opcionesCambiosSchema>;
+export const opcionesErroresSchema = z.object({
+  usuarios: z.array(z.string()),
+  modulos: z.array(z.string()),
+});
+export type OpcionesErrores = z.infer<typeof opcionesErroresSchema>;

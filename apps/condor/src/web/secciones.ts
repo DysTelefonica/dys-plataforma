@@ -6,8 +6,7 @@ export type Entrada = {
   nombre: string;
   icono: NombreIcono;
   descripcion: string;
-  /** Only entries already implemented carry a route. */
-  ruta?: string;
+  ruta: string;
   /** When omitted, visible to all authorized roles. */
   roles?: readonly Me["rol"][];
 };
@@ -41,12 +40,24 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     icono: "clip",
     ruta: "/peticiones",
   },
+];
+
+/**
+ * The logs of `frm0OtrosAdmin` at 26be0a2, which only the Administrador opens. Its other option, the search of
+ * expedientes, has no screen yet.
+ */
+const ADMINISTRACION: readonly Entrada[] = [
   {
-    nombre: "Administración",
-    descripcion:
-      "Consulte registros operativos y opciones de mantenimiento reservadas al perfil Administrador.",
-    icono: "lock",
-    roles: ["administrador"],
+    nombre: "Registro de cambios",
+    descripcion: "Consulte qué datos se han cambiado, quién lo hizo y cuándo.",
+    icono: "book",
+    ruta: "/registros/cambios",
+  },
+  {
+    nombre: "Registro de errores",
+    descripcion: "Consulte los errores de la aplicación, con su descripción y su contexto.",
+    icono: "alert",
+    ruta: "/registros/errores",
   },
 ];
 
@@ -63,3 +74,6 @@ export function esActual(ruta: string, pathname: string, search: string): boolea
 export function seccionesParaRol(rol: Me["rol"]): readonly Entrada[] {
   return SECCIONES_CONDOR.filter((entrada) => !entrada.roles || entrada.roles.includes(rol));
 }
+
+export const administracionParaRol = (rol: Me["rol"]): readonly Entrada[] =>
+  rol === "administrador" ? ADMINISTRACION : [];

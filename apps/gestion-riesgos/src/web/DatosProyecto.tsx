@@ -39,7 +39,6 @@ type FormularioProyecto = {
   enUte: SiNo;
   correoRac: string;
   fechaPrevistaCierre: string;
-  fechaFirmaContrato: string;
 };
 
 type FormularioRiesgoOferta = {
@@ -67,7 +66,6 @@ function formularioDesdeDatos(dg: DatosGeneralesProyecto): FormularioProyecto {
     enUte: dg.enUte ? "Sí" : "No",
     correoRac: dg.correoRac ?? "",
     fechaPrevistaCierre: dg.fechaPrevistaCierre ?? "",
-    fechaFirmaContrato: dg.fechaFirmaContrato ?? "",
   };
 }
 
@@ -159,7 +157,6 @@ export function DatosProyecto({ me }: { me: Me }) {
         enUte: cuerpo.enUte,
         correoRac: cuerpo.correoRac.trim() || null,
         fechaPrevistaCierre: cuerpo.fechaPrevistaCierre.trim() || null,
-        fechaFirmaContrato: cuerpo.fechaFirmaContrato.trim() || null,
       }),
     onSuccess: () => {
       setHayCambiosProyecto(false);
@@ -323,7 +320,6 @@ export function DatosProyecto({ me }: { me: Me }) {
         nombreUsuarioCalidad: fresco.responsableCalidad ?? formProyecto.nombreUsuarioCalidad,
         enUte: fresco.enUteSugerido ? "Sí" : "No",
         fechaPrevistaCierre: fresco.fechaFinContrato ?? formProyecto.fechaPrevistaCierre,
-        fechaFirmaContrato: fresco.fechaFirmaContrato ?? formProyecto.fechaFirmaContrato,
       });
       setHayCambiosProyecto(true);
       setMensajeProyecto(

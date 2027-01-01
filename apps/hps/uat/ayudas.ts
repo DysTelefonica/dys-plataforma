@@ -31,7 +31,10 @@ async function puertoLibre(): Promise<number> {
 }
 
 /** Starts the compiled production server with ephemeral JWKS and APP_DESPLIEGUE set. */
-async function conServidor(usar: (app: App) => Promise<void>): Promise<void> {
+async function conServidor(
+  entorno: Record<string, string>,
+  usar: (app: App) => Promise<void>,
+): Promise<void> {
   mkdirSync(EVIDENCIAS, { recursive: true });
   const claves = await crearClaves();
   const puerto = await puertoLibre();
@@ -45,6 +48,7 @@ async function conServidor(usar: (app: App) => Promise<void>): Promise<void> {
       APP_COMMIT: "uat1234",
       APP_DESPLIEGUE: DESPLIEGUE_UAT,
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
+      ...entorno,
     },
     stdio: ["ignore", registro, registro],
   });
@@ -79,12 +83,13 @@ async function conPuertas(servidor: App, usar: (abrir: Abrir) => Promise<void>):
   for (const p of puertas) p.cerrar();
 }
 
-export const test = base.extend<{ abrir: Abrir }, { servidor: App }>({
-  servidor: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring the first argument.
-    ({}, usar) => conServidor(usar),
-    { scope: "worker" },
-  ],
+export const test = base.extend<
+  { abrir: Abrir },
+  { servidor: App; entorno: Record<string, string> }
+>({
+  /** Extra variables for the server; a file sets them with `test.use`. */
+  entorno: [{}, { option: true, scope: "worker" }],
+  servidor: [({ entorno }, usar) => conServidor(entorno, usar), { scope: "worker" }],
   abrir: ({ servidor }, usar) => conPuertas(servidor, usar),
 });
 

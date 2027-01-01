@@ -28,6 +28,8 @@ describe("catálogo de ayuda de Condor", () => {
         "/peticiones",
         "/peticiones/1",
         "/expedientes/412",
+        "/registros/cambios",
+        "/registros/errores",
         "/ayuda",
       ]) {
         const contextuales = articulosContextuales(ARTICULOS_CONDOR, ruta, rol);
@@ -35,6 +37,16 @@ describe("catálogo de ayuda de Condor", () => {
       }
     },
   );
+
+  it("la ayuda de los registros solo la ve el Administrador", () => {
+    for (const ruta of ["/registros/cambios", "/registros/errores"]) {
+      const ve = (rol: "administrador" | "calidad" | "tecnico") =>
+        articulosContextuales(ARTICULOS_CONDOR, ruta, rol).map((a) => a.id);
+      expect(ve("administrador")).toEqual(["consultar-registros", "perfiles-y-acceso"]);
+      expect(ve("calidad")).toEqual(["perfiles-y-acceso"]);
+      expect(ve("tecnico")).toEqual(["perfiles-y-acceso"]);
+    }
+  });
 
   it("trata de usted y no contiene menciones a Access", () => {
     const textos: string[] = [];
@@ -103,6 +115,8 @@ describe("catálogo de ayuda de Condor", () => {
     expect(etiquetaPantallaCondor("/peticiones")).toBe("Peticiones de sub-suministradores");
     expect(etiquetaPantallaCondor("/peticiones/1")).toBe("Ficha de la petición");
     expect(etiquetaPantallaCondor("/expedientes/412")).toBe("Ficha del expediente");
+    expect(etiquetaPantallaCondor("/registros/cambios")).toBe("Registro de cambios");
+    expect(etiquetaPantallaCondor("/registros/errores")).toBe("Registro de errores");
     expect(etiquetaPantallaCondor("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaCondor("/otra")).toBe("Condor");
   });

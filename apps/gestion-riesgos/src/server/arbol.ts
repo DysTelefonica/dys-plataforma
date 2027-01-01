@@ -19,6 +19,7 @@ import type { Database } from "./db.js";
 import type { Identidad } from "./identidad.js";
 import { puedeModificarGestion } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
+import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import {
   esAccionVencida,
   esRiesgoRetirado,
@@ -476,7 +477,7 @@ async function cargarArbol(
         cerrado: proyecto.fechacierre != null,
         fechaPrevistaCierre: fechaIso(proyecto.fechaprevistacierre),
         fechaCierre: fechaIso(proyecto.fechacierre),
-        fechaFirmaContrato: fechaIso(proyecto.fechafirmacontrato),
+        fechaFirmaContrato: leerFechaFirma(proyecto.fechafirmacontrato),
       },
       ediciones: ediciones.map((e) => ({
         idEdicion: e.idedicion,
