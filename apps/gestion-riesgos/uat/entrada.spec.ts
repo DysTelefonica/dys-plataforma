@@ -31,6 +31,7 @@ test(titulo("EU01"), async ({ page: p, abrir }) => {
   await expect(p.getByRole("heading", { name: "Gestiones y seguimiento", level: 2 })).toBeVisible();
   await expect(p.getByRole("heading", { name: "Gobierno y referencia", level: 2 })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Mejoras y propuestas" })).toBeVisible();
+  await expect(p.getByRole("note", { name: "Entorno de pruebas" })).toHaveCount(0);
   await captura(p, "EU01", "-calidad");
   constancia("EU01-calidad", p, puertaCalidad, meCalidad);
 
