@@ -89,11 +89,11 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
       "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
-      "Para ver una solicitud, pulse su fila.",
+      "Para ver una solicitud, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
     ],
     revisado: {
-      "src/web/solicitudes/PaginaSolicitudes.tsx": "c68a55cea840",
-      "src/web/solicitudes/FiltrosSolicitudes.tsx": "48b77f09ff9b",
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "e8d6f8297c2f",
+      "src/web/solicitudes/FiltrosSolicitudes.tsx": "b28e2a1cd2ec",
       "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
     },
   },
@@ -110,6 +110,10 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "rechazada",
       "motivo de rechazo",
       "tiempo de ciclo",
+      "historial",
+      "estados",
+      "cambios",
+      "rac",
       "no conformidad",
       "enlace",
     ],
@@ -123,21 +127,26 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     pasos: [
       "En la lista de solicitudes, pulse la fila que quiera ver. Con el teclado, sitúese en su código y pulse Intro.",
       "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
+      "Pulse el título de una parte del historial para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
       "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
     ],
     contenido: [
-      "En una pantalla ancha, la ficha sale a la derecha de la lista. En una más estrecha ocupa toda la página.",
+      "En una pantalla ancha, la ficha sale a la derecha de la lista, y los filtros se recogen en el botón «Filtros», encima de la lista, que dice cuántos hay puestos. Púlselo para verlos o cambiarlos. En una pantalla más estrecha, la ficha ocupa toda la página.",
       "«Resumen» enseña el tipo, las fechas, el expediente, las empresas, las personas responsables y el tiempo de ciclo, que cuenta los días (d), las horas (h) y los minutos (m) desde que se creó. «En curso» indica que sigue abierta. «N/A» indica que falta el dato.",
       "«Estado actual» explica en qué punto está. Si Calidad la ha devuelto a desarrollo técnico, enseña también el motivo de rechazo.",
       "«Requisitos» enseña lo que pide el estado actual: «Cumplido», «Pendiente» o «Manual», que es lo que la aplicación no comprueba.",
+      "«Estados y tiempos» enseña todos los estados en orden y dice si cada uno es «Pasado», «Actual» o «Futuro», y el tiempo que ha estado en él, sumando todas las veces. «No aplica» marca el final que no le corresponde: el rechazo o la aprobación. De los pasados enseña también cuándo empezó y terminó la última vez, quién lo cerró y las vueltas: los rechazos de Calidad en desarrollo técnico y modificación, y la última vuelta con el RAC en validación y revisión.",
+      "«Rechazos de Calidad» los enseña todos, del más reciente al más antiguo, con su fecha, persona, motivo y comentarios. El título dice cuántos tienen cambios: pulse «Ver cambios» debajo de cada uno para ver cada dato antes y después, quién lo cambió y cuándo.",
+      "«Envíos al RAC» enseña cada vuelta, de la última a la primera, con su resultado, sus fechas, la persona y los comentarios.",
       "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
       "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
-      "La ficha es solo de consulta. Todavía no enseña el historial, los adjuntos ni los datos específicos de cada tipo.",
+      "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC, ni los datos específicos de cada tipo.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "816765b6608e",
+      "src/web/solicitudes/FichaSolicitud.tsx": "d729edbcff7b",
       "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
       "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
+      "src/web/solicitudes/Historial.tsx": "5c00a57b1a21",
     },
   },
   {
@@ -195,6 +204,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Historial de la solicitud",
+    resumen:
+      "La ficha ya enseña el tiempo en cada estado, los rechazos de Calidad con sus cambios y los envíos al RAC.",
+  },
   {
     fecha: "2027-01",
     titulo: "Ficha de la solicitud",

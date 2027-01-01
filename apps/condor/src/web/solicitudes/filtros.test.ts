@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { consultaSolicitudesSchema } from "../../shared/solicitudes";
-import { escribirFiltros, hayFiltros, leerFiltros, rutaSolicitudes } from "./filtros";
+import { escribirFiltros, leerFiltros, numeroDeFiltros, rutaSolicitudes } from "./filtros";
 
 const leer = (busqueda: string, rol: "calidad" | "tecnico" = "calidad") =>
   leerFiltros(new URLSearchParams(busqueda), rol);
@@ -50,9 +50,10 @@ describe("filtros de la lista en la dirección", () => {
     );
   });
 
-  it("la página no es un filtro", () => {
-    expect(hayFiltros(leer("pagina=2"))).toBe(false);
-    expect(hayFiltros(leer("soloPendientes=true"))).toBe(true);
+  it("cuenta los filtros puestos: la página no es un filtro y varios estados son uno", () => {
+    expect(numeroDeFiltros(leer("pagina=2"))).toBe(0);
+    expect(numeroDeFiltros(leer("soloPendientes=true"))).toBe(1);
+    expect(numeroDeFiltros(leer(COMPLETA))).toBe(7);
   });
 
   it.each(["", COMPLETA, "soloPendientes=true"])(
