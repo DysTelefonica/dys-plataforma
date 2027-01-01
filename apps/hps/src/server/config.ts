@@ -36,6 +36,12 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value?.trim() || undefined),
+    /** `1` where the data is not real: every page says so. */
+    ENTORNO_PRUEBAS: z
+      .string()
+      .default("")
+      .transform((value) => value.trim() || "0")
+      .pipe(z.enum(["0", "1"])),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -56,6 +62,7 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Optional: without it, the server starts normally but impersonation is rejected. */
   databaseUrl: string | undefined;
+  entornoPruebas: boolean;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,6 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
+    entornoPruebas: e.ENTORNO_PRUEBAS === "1",
   };
 }
 
