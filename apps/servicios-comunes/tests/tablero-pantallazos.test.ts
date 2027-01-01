@@ -313,6 +313,22 @@ describe("aislamiento y papeles", () => {
     }
   });
 
+  it("si el fichero no se puede leer, la lectura es 502 con su texto", async () => {
+    await cerrar();
+    await arrancar({
+      almacen: {
+        ...adaptadorAnexosFs("sin-usar"),
+        guardar: async () => ({ bytes: 1 }),
+        leer: () => Promise.reject(new ErrorAlmacenAnexos("error-lectura", "fallo simulado")),
+      },
+    });
+    const id = await a.alta();
+    const { id: pid } = (await subir("alfa", id)).json();
+    const res = await b.pedir("alfa", "GET", `/api/tareas/${id}/pantallazos/${pid}`);
+    const error = "No se ha podido leer el pantallazo. Inténtalo más tarde.";
+    expect([res.statusCode, res.json()]).toEqual([502, { error }]);
+  });
+
   it("si el fichero ya no está en el almacén, la lectura es 404", async () => {
     const id = await a.alta();
     const { id: pid } = (await subir("alfa", id)).json();

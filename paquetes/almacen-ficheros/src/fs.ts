@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { constants, createWriteStream } from "node:fs";
 import { lstat, mkdir, open, readdir, rename, stat, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -177,7 +178,12 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
         const info = await siExiste(fichero.stat());
         if (!info?.isFile()) throw noExiste();
         // El flujo cierra el fichero al terminar, fallar o destruirse.
-        return { flujo: fichero.createReadStream(), bytes: info.size };
+        const flujo = fichero.createReadStream();
+        // Uno bloqueado por otro se abre, pero no se lee: se espera a lo primero, cuando aún se puede responder el error.
+        if (!(await siExiste(once(flujo, "readable")))) throw noExiste();
+        // Ya está leyendo: un fallo antes de que alguien lo consuma no puede quedar sin oyente, que tiraría el proceso.
+        flujo.on("error", () => undefined);
+        return { flujo, bytes: info.size };
       } catch (error) {
         await fichero.close().catch(() => undefined);
         throw error;
