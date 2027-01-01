@@ -16,7 +16,12 @@ if (!root) throw new Error("Falta #root");
 
 const cliente = new QueryClient({
   // Al volver a la pestaña sí se recarga: es un gesto de la persona. Al volver la red, no: alargaría su sesión sola.
-  defaultOptions: { queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false } },
+  defaultOptions: {
+    queries: { retry: false, staleTime: 15_000, refetchOnReconnect: false },
+    // Sin red, lo que escribe o descarga falla al momento: en pausa, se enviaría solo al volver la conexión, sin que la
+    // persona lo supiera.
+    mutations: { networkMode: "always" },
+  },
 });
 
 // Las rutas están en `App`. Este tipo de enrutador es el que deja preguntar antes de salir de una pantalla.

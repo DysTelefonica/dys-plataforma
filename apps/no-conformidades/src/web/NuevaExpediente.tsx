@@ -128,8 +128,6 @@ export function NuevaExpediente({
   const conBoton = useRef(false);
   const { mutate, isPending, error, variables } = useMutation({
     mutationFn: fetchExpedientes,
-    // Sin red, que falle y se diga, en vez de esperar a que vuelva.
-    networkMode: "always",
   });
   const { estado, texto } = error instanceof ErrorApi ? error : {};
 

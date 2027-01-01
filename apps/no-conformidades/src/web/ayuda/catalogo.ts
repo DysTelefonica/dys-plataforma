@@ -199,9 +199,9 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Nueva.tsx": "6d30f32d1125",
-      "src/web/NuevaExpediente.tsx": "c4cf9031cceb",
+      "src/web/NuevaExpediente.tsx": "80585f63ca64",
       "src/web/NuevaSecciones.tsx": "54842701a4db",
-      "src/web/AvisoDeAlta.tsx": "091e41daf98a",
+      "src/web/AvisoDeAlta.tsx": "e06f4a00db9a",
     },
   },
   {
@@ -365,7 +365,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Son cuatro: abiertas en el periodo, replanificadas, abiertas durante el periodo y con riesgo asociado. Una misma no conformidad puede contar en varios. Las borradas no cuentan.",
     ],
     revisado: {
-      "src/web/Indicadores.tsx": "ed6c026cbdb6",
+      "src/web/Indicadores.tsx": "3a64157436a3",
     },
   },
 ];
