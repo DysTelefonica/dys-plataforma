@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import type { AppOptions } from "../src/server/app.js";
-import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb } from "../src/server/db.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import {
@@ -11,6 +10,7 @@ import {
   construirApp,
   contrasenaDe,
   SESSION_SECRET,
+  urlDelRol,
   vaciarUsuarios,
 } from "./helpers.js";
 
@@ -38,12 +38,11 @@ export async function crearAppConTokens(
   vaciar = true,
 ): Promise<FastifyInstance> {
   if (vaciar) await vaciarUsuarios();
-  const db = createDb(loadDatabaseUrl());
-  await sembrar(db, CREDENCIALES);
+  await conBd((db) => sembrar(db, CREDENCIALES));
   const personas = correos && (await Promise.all(correos.map(idLegacyDe)));
   return construirApp({
     commit: "test",
-    db,
+    db: createDb(urlDelRol()),
     sessionSecret: SESSION_SECRET,
     tokensPersonas: personas,
     ...opciones,
