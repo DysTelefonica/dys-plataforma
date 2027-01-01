@@ -3,6 +3,7 @@ import { type Kysely, sql } from "kysely";
 import type { ResumenSolicitud } from "../shared/solicitud.js";
 import { NOMBRE_TIPO, numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
+import { leerCambios } from "./rechazo.js";
 import { RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
 
 export const ID_NO_VALIDO = "El número de solicitud no es válido.";
@@ -33,16 +34,53 @@ const DECISION_CALIDAD = sql`CASE s.idestadointerno
     WHERE r.idsolicitud = s.idsolicitud AND r.esactivo = -1))
   END`;
 
+/** `RechazoRepositorio.bas:21` and `:68`; the Access leaves ties undefined, here the last one recorded wins. */
+const ULTIMO = sql`ORDER BY r.fecharechazo DESC NULLS LAST, r.idrechazo DESC LIMIT 1`;
+const CON_RECHAZO = sql`upper(s.revisioncalidadestado) = 'RECHAZADO'`;
+
+/** `frmGestionSolicitud.cls:577`, offered at `WorkflowServicio.cls:202` and `:3136`, only in that state. */
+const MOTIVO_RECHAZO = sql`CASE WHEN s.idestadointerno = ${DESARROLLO_TECNICO} THEN coalesce(
+  (SELECT coalesce(r.comentarios, '') FROM condor_legacy.tbrechazos r
+    WHERE r.idsolicitud = s.idsolicitud AND r.esactivo = -1 ${ULTIMO}),
+  CASE WHEN ${CON_RECHAZO} THEN coalesce(s.revisioncalidadcomentarios, '') END) END`;
+
+type DatosRechazo = {
+  enCorreccion: boolean;
+  trasDesarrollo: boolean;
+  cambiosTecnico: string | null;
+};
+const DATOS_RECHAZO = sql`
+  (s.idestadointerno = ${DESARROLLO_TECNICO} AND ${CON_RECHAZO}) AS "enCorreccion",
+  coalesce(est.orden > (SELECT d.orden FROM condor_legacy.tbestados d
+    WHERE d.idestado = ${DESARROLLO_TECNICO}), false) AS "trasDesarrollo",
+  (SELECT r.cambiostecnico FROM condor_legacy.tbrechazos r
+    WHERE r.idsolicitud = s.idsolicitud ${ULTIMO}) AS "cambiosTecnico"`;
+
+/** As in the Access, it does not open without its expediente, but it does with an unknown state. */
+const desdeSolicitud = (id: number) => sql`FROM condor_legacy.tbsolicitudes s
+  JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
+  LEFT JOIN condor_legacy.tbestados est ON est.idestado = s.idestadointerno
+  WHERE s.idsolicitud = ${id}`;
+
+/** When the Access opens the window (`WorkflowServicio.cls:205`, `:231` and `:478`), whatever the profile. */
+function ofrecerCambios(datos: DatosRechazo) {
+  const { hayCambios, cambios } = leerCambios(datos.cambiosTecnico);
+  const ofrecidos = datos.trasDesarrollo || (datos.enCorreccion && hayCambios);
+  return { ofrecidos, cambios: ofrecidos ? cambios : leerCambios(null).cambios };
+}
+
+type FilaResumen = Omit<ResumenSolicitud, "tipoNombre" | "verCambiosRechazo"> & DatosRechazo;
+
 async function leerResumen(
   db: Kysely<Database>,
   id: number,
 ): Promise<ResumenSolicitud | undefined> {
-  // As in the Access, it does not open without its expediente, but it does with an unknown state.
-  const { rows } = await sql<Omit<ResumenSolicitud, "tipoNombre">>`SELECT s.idsolicitud AS id,
+  const { rows } = await sql<FilaResumen>`SELECT s.idsolicitud AS id,
       s.codigosolicitud AS codigo, s.tiposolicitud AS tipo, est.nombreestado AS estado,
       to_char(s.fechacreacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "fechaCreacion",
       s.usuariocreacion AS "creadaPor",
-      ${DECISION_CALIDAD} AS "decisionCalidad",
+      ${DECISION_CALIDAD} AS "decisionCalidad", ${MOTIVO_RECHAZO} AS "motivoRechazo",
+      ${DATOS_RECHAZO},
       CASE WHEN s.idncasociada > 0 THEN json_build_object('id', s.idncasociada, 'codigo',
         (SELECT nc.codigonoconformidad FROM noconformidades_legacy.tbnoconformidades nc
           WHERE nc.idnoconformidad = s.idncasociada)) END AS "ncAsociada",
@@ -61,15 +99,15 @@ async function leerResumen(
         ORDER BY c.idcancelacion DESC LIMIT 1) AS rechazo,
       (SELECT min(p.idpeticionsub) FROM condor_legacy.tbpeticionessub p
         WHERE p.idsolicitud = s.idsolicitud) AS "idPeticion"
-    FROM condor_legacy.tbsolicitudes s
-    JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
-    LEFT JOIN condor_legacy.tbestados est ON est.idestado = s.idestadointerno
-    WHERE s.idsolicitud = ${id}`.execute(db);
-  const fila = rows[0];
-  return fila && { ...fila, tipoNombre: NOMBRE_TIPO[fila.tipo] ?? fila.tipo };
+    ${desdeSolicitud(id)}`.execute(db);
+  if (!rows[0]) return undefined;
+  const { enCorreccion, trasDesarrollo, cambiosTecnico, ...fila } = rows[0];
+  const { ofrecidos } = ofrecerCambios({ enCorreccion, trasDesarrollo, cambiosTecnico });
+  const tipoNombre = NOMBRE_TIPO[fila.tipo] ?? fila.tipo;
+  return { ...fila, tipoNombre, verCambiosRechazo: ofrecidos };
 }
 
-/** `GET /api/solicitudes/:id`: every Condor role reads any solicitud; only the listing is limited for a Técnico. */
+/** `GET /api/solicitudes/:id` and its `/cambios-rechazo`: every Condor role reads any solicitud; only the listing is limited for a Técnico. */
 export function registrarSolicitud(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get<{ Params: { id: string } }>("/api/solicitudes/:id", async ({ params }, reply) => {
     const id = numero.safeParse(params.id);
@@ -78,4 +116,16 @@ export function registrarSolicitud(app: FastifyInstance, db?: Kysely<Database>):
     const resumen = await leerResumen(db, id.data);
     return resumen ?? reply.code(404).send({ error: NO_ENCONTRADA });
   });
+  app.get<{ Params: { id: string } }>(
+    "/api/solicitudes/:id/cambios-rechazo",
+    async ({ params }, reply) => {
+      const id = numero.safeParse(params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      if (!db) return reply.code(503).send({ error: SIN_BD });
+      const { rows } = await sql<DatosRechazo>`SELECT ${DATOS_RECHAZO}
+        ${desdeSolicitud(id.data)}`.execute(db);
+      if (!rows[0]) return reply.code(404).send({ error: NO_ENCONTRADA });
+      return ofrecerCambios(rows[0]).cambios;
+    },
+  );
 }

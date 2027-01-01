@@ -6,6 +6,7 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { migrarReplica } from "../../src/server/migrator.js";
+import type { CambiosRechazo } from "../../src/shared/rechazo.js";
 import type { ResumenSolicitud } from "../../src/shared/solicitud.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
@@ -56,6 +57,8 @@ it("devuelve solo los datos del resumen del Access, sin correos ni usuarios de r
     fechaCreacion: "2026-11-20T09:00:00",
     creadaPor: "Persona Prueba02",
     decisionCalidad: null,
+    motivoRechazo: null,
+    verCambiosRechazo: false,
     ncAsociada: { id: 41, codigo: "NC-2026-0041" },
     codigoExpediente: "EXP-2026-0412",
     nemotecnico: "NEMO-PRUEBA-412",
@@ -166,6 +169,97 @@ it("[CON-009/decision-de-calidad] en Desarrollo Técnico solo cuenta el rechazo 
   expect((await resumen(1002)).decisionCalidad).toBeNull();
 });
 
+const poner = (estado: number, revision: string, comentarios: string | null = null) =>
+  sql`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = ${estado},
+    revisioncalidadestado = ${revision}, revisioncalidadcomentarios = ${comentarios}
+    WHERE idsolicitud = 1003`.execute(bd.db);
+const rechazar = (activo: number, fecha: string | null, texto: string | null, json = "") =>
+  sql`INSERT INTO condor_legacy.tbrechazos (idsolicitud, esactivo, fecharechazo, comentarios,
+    cambiostecnico) VALUES (1003, ${activo}, ${fecha}, ${texto}, ${json})`.execute(bd.db);
+const conCambio = (valor_final: string) =>
+  JSON.stringify({ PCSUB_Propuesta: { causa: { valor_inicial: "P-1", valor_final } } });
+
+async function cambios(pase = tecnico()) {
+  const res = await pedir("1003/cambios-rechazo", pase);
+  expect(res.statusCode, res.body).toBe(200);
+  const { bloques, ilegible }: CambiosRechazo = res.json();
+  return { ilegible, nuevos: bloques.flatMap((b) => b.campos.map((c) => c.despues)) };
+}
+
+it("[CON-009/motivo-del-rechazo-de-calidad] en Desarrollo Técnico da a cualquier perfil los comentarios del último rechazo activo", async () => {
+  const texto = ' <b>Falta</b> & "plano"\r\nHoja 2\n';
+  await poner(3, "PENDIENTE", "De la solicitud");
+  await rechazar(0, "2026-12-30", "Inactivo");
+  expect((await resumen(1003)).motivoRechazo).toBeNull();
+  await rechazar(-1, null, "Sin fecha");
+  await rechazar(-1, "2026-12-20", texto);
+  await rechazar(-1, "2026-12-19", "Anterior");
+  for (const pase of [admin, calidad, tecnico])
+    expect((await resumen(1003, pase())).motivoRechazo).toBe(texto);
+  // Without comments it does not fall back to the ones of the solicitud.
+  await rechazar(-1, "2026-12-21", null);
+  expect((await resumen(1003)).motivoRechazo).toBe("");
+});
+
+it("[CON-009/motivo-del-rechazo-de-calidad] sin rechazo activo da los de la solicitud si consta rechazada, y en otros estados nada", async () => {
+  await poner(3, "rechazado", "De la solicitud");
+  await rechazar(0, "2026-12-30", "Inactivo");
+  expect((await resumen(1003)).motivoRechazo).toBe("De la solicitud");
+  await rechazar(-1, "2026-12-30", "Activo");
+  for (const estado of [1, 2, 4, 5, 6, 7, 8, 9]) {
+    await poner(estado, "RECHAZADO", "De la solicitud");
+    expect((await resumen(1003)).motivoRechazo, String(estado)).toBeNull();
+  }
+});
+
+it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rechazo, activo o no", async () => {
+  await poner(5, "APROBADO");
+  await rechazar(-1, "2026-12-01", null, conCambio("Antiguo"));
+  await rechazar(0, "2026-12-20", null, conCambio("P-2"));
+  await rechazar(-1, null, null, conCambio("Sin fecha"));
+  for (const pase of [admin, calidad, tecnico])
+    expect(await cambios(pase())).toEqual({ ilegible: false, nuevos: ["P-2"] });
+  // If the last one has none, the ones of the previous rejection are not shown.
+  await rechazar(0, "2026-12-21", null);
+  expect((await cambios()).nuevos).toEqual([]);
+  expect((await resumen(1003)).verCambiosRechazo).toBe(true);
+});
+
+it.each([
+  [2, "RECHAZADO", "con cambios", conCambio("P-2"), false],
+  [3, "PENDIENTE", "con cambios", conCambio("P-2"), false],
+  [3, "RECHAZADO", "sin cambios", "{}", false],
+  [3, "RECHAZADO", "con cambios", conCambio("P-2"), true],
+  [4, "RECHAZADO", "con cambios", conCambio("P-2"), true],
+  [9, "PENDIENTE", "con cambios", conCambio("P-2"), true],
+])(
+  "[CON-009/cambios-tras-el-rechazo] en el estado %i, %s y %s, los da solo si el Access los ofrece",
+  async (estado, revision, _caso, json, ofrece) => {
+    await poner(estado, revision);
+    await rechazar(-1, "2026-12-30", null, json);
+    expect((await resumen(1003)).verCambiosRechazo).toBe(ofrece);
+    expect((await cambios()).nuevos).toEqual(ofrece ? ["P-2"] : []);
+  },
+);
+
+it("ni los textos del rechazo ni un registro de cambios ilegible llegan al registro de la aplicación", async () => {
+  const lineas: string[] = [];
+  const sink = { write: (linea: string) => void lineas.push(linea) };
+  const opciones = { serviceName: "prueba", environment: "test", stdout: sink, stderr: sink };
+  const registro = createLogger({ ...opciones, level: "DEBUG" });
+  await app.close();
+  app = await buildApp(config(), { logger: registro, db: createDb<Database>(bd.url, registro) });
+  await poner(3, "RECHAZADO", "centinela-1");
+  await rechazar(-1, "2026-12-30", "centinela-2", '{"centinela-3');
+  expect((await resumen(1003)).motivoRechazo).toBe("centinela-2");
+  await poner(4, "RECHAZADO", "centinela-1");
+  expect(await cambios()).toEqual({ ilegible: true, nuevos: [] });
+  await rechazar(-1, "2026-12-31", null, conCambio("centinela-4"));
+  expect((await cambios()).nuevos).toEqual(["centinela-4"]);
+  expect(lineas.join("")).toContain("cambios-rechazo");
+  expect(lineas.join("")).not.toContain("centinela");
+});
+
 it("muestra al jefe de proyecto de menor número, o a nadie si no hay", async () => {
   await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientesresponsables
     (idexpediente, idusuario, esjefeproyecto) VALUES (412, 900001, 'SÍ'), (412, 900004, 'Sí')`);
@@ -216,13 +310,16 @@ it("al ver como otra persona, la consulta se atiende y queda anotada con las dos
   };
   const pase = firmarPase(claves, { EsUsuarioTecnico: true }, { sub: "900003", suplantacion });
   expect((await pedir(1004, pase)).statusCode).toBe(200);
+  expect((await pedir("1004/cambios-rechazo", pase)).statusCode).toBe(200);
   const { rows } = await sql`SELECT actor_id, sujeto_id, modo, metodo, ruta
-    FROM condor.auditoria`.execute(bd.db);
+    FROM condor.auditoria ORDER BY id`.execute(bd.db);
   const ruta = "/api/solicitudes/1004";
-  expect(rows).toEqual([{ actor_id: 900001, sujeto_id: 900003, modo: "ver", metodo: "GET", ruta }]);
+  const anotada = { actor_id: 900001, sujeto_id: 900003, modo: "ver", metodo: "GET", ruta };
+  expect(rows).toEqual([anotada, { ...anotada, ruta: `${ruta}/cambios-rechazo` }]);
 });
 
-it.each(["0", "-1", "1e3", "abc", "2147483648"])("rechaza el número «%s» con 400", async (id) => {
+const NO_VALIDOS = ["0", "-1", "1e3", "abc", "2147483648", "abc/cambios-rechazo"];
+it.each(NO_VALIDOS)("rechaza el número «%s» con 400", async (id) => {
   const res = await pedir(id);
   const error = "El número de solicitud no es válido.";
   expect([res.statusCode, res.json()]).toEqual([400, { error }]);
@@ -233,23 +330,27 @@ it("si la solicitud o su expediente no existen, responde 404", async () => {
     "UPDATE condor_legacy.tbsolicitudes SET idexpediente = 999 WHERE idsolicitud = 1002",
   );
   const error = "No se ha encontrado la solicitud.";
-  for (const id of [9999, 1002]) {
+  for (const id of [9999, 1002, "9999/cambios-rechazo", "1002/cambios-rechazo"]) {
     const res = await pedir(id);
     expect([res.statusCode, res.json()]).toEqual([404, { error }]);
   }
 });
 
 it("sin pase responde 401, y sin acceso a Condor, 403", async () => {
-  expect((await app.inject({ url: "/api/solicitudes/1001" })).statusCode).toBe(401);
-  expect((await pedir(1001, firmarPase(claves, {}))).statusCode).toBe(403);
+  for (const id of ["1001", "1001/cambios-rechazo"]) {
+    expect((await app.inject({ url: `/api/solicitudes/${id}` })).statusCode).toBe(401);
+    expect((await pedir(id, firmarPase(claves, {}))).statusCode).toBe(403);
+  }
 });
 
 it("sin base de datos responde 503", async () => {
   const sinBd = await buildApp(config(), { logger });
   const res = await pedir(1001, admin(), sinBd);
+  const deCambios = await pedir("1001/cambios-rechazo", admin(), sinBd);
   await sinBd.close();
   const error = "Ahora no se pueden consultar las solicitudes porque no hay base de datos.";
-  expect([res.statusCode, res.json()]).toEqual([503, { error }]);
+  for (const { statusCode, json } of [res, deCambios])
+    expect([statusCode, json()]).toEqual([503, { error }]);
 });
 
 it("las opciones de los filtros no se confunden con un número de solicitud", async () => {

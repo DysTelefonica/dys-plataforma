@@ -3,10 +3,10 @@
 -- Lo que no está aquí no lo puede hacer.
 GRANT USAGE ON SCHEMA condor, condor_legacy, expedientes_legacy, lanzadera_legacy, noconformidades_legacy TO <rol>;
 GRANT INSERT (momento, actor_id, sujeto_id, modo, metodo, ruta, correlacion) ON condor.auditoria TO <rol>;
-GRANT SELECT (idsolicitud, idexpediente, tiposolicitud, codigosolicitud, idestadointerno, fechacreacion, usuariocreacion, idncasociada, revisioncalidadestado) ON condor_legacy.tbsolicitudes TO <rol>;
+GRANT SELECT (idsolicitud, idexpediente, tiposolicitud, codigosolicitud, idestadointerno, fechacreacion, usuariocreacion, idncasociada, revisioncalidadestado, revisioncalidadcomentarios) ON condor_legacy.tbsolicitudes TO <rol>;
 GRANT SELECT (idestado, nombreestado, orden, esestadofinal) ON condor_legacy.tbestados TO <rol>;
 GRANT SELECT (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usuariotransicion, idlogestado) ON condor_legacy.tblogestados TO <rol>;
-GRANT SELECT (idsolicitud, esactivo, idrechazo, fecharechazo, motivoprincipal, comentarios, usuariorechazo) ON condor_legacy.tbrechazos TO <rol>;
+GRANT SELECT (idsolicitud, esactivo, idrechazo, fecharechazo, motivoprincipal, comentarios, usuariorechazo, cambiostecnico) ON condor_legacy.tbrechazos TO <rol>;
 GRANT SELECT (idsolicitud, ordinal, id, fechaenvio, fecharecepcion, resultado, comentarios, usuario, idadjunto) ON condor_legacy.tbvalidacionrevision TO <rol>;
 GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocancelacion, fecharehabilitacion) ON condor_legacy.tbcancelaciones TO <rol>;
 GRANT SELECT (idpeticionsub, idexpediente, idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion) ON condor_legacy.tbpeticionessub TO <rol>;

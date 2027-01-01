@@ -10,6 +10,10 @@ export type ResumenSolicitud = {
   creadaPor: string;
   /** Null when the Access shows no decision: only Desarrollo Técnico and Modificación have it. */
   decisionCalidad: string | null;
+  /** Reason of the rejection by Calidad, as stored. Null when the Access does not offer it; empty without text. */
+  motivoRechazo: string | null;
+  /** Whether the Access offers the window of `/cambios-rechazo`, which can be empty. */
+  verCambiosRechazo: boolean;
   /** `codigo` is null if the no conformidad is not found. */
   ncAsociada: { id: number; codigo: string | null } | null;
   codigoExpediente: string | null;
