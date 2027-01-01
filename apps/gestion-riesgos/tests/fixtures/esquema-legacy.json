@@ -1305,6 +1305,42 @@
       "tbexpedientesjuridicas_tbexpedientestbexpedientesjuridicas": "CREATE INDEX tbexpedientesjuridicas_tbexpedientestbexpedientesjuridicas ON expedientes_legacy.tbexpedientesjuridicas USING btree (idexpediente)"
     }
   },
+  "expedientes_legacy.tbexpedientesracs": {
+    "columnas": [
+      {
+        "nombre": "idracexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idrac",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbexpedientesracs_primarykey": "PRIMARY KEY (idracexpediente)",
+      "fk_tbexpedientestbexpedientesracs": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE"
+    },
+    "indices": {
+      "tbexpedientesracs_idexpediente": "CREATE INDEX tbexpedientesracs_idexpediente ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente)",
+      "tbexpedientesracs_idrac": "CREATE INDEX tbexpedientesracs_idrac ON expedientes_legacy.tbexpedientesracs USING btree (idrac)",
+      "tbexpedientesracs_idracexpediente": "CREATE INDEX tbexpedientesracs_idracexpediente ON expedientes_legacy.tbexpedientesracs USING btree (idracexpediente)",
+      "tbexpedientesracs_sec": "CREATE UNIQUE INDEX tbexpedientesracs_sec ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente, idrac)",
+      "tbexpedientesracs_tbexpedientestbexpedientesracs": "CREATE INDEX tbexpedientesracs_tbexpedientestbexpedientesracs ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente)"
+    }
+  },
   "expedientes_legacy.tbexpedientesresponsables": {
     "columnas": [
       {
@@ -1467,6 +1503,79 @@
       "tbjuridicas_idsuministrador": "CREATE INDEX tbjuridicas_idsuministrador ON expedientes_legacy.tbjuridicas USING btree (idsuministrador)",
       "tbjuridicas_juridica": "CREATE UNIQUE INDEX tbjuridicas_juridica ON expedientes_legacy.tbjuridicas USING btree (juridica)",
       "tbjuridicas_juridica_ci": "CREATE UNIQUE INDEX tbjuridicas_juridica_ci ON expedientes_legacy.tbjuridicas USING btree (lower((juridica)::text))"
+    }
+  },
+  "expedientes_legacy.tborganoscontratacion": {
+    "columnas": [
+      {
+        "nombre": "idorganocontratacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "organocontratacion",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tborganoscontratacion_primarykey": "PRIMARY KEY (idorganocontratacion)"
+    },
+    "indices": {
+      "tborganoscontratacion_idorganocontratacion": "CREATE INDEX tborganoscontratacion_idorganocontratacion ON expedientes_legacy.tborganoscontratacion USING btree (idorganocontratacion)",
+      "tborganoscontratacion_organocontratacion": "CREATE UNIQUE INDEX tborganoscontratacion_organocontratacion ON expedientes_legacy.tborganoscontratacion USING btree (organocontratacion)",
+      "tborganoscontratacion_organocontratacion_ci": "CREATE UNIQUE INDEX tborganoscontratacion_organocontratacion_ci ON expedientes_legacy.tborganoscontratacion USING btree (lower((organocontratacion)::text))"
+    }
+  },
+  "expedientes_legacy.tbracs": {
+    "columnas": [
+      {
+        "nombre": "idrac",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT"
+      },
+      {
+        "nombre": "rac",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "correo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "descripcion",
+        "tipo": "text",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "tbracs_primarykey": "PRIMARY KEY (idrac)"
+    },
+    "indices": {
+      "tbracs_idpcal": "CREATE INDEX tbracs_idpcal ON expedientes_legacy.tbracs USING btree (idrac)",
+      "tbracs_pecal": "CREATE UNIQUE INDEX tbracs_pecal ON expedientes_legacy.tbracs USING btree (rac)",
+      "tbracs_pecal_ci": "CREATE UNIQUE INDEX tbracs_pecal_ci ON expedientes_legacy.tbracs USING btree (lower((rac)::text))"
     }
   },
   "expedientes_legacy.tbsuministradores": {
