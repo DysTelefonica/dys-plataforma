@@ -5,13 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
+import { BORRADA as ESTA_BORRADA } from "../../src/server/edicion-proyecto.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
-type Quien = { sub?: string; permiso?: string; suplantacion?: object };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object; confirma?: string };
 type Escritura = [metodo: Metodo, que: "nota" | "borrado", cuerpo?: object];
 const TABLA = "noconformidades_legacy.tbnoconformidades";
 const TECNICO = { sub: "1", permiso: "EsUsuarioTecnico" };
@@ -40,12 +41,13 @@ const llamar = async (
   method: Metodo,
   url: string,
   payload?: object,
-  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
+  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion, confirma = "" }: Quien = {},
 ) => {
   const headers = {
     [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
     "sec-fetch-site": "same-origin",
     "x-confirmar-actuar": "1",
+    "x-confirmar-cambio": confirma,
   };
   const res = await app.inject({ method, url, headers, ...(payload && { payload }) });
   return { estado: res.statusCode, cuerpo: res.json() };
@@ -415,6 +417,24 @@ describe("habilitar", () => {
         linea: `Habilitación de NoConformidad; ${codigo}\r\nIDNoConformidad: ${id}`,
       },
     );
+  });
+
+  it("mientras tanto no se cambia nada de una de proyecto, tampoco confirmándolo", async () => {
+    // No requiere control de eficacia: aun así, lo que se dice es que está borrada.
+    const id = await conTareas(BORRADA, null);
+    const vacio = { fechaPrevista: "", control: "", fecha: "", resultado: "", conforme: "" };
+    const antes = await todo();
+    const cambios: [Metodo, string, object][] = [
+      ["PUT", "nota", { base: "Nota", nota: "Otra" }],
+      ["PUT", "control-eficacia", { base: vacio, valores: { ...vacio, control: "Algo" } }],
+      ["POST", "acciones", { accion: "Otra", responsable: "", notas: "" }],
+    ];
+    for (const [metodo, que, cuerpo] of cambios) {
+      const quien = { confirma: "borrada,evidencia" };
+      const respuesta = await llamar(metodo, `/api/nc-proyecto/${id}/${que}`, cuerpo, quien);
+      expect(respuesta, que).toEqual({ estado: 409, cuerpo: { error: ESTA_BORRADA } });
+    }
+    expect(await todo()).toEqual(antes);
   });
 
   it("una que no está borrada, no", async () => {

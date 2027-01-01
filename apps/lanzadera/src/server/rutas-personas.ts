@@ -3,6 +3,7 @@ import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
   altaPersonaSchema,
+  cambioDatosEnSesionSchema,
   cambioDatosSchema,
   cambioPermisosSchema,
   contrasenaValida,
@@ -24,6 +25,7 @@ import {
   prepararDatosAlta,
   registrarPersonaEnBd,
 } from "./alta-persona.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import {
   type AuthDeps,
@@ -46,7 +48,7 @@ import {
 } from "./enlace-correo.js";
 import { crearEnlace, entregaDelEnlace, usarEnlace } from "./enlaces.js";
 import { tieneAmbito } from "./ordenes.js";
-import { personaLegacyDe } from "./permisos-legacy.js";
+import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import {
   comprobarPrecondicionesPermisos,
   correoParaPermisos,
@@ -112,17 +114,20 @@ function rechazar(reply: FastifyReply, error: unknown) {
   throw error;
 }
 
-/** Las aplicaciones del catálogo en las que se pueden dar permisos, con su `idaplicacion` del legacy. */
+/**
+ * Las aplicaciones del catálogo en las que se pueden dar permisos, con su `idaplicacion` del legacy: como en el menú, no
+ * están las que no tienen fila en `tbaplicaciones`.
+ */
 async function catalogoDePermisos(db: AuthDeps["db"]) {
-  const catalogo = await db
-    .selectFrom("aplicaciones")
-    .select(["clave", "nombre"])
-    .orderBy("id")
-    .execute();
+  const [catalogo, sinFila] = await Promise.all([
+    db.selectFrom("aplicaciones").select(["clave", "nombre"]).orderBy("id").execute(),
+    aplicacionesSinFila(db),
+  ]);
   const idDe = new Map(APLICACIONES_LEGACY.map((a) => [a.clave, a.idaplicacion]));
   return catalogo.flatMap((a) => {
     const idAplicacion = idDe.get(a.clave);
-    return idAplicacion === undefined ? [] : [{ idAplicacion, ...a }];
+    if (idAplicacion === undefined || sinFila.some((s) => s.clave === a.clave)) return [];
+    return [{ idAplicacion, ...a }];
   });
 }
 
@@ -189,7 +194,7 @@ export function registrarPersonas(
           token: { id: token.id, nombre: token.nombre },
           solicitud: { orden: "alta-persona", datos: entrada.data },
           comprobarPrecondiciones: async (trx) => {
-            await comprobarPrecondicionesAlta(trx, preparada.datos);
+            await comprobarPrecondicionesAlta(trx, preparada.datos, deps.dominioCorreo);
           },
         });
       } catch (error) {
@@ -204,7 +209,9 @@ export function registrarPersonas(
         registrarPersonaEnBd(trx, {
           alta: preparada.datos,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           momento,
+          dominioCorreo: deps.dominioCorreo,
         }),
       );
       const registrada: PersonaRegistrada = { id, correo, nombre };
@@ -425,7 +432,8 @@ export function registrarPersonas(
 
     const ids = idsSchema.pick({ id: true }).safeParse(request.params);
     if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
-    const cuerpo = cambioDatosSchema.safeParse(request.body);
+    const esquema = token ? cambioDatosSchema : cambioDatosEnSesionSchema;
+    const cuerpo = esquema.safeParse(request.body);
     if (!cuerpo.success) return reply.code(400).send({ error: "Los datos no son válidos." });
 
     if (token) {
@@ -475,10 +483,13 @@ export function registrarPersonas(
         editarPersona(trx, {
           momento,
           actorId: identidad.actorId,
+          actorCorreo: identidad.actorCorreo,
           sujetoId: ids.data.id,
           ...cuerpo.data,
         }),
       );
+      // Recién reactivada, tampoco la frenan los fallos de contraseña que tuviera desde alguna dirección.
+      if (!cuerpo.data.anterior.activado && datos.activado) bloqueo.olvidar(ids.data.id);
       return reply.header("Cache-Control", "no-store").send({ datos });
     } catch (error) {
       return rechazar(reply, error);
@@ -553,6 +564,7 @@ export function registrarPersonas(
         const envio = await enviarEnlacePorCorreo(db, deps.correo, enlaceCorreo, {
           usuarioId: persona.id,
           actorId: identidad.actorId,
+          originador: (await fichaLegacyDe(db, identidad.actorCorreo))?.usuarioRed,
           ahora: ahora(),
         });
         if (envio.tipo === "limite") {

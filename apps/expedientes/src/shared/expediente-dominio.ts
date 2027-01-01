@@ -414,6 +414,13 @@ export type ContextoMotivoNoOK = {
   >;
 };
 
+export const MOTIVO_SIN_RESPONSABLE_CALIDAD =
+  "Expediente adjudicado con PECAL requiere un Responsable de Calidad";
+
+/** El Access solo dice la primera frase. «Cambiar Tipo» no ofrece AM a un AM: hay que pasar por independiente. */
+export const AM_GUARDADO_CON_PADRE =
+  "Un Acuerdo Marco no puede tener padre. Para quitárselo, en la búsqueda pulse «Cambiar Tipo» y elija «Convertir a Expediente Independiente»; después, repítalo con «Convertir a Acuerdo Marco». Si tiene derivados, antes hay que cambiarlos de padre";
+
 /**
  * `MotivoNoOK` (`classes/ExpedienteOperaciones.cls:861-1123`) para la cabecera (no los hijos, los
  * anexos ni los responsables): el primer motivo, con su texto literal y en el orden del legacy,
@@ -441,7 +448,9 @@ export function motivoNoOK(c: CabeceraExpediente, ctx: ContextoMotivoNoOK): stri
     if (esSi(c.eslote)) return "No puede ser Acuerdo Marco y Lote a la vez";
     if (esSi(c.esexpediente)) return "No puede ser Acuerdo Marco y Expediente individual a la vez";
     if (esSi(c.esbasado)) return "No puede ser Acuerdo Marco y Basado a la vez";
-    if (!vacio(c.idexpedientepadre)) return "Un Acuerdo Marco no puede tener padre";
+    if (!vacio(c.idexpedientepadre)) {
+      return inicial ? AM_GUARDADO_CON_PADRE : "Un Acuerdo Marco no puede tener padre";
+    }
   }
   if (esSi(c.eslote)) {
     if (esSi(c.esam)) return "No puede ser Acuerdo Marco y Lote a la vez";
@@ -503,7 +512,7 @@ export function motivoNoOK(c: CabeceraExpediente, ctx: ContextoMotivoNoOK): stri
   const adjudicado =
     !esFecha(c.fechadesestimada) && !esFecha(c.fechaperdida) && esFecha(c.fechaadjudicacion);
   if (ctx.tienePecal && vacio(c.idresponsablecalidad) && adjudicado) {
-    return "Expediente adjudicado con PECAL requiere un Responsable de Calidad";
+    return MOTIVO_SIN_RESPONSABLE_CALIDAD;
   }
 
   return null;

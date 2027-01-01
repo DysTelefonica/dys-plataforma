@@ -10,7 +10,7 @@ import { ADMIN, type Entorno, levantar, type Peticion, VISITANTE } from "./entor
  * como otra persona… Los pasos van en orden y cada uno parte de lo que deja el anterior.
  */
 const EXPEDIENTES = 19;
-const CORREO = `p${randomBytes(8).toString("hex")}@ejemplo.invalid`;
+const CORREO = `prueba.${randomBytes(8).toString("hex")}@ejemplo.invalid`;
 const CLAVE = `clave-${randomBytes(8).toString("hex")}`;
 const NOMBRE = "Persona de prueba";
 const SEIS = {
@@ -77,6 +77,8 @@ it("la registran, elige su contraseña con el enlace y entra", async () => {
   const alta = await administrar("POST", "/api/admin/personas", {
     correo: CORREO,
     nombre: NOMBRE,
+    matricula: "M-0001",
+    usuarioRed: "uprueba01",
     permisos: [{ idAplicacion: EXPEDIENTES, permisos: SEIS }],
   });
   personaId = alta.id;

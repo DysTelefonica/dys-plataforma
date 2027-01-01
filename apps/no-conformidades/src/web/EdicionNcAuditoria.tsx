@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import type {
   CampoNcAuditoria,
   EdicionNcAuditoria as Editable,
-  NcAuditoriaGuardada,
+  NcAuditoriaEditada,
   OpcionesAltaNcAuditoria,
   ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria";
@@ -12,6 +12,7 @@ import type { FichaNcAuditoria } from "../shared/ficha-auditoria";
 import type { Me } from "../shared/me";
 import { ErrorApi } from "./api";
 import { fetchEdicionNcAuditoria, guardarNcAuditoria } from "./api-auditorias";
+import { Dialogo } from "./Dialogo";
 import { fecha } from "./definir-busqueda";
 import { AvisosEdicion, LoQueFaltaba, NoSeEdita, PerderControl } from "./Edicion";
 import { conResultado, valoresControl } from "./edicion-ficha";
@@ -22,7 +23,6 @@ import { Barra, Preparando } from "./NuevaMarco";
 import { pierdeControl } from "./reglas-edicion";
 import {
   avisoCierre,
-  avisoNumero,
   CAMPOS_NC,
   type CambioNc,
   comprobarEdicionNc,
@@ -37,8 +37,6 @@ import {
 } from "./reglas-nc-auditoria";
 import { useFormulario } from "./useFormulario";
 import { useTraerCambios } from "./useTraerCambios";
-
-const DOCUMENTOS = "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.";
 
 function FormularioEdicion({
   me,
@@ -55,22 +53,24 @@ function FormularioEdicion({
   const { state } = useLocation();
   const [partida, setPartida] = useState(() => partirNc(edicion.valores));
   const { base, puesto } = partida;
-  /** El número que tiene ahora: si otra persona ha cambiado el tipo, es otro. */
-  const [actual, setActual] = useState(edicion);
   const comprobar = (valores: ValoresNcAuditoria) => comprobarEdicionNc(valores, base);
-  const formulario = useFormulario<ValoresNcAuditoria, CambioNc, NcAuditoriaGuardada>({
+  const formulario = useFormulario<ValoresNcAuditoria, CambioNc, NcAuditoriaEditada>({
     me,
     inicial: puesto,
     comprobar,
     enviar: (cambio) => guardarNcAuditoria(me, nc.id, cambio),
     alGrabar: (guardada) => {
       const nuevo = esPuntoNuevo(valores.puntoNorma, opciones.puntosNorma);
-      const hecho: EstadoHecho = loGrabado(guardada, actual, valores, nuevo);
+      const hecho: EstadoHecho = loGrabado(guardada, edicion.auditoria, valores, nuevo);
       void navegar(`/nc-auditoria/${nc.id}`, { replace: true, state: { ...state, ...hecho } });
     },
   });
-  const { datos, poner } = formulario;
+  const { datos, poner, fallo } = formulario;
   const { valores } = datos;
+  const repetido =
+    fallo instanceof ErrorApi && fallo.codigo === "numero-repetido" ? fallo : undefined;
+  /** El que se ofrece porque el suyo ya lo tiene otra. */
+  const ofrecido = String(repetido?.cuerpo.numero);
   const [pregunta, setPregunta] = useState<CambioNc>();
 
   const form = useRef<HTMLFormElement>(null);
@@ -84,7 +84,6 @@ function FormularioEdicion({
     pedir: async () => {
       const ahora = await fetchEdicionNcAuditoria(nc.id);
       const { tipo } = listasNc(opciones, ahora.valores);
-      setActual(ahora);
       return {
         partida: partirNc(ahora.valores),
         texto: (c) => {
@@ -99,7 +98,7 @@ function FormularioEdicion({
     suyos: CAMPOS_NC,
   });
 
-  const grabar = () => {
+  const grabar = (numero?: string) => {
     if (!formulario.puede() || cambios.traer.isPending) return;
     if (!hayCambiosNc(valores, base)) {
       // Lo mismo que diría el servidor, sin preguntárselo.
@@ -108,12 +107,11 @@ function FormularioEdicion({
     }
     const { cambio, errores } = comprobar(valores);
     if (!cambio) formulario.rechazar(errores);
+    else if (numero !== undefined) formulario.grabar({ ...cambio, numero });
     else if (pierdeControl(valores, base, nc.eficacia)) setPregunta(cambio);
     else formulario.grabar(cambio);
   };
 
-  // El número está en el nombre de la carpeta de sus documentos y de los de sus tareas, que salen todos en la ficha.
-  const tipoFijo = nc.documentos.length > 0;
   return (
     <form
       className="alta"
@@ -139,17 +137,15 @@ function FormularioEdicion({
             <Dato rotulo="Auditoría">{edicion.auditoria}</Dato>
           </dl>
         }
-        ayudaTipo={tipoFijo ? DOCUMENTOS : "Si lo cambia, cambia también su número."}
-        tipoFijo={tipoFijo}
-        avisoNumero={avisoNumero(base.tipo, valores.tipo, actual.numero)}
+        ayudaTipo="Si lo cambia, conserva su número."
         avisoCierre={avisoCierre(base.requiereAccion, valores.requiereAccion, nc.acciones.length)}
         ajenos={cambios.ajenos}
       />
       <Barra
         formulario={formulario}
-        texto="El número, el estado y las fechas de cierre se calculan solos."
+        texto="El estado y las fechas de cierre se calculan solos."
         alCancelar={() => void navegar(`/nc-auditoria/${nc.id}`, { replace: true, state })}
-        alGrabar={grabar}
+        alGrabar={() => grabar()}
       />
       {pregunta && (
         <PerderControl
@@ -161,6 +157,20 @@ function FormularioEdicion({
             formulario.grabar(pregunta);
           }}
           onNo={() => setPregunta(undefined)}
+        />
+      )}
+      {repetido && (
+        <Dialogo
+          // Otro número es otra pregunta: el foco vuelve a la respuesta que no graba.
+          key={ofrecido}
+          titulo={`¿Cambiar el tipo con el número ${ofrecido}?`}
+          texto={`${repetido.texto} Puede cambiar el tipo con el siguiente número libre, el ${ofrecido}, y se grabará también lo demás que haya cambiado.`}
+          si={`Grabar con el número ${ofrecido}`}
+          no="No grabar"
+          ocupado={formulario.ocupado}
+          onSi={() => grabar(ofrecido)}
+          // Se queda el aviso, sin la pregunta.
+          onNo={() => formulario.rechazar({}, new ErrorApi(409, undefined, repetido.texto))}
         />
       )}
     </form>

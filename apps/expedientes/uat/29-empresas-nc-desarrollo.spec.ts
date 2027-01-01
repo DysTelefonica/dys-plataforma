@@ -52,6 +52,13 @@ function intactas(antes: Map<number, Fila>, despues: Map<number, Fila>, ...ids: 
   for (const id of ids) expect(despues.get(id), `NC ${id}`).toEqual(antes.get(id));
 }
 
+/** Las dos empresas del 99737: posición, papeles y descripción guardados. */
+const papeles = (reg: Registro) =>
+  psql(
+    reg,
+    "SELECT idexpedientesuministrador, idpadre, contratistaprincipal, subcontratista, descripcon FROM expedientes_legacy.tbexpedientessuministradores WHERE idexpediente = 99737 ORDER BY 1;",
+  ).filas;
+
 async function llamar(reg: Registro, respuesta: Promise<APIResponse>, que: string) {
   const res = await respuesta;
   const cuerpo = await res.text();
@@ -100,6 +107,10 @@ test(titulo("MD14"), async ({ page }) => {
   expect(sube.estado).toBe(200);
   const subida = estado(reg);
   expect(cadenas(subida, 99741010)).toEqual(["UNC30|UNC31"]);
+  expect(papeles(reg)).toEqual([
+    ["99719009", "", "Sí", "No", "Adjudicatario"],
+    ["99719010", "", "Sí", "No", "Adjudicatario"],
+  ]);
   const baja = await llamar(
     reg,
     page.request.patch(`${POR_EXPEDIENTE(99737)}/99719010`, { data: { idpadre: 99719009 } }),
@@ -108,6 +119,10 @@ test(titulo("MD14"), async ({ page }) => {
   expect(baja.estado).toBe(200);
   const bajada = estado(reg);
   expect(cadenas(bajada, 99741010)).toEqual(["UNC30"]);
+  expect(papeles(reg)).toEqual([
+    ["99719009", "", "Sí", "No", "Adjudicatario"],
+    ["99719010", "99719009", "No", "Sí", "Subcontratista"],
+  ]);
 
   // Ni el expediente de control, ni la NC sin idexpediente, ni los demás cambian de valor ni de versión.
   intactas(
@@ -275,7 +290,7 @@ test(titulo("MD19"), async ({ page, browser }) => {
       "Solo las personas tramitadoras pueden modificar las empresas del expediente.",
     ],
     ["sin sesión", anonimo, 401, "Sesión no iniciada."],
-    ["«Ver como»", admin, 403, "Solo lectura: estás viendo como otra persona"],
+    ["«Ver como»", admin, 403, "Solo lectura: está viendo como otra persona"],
     [
       "«Actuar como» sin confirmar",
       actuar,

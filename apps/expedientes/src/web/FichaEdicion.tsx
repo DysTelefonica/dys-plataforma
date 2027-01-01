@@ -14,7 +14,6 @@ import {
   nemotecnicoDe,
   ORDINALES,
   opcionesAmbito,
-  opcionesSeguridad,
   ponerHoy,
   reglasOrdinal,
   tipoVista,
@@ -239,14 +238,8 @@ export function EdicionGeneral({
       )}
       {lista("idejercito", "Ejército", deCombo(datos.ejercitos), "—", "ejercitos")}
       {lista("idoficinaprograma", "Oficina de programa", deCombo(datos.oficinas), "—", "oficinas")}
-      {lista("idresponsablecalidad", "Responsable de calidad", deCombo(datos.calidad))}
       {texto("cods4h", "Código S4H")}
       {texto("npedido", "N.º de pedido")}
-      {lista(
-        "idresponsableseguridad",
-        "Responsable de seguridad",
-        deCombo(opcionesSeguridad(datos)),
-      )}
       {texto("codproyecto", "Código de proyecto")}
       <Campo etiqueta="Tipo" id={id("tipo")}>
         <input id={id("tipo")} type="text" readOnly value={tipoVista(datos)} />

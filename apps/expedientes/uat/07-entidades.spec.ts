@@ -299,7 +299,7 @@ test(titulo("U40"), async ({ page }) => {
     data: { idUsuario: 900012 },
   });
   expect(verComo.status()).toBe(403);
-  expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await verComo.text()).toContain("Solo lectura: está viendo como otra persona");
   await page.reload();
   await esperarSoloLectura(page);
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -328,7 +328,7 @@ test(titulo("U41"), async ({ page }) => {
     .click();
   const aviso = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(aviso).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await abrirFicha(page, 126, "entidades");
   await expect(grupoResponsables(page).locator("tbody tr")).toHaveCount(1);
@@ -513,10 +513,12 @@ test(titulo("U59"), async ({ page }) => {
     "Se ha de incluir alguno de los cuatro importes",
   );
   await foto(page, "U59", "sin-importe");
-  await rellenarAnualidad(page, { anio: "2026", biiva: "mil" });
-  await expect(page.getByRole("alert")).toHaveText(
-    "Alguno de los importes no es un número válido.",
-  );
+  for (const mal of ["mil", "1234.56"]) {
+    await rellenarAnualidad(page, { anio: "2026", biiva: mal });
+    await expect(page.getByRole("alert")).toHaveText(
+      "Alguno de los importes no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.",
+    );
+  }
   // Como el Access (`IsNumeric(año)`): un año que no es un número da «Se ha de incluir el año», no un mensaje propio.
   await rellenarAnualidad(page, { anio: "abc", biiva: "1000" });
   await expect(page.getByRole("alert")).toHaveText("Se ha de incluir el año");
@@ -548,14 +550,15 @@ test(titulo("U59"), async ({ page }) => {
   await foto(page, "U59", "mismo-ano-sustituido");
 
   // Un año numérico cualquiera vale, también «26»: se guarda tal como se escribe, sin completarlo a cuatro cifras.
-  await rellenarAnualidad(page, { anio: "26", biiva: "1000" });
+  // El punto del importe es de millares: «1.234» se guarda como 1234.
+  await rellenarAnualidad(page, { anio: "26", biiva: "1.234" });
   await expect(avisoDe(page, "Anualidad guardada.")).toBeVisible();
   await expect(filasAnualidades(page)).toHaveCount(2);
   const corta = filasAnualidades(page).filter({ has: page.getByText("26", { exact: true }) });
   await expect(corta).toHaveCount(1);
   await expect(corta.locator("td").nth(0)).toHaveText("26");
-  await expect(corta.locator("td").nth(1)).toHaveText("1000,00 €");
-  await expect(corta.locator("td").nth(5)).toHaveText("1000,00 €");
+  await expect(corta.locator("td").nth(1)).toHaveText("1234,00 €");
+  await expect(corta.locator("td").nth(5)).toHaveText("1234,00 €");
   await foto(page, "U59", "anio-26-guardado");
 
   await page.reload();
@@ -627,7 +630,7 @@ test(titulo("U60"), async ({ page }) => {
   await foto(page, "U60", "ver-como-solo-lectura");
   const verComo = await page.request.delete("/api/expedientes/139/anualidades/2027");
   expect(verComo.status()).toBe(403);
-  expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await verComo.text()).toContain("Solo lectura: está viendo como otra persona");
   await page.reload();
   await soloLectura();
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -680,7 +683,7 @@ test(titulo("U61"), async ({ page }) => {
     .getByRole("button", { name: "Hacer principal de calidad a Tramitadora 02" })
     .click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
   await expect(calidad.locator("li").first()).toContainText("Principal");
@@ -698,7 +701,7 @@ test(titulo("U61"), async ({ page }) => {
   await calidad.getByRole("radio", { name: "Principal" }).check();
   await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 02. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 02. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
   await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();
@@ -747,6 +750,23 @@ test(titulo("U61"), async ({ page }) => {
   await expect(seguridad.locator("li").first()).toContainText("Tramitadora 05");
   await expect(seguridad.locator("li").first()).toContainText("Principal");
   await foto(page, "U61", "despues");
+
+  // Registrar la cabecera no los cambia: General no los ofrece y Entidades muestra los mismos.
+  const deCalidad = await calidad.locator("li").allTextContents();
+  const deSeguridad = await seguridad.locator("li").allTextContents();
+  await page.getByRole("tab", { name: "General" }).click();
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(page.getByLabel("Observaciones")).toBeVisible();
+  await expect(page.getByLabel(/^Responsable de (calidad|seguridad)$/)).toHaveCount(0);
+  await page.getByLabel("Observaciones").fill("UAT: registrar no cambia los responsables");
+  await foto(page, "U61", "general-sin-responsables");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByText("Expediente registrado.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Entidades" }).click();
+  await expect(calidad.locator("li")).toHaveText(deCalidad);
+  await expect(seguridad.locator("li")).toHaveText(deSeguridad);
+  await foto(page, "U61", "entidades-tras-registrar");
 });
 
 test(titulo("U62"), async ({ page }) => {

@@ -1,11 +1,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sql } from "kysely";
+import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "../../src/server/db.js";
+import { calcularEstadoRiesgo } from "../../src/server/estado-riesgo.js";
 import { migrarWeb } from "../../src/server/migrator.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { repartir } from "../../src/server/seed-personas.js";
+import { ESTRATEGIAS_MITIGACION } from "../../src/shared/riesgos-escritura.js";
 import { type BdTemporal, crearBd, ejecutar, marcarComun } from "./pg.js";
 
 const HOY = "2026-12-29";
@@ -91,6 +94,39 @@ describe("en una réplica recién creada", () => {
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciappal")).toBe(1);
     expect(await contar("gestion_riesgos_legacy.tbriesgosplancontingenciadetalle")).toBe(2);
     expect(await contar("gestion_riesgos_legacy.tbbibliotecariesgos")).toBe(3);
+  });
+
+  it("cada riesgo lleva el estado que le corresponde y un valor de los catálogos", async () => {
+    const db = bd.db as Kysely<Database>;
+    const riesgos = await db
+      .selectFrom("gestion_riesgos_legacy.tbriesgos")
+      .selectAll()
+      .orderBy("idriesgo")
+      .execute();
+    const acciones = await db
+      .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigacionppal as p")
+      .innerJoin(
+        "gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle as d",
+        "d.idmitigacion",
+        "p.idmitigacion",
+      )
+      .select(["p.idriesgo", "d.fechainicio", "d.fechafinprevista", "d.fechafinreal"])
+      .execute();
+    // Each seeded risk has at most one mitigation plan.
+    const calculados = riesgos.map((r) =>
+      calcularEstadoRiesgo(r, [acciones.filter((a) => a.idriesgo === r.idriesgo)]),
+    );
+    expect(riesgos.map((r) => r.estado)).toEqual(calculados);
+    const valores = async (tabla: string) =>
+      (
+        await sql<{ valores: string }>`SELECT valores FROM ${sql.table(tabla)}`.execute(db)
+      ).rows.map((f) => f.valores);
+    expect(await valores("gestion_riesgos_legacy.tbvaloresposiblesestadoriesgo")).toEqual(
+      expect.arrayContaining(calculados),
+    );
+    expect(ESTRATEGIAS_MITIGACION.map((e) => e.valor)).toEqual(
+      expect.arrayContaining(riesgos.flatMap((r) => r.mitigacion ?? [])),
+    );
   });
 
   it("las secuencias de identidad quedan sincronizadas para futuras altas", async () => {

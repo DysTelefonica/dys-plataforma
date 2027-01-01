@@ -265,6 +265,12 @@ map "$request_method|$http_sec_fetch_mode|$http_accept" $es_navegacion {
   "~^GET\|\|.*text/html" 1;
 }
 
+# Cuando algo no contesta, la página es solo para una navegación sin token, ni personal ni de máquina.
+map "$es_navegacion|$trae_token|$clase_token" $con_pagina {
+  default 0;
+  "1|0|" 1;
+}
+
 server {
   listen 8080 default_server;
   server_name _;
@@ -306,6 +312,7 @@ server {
       rewrite ^ /-/maquina last;
     }
 
+    error_page 502 504 @no_disponible;
     include /etc/nginx/puerta/cabeceras.conf;
     proxy_set_header Authorization $autorizacion_lanzadera;
     proxy_set_header x-lanzadera-pase "";
@@ -437,7 +444,35 @@ server {
   location @sin_respuesta {
     set $motivo lanzadera_caida;
     default_type "application/json; charset=utf-8";
+    if ($con_pagina) {
+      rewrite ^ /-/no-disponible last;
+    }
     return 503 '{"error":"La Lanzadera no responde. Inténtelo de nuevo en unos minutos."}';
+  }
+
+  # La Lanzadera o la aplicación no contestan. Como `error_page` va sin «=», sale el estado original, 502 o 504, y no el
+  # de los `return`; el de la página es para la consulta del pase, que llega con «=». Lo que contesta la propia
+  # aplicación, sea cual sea su estado, no pasa por aquí.
+  location @no_disponible {
+    set $motivo aplicacion_caida;
+    if ($via = lanzadera) {
+      set $motivo lanzadera_caida;
+    }
+    default_type "application/json; charset=utf-8";
+    if ($con_pagina) {
+      rewrite ^ /-/no-disponible last;
+    }
+    if ($clase_token) {
+      return 502 '{"codigo":"$motivo","error":"No está disponible en este momento. Puede que se esté actualizando. Vuelva a intentarlo en unos minutos."}';
+    }
+    return 502 '{"error":"No está disponible en este momento. Puede que se esté actualizando. Vuelva a intentarlo en unos minutos."}';
+  }
+
+  # La puerta no sabe si es una actualización o una avería: el texto vale para las dos. `href=""` es la misma dirección.
+  location = /-/no-disponible {
+    internal;
+    default_type "text/html; charset=utf-8";
+    return 503 '<!doctype html><html lang="es"><title>No disponible</title><h1>No está disponible en este momento</h1><p>Puede que se esté actualizando. Vuelva a intentarlo en unos minutos.</p><p><a href="">Reintentar</a></p></html>';
   }
 
   # Tokens personales. El error, con su código y su mensaje, nunca una página ni un salto al inicio de sesión.

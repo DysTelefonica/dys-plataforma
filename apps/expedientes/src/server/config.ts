@@ -64,7 +64,6 @@ const envObjeto = z.object({
   LOG_LEVEL: logLevelSchema,
   SERVICE_NAME: z.string().min(1).default("expedientes-web"),
   SERVICE_ENV: z.string().min(1).optional(),
-  E2E_CARPETA_ENTRADA: textoOpcional,
   LOG_SLOW_QUERY_MS: z.coerce.number().int().min(1).max(600_000).default(200),
   /** Almacén de los anexos del expediente: hoy solo `fs` (una carpeta del servidor, normalmente un volumen). */
   ANEXOS_ALMACEN: textoOpcional.pipe(z.enum(["fs"]).optional()),
@@ -125,8 +124,6 @@ export type Config = {
   serviceName: string;
   serviceEnv: string;
   slowQueryThresholdMs: number;
-  /** Carpeta de entrada de E2E donde se entrega el JSON al enlazar; sin ella, adaptador del MVP. */
-  carpetaEntradaE2E: string | undefined;
   /** Almacén de anexos; sin `ANEXOS_ALMACEN`, la pestaña Anexos no puede guardar ni abrir. */
   anexos: ConfigAnexos | undefined;
   /** Entrada con el pase de la Lanzadera; sin ella, el inicio de sesión provisional (solo development y test). */
@@ -153,7 +150,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     serviceName: parsed.SERVICE_NAME,
     serviceEnv,
     slowQueryThresholdMs: parsed.LOG_SLOW_QUERY_MS,
-    carpetaEntradaE2E: parsed.E2E_CARPETA_ENTRADA,
     // El verificador comprueba cada clave al crearse: con una no válida, la aplicación no arranca.
     lanzadera: parsed.LANZADERA_JWKS && {
       jwks: parsed.LANZADERA_JWKS as unknown as ConfigLanzadera["jwks"],

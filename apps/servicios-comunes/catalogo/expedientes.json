@@ -3,7 +3,7 @@
   "nombre": "Expedientes",
   "version": "2026-011",
   "fecha": "2026-12-11",
-  "huella": "f3ae54a1646cd14677638d770e9b9190d480ab1ae009ea3bbee6cda8886b53db",
+  "huella": "1e68eba880da16d0d1da19e7e547f08158eecd7a360ac7f8c84c3e1a026d0781",
   "areas": [
     {"id": "a1", "nombre": "Avisos del menú principal"},
     {"id": "a2", "nombre": "Búsqueda de expedientes (completa)"},

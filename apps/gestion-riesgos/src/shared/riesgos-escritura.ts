@@ -12,6 +12,30 @@ export const ENTIDADES_DETECTA = ["Persona", "Empresa"] as const;
 export type EntidadDetecta = (typeof ENTIDADES_DETECTA)[number];
 export const entidadDetectaSchema = z.enum(ENTIDADES_DETECTA);
 
+/** Fixed list of the legacy, with its own explanations (`Entorno.cls:1889`): no table holds it. */
+export const ESTRATEGIAS_MITIGACION = [
+  {
+    valor: "Aceptar",
+    explicacion:
+      "Cuando decidimos Aceptar el riesgo y no hacer nada. Requiere una autorización por parte del RAC que se lleva a cabo por medio de Calidad",
+  },
+  {
+    valor: "Evitar",
+    explicacion:
+      "Cuando vamos a orientar todos nuestros planes futuros para intentar evitar el Riesgo.",
+  },
+  {
+    valor: "Reducir",
+    explicacion:
+      "Cuando vamos a orientar todos nuestros planes futuros para intentar reducir las posibilidades de que el Riesgo se produzca",
+  },
+  {
+    valor: "Transferir",
+    explicacion:
+      "Cuando decidimos que la gestión del trabajo con este riesgo lo va a llevar otra empresa",
+  },
+] as const;
+
 export const CODIGO_BIBLIOTECA_RETIPIFICAR = "R-PR-30";
 
 const ESCALA_A_NUM: Readonly<Record<string, number>> = {
@@ -69,7 +93,7 @@ export function buscarValoracionEnMatriz(
 
 /**
  * Computes `RequierePlanContingencia` (`Riesgo.cls:917`):
- * - `"No"` if state is Retirado or Aceptado.
+ * - `"No"` if state is exactly Retirado or Aceptado (approved by Calidad).
  * - `"Sí"` if state is Materializado or `valoracion` is `"Alto"` / `"Muy Alto"`.
  * - Otherwise `"No"`.
  */
@@ -78,7 +102,7 @@ export function calcularRequierePlanContingencia(entrada: {
   valoracion?: string | null;
 }): "Sí" | "No" {
   const estadoNorm = normalizarClave(entrada.estado);
-  if (estadoNorm.startsWith("retirado") || estadoNorm === "aceptado") return "No";
+  if (estadoNorm === "retirado" || estadoNorm === "aceptado") return "No";
   if (estadoNorm === "materializado") return "Sí";
   const valNorm = normalizarClave(entrada.valoracion);
   if (valNorm === "alto" || valNorm === "muy alto") return "Sí";
@@ -196,7 +220,6 @@ export const crearRiesgoBodySchema = z.object({
   calidad: nivelImpactoSchema,
   vulnerabilidad: nivelImpactoSchema,
   mitigacion: z.string().trim().min(1, "La estrategia de mitigación es obligatoria.").max(15),
-  contingencia: z.string().trim().max(15).nullable().optional(),
   priorizacion: priorizacionInputSchema.optional().default(null),
 });
 export type CrearRiesgoBody = z.infer<typeof crearRiesgoBodySchema>;

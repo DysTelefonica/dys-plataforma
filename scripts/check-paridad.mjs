@@ -18,7 +18,8 @@ const TIPOS = ["servidor", "navegador"];
 const FUNCION = /^[A-Z]+-\d+$/;
 const COMPORTAMIENTO = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const REFERENCIA_LEGACY = /^[^\s:@][^:@]*:[1-9]\d* @ \S(?:.*\S)?$/;
-const RUTA_CATALOGO = /^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*\.json$/;
+// Solo la carpeta de catálogos: con otra ruta, una PR podría traer un catálogo recortado con su propia huella.
+const RUTA_CATALOGO = /^apps\/servicios-comunes\/catalogo\/[\w-][\w.-]*\.json$/;
 const CODIGO = /\.[cm]?[jt]sx?$/;
 const DE_PRUEBAS = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 // Más amplia que la forma válida (`[ABC-001/caducada]`) para que una etiqueta mal escrita se vea y falle.
@@ -360,7 +361,7 @@ function comprobarArbol(raiz, app) {
   if (!datos) return { datos, hallazgos, lineas };
   const catalogo = datos.catalogo ?? `apps/servicios-comunes/catalogo/${app}.json`;
   if (typeof catalogo !== "string" || !RUTA_CATALOGO.test(catalogo)) {
-    hallazgos.push(hallazgo("R1", fichero, "", "«catalogo» debe ser una ruta .json del repositorio, desde su raíz"));
+    hallazgos.push(hallazgo("R1", fichero, "", "«catalogo» debe ser un fichero .json de apps/servicios-comunes/catalogo/"));
   } else {
     lineas.push(`${app} (catálogo ${catalogo})`);
     hallazgos.push(...compararCatalogo(datos, leerFichero(raiz, catalogo) ?? "", fichero));

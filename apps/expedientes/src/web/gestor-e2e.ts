@@ -113,6 +113,19 @@ export const resumenAhora = (t: TotalesAhora): string =>
     ? "Total encolado = 0 filas"
     : `Total encolado = ${t.total} ${plural(t.total, "fila", "filas")} · Estado: Pendiente ${t.pendiente}, Enviado ${t.enviado}, Error ${t.error} · Origen: Auto ${t.auto}, Manual ${t.manual}`;
 
+/** Cuánto lleva esperando la fila «Pendiente» más antigua; `null` si no hay ninguna. */
+export function textoEspera(minutos: number | null): string | null {
+  if (minutos === null) return null;
+  const horas = Math.floor(minutos / 60);
+  const dias = Math.floor(horas / 24);
+  const partes =
+    dias > 0
+      ? [`${dias} ${plural(dias, "día", "días")}`, horas % 24 > 0 && `y ${horas % 24} h`]
+      : [horas > 0 && `${horas} h`, minutos % 60 > 0 && `${minutos % 60} min`];
+  const tiempo = partes.filter(Boolean).join(" ") || "menos de 1 min";
+  return `La fila pendiente más antigua espera desde hace ${tiempo}.`;
+}
+
 /** `CalcularTotalesAyer` del legacy. */
 export const resumenAyer = (t: TotalesAyer): string =>
   t.total === 0

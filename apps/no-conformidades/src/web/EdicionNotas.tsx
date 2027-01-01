@@ -64,6 +64,9 @@ export function EdicionNotas() {
         enviar();
       }}
     >
+      {nc.estado === "BORRADA" && (
+        <p className="note">Está borrada. Al grabar se le pedirá que lo confirme.</p>
+      )}
       <NoGrabado de={f} etiquetas={{ nota: "Nota" }} />
       <Campo {...f} campo="nota" etiqueta="Nota" tipo="lineas" />
       <div className="acciones final">

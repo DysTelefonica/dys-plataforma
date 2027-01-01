@@ -1,6 +1,3 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -12,7 +9,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
  * Avisos a E2E de Suministradores y de Cambiar Tipo (odd/tasks/e2e-exportador.md T8, L27), con los
- * adaptadores reales y una carpeta temporal.
+ * adaptadores reales.
  *  - ExpedienteSuministradorServicio.cls:77, :136, :270: tras confirmar colocar, mover y quitar, el legacy
  *    llama a NotificarCambioE2E con el id del expediente.
  *  - ExpedienteOperaciones.cls:2065-2074: Cambiar Tipo avisa por familia (NotificarCambioE2EPorFamilia,
@@ -23,10 +20,9 @@ import { type BdTemporal, crearBd } from "./pg.js";
 let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
-let carpeta: string;
 
 const INSTANTE = new Date("2026-12-14T10:00:00Z");
-const SECUENCIA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 
 // Suministradores: familia enlazada RAIZ/HIJO y un expediente libre.
 const RAIZ = 9701;
@@ -66,14 +62,19 @@ async function enlazar(id: number, ordinal: number) {
 
 async function cola() {
   return (
-    await sql<{ idexpediente: number; ordinale2e: number; estado: string; tipoorigen: string }>`
-      SELECT idexpediente, ordinale2e, estado, tipoorigen
+    await sql<{
+      idexpediente: number;
+      ordinale2e: number;
+      estado: string;
+      tipoorigen: string;
+      json: string;
+    }>`
+      SELECT idexpediente, ordinale2e, estado, tipoorigen, jsongenerado AS json
       FROM expedientes_legacy.tbe2ecola ORDER BY idcola`.execute(bd.db)
   ).rows;
 }
 
 const filasDe = async () => (await cola()).map((f) => f.idexpediente);
-const ficheros = () => readdirSync(carpeta).sort();
 
 beforeAll(async () => {
   bd = await crearBd();
@@ -107,19 +108,16 @@ beforeEach(async () => {
   await crear(AM_B, null, F_AM);
   await crear(IND, null, F_IND);
   await sql`SELECT setval(${SECUENCIA}, 100, true)`.execute(bd.db);
-  carpeta = mkdtempSync(join(tmpdir(), "e2e-aviso-escrituras-"));
   app = await buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => INSTANTE,
-    carpetaEntradaE2E: carpeta,
   });
   cookie = await sesionDe(app, TRAMITADORA);
 });
 afterEach(async () => {
   await app.close();
-  rmSync(carpeta, { recursive: true, force: true });
 });
 
 const colocar = (exp: number, idpadre: number | null = null) =>
@@ -156,12 +154,11 @@ describe("Suministradores avisan a E2E tras confirmar (ExpedienteSuministradorSe
     await enlazar(HIJO, 2);
   });
 
-  it("colocar, mover y quitar en una familia enlazada exportan una vez cada uno (fila y fichero)", async () => {
+  it("colocar, mover y quitar en una familia enlazada encolan una vez cada uno", async () => {
     const puesto = await colocar(HIJO);
     expect(puesto.statusCode, puesto.body).toBe(201);
     expect(await filasDe()).toEqual([RAIZ]);
-    expect(ficheros()).toHaveLength(1);
-    const primero = readFileSync(join(carpeta, ficheros()[0] as string), "utf8");
+    const primero = (await cola())[0]?.json;
     expect(primero).toContain("Empresa Sintética Uno");
     expect(primero).toContain('"user": "tramitadora01"');
 
@@ -186,30 +183,27 @@ describe("Suministradores avisan a E2E tras confirmar (ExpedienteSuministradorSe
     const quitada = await quitar(HIJO, relSegunda);
     expect(quitada.statusCode, quitada.body).toBe(200);
     expect(await cola()).toMatchObject([
-      { idexpediente: RAIZ, ordinale2e: 101, estado: "Enviado", tipoorigen: "Auto" },
+      { idexpediente: RAIZ, ordinale2e: 101, estado: "Pendiente", tipoorigen: "Auto" },
       { idexpediente: RAIZ, ordinale2e: 102 },
       { idexpediente: RAIZ, ordinale2e: 103 },
     ]);
-    expect(ficheros()).toHaveLength(3);
   });
 
   it("una escritura rechazada o que no cambia el JSON no exporta", async () => {
     const puesto = await colocar(HIJO);
     expect(puesto.statusCode).toBe(201);
-    const antes = { cola: await cola(), ficheros: ficheros() };
+    const antes = await cola();
 
     expect((await colocar(HIJO)).statusCode).toBe(409); // ya colocada: se rechaza
     expect((await quitar(HIJO, 987654)).statusCode).toBe(404);
 
-    expect(await cola()).toEqual(antes.cola);
-    expect(ficheros()).toEqual(antes.ficheros);
+    expect(await cola()).toEqual(antes);
   });
 
   it("en una familia sin enlazar no exporta nada", async () => {
     const res = await colocar(LIBRE);
     expect(res.statusCode, res.body).toBe(201);
     expect(await cola()).toEqual([]);
-    expect(ficheros()).toEqual([]);
   });
 });
 
@@ -228,21 +222,15 @@ describe("Cambiar Tipo avisa por familia (ExpedienteOperaciones.cls:2065-2074)",
 
     // Primero el expediente (familia nueva), después su padre anterior (familia que deja).
     expect(await filasDe()).toEqual([AM_B, AM_A]);
-    expect(ficheros()).toEqual([
-      `${AM_A}_102_20261214110000.json`,
-      `${AM_B}_101_20261214110000.json`,
-    ]);
-    const nueva = readFileSync(join(carpeta, `${AM_B}_101_20261214110000.json`), "utf8");
-    const antigua = readFileSync(join(carpeta, `${AM_A}_102_20261214110000.json`), "utf8");
-    expect(nueva).toContain(`EXP/${BAS_1}`);
-    expect(antigua).not.toContain(`EXP/${BAS_1}`);
+    const [nueva, antigua] = await cola();
+    expect(nueva?.json).toContain(`EXP/${BAS_1}`);
+    expect(antigua?.json).not.toContain(`EXP/${BAS_1}`);
   });
 
   it("si el padre anterior y el nuevo son de la misma familia, exporta una sola vez", async () => {
     const res = await cambiarTipo(BAS_1, { tipo: "basado", idpadre: LOTE_A });
     expect(res.statusCode, res.body).toBe(200);
     expect(await filasDe()).toEqual([AM_A]);
-    expect(ficheros()).toHaveLength(1);
   });
 
   it("un expediente sin padre anterior avisa solo a su familia nueva", async () => {
@@ -256,7 +244,6 @@ describe("Cambiar Tipo avisa por familia (ExpedienteOperaciones.cls:2065-2074)",
     const res = await cambiarTipo(AM_A, { tipo: "lote", idpadre: AM_B }); // AM_A tiene derivados
     expect(res.statusCode).toBe(409);
     expect(await cola()).toEqual([]);
-    expect(ficheros()).toEqual([]);
   });
 
   it("una familia sin enlazar no exporta nada", async () => {

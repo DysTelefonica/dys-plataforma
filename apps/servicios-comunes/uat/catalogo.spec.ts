@@ -67,6 +67,24 @@ caso("UAT-24", async ({ browser }) => {
   expect(respuestas("4")).toEqual(antes);
 });
 
+caso("UAT-53", async ({ browser }) => {
+  const p = await entrar(browser, "lectora", "catalogo");
+  const marcada = () =>
+    consulta(
+      "select terminado_en is not null from desarrollo.catalogo_participantes where usuario_id = '4'",
+    );
+  expect(marcada()).toBe("f");
+  await p.context().setOffline(true);
+  await p.getByRole("button", { name: "He terminado" }).click();
+  // `soft`: si no avisa, interesa ver también si se envía solo.
+  await expect.soft(p.locator(".ct-error")).toBeVisible();
+  await captura(p, "UAT-53");
+  await p.context().setOffline(false);
+  await p.waitForTimeout(2_000);
+  expect(marcada()).toBe("f");
+  await expect(p.getByRole("button", { name: "He terminado" })).toBeEnabled();
+});
+
 caso("UAT-25", async ({ browser }) => {
   const p = await entrar(browser, "lectoraVista", "catalogo");
   await expect(tarjeta(p, "INV-001").getByRole("radio", { name: "Se queda" })).toBeChecked();

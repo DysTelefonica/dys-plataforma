@@ -29,10 +29,11 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "La pantalla de Inicio agrupa las opciones en tres áreas: «Actividad inmediata», «Gestiones y seguimiento» y, para Calidad y administradores, «Gobierno y referencia».",
+      "La tarjeta «Último proyecto» muestra el nombre de la última gestión de riesgo registrada para su usuario y, al pie de la pantalla, figura la versión de la aplicación.",
       "Las pantallas aún en construcción figuran marcadas como «Próximamente» en el inicio y en el menú lateral.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "236a6475c311",
+      "src/web/Inicio.tsx": "99ec1fe304c7",
       "src/web/Menu.tsx": "0539821db685",
       "src/web/Cabecera.tsx": "8efa2a083488",
     },
@@ -73,13 +74,16 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     id: "buscar-gestiones-riesgo",
     titulo: "Buscar, dar de alta y eliminar gestiones de riesgo",
     resumen:
-      "Cómo localizar un proyecto por expediente, jurídica o estado, exportar el listado a Excel y, para Calidad, crear o eliminar gestiones.",
+      "Cómo localizar un proyecto por expediente, estado o responsable, exportar el listado a Excel y, para Calidad, crear o eliminar gestiones.",
     categoria: "como-hacer",
     rutas: ["/gestiones"],
     palabrasClave: [
       "gestiones",
       "buscador",
       "filtros",
+      "responsable",
+      "fecha de cierre",
+      "proxima publicacion",
       "excel",
       "ultimo proyecto",
       "nueva gestion",
@@ -87,17 +91,21 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     pasos: [
       "Escriba un código de expediente, nombre de proyecto, jurídica, cliente o código documental en el campo Buscar.",
-      "Filtre por estado («Todas», «Activas» o «Cerradas») y pulse «Buscar» para actualizar la tabla.",
+      "Filtre por estado («Todas», «Activas» o «Cerradas»), por responsable del expediente o por responsable de Calidad y pulse «Buscar» para actualizar la tabla.",
+      "Pulse «Limpiar» para quitar todos los filtros y ver todas las gestiones disponibles para su perfil.",
       "Pulse sobre el expediente o el nombre de cualquier fila para abrir su árbol de riesgos, o use «Exportar Excel» para descargar el listado filtrado.",
       "Con perfil de Calidad o Administrador, pulse «Nueva gestión» para dar de alta una gestión o utilice «Editar» y «Eliminar» en cada fila.",
     ],
     contenido: [
+      "Al abrir la pantalla se muestran las gestiones activas. Con perfil Técnico, además, aquellas en las que consta como responsable del expediente; con perfil de Calidad, aquellas en las que figura como responsable de Calidad.",
+      "Cada lista de responsables ofrece los nombres que constan en las gestiones disponibles para su perfil; la de Calidad puede incluir a personas que ya no estén en activo.",
+      "La tabla indica la última edición publicada con su fecha, la próxima publicación, el cierre previsto, la fecha de cierre y el responsable de Calidad de cada gestión.",
       "Si accede con perfil Técnico, el listado muestra únicamente las gestiones de riesgo de los proyectos en los que consta como responsable o autorizado.",
       "La eliminación de una gestión solicita confirmación explícita y retira de forma permanente el proyecto y sus ediciones, riesgos y planes asociados.",
       "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
     ],
     revisado: {
-      "src/web/BuscadorGestiones.tsx": "05626cc89faf",
+      "src/web/BuscadorGestiones.tsx": "714bb257332d",
       "src/web/UltimoProyecto.tsx": "f652146f348f",
     },
   },
@@ -169,7 +177,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "23b117e15c59",
+      "src/web/ArbolRiesgos.tsx": "4699083174e7",
     },
   },
   {
@@ -354,6 +362,18 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2026-12",
+    titulo: "Fechas en el buscador y último proyecto en Inicio",
+    resumen:
+      "El buscador muestra las fechas de publicación y cierre y el responsable de Calidad. Inicio indica el nombre del último proyecto y la versión de la aplicación.",
+  },
+  {
+    fecha: "2026-12",
+    titulo: "Más filtros en el buscador de gestiones",
+    resumen:
+      "El buscador filtra por responsable del expediente y de Calidad y empieza por sus gestiones activas.",
+  },
   {
     fecha: "2026-12",
     titulo: "Ciclo de vida de ediciones: metadatos, última publicación, reapertura y borrado",

@@ -62,5 +62,21 @@
     "titulo": "Sin acción correctiva, borrada o que no existe",
     "criterio": "DADA una que no requiere acción correctiva, ENTONCES lo dice con su motivo y sus pestañas lo explican; DADA una dirección que no existe, ENTONCES se dice; y un técnico no puede verla.",
     "ref": "NC-153 a 155; src/web/FichaNcAuditoria.tsx"
+  },
+  {
+    "id": "AU09",
+    "area": "Búsqueda",
+    "audiencia": "usuario",
+    "titulo": "Dos filtros seguidos",
+    "criterio": "DADA la lista de auditorías, CUANDO se eligen dos filtros antes de que la pantalla se repinte, ENTONCES se conservan los dos.",
+    "ref": "src/web/parametros.ts, src/web/Auditorias.tsx"
+  },
+  {
+    "id": "AU10",
+    "area": "Búsqueda",
+    "audiencia": "usuario",
+    "titulo": "Empieza por las suyas",
+    "criterio": "DADA una persona que entra en «Buscar NC auditorías» desde el menú, ENTONCES ve las abiertas de las que es responsable de implantación, aunque no esté en la lista de responsables, con los dos filtros a la vista; CUANDO los quita, no vuelven al recargar; y una dirección con filtros manda sobre ellos.",
+    "ref": "NC-114 y 132; src/server/auditorias.ts, src/web/BuscarNcAuditoria.tsx"
   }
 ]

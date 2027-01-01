@@ -19,6 +19,7 @@ import {
   estadoTexto,
   fechaFinGarantia,
   finGarantiaDelFormulario,
+  MOTIVO_SIN_RESPONSABLE_CALIDAD,
   motivoNoOK,
   nemotecnicoCalculado,
   normalizarCabecera,
@@ -36,10 +37,10 @@ import {
   MENSAJES_REGISTRAR,
   opcionAgedys,
 } from "../shared/registrar.js";
-import { type Combos, cargarCombos } from "./catalogo-combos.js";
+import { cargarCatalogos, cargarCombos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
-import { sincronizarCabeceraPecal, sincronizarRespDesdeCabecera } from "./entidades-ficha.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { altaRespPrincipal, sincronizarCabeceraPecal } from "./entidades-ficha.js";
+import { errorDeConsulta, errorDeCuerpo } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { buscarDuplicados, recortado } from "./registrar.js";
@@ -58,8 +59,9 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  *    normalización, `MotivoNoOK` (en un alta, la unicidad se mira siempre), `INSERT` de TbExpedientes
  *    (vacío = NULL; `ContratistaPrincipal` tal cual; `AplicaTareaS4H` solo con valor) y, en un derivado,
  *    las colecciones del padre que llegan en el DTO: comerciales, CPV, lugares, PECAL, RAC,
- *    responsables (`NormalizarFlagSiNo`) y el árbol de suministradores (`PersistirArbolDesdeMemoria`,
- *    con los roles de `AsignarRolPorTipo` y `RecalcularFlagContratistaPrincipal`). Anexos y
+ *    responsables (`NormalizarFlagSiNo`), el responsable de calidad y el de seguridad principales
+ *    (`AltaRespPrincipalDelDTO`; nunca llegan en el cuerpo) y el árbol de suministradores
+ *    (`PersistirArbolDesdeMemoria`, con los roles de `AsignarRolPorTipo` y `RecalcularFlagContratistaPrincipal`). Anexos y
  *    anualidades no se copian (:2146-2149); hitos y modificados tampoco: `ColHitos` no se asigna en la
  *    copia y `Registrar` no recorre `ColModificados`. Siempre, `ActualizarCadenaPECAL` (:1581-1650).
  *    `ActualizarNCs` no escribe nada en un alta (FUNCIONES UTILES.bas:5350).
@@ -147,21 +149,31 @@ async function ordinalesHermanos(trx: Kysely<Database> | Trx, padre: number, tip
   return rows.map((r) => r.ordinal);
 }
 
+/**
+ * El responsable de calidad y el de seguridad con que nace un expediente: los principales del padre
+ * (`EstablecerDTODeExpediente` copia los dos y nada los vacía antes de `Registrar`); sin padre, ninguno.
+ * Como el Access, también se hereda a quien está de baja o ya no tiene el rol.
+ */
+function responsablesHeredados(padre: Fila | null) {
+  // 0 es «N/A»: no es nadie.
+  return {
+    idresponsablecalidad: numero(padre?.idresponsablecalidad) || null,
+    idresponsableseguridad: numero(padre?.idresponsableseguridad) || null,
+  };
+}
+
 /** La cabecera de un derivado (`Form_FormExpedienteAltaTipo.cls:110-185`). */
 function cuerpoDerivado(
   p: Fila,
   tipo: TipoAlta,
   ordinal: string,
   ejercito: string | null,
-  combos: Pick<Combos, "calidad" | "seguridad">,
 ): CuerpoRegistrar {
   const banderas = BANDERAS_ALTA[tipo];
   const nemotecnico = nemotecnicoCalculado(
     { ...banderas, ordinal, nemotecnico: "" },
     { padre: { esam: p.esam, eslote: p.eslote, nemotecnico: p.nemotecnico }, ejercito },
   );
-  const calidadPadre = numero(p.idresponsablecalidad);
-  const seguridadPadre = numero(p.idresponsableseguridad);
   return {
     ...CUERPO_VACIO,
     ambito: t(p.ambito),
@@ -176,15 +188,6 @@ function cuerpoDerivado(
     idorganocontratacion: numero(p.idorganocontratacion),
     idejercito: numero(p.idejercito),
     idoficinaprograma: numero(p.idoficinaprograma),
-    idresponsablecalidad:
-      calidadPadre !== null && combos.calidad.some((o) => o.id === calidadPadre)
-        ? calidadPadre
-        : CUERPO_VACIO.idresponsablecalidad,
-    idresponsableseguridad:
-      seguridadPadre !== null &&
-      (seguridadPadre === 0 || combos.seguridad.some((o) => o.id === seguridadPadre))
-        ? seguridadPadre
-        : CUERPO_VACIO.idresponsableseguridad,
     cods4h: t(p.cods4h),
     npedido: t(p.npedido),
     codproyecto: t(p.codproyecto),
@@ -195,10 +198,13 @@ function cuerpoDerivado(
   };
 }
 
+/** En el alta el responsable no se elige: hay que decir cómo se llega a tener el expediente adjudicado. */
+const SIN_RESPONSABLE_AL_CREAR = `${MOTIVO_SIN_RESPONSABLE_CALIDAD}. Cree el expediente sin fecha de adjudicación, asigne el responsable en «Entidades» y registre después la adjudicación.`;
+
 /**
- * `TienePECAL` del derivado: el PECAL que hereda del padre, sin «N/A». El legacy lo evalúa en el alta
- * sobre el expediente aún sin id y da «No» (`constructor.bas:4842-4843`); es un defecto
- * (`docs/defectos-legacy.md`) y la web aplica la regla con el PECAL heredado.
+ * `TienePECAL` del derivado: el PECAL que hereda del padre, sin «N/A», igual que al editar. El Access aplica la regla
+ * en el alta desde la 2026-013, pero ahí cuenta cualquier PECAL heredado, también «N/A»
+ * (`ExpedienteOperaciones.cls:1177-1178`), y al editar no (`Expediente.cls:1135-1137`).
  */
 async function padreTienePecal(trx: Trx, padre: number): Promise<boolean> {
   const { rows } = await sql<{ pecal: string }>`
@@ -361,7 +367,7 @@ export function registrarAlta(
       if (padre && idPadre !== undefined) {
         const ordinal = ordinalPropuestoDerivado(await ordinalesHermanos(db, idPadre, tipo));
         const ejercito = combos.ejercitos.find((e) => e.id === numero(padre.idejercito));
-        cuerpo = cuerpoDerivado(padre, tipo, ordinal, ejercito?.nombre ?? null, combos);
+        cuerpo = cuerpoDerivado(padre, tipo, ordinal, ejercito?.nombre ?? null);
       }
       const respuesta: PropuestaAlta = {
         cuerpo,
@@ -397,37 +403,26 @@ export function registrarAlta(
     const padre = idexpedientepadre === null ? null : await leerPadre(trx, idexpedientepadre, true);
     comprobarPadre(tipoAlta, padre);
 
-    // Los combos limitan lo que se puede elegir; en un derivado los catálogos admiten también el
-    // valor heredado, pero los responsables de calidad y seguridad solo se heredan si siguen activos.
-    const combos = await cargarCombos(
-      trx,
-      {
-        calidad: numero(padre?.idresponsablecalidad),
-        seguridad: numero(padre?.idresponsableseguridad),
-      },
-      { soloActivos: true },
-    );
-    const elegibles: [keyof CuerpoRegistrar, { id: number }[], boolean][] = [
-      ["idgradoclasificacion", combos.grados, true],
-      ["idorganocontratacion", combos.organos, true],
-      ["idejercito", combos.ejercitos, true],
-      ["idoficinaprograma", combos.oficinas, true],
-      ["idresponsablecalidad", combos.calidad, false],
-      ["idresponsableseguridad", combos.seguridad, false],
+    // Los combos limitan lo que se puede elegir; en un derivado admiten también el valor heredado.
+    const combos = await cargarCatalogos(trx);
+    const elegibles: [keyof CuerpoRegistrar, { id: number }[]][] = [
+      ["idgradoclasificacion", combos.grados],
+      ["idorganocontratacion", combos.organos],
+      ["idejercito", combos.ejercitos],
+      ["idoficinaprograma", combos.oficinas],
     ];
-    const invalido = elegibles.find(([campo, lista, heredarFueraDeLista]) => {
+    const invalido = elegibles.find(([campo, lista]) => {
       const elegido = cuerpo[campo] as number | null;
-      if (elegido === null || (campo === "idresponsableseguridad" && elegido === 0)) return false;
-      return (
-        !lista.some((o) => o.id === elegido) &&
-        !(heredarFueraDeLista && elegido === numero(padre?.[campo]))
-      );
+      if (elegido === null) return false;
+      return !lista.some((o) => o.id === elegido) && elegido !== numero(padre?.[campo]);
     });
     if (invalido) throw new Rechazo(400, `Parámetros no válidos: ${invalido[0]}.`);
 
     const agedys = agedysDe(cuerpo.agedys);
+    const responsables = responsablesHeredados(padre);
     const formulario: Record<string, Valor> = {
       ...cuerpo,
+      ...responsables,
       ...BANDERAS_ALTA[tipoAlta],
       idexpedientepadre,
       agedysaplica: agedys.aplica,
@@ -443,8 +438,7 @@ export function registrarAlta(
 
     const reglasPadre = padre ? { esam: padre.esam, eslote: padre.eslote } : null;
     // «Adjudicado con PECAL requiere Responsable de Calidad» también en el alta, con el PECAL que el
-    // derivado hereda (defecto del legacy corregido, decisión del propietario 2026-12-17). Sin padre
-    // no hay PECAL todavía: las entidades se añaden después en la ficha.
+    // derivado hereda, como el Access. Sin padre no hay PECAL todavía: las entidades se añaden después en la ficha.
     const tienePecal =
       idexpedientepadre === null ? false : await padreTienePecal(trx, idexpedientepadre);
     const duplicados = await buscarDuplicados(trx, c);
@@ -455,7 +449,12 @@ export function registrarAlta(
       tienePecal,
       duplicados,
     });
-    if (motivo !== null) throw new Rechazo(409, motivo);
+    if (motivo !== null) {
+      throw new Rechazo(
+        409,
+        motivo === MOTIVO_SIN_RESPONSABLE_CALIDAD ? SIN_RESPONSABLE_AL_CREAR : motivo,
+      );
+    }
 
     let estado: string;
     try {
@@ -496,11 +495,8 @@ export function registrarAlta(
       ["observaciones", dia("observaciones")],
       ["ambito", dia("ambito")],
       ["npedido", dia("npedido")],
-      ["idresponsablecalidad", nulo(cuerpo.idresponsablecalidad)],
-      [
-        "idresponsableseguridad",
-        c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad),
-      ],
+      ["idresponsablecalidad", responsables.idresponsablecalidad],
+      ["idresponsableseguridad", responsables.idresponsableseguridad],
       ["tipo", dia("tipo")],
       ["agedysaplica", dia("agedysaplica")],
       ["agedysgenerico", dia("agedysgenerico")],
@@ -534,15 +530,8 @@ export function registrarAlta(
 
     if (idexpedientepadre !== null) await copiarColecciones(trx, idexpedientepadre, id);
     await sincronizarCabeceraPecal(trx, id);
-    const idRespCalidad = nulo(cuerpo.idresponsablecalidad);
-    const idRespSeguridad =
-      c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad);
-    if (idRespCalidad !== null && idRespCalidad > 0) {
-      await sincronizarRespDesdeCabecera(trx, id, "calidad", idRespCalidad);
-    }
-    if (idRespSeguridad !== null && idRespSeguridad > 0) {
-      await sincronizarRespDesdeCabecera(trx, id, "seguridad", idRespSeguridad);
-    }
+    await altaRespPrincipal(trx, id, "calidad", responsables.idresponsablecalidad);
+    await altaRespPrincipal(trx, id, "seguridad", responsables.idresponsableseguridad);
 
     // El aviso de `Ordinal_AfterUpdate` (Form_FormExpedienteGeneral.cls:779-830): no bloquea y solo salta
     // al elegir un número en el combo; el que propone el alta se asigna por código, sin avisar.
@@ -570,7 +559,7 @@ export function registrarAlta(
       return reply.code(403).send({ error: MENSAJES_ALTA.soloPerfil });
     }
     const cuerpo = altaSchema.safeParse(request.body);
-    if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+    if (!cuerpo.success) return reply.code(400).send({ error: errorDeCuerpo(cuerpo.error) });
 
     try {
       const respuesta = await db.transaction().execute((trx) => aplicar(trx, cuerpo.data));

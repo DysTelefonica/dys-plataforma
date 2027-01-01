@@ -238,7 +238,7 @@ describe("permisos", () => {
     const res = await identidad(pase({ permisos: permisos(...activos) }));
     expect([res.statusCode, res.json()]).toEqual([
       403,
-      { error: "No tienes acceso a Expedientes. Pídelo a quien administra la Lanzadera." },
+      { error: "No tiene acceso a Expedientes. Pídalo a quien administra la Lanzadera." },
     ]);
     expect(await persona(501)).toEqual([]);
   });
@@ -399,7 +399,7 @@ describe("personas", () => {
       expect(res.statusCode).toBe(409);
       expect(res.json()).toEqual({
         error:
-          "Tus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avisa a quien administra la aplicación.",
+          "Sus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avise a quien administra la aplicación.",
       });
       expect(await personas()).toEqual(antes);
     } finally {
@@ -591,7 +591,7 @@ describe("suplantación", () => {
       const res = await leer({ ...como(modo), "x-confirmar-actuar": "1" });
       expect([res.statusCode, res.json()]).toEqual([
         409,
-        { error: "No puedes gestionar los avisos de otra persona mientras la ves." },
+        { error: "No puede gestionar los avisos de otra persona mientras la ve." },
       ]);
       const quedan = async () =>
         (await app.inject({ url: "/api/avisos", headers: pase() })).json().noLeidos;
@@ -883,7 +883,7 @@ describe("identificadores que no caben en la base", () => {
         409,
         {
           error:
-            "Expedientes no puede usar tu cuenta de la Lanzadera. Avisa a quien la administra.",
+            "Expedientes no puede usar su cuenta de la Lanzadera. Avise a quien la administra.",
         },
       ]);
     }

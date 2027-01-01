@@ -34,7 +34,7 @@ describe("esquemas Zod compartidos de escritura de riesgos", () => {
       coste: "Medio",
       calidad: "Medio",
       vulnerabilidad: "Medio",
-      mitigacion: "Mitigar",
+      mitigacion: "Reducir",
       priorizacion: "",
     });
     expect(body.idRiesgoPrincipal).toBeNull();
@@ -145,7 +145,7 @@ describe("guardias de rutas de escritura de riesgos sin base de datos", () => {
   );
 
   it.each(RUTAS_ESCRITURA)(
-    "rechaza «Ver como» / suplantación con 403 codigo: suplantacion en %s %s ANTES de tocar BD",
+    "rechaza «Ver como» con 403 codigo: suplantacion en %s %s ANTES de tocar BD",
     async (method, url) => {
       const mini = Fastify();
       mini.addHook("onRequest", async (request) => {

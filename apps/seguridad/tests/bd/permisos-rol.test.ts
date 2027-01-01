@@ -27,6 +27,7 @@ const como = (orden: string) =>
 it.each([
   "SELECT count(*) FROM seguridad_legacy.tb0tiporegistros",
   "SELECT count(*) FROM seguridad_legacy.tb0adjuntos",
+  "SELECT nextval('seguridad_legacy.tb0adjuntos_idadjunto_seq')",
   "SELECT count(*) FROM seguridad_legacy.tb0registrosrelacionados",
   "SELECT count(*) FROM seguridad_legacy.tb0herramientadocayuda",
   "SELECT count(*) FROM seguridad_legacy.tblog",
@@ -95,6 +96,13 @@ it("permite INSERT (secuencia identidad), UPDATE y DELETE en tb0adjuntos", async
     return id;
   });
   expect(idInsertado).toBeGreaterThan(0);
+});
+
+it("permite bloquear adjuntos y relaciones para borrar un registro", async () => {
+  await expect(
+    como(`LOCK TABLE seguridad_legacy.tb0adjuntos, seguridad_legacy.tb0registrosrelacionados
+      IN SHARE ROW EXCLUSIVE MODE`),
+  ).resolves.toBeDefined();
 });
 
 it("permite INSERT (secuencia identidad) y DELETE en tb0registrosrelacionados", async () => {

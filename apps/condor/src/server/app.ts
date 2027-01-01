@@ -10,10 +10,23 @@ import {
 } from "@dys/registro";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
+import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
+import { registrarAdjuntos } from "./adjuntos.js";
+import type { AlmacenAdjuntos } from "./almacen-adjuntos.js";
 import type { Config } from "./config.js";
+import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import { registrarDatosSolicitud } from "./datos-solicitud.js";
+import type { Database } from "./db.js";
+import { registrarExpedientes } from "./expedientes.js";
+import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
+import { registrarPeticiones } from "./peticiones.js";
+import { registrarRegistros } from "./registros.js";
+import { registrarRequisitos } from "./requisitos.js";
+import { registrarSolicitud } from "./solicitud.js";
+import { registrarSolicitudes } from "./solicitudes.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Condor. Pídalo a quien administra la Lanzadera.";
@@ -27,15 +40,24 @@ export type AppOptions = {
   logger: StructuredLogger;
   /** Directory with the compiled web assets. If omitted or missing index.html, static serving is skipped. */
   webRoot?: string;
+  /** Without it, impersonation is rejected and the listing answers 503. Closed by the app. */
+  db?: Kysely<Database>;
+  /** Folder of the documents. Without it, only their download answers 503. */
+  almacen?: AlmacenAdjuntos;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot }: AppOptions,
+  { logger, webRoot, db, almacen }: AppOptions,
 ): Promise<FastifyInstance> {
+  if (!config.direccionUte)
+    logger.warn(
+      "config.missing",
+      "DIRECCION_UTE is not set: calculated company names have no address",
+    );
   const suplantando = new WeakSet<FastifyRequest>();
   // Fails fast before listening if Lanzadera JWKS are missing or invalid.
-  const resolverIdentidad = crearResolverIdentidad(config, (nota, request) => {
+  const resolverIdentidad = crearResolverIdentidad(config, db !== undefined, (nota, request) => {
     logger.warn("auth.pase", "Lanzadera pass note", { details: nota });
     // This reason is only emitted after pass verification succeeds.
     if (request && nota.motivo === SUPLANTACION_DESACTIVADA) suplantando.add(request);
@@ -45,6 +67,8 @@ export async function buildApp(
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
   });
+
+  if (db) app.addHook("onClose", () => db.destroy());
 
   const web = webRoot && existsSync(join(webRoot, "index.html")) ? webRoot : undefined;
 
@@ -74,7 +98,16 @@ export async function buildApp(
 
   // Log only opaque identifiers; never names or emails.
   registerObservability(app, logger, {
-    userFromRequest: ({ identidad }) => (identidad ? { id: identidad.usuarioId } : undefined),
+    userFromRequest: ({ identidad }) =>
+      identidad
+        ? {
+            id: identidad.usuarioId,
+            ...(identidad.suplantacion && {
+              actor_id: identidad.suplantacion.actor.id,
+              impersonation_mode: identidad.suplantacion.modo,
+            }),
+          }
+        : undefined,
   });
 
   // Defense-in-depth security headers.
@@ -100,6 +133,7 @@ export async function buildApp(
   });
 
   registrarAcceso(app, resolverIdentidad, []);
+  if (db) registrarControlSuplantacion(app, db);
   app.addHook("onRequest", async (request, reply) => {
     if (!request.identidad || request.identidad.tieneAcceso) return;
     if (request.routeOptions.url === RUTA_SALUD) return;
@@ -126,6 +160,16 @@ export async function buildApp(
       tablero: true,
     };
   });
+
+  registrarSolicitudes(app, db);
+  registrarSolicitud(app, db);
+  registrarHistorial(app, db);
+  registrarAdjuntos(app, db, almacen);
+  registrarDatosSolicitud(app, db, config.direccionUte);
+  registrarRequisitos(app, db);
+  registrarPeticiones(app, db, almacen);
+  registrarExpedientes(app, db);
+  registrarRegistros(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

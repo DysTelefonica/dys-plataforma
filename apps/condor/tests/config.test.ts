@@ -1,8 +1,9 @@
+import { join } from "node:path";
 import { createLogger } from "@dys/registro";
 import { exportJWK } from "jose";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import { loadConfig } from "../src/server/config.js";
+import { loadConfig, loadDatabaseUrl } from "../src/server/config.js";
 import { crearClaves } from "./ayudas.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
@@ -37,6 +38,49 @@ it("APP_DESPLIEGUE se recorta y vacío queda sin definir", () => {
   ).toBe("2026-12-30T10:00:00Z");
 });
 
+it("DATABASE_URL es opcional: se recorta y vacía queda sin definir", () => {
+  const databaseUrl = (DATABASE_URL?: string) =>
+    loadConfig({ NODE_ENV: "test", DATABASE_URL }).databaseUrl;
+  expect(databaseUrl(" postgres://prueba.invalid/x ")).toBe("postgres://prueba.invalid/x");
+  expect(databaseUrl("   ")).toBeUndefined();
+  expect(databaseUrl()).toBeUndefined();
+});
+
+it("ANEXOS_ALMACEN y ANEXOS_FS_RAIZ van juntas, recortadas, o no va ninguna", () => {
+  const carpeta = (ANEXOS_ALMACEN?: string, ANEXOS_FS_RAIZ?: string) =>
+    loadConfig({ NODE_ENV: "test", ANEXOS_ALMACEN, ANEXOS_FS_RAIZ }).anexosCarpeta;
+  expect(carpeta()).toBeUndefined();
+  expect(carpeta(" ", " ")).toBeUndefined();
+  expect(carpeta(" fs ", " /datos/anexos ")).toBe(join("/datos/anexos", "ANEXOS"));
+  expect(() => carpeta("fs")).toThrow("ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ");
+  expect(() => carpeta("fs", "  ")).toThrow("ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ");
+  expect(() => carpeta(undefined, "/d")).toThrow("ANEXOS_FS_RAIZ sin ANEXOS_ALMACEN=fs");
+  expect(() => carpeta("s3", "/d")).toThrow();
+});
+
+it("DIRECCION_UTE es opcional: se recorta, y sin ella se avisa una vez al arrancar, sin escribir su valor", async () => {
+  const direccion = "Calle Inventada 5, 00000 Ciudad Prueba";
+  for (const [DIRECCION_UTE, esperada] of [
+    [undefined, undefined],
+    ["", undefined],
+    ["   ", undefined],
+    [` ${direccion} `, direccion],
+  ]) {
+    const config = loadConfig({ NODE_ENV: "test", DIRECCION_UTE });
+    expect(config.direccionUte).toBe(esperada);
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const opciones = { serviceName: "prueba", environment: "test", stdout: sink, stderr: sink };
+    const app = await buildApp(config, { logger: createLogger({ ...opciones, level: "DEBUG" }) });
+    await app.ready();
+    await app.close();
+    const avisos = lineas.filter((linea) => linea.includes("DIRECCION_UTE"));
+    expect(avisos).toHaveLength(esperada ? 0 : 1);
+    for (const aviso of avisos) expect(JSON.parse(aviso).log.level).toBe("WARN");
+    expect(lineas.join("")).not.toContain("Inventada");
+  }
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();
@@ -60,4 +104,12 @@ describe("con claves que no valen", () => {
       }
     }
   });
+});
+
+it("loadDatabaseUrl exige la dirección de la base y no admite una en blanco", () => {
+  expect(loadDatabaseUrl({ DATABASE_URL: " postgres://prueba.invalid/x " })).toBe(
+    "postgres://prueba.invalid/x",
+  );
+  expect(() => loadDatabaseUrl({})).toThrow();
+  expect(() => loadDatabaseUrl({ DATABASE_URL: "   " })).toThrow();
 });

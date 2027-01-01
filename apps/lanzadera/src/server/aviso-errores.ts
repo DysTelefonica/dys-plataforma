@@ -5,6 +5,7 @@ import { codigoPostgres, soloElCodigo } from "./codigo-postgres.js";
 import { encolarCorreo } from "./correos.js";
 import type { Database } from "./db.js";
 import { acotarEsperaDeBloqueos } from "./enlace-correo.js";
+import { fichaLegacyDe } from "./permisos-legacy.js";
 
 /*
  * El aviso a quien administra de que la Lanzadera ha respondido con un error inesperado. Un correo por la cola común, como
@@ -76,12 +77,31 @@ export function registrarAvisoDeErrores(
   let silenciados = 0;
   let enCurso = false;
 
-  async function avisar(suceso: ErrorInesperado, avisados: number): Promise<boolean> {
+  /** El usuario de red de quien tenía la sesión. En su propia transacción: si no se puede saber, el aviso sale sin él. */
+  async function originadorDe(correoSesion: string | undefined): Promise<string | null> {
+    if (correoSesion === undefined) return null;
     try {
+      return await db.transaction().execute(async (trx) => {
+        await acotarEsperaDeBloqueos(trx);
+        return (await fichaLegacyDe(trx, correoSesion))?.usuarioRed ?? null;
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function avisar(
+    suceso: ErrorInesperado,
+    avisados: number,
+    correoSesion: string | undefined,
+  ): Promise<boolean> {
+    try {
+      const originador = await originadorDe(correoSesion);
       const resultado = await db.transaction().execute(async (trx) => {
         await acotarEsperaDeBloqueos(trx);
         return encolarCorreo(trx, ajustes, log, {
           para: destino,
+          originador,
           asunto: ASUNTO_ERROR,
           cuerpo: cuerpoDelAviso(suceso, avisados),
         });
@@ -99,7 +119,7 @@ export function registrarAvisoDeErrores(
     }
   }
 
-  function notificar(suceso: ErrorInesperado): void {
+  function notificar(suceso: ErrorInesperado, correoSesion: string | undefined): void {
     const ahoraMs = ahora().getTime();
     if (enCurso || (abiertaEn !== undefined && ahoraMs - abiertaEn < HORA_MS)) {
       silenciados++;
@@ -107,7 +127,7 @@ export function registrarAvisoDeErrores(
     }
     enCurso = true;
     const avisados = silenciados;
-    const trabajo = avisar(suceso, avisados)
+    const trabajo = avisar(suceso, avisados, correoSesion)
       .then((hecho) => {
         if (!hecho) return;
         abiertaEn = ahoraMs;
@@ -129,12 +149,18 @@ export function registrarAvisoDeErrores(
     const error = errores.get(request);
     if (error === undefined || reply.statusCode < 500) return;
     if (error === request.responseStreamError) return;
-    notificar({
-      momento: ahora(),
-      metodo: request.method,
-      ruta: request.routeOptions.url ?? "(sin ruta)",
-      correlacion: request.traceContext.correlation_id,
-      codigoBd: codigoPostgres(error),
-    });
+    notificar(
+      {
+        momento: ahora(),
+        metodo: request.method,
+        ruta: request.routeOptions.url ?? "(sin ruta)",
+        correlacion: request.traceContext.correlation_id,
+        codigoBd: codigoPostgres(error),
+      },
+      // Como el resto de lo que se guarda: al actuar por otra persona, consta ella; la auditoría guarda a las dos.
+      request.identidad?.suplantacion?.modo === "actuar"
+        ? request.identidad.efectivoCorreo
+        : request.identidad?.actorCorreo,
+    );
   });
 }

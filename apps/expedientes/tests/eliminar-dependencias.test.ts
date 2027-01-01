@@ -34,6 +34,7 @@ const PREFIJO = {
   riesgos: "Este expediente tiene Gestiones de Riesgo asociadas: ",
   hps: "Este expediente está en uso por usuarios de HPS: ",
   nc: "Este expediente tiene No Conformidades asociadas: ",
+  e2e: "Este expediente tiene en E2E: ",
 };
 const NO_COMPROBABLE = (aplicacion: string) =>
   `No se ha podido comprobar si el expediente se usa en ${aplicacion}. No se ha eliminado nada; inténtelo más tarde o avise al administrador.`;
@@ -92,6 +93,11 @@ type Caso = {
 let n = 0;
 const sig = () => BASE + 1000 + ++n;
 const una = (aplicacion: string, filas = "1 fila") => `${RESUMEN}${aplicacion} (${filas}).`;
+/** El rechazo por E2E: el recuento y, como el Access, los enlaces y las exportaciones por separado. */
+const e2eVivo = (filas: string, ...lineas: string[]) =>
+  [una("Automatización", filas), PREFIJO.e2e, ...lineas].join("\n");
+const ENLACE_ACTIVO = "1 enlace E2E activo";
+const PENDIENTE = "1 exportación E2E pendiente";
 
 const A = "agedys_legacy";
 const R = "gestion_riesgos_legacy";
@@ -286,7 +292,7 @@ const CASOS_SIN_LISTA: Caso[] = [
   {
     nombre: "expedientes tbe2eenlaces: enlace activo (fechabaja nula)",
     aplicacion: "Automatización",
-    mensaje: una("Automatización"),
+    mensaje: e2eVivo("1 fila", ENLACE_ACTIVO),
     poner: (id) =>
       poner(bd, `${E}.tbe2eenlaces`, "idenlace", sig(), {
         idexpediente: id,
@@ -297,7 +303,7 @@ const CASOS_SIN_LISTA: Caso[] = [
   {
     nombre: "expedientes tbe2ecola: fila pendiente de importar (estadoimportacion Pendiente)",
     aplicacion: "Automatización",
-    mensaje: una("Automatización"),
+    mensaje: e2eVivo("1 fila", PENDIENTE),
     poner: (id) =>
       poner(bd, `${E}.tbe2ecola`, "idcola", sig(), {
         idexpediente: id,
@@ -550,7 +556,7 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       const e2e = await e2eDe(X);
       const res = await eliminar(X);
       expect(res.statusCode, res.body).toBe(409);
-      expect(res.json()).toEqual({ error: una("Automatización") });
+      expect(res.json()).toEqual({ error: e2eVivo("1 fila", ENLACE_ACTIVO) });
       expect(await filasDe(X)).toEqual(antes);
       expect(await e2eDe(X)).toEqual(e2e);
     });
@@ -566,7 +572,7 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
         const e2e = await e2eDe(X);
         const res = await eliminar(X);
         expect(res.statusCode, res.body).toBe(409);
-        expect(res.json()).toEqual({ error: una("Automatización") });
+        expect(res.json()).toEqual({ error: e2eVivo("1 fila", PENDIENTE) });
         expect(await filasDe(X)).toEqual(antes);
         expect(await e2eDe(X)).toEqual(e2e);
       },
@@ -591,7 +597,7 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
         expect(e2e.cola).toHaveLength(1);
         const res = await eliminar(X);
         expect(res.statusCode, res.body).toBe(409);
-        expect(res.json()).toEqual({ error: una("Automatización") });
+        expect(res.json()).toEqual({ error: e2eVivo("1 fila", PENDIENTE) });
         expect(await filasDe(X)).toEqual(antes);
         expect(await e2eDe(X)).toEqual(e2e);
       } finally {
@@ -608,7 +614,7 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       const e2e = await e2eDe(X);
       const res = await eliminar(X);
       expect(res.statusCode, res.body).toBe(409);
-      expect(res.json()).toEqual({ error: una("Automatización") });
+      expect(res.json()).toEqual({ error: e2eVivo("1 fila", ENLACE_ACTIVO) });
       expect(await e2eDe(X)).toEqual(e2e);
       expect(await existe(X)).toBe(true);
     });
@@ -622,9 +628,27 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
       const e2e = await e2eDe(X);
       const res = await eliminar(X);
       expect(res.statusCode, res.body).toBe(409);
-      expect(res.json()).toEqual({ error: una("Automatización", "2 filas") });
+      expect(res.json()).toEqual({ error: e2eVivo("2 filas", ENLACE_ACTIVO, PENDIENTE) });
       expect(await e2eDe(X)).toEqual(e2e);
       expect(await existe(X)).toBe(true);
+    });
+
+    it("con derivados y con varias filas vivas, el 409 dice los derivados y después el recuento de cada cosa, y no cambia nada", async () => {
+      await enlace(X, null);
+      await cola(X, "Pendiente");
+      await cola(X, "Error");
+      await sql`UPDATE expedientes_legacy.tbexpedientes SET idexpedientepadre = ${X}
+        WHERE idexpediente = ${OTRO}`.execute(bd.db);
+      await llenar(X);
+      const antes = await filasDe(X);
+      const e2e = await e2eDe(X);
+      const res = await eliminar(X);
+      expect(res.statusCode, res.body).toBe(409);
+      expect(res.json()).toEqual({
+        error: `De este elemento derivan otros expedientes (Lotes o Basados). Elimínelos primero.\n${e2eVivo("3 filas", ENLACE_ACTIVO, "2 exportaciones E2E pendientes")}`,
+      });
+      expect(await filasDe(X)).toEqual(antes);
+      expect(await e2eDe(X)).toEqual(e2e);
     });
 
     it("el histórico de otro expediente no se mira: un enlace activo ajeno no bloquea", async () => {
@@ -716,6 +740,8 @@ describe("S2 y S3: un caso por tabla y columna de la lista", () => {
         PREFIJO.nc,
         "NC-DEP-8",
         "NC-DEP-9",
+        PREFIJO.e2e,
+        ENLACE_ACTIVO,
       ].join("\n"),
     });
     expect(await filasDe(X)).toEqual(antes);
@@ -827,7 +853,7 @@ describe("S1: serialización con el bloqueo de la fila del expediente", () => {
     await otra;
     await borrado;
     expect(respuesta?.statusCode, respuesta?.body).toBe(409);
-    expect(respuesta?.json()).toEqual({ error: una("Automatización") });
+    expect(respuesta?.json()).toEqual({ error: e2eVivo("1 fila", ENLACE_ACTIVO) });
     expect(await existe(X)).toBe(true);
   });
 });
