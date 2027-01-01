@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import type {
   CampoNcAuditoria,
   EdicionNcAuditoria as Editable,
-  NcAuditoriaGuardada,
+  NcAuditoriaEditada,
   OpcionesAltaNcAuditoria,
   ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria";
@@ -54,7 +54,7 @@ function FormularioEdicion({
   const [partida, setPartida] = useState(() => partirNc(edicion.valores));
   const { base, puesto } = partida;
   const comprobar = (valores: ValoresNcAuditoria) => comprobarEdicionNc(valores, base);
-  const formulario = useFormulario<ValoresNcAuditoria, CambioNc, NcAuditoriaGuardada>({
+  const formulario = useFormulario<ValoresNcAuditoria, CambioNc, NcAuditoriaEditada>({
     me,
     inicial: puesto,
     comprobar,

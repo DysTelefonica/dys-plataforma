@@ -59,12 +59,12 @@ test(titulo("U15"), async ({ page }) => {
   await expect(page.getByLabel("Meses de garantía", { exact: true })).toHaveValue("12");
   await expect(estado(page)).toHaveText("Estado: CERRADO");
   await foto(page, "U15", "antes-de-hoy");
-  const hoy = new Date();
-  const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+  // Hoy en Madrid, como el navegador: el reloj de quien prueba puede ir por el día anterior.
+  const iso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(new Date());
   await page.getByRole("button", { name: "Hoy: Recepción" }).click();
   await expect(page.getByLabel("Recepción", { exact: true })).toHaveValue(iso);
   await expect(page.getByLabel("Fin de garantía", { exact: true })).toHaveValue(
-    fechaMasMeses(12, hoy),
+    fechaMasMeses(12, new Date(`${iso}T12:00:00`)),
   );
   await expect(estado(page)).toHaveText("Estado: EN FASE DE EJECUCIÓN");
   await foto(page, "U15", "tras-hoy");

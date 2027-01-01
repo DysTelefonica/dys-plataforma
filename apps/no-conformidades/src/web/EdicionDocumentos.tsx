@@ -29,9 +29,14 @@ type Dueno = {
 };
 type Props = { dueno: Dueno; cerrar: () => void };
 
-function Anadir({ dueno, cerrar }: Props) {
+/** Con `tarea`, solo a esa, que es de la original de la que se está viendo. */
+export function AnadirDocumento({
+  dueno,
+  tarea,
+  cerrar,
+}: Props & { tarea?: { id: number; nombre: string } }) {
   const { me, avisar } = usePantalla();
-  const f = useFormulario({ titulo: "", tarea: "" });
+  const f = useFormulario({ titulo: "", tarea: tarea ? String(tarea.id) : "" });
   const [fichero, setFichero] = useState<File>();
   const { grabar, ocupado } = useEscritura((v: { titulo: string; tarea: string; fichero: File }) =>
     crearDocumento(me, dueno, v),
@@ -54,7 +59,7 @@ function Anadir({ dueno, cerrar }: Props) {
           { ...f.valores, fichero },
           () => {
             cerrar();
-            avisar({ hecho: "Documento añadido." });
+            avisar({ hecho: `Documento añadido${tarea ? ` a ${tarea.nombre}` : ""}.` });
           },
           f.rechazar,
         );
@@ -62,6 +67,12 @@ function Anadir({ dueno, cerrar }: Props) {
       boton={<Grabar ocupado={ocupado} enCurso="Subiendo el fichero…" />}
     >
       <NoGrabado de={f} etiquetas={{ titulo: "Título" }} />
+      {tarea && (
+        <p className="note">
+          Se guarda en {tarea.nombre}, que es la original. Para cambiarlo o eliminarlo, hay que ir
+          allí.
+        </p>
+      )}
       <CampoFichero
         campo="fichero"
         etiqueta="Fichero"
@@ -277,7 +288,7 @@ export function Documentos({
           </table>
         </div>
       )}
-      {abierta === "nuevo" && <Anadir dueno={dueno} cerrar={cerrar} />}
+      {abierta === "nuevo" && <AnadirDocumento dueno={dueno} cerrar={cerrar} />}
       {typeof abierta === "object" &&
         (abierta.que === "titulo" ? (
           <CambiarTitulo dueno={dueno} documento={abierta.d} cerrar={cerrar} />

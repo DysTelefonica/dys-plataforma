@@ -188,13 +188,15 @@ export const fetchInicioVinculada = (id: string, signal?: AbortSignal) =>
     inicioVinculadaSchema,
     signal,
   );
-export const crearVinculada = (me: Me, original: number, alta: AltaVinculada) =>
+/** Si la original está borrada, la pantalla ya lo ha dicho: va confirmado. */
+export const crearVinculada = (me: Me, de: InicioVinculada["original"], alta: AltaVinculada) =>
   escribir<AltaCreada>(
     me,
     "POST",
-    `/api/nc-proyecto/${original}/vinculada`,
+    `/api/nc-proyecto/${de.id}/vinculada`,
     alta,
     altaCreadaSchema,
+    de.borrada ? ["borrada"] : [],
   );
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>

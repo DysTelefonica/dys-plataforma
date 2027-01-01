@@ -750,6 +750,10 @@ button.nv {
     min-height: 44px;
   }
 }
+/* Un diálogo abierto desde una fila no hereda la alineación a la derecha de sus acciones. */
+.tbl dialog {
+  text-align: left;
+}
 
 /* Nombre y correo de la lista: con sitio, en una línea cada uno. Un correo muy largo se parte, pero se ve entero. */
 .tbl .nm2 small {

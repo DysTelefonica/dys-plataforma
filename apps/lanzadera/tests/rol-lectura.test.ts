@@ -205,7 +205,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     for (const orden of [
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid'",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now()",
-      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now()",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET id = id + 1000",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET permisosasignados = 0",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuarioimborrable = -1",
@@ -237,7 +236,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await conBd((db) => personaLegacyDe(db, LUCIA))).toEqual(antes);
   });
 
-  it("no puede borrar personas ni cambiar su clave o sus fechas de alta y de baja", async () => {
+  it("no puede borrar personas ni cambiar su clave o su fecha de alta", async () => {
     const nombre = async () =>
       (
         await sql<{ nombre: string }>`SELECT nombre FROM lanzadera_legacy.tbusuariosaplicaciones
@@ -246,7 +245,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const antes = await nombre();
     for (const orden of [
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'otro@ejemplo.invalid' WHERE correousuario = '${LUCIA}'`,
-      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${LUCIA}'`,
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${LUCIA}'`,
       `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${LUCIA}'`,
       "DELETE FROM lanzadera_legacy.tbusuariosaplicaciones",
@@ -419,13 +417,17 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         expect(res.statusCode, res.body).toBe(200);
         return res.json().datos as Record<string, unknown>;
       };
-      const guardar = async (id: number, cambios: Record<string, unknown>) => {
+      const guardar = async (
+        id: number,
+        cambios: Record<string, unknown>,
+        bajaVista?: { fechaBaja: string; fechaBloqueo: null },
+      ) => {
         const anterior = await datosDe(id);
         return app.inject({
           method: "PUT",
           url: ruta(id),
           headers: { cookie },
-          payload: { anterior, nuevo: { ...anterior, ...cambios } },
+          payload: { anterior, nuevo: { ...anterior, ...cambios }, bajaVista },
         });
       };
       const sufijo = randomBytes(4).toString("hex");
@@ -490,6 +492,13 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect((await datosDe(persona.id)).activado).toBe(false);
       expect((await guardar(persona.id, { activado: true })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabloqueo: null });
+      // Con fecha de baja: el rol puede vaciar esa columna.
+      await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0, fechabaja = '2029-03-15'
+        WHERE correousuario = ${persona.correo}`.execute(dueno);
+      const vista = { fechaBaja: "2029-03-15", fechaBloqueo: null };
+      const reactivada = await guardar(persona.id, { activado: true }, vista);
+      expect(reactivada.statusCode, reactivada.body).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabaja: null });
       expect((await guardar(persona.id, { telefono: null, movil: null })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ telefono: null, movil: null });
 
@@ -509,7 +518,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET passincialplana = 'x' WHERE correousuario = '${persona.correo}'`,
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid' WHERE correousuario = '${persona.correo}'`,
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${persona.correo}'`,
-        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${persona.correo}'`,
         `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${persona.correo}'`,
       ]) {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);

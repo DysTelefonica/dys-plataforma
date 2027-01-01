@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
 import {
@@ -28,6 +28,7 @@ import {
   fetchOpcionesAlta,
   fetchPermisosPersona,
   fetchPersonas,
+  fetchPersonasSinCuenta,
   guardarDatos,
   guardarPermisos,
   iniciarSuplantacion,
@@ -49,21 +50,16 @@ import {
 import { FormularioMotivo } from "./FormularioMotivo";
 import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
+import { BotonPermisosLectura } from "./PermisosLectura";
+import { FilasSinCuenta } from "./PersonasSinCuenta";
+import { iniciales } from "./personas-lista";
+import { ReactivarConBaja } from "./ReactivarConBaja";
 import { SinAcceso } from "./SinAcceso";
 
 const SUGERENCIAS = [
   "Incidencia: no ve la tesela de Condor",
   "Comprobar el acceso tras un cambio de permisos",
 ];
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 /**
  * Lo que recibe quien administra al crear un enlace: hoy, la dirección completa para copiarla. Es el único sitio
@@ -543,6 +539,7 @@ function DialogoConfirmar({
   enviando,
   onConfirmar,
   onCerrar,
+  children,
 }: {
   titulo: string;
   descripcion: string;
@@ -550,6 +547,7 @@ function DialogoConfirmar({
   enviando: boolean;
   onConfirmar: () => void;
   onCerrar: () => void;
+  children?: ReactNode;
 }) {
   const no = useRef<HTMLButtonElement>(null);
   // Al abrirse, el diálogo da el foco a la cruz: se pasa a «No» cuando ya está abierto.
@@ -558,6 +556,7 @@ function DialogoConfirmar({
   }, []);
   return (
     <Dialogo icono="alert" titulo={titulo} descripcion={descripcion} onCerrar={onCerrar}>
+      {children}
       <div className="dfoot">
         <button className="btn pri" type="button" ref={no} onClick={onCerrar}>
           No
@@ -946,8 +945,13 @@ function FormularioDatos({
   useEffect(() => setValores(formularioDe(anterior)), [anterior]);
   useEffect(() => document.getElementById(`${id}-nombre`)?.focus(), [id]);
 
+  const { fechaBaja, fechaBloqueo } = edicion;
+  const conBaja = !anterior.activado && fechaBaja !== null;
+  // Reactivar a quien tiene fecha de baja: la confirmación la enseña y el servidor comprueba que sigue siendo esa.
+  const bajaVista = conBaja && valores.activado ? { fechaBaja, fechaBloqueo } : undefined;
+
   const guardar = useMutation({
-    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores)),
+    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores), bajaVista),
     onSuccess: async (datos) => {
       await Promise.all(
         [["personas"], ["ficha", persona.id], ["me"], ["perfil"]].map((queryKey) =>
@@ -965,6 +969,8 @@ function FormularioDatos({
           ...edicion,
           datos: error.actual,
         });
+        // La respuesta no trae las fechas de baja y de bloqueo, que también pueden haber cambiado.
+        queryClient.invalidateQueries({ queryKey: ["edicion", persona.id] });
       } else if (error instanceof CamposRechazados) {
         setAviso(null);
         setErrores(error.campos);
@@ -996,7 +1002,6 @@ function FormularioDatos({
 
   const cambios = hayCambios(anterior, valores);
   const frases = confirmaciones(persona.nombre, anterior, valores);
-  const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
   const bloqueada = !anterior.activado && edicion.fechaBaja === null;
 
   return (
@@ -1064,12 +1069,12 @@ function FormularioDatos({
           nombre={`${id}-activado`}
           etiqueta="Activado"
           valor={valores.activado}
-          deshabilitado={esPropia || sinReactivar}
+          deshabilitado={esPropia}
           ayuda={
             esPropia
               ? "No puede cambiar su propia activación."
-              : sinReactivar && edicion.fechaBaja
-                ? `Tiene fecha de baja (${fechaLegible(edicion.fechaBaja)}): no se puede reactivar desde aquí.`
+              : conBaja
+                ? `Tiene fecha de baja (${fechaLegible(fechaBaja)}): para reactivarla, marque «Sí» y guarde.`
                 : !anterior.activado && edicion.fechaBloqueo
                   ? "Bloqueada: marque «Sí» y guarde para desbloquearla."
                   : undefined
@@ -1117,7 +1122,9 @@ function FormularioDatos({
             guardar.mutate();
           }}
           onCerrar={() => setConfirmando(false)}
-        />
+        >
+          {bajaVista && <ReactivarConBaja baja={bajaVista} />}
+        </DialogoConfirmar>
       )}
     </form>
   );
@@ -1244,11 +1251,18 @@ function DialogoFicha({
 
 function ListaPersonas({ yo }: { yo: number }) {
   const personas = useQuery({ queryKey: ["personas"], queryFn: fetchPersonas });
+  // Bajo «personas» para que se vuelva a pedir con ella: al registrar a una de estas personas, pasa a tener cuenta.
+  const sinCuenta = useQuery({
+    queryKey: ["personas", "sin-cuenta"],
+    queryFn: fetchPersonasSinCuenta,
+  });
   const idBusqueda = useId();
   const campoBusqueda = useRef<HTMLInputElement>(null);
   const [busqueda, setBusqueda] = useState("");
   const [conFicha, setConFicha] = useState<{ id: number; nombre: string } | null>(null);
   const visibles = personas.data ? filtrarPorNombre(personas.data, busqueda) : [];
+  const visiblesSinCuenta = filtrarPorNombre(sinCuenta.data ?? [], busqueda);
+  const total = visibles.length + visiblesSinCuenta.length;
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
   const [conEnlace, setConEnlace] = useState<{
@@ -1282,6 +1296,12 @@ function ListaPersonas({ yo }: { yo: number }) {
           <span>No se ha podido cargar la lista de personas.</span>
         </p>
       )}
+      {sinCuenta.isError && (
+        <p className="degbox" role="alert">
+          <Icon nombre="alert" />
+          <span>No se ha podido cargar a las personas sin cuenta en la web.</span>
+        </p>
+      )}
       {personas.data && (
         <section className="card panel" aria-label="Personas">
           <search className="busca">
@@ -1312,13 +1332,13 @@ function ListaPersonas({ yo }: { yo: number }) {
               )}
             </div>
             <p className="hint" role="status" id={`${idBusqueda}-resultados`}>
-              {anuncioDeResultados(visibles.length, busqueda)}
+              {anuncioDeResultados(total, busqueda)}
             </p>
           </search>
-          {visibles.length > 0 && (
+          {total > 0 && (
             <div className="tblw">
               <table className="tbl">
-                <caption className="sr">Personas con acceso a la Lanzadera</caption>
+                <caption className="sr">Personas de la Lanzadera</caption>
                 <thead>
                   <tr>
                     <th scope="col">Persona</th>
@@ -1364,6 +1384,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                               Ficha<span className="sr"> de {p.nombre}</span>
                             </button>
                           </div>
+                          {(!p.activa || p.esAdmin) && <BotonPermisosLectura persona={p} />}
                           {p.activa && !p.esAdmin && (
                             <div className="vwrap">
                               <button
@@ -1420,6 +1441,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                       </td>
                     </tr>
                   ))}
+                  <FilasSinCuenta personas={visiblesSinCuenta} />
                 </tbody>
               </table>
             </div>

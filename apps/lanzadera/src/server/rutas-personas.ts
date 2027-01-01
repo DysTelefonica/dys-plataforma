@@ -3,6 +3,7 @@ import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
 import {
   altaPersonaSchema,
+  cambioDatosEnSesionSchema,
   cambioDatosSchema,
   cambioPermisosSchema,
   contrasenaValida,
@@ -431,7 +432,8 @@ export function registrarPersonas(
 
     const ids = idsSchema.pick({ id: true }).safeParse(request.params);
     if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
-    const cuerpo = cambioDatosSchema.safeParse(request.body);
+    const esquema = token ? cambioDatosSchema : cambioDatosEnSesionSchema;
+    const cuerpo = esquema.safeParse(request.body);
     if (!cuerpo.success) return reply.code(400).send({ error: "Los datos no son válidos." });
 
     if (token) {
@@ -486,6 +488,8 @@ export function registrarPersonas(
           ...cuerpo.data,
         }),
       );
+      // Recién reactivada, tampoco la frenan los fallos de contraseña que tuviera desde alguna dirección.
+      if (!cuerpo.data.anterior.activado && datos.activado) bloqueo.olvidar(ids.data.id);
       return reply.header("Cache-Control", "no-store").send({ datos });
     } catch (error) {
       return rechazar(reply, error);

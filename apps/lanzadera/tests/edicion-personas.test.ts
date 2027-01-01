@@ -979,7 +979,13 @@ describe("S8 · desactivar y reactivar", () => {
     expect((await sesionDe(app, LUCIA)).cookie).toContain("=");
     expect((await auditoria()).map(({ accion, detalle }) => [accion, detalle])).toEqual([
       ["persona_desactivada", { activa: false, sesionesCerradas: 2 }],
-      ["persona_activada", { activa: true }],
+      [
+        "persona_activada",
+        {
+          activa: true,
+          anterior: { activado: 0, fechabloqueo: "2030-03-01T11:00:00", fechabaja: null },
+        },
+      ],
     ]);
   });
 
@@ -1012,22 +1018,6 @@ describe("S8 · desactivar y reactivar", () => {
     expect((await cambiar(cookie, id, { telefono: "900 123 123" })).statusCode).toBe(200);
     expect((await fila(LUCIA)).fechabloqueo).toEqual(antes.fechabloqueo);
     expect((await fila(LUCIA)).activado).toBe(0);
-  });
-
-  it("no se reactiva a quien tiene fecha de baja, que seguiría sin poder entrar", async () => {
-    const id = await idDe(LUCIA);
-    await ponerPersona(LUCIA, { activado: 0, fechabaja: "2029-03-15 00:00:00" });
-    const cookie = await comoMarta();
-    const antes = await foto();
-    const res = await cambiar(cookie, id, { activado: true });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe(
-      "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.",
-    );
-    expect(await foto()).toEqual(antes);
-    // La fecha de baja nunca se escribe: ni al cambiar otros datos.
-    expect((await cambiar(cookie, id, { telefono: "900 000 000" })).statusCode).toBe(200);
-    expect(String((await fila(LUCIA)).fechabaja)).toContain("2029");
   });
 });
 
@@ -1341,26 +1331,12 @@ describe("persona bloqueada desde Access", () => {
       expect.objectContaining({
         accion: "persona_activada",
         sujeto_id: id,
-        detalle: { activa: true },
+        detalle: {
+          activa: true,
+          anterior: { activado: -1, fechabloqueo: "2029-05-03T08:15:00", fechabaja: null },
+        },
       }),
     ]);
-  });
-
-  it("con fecha de baja sigue sin poder desbloquearse", async () => {
-    await ponerPersona(LUCIA, {
-      activado: -1,
-      fechabloqueo: BLOQUEO,
-      fechabaja: "2029-03-15 00:00:00",
-    });
-    const id = await idDe(LUCIA);
-    const cookie = await comoMarta();
-    const antes = await foto();
-    const res = await cambiar(cookie, id, { activado: true });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe(
-      "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.",
-    );
-    expect(await foto()).toEqual(antes);
   });
 
   it("un bloqueo puesto o quitado desde Access con el formulario abierto da 409 con los valores actuales y no escribe nada", async () => {
@@ -1403,5 +1379,179 @@ describe("persona bloqueada desde Access", () => {
     expect(await auditoria()).toEqual([
       expect.objectContaining({ accion: "persona_datos_cambiados" }),
     ]);
+  });
+});
+
+describe("reactivar a quien tiene fecha de baja", () => {
+  const BAJA = "2029-03-15 00:00:00";
+  const BLOQUEO = "2029-05-03 08:15:00";
+  const VISTA = { fechaBaja: "2029-03-15", fechaBloqueo: null as string | null };
+  const SIN_VER =
+    "Esa persona tiene fecha de baja en el legacy: solo se reactiva desde su ficha, en la Lanzadera, confirmando esa fecha.";
+  const CAMBIADOS =
+    "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
+
+  async function reactivar(cookie: string, id: number, bajaVista?: unknown) {
+    const { datos } = (await ver(cookie, id)).json() as { datos: Datos };
+    return guardar(cookie, id, {
+      anterior: datos,
+      nuevo: { ...datos, activado: true },
+      ...(bajaVista !== undefined && { bajaVista }),
+    });
+  }
+
+  it.each<[string, number, string | null, string | null]>([
+    ["desactivada, con baja", 0, null, BAJA],
+    ["desactivada y bloqueada, con baja", 0, BLOQUEO, BAJA],
+    ["activada, con baja", -1, null, BAJA],
+    ["activada y bloqueada, con baja", -1, BLOQUEO, BAJA],
+    ["activada, con baja futura", -1, null, "2031-06-01 00:00:00"],
+    ["desactivada y bloqueada, sin baja", 0, BLOQUEO, null],
+  ])(
+    "%s: queda activa en el Access y en la web, y entra",
+    async (_caso, activado, fechabloqueo, fechabaja) => {
+      const id = await idDe(LUCIA);
+      const cookie = await comoMarta();
+      await ponerPersona(LUCIA, { activado, fechabloqueo, fechabaja });
+      // La cuenta de la web, además, bloqueada por fallos de contraseña.
+      await conBd((db) =>
+        db
+          .updateTable("usuarios")
+          .set({ fallos_login: 50, bloqueado_hasta: new Date(AHORA.getTime() + 600_000) })
+          .where("id", "=", id)
+          .execute(),
+      );
+      expect((await login(app, LUCIA)).statusCode).toBe(401);
+      const antes = await foto();
+      const { fechaBaja, fechaBloqueo } = (await ver(cookie, id)).json();
+
+      const res = await reactivar(cookie, id, fechaBaja ? { fechaBaja, fechaBloqueo } : undefined);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(await auditoria()).toEqual([
+        {
+          actor_id: await idDe(MARTA),
+          accion: "persona_activada",
+          sujeto_id: id,
+          detalle: {
+            activa: true,
+            anterior: {
+              activado,
+              fechabloqueo: fechabloqueo?.replace(" ", "T") ?? null,
+              fechabaja: fechabaja?.replace(" ", "T") ?? null,
+            },
+          },
+        },
+      ]);
+      // Cambia eso y nada más: ni la contraseña, ni los permisos, ni las demás personas.
+      const despues = await foto();
+      expect(despues).toEqual({
+        ...antes,
+        auditoria: despues.auditoria,
+        usuarios: antes.usuarios.map((u) =>
+          u.id === id ? { ...u, fallos_login: 0, bloqueado_hasta: null } : u,
+        ),
+        legacy: antes.legacy.map((f) =>
+          f.correousuario === LUCIA
+            ? {
+                ...f,
+                activado: -1,
+                fechabloqueo: null,
+                fechabaja: null,
+                observaciones: `Usuario actualizado por ${MARTA}`,
+              }
+            : f,
+        ),
+      });
+      expect((await login(app, LUCIA)).statusCode).toBe(204);
+    },
+  );
+
+  it("también olvida los fallos de contraseña desde una dirección", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    for (let i = 0; i < 5; i++) await login(app, LUCIA, "no-es-la-suya");
+    expect((await login(app, LUCIA)).statusCode).toBe(401);
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    expect((await reactivar(cookie, id, VISTA)).statusCode).toBe(200);
+    expect((await login(app, LUCIA)).statusCode).toBe(204);
+  });
+
+  it.each<[string, Record<string, string | null>, unknown, number, string]>([
+    ["sin haber visto la baja", {}, undefined, 409, SIN_VER],
+    ["con otra fecha de baja", {}, { ...VISTA, fechaBaja: "2029-03-14" }, 409, CAMBIADOS],
+    ["con un bloqueo que no se vio", { fechabloqueo: BLOQUEO }, VISTA, 409, CAMBIADOS],
+    ["si la baja ya no está", { fechabaja: null }, VISTA, 409, CAMBIADOS],
+    ["sin usuario de red", { usuariored: null }, VISTA, 400, "El usuario de red es obligatorio."],
+    ["sin matrícula", { matricula: null }, VISTA, 400, "La matrícula es obligatoria."],
+    ["con una baja mal formada", {}, { fechaBaja: 1 }, 400, "Los datos no son válidos."],
+  ])("%s se rechaza y no cambia nada", async (_caso, cambios, vista, estado, error) => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA, ...cambios });
+    const antes = await foto();
+    const res = await reactivar(cookie, id, vista);
+    expect(res.statusCode, res.body).toBe(estado);
+    expect(res.json().error).toBe(error);
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("si otra aplicación cambia la baja mientras se guarda, no se escribe nada", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const retenido = await retener((trx) =>
+      sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = '2029-04-01'
+        WHERE correousuario = ${LUCIA}`.execute(trx),
+    );
+    const pedida = reactivar(cookie, id, VISTA);
+    try {
+      await esperarUnBloqueo();
+    } finally {
+      await retenido.liberar();
+    }
+    const res = await pedida;
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({ error: CAMBIADOS, actual: { activado: false } });
+    expect(await fila(LUCIA)).toMatchObject({ activado: 0 });
+    expect((await ver(cookie, id)).json().fechaBaja).toBe("2029-04-01");
+    expect(await auditoria()).toEqual([]);
+  });
+
+  it("si la cuenta de la web está retenida, tampoco cambia el Access", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const antes = await foto();
+    // NO KEY: no frena la clave ajena de la auditoría, solo el UPDATE de la cuenta.
+    const retenido = await retener((trx) =>
+      sql`SELECT 1 FROM lanzadera.usuarios WHERE id = ${id} FOR NO KEY UPDATE`.execute(trx),
+    );
+    try {
+      expect((await reactivar(cookie, id, VISTA)).statusCode).toBe(503);
+    } finally {
+      await retenido.liberar();
+    }
+    expect(await foto()).toEqual(antes);
+  }, 25_000);
+
+  it("dos administradoras a la vez: solo una reactivación se guarda y se anota", async () => {
+    const id = await idDe(LUCIA);
+    const marta = await comoMarta();
+    const ivan = (await sesionDe(app, IVAN)).cookie;
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const { datos } = (await ver(marta, id)).json() as { datos: Datos };
+    const cuerpo = { anterior: datos, nuevo: { ...datos, activado: true }, bajaVista: VISTA };
+    const res = await Promise.all([guardar(marta, id, cuerpo), guardar(ivan, id, cuerpo)]);
+    expect(res.map((r) => r.statusCode).sort()).toEqual([200, 409]);
+    expect(await auditoria()).toHaveLength(1);
+  });
+
+  it("cambiar otros datos no toca la fecha de baja", async () => {
+    const id = await idDe(LUCIA);
+    await ponerPersona(LUCIA, { activado: 0, fechabaja: BAJA });
+    const antes = await fila(LUCIA);
+    const res = await cambiar(await comoMarta(), id, { telefono: "900 000 000" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await fila(LUCIA)).toMatchObject({ activado: 0, fechabaja: antes.fechabaja });
   });
 });

@@ -20,6 +20,13 @@ export const numero = z
   .transform(Number)
   .refine((n) => n <= 2_147_483_647);
 
+/** Free text of a listing. PostgreSQL text cannot hold NUL: reject it here instead of failing in SQL. */
+export const busqueda = z
+  .string()
+  .max(120)
+  .refine((v) => !v.includes("\0"))
+  .default("");
+
 export const paginacion = {
   pagina: z.coerce.number().int().min(1).default(1),
   porPagina: z.coerce.number().int().min(1).max(100).default(10),
@@ -27,12 +34,7 @@ export const paginacion = {
 
 /** Query of `GET /api/solicitudes`. Strict: an unknown parameter is rejected, never ignored. */
 export const consultaSolicitudesSchema = z.strictObject({
-  // PostgreSQL text cannot hold NUL: reject it here instead of failing in SQL.
-  q: z
-    .string()
-    .max(120)
-    .refine((v) => !v.includes("\0"))
-    .default(""),
+  q: busqueda,
   soloPendientes: casilla,
   soloMias: casilla,
   tipo: z.enum(Object.keys(NOMBRE_TIPO)).optional(),

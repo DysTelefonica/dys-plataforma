@@ -636,6 +636,35 @@ describe("comprobación granular de ámbitos en escrituras", () => {
     expect((await confirmacionesEnBd()).length).toBe(antesConfs);
   });
 
+  it("con token no se reactiva a quien tiene fecha de baja, ni al pedirlo ni al confirmar algo anterior a la baja", async () => {
+    const { valor } = await crearToken(marta, MARTA, ["personas.registro:cambiar"]);
+    const ruta = `/api/admin/personas/${luciaId}/datos`;
+    await ponerPersona(LUCIA, { activado: 0 });
+    const anterior = await datosActualesDe(luciaId);
+    const cambio = { anterior, nuevo: { ...anterior, activado: true } };
+    // Pedido sin baja y confirmado cuando ya la tiene: quien confirma no ha visto la fecha.
+    const pedida = await pedirConToken(valor, "PUT", ruta, cambio);
+    expect(pedida.statusCode, pedida.body).toBe(202);
+    await ponerPersona(LUCIA, { fechabaja: "2029-03-15 00:00:00" });
+    const confirmada = await app.inject({
+      method: "POST",
+      url: `/api/confirmaciones/${pedida.json().confirmacionId}/confirmar`,
+      headers: marta,
+    });
+    expect(confirmada.statusCode).toBe(409);
+    expect(confirmada.json().codigo).toBe("confirmacion_obsoleta");
+
+    const antes = await confirmacionesEnBd();
+    const sinVer = await pedirConToken(valor, "PUT", ruta, cambio);
+    expect(sinVer.statusCode).toBe(409);
+    expect(sinVer.json().error).toContain("solo se reactiva desde su ficha");
+    const bajaVista = { fechaBaja: "2029-03-15", fechaBloqueo: null };
+    const conVista = await pedirConToken(valor, "PUT", ruta, { ...cambio, bajaVista });
+    expect(conVista.statusCode).toBe(400);
+    expect(await confirmacionesEnBd()).toEqual(antes);
+    expect(await datosActualesDe(luciaId)).toEqual(anterior);
+  });
+
   it("alta-persona con permisos iniciales exige además permisos.aplicaciones:cambiar", async () => {
     const soloRegistro = await crearToken(marta, MARTA, ["personas.registro:cambiar"]);
     const registroYPermisos = await crearToken(marta, MARTA, [

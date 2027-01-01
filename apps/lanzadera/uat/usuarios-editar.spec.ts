@@ -38,7 +38,8 @@ const CAMBIADOS =
   "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
 const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administrador global.";
 const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
-const CON_BAJA = "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.";
+const CON_BAJA =
+  "Esa persona tiene fecha de baja en el legacy: solo se reactiva desde su ficha, en la Lanzadera, confirmando esa fecha.";
 const SOLO_ADMINISTRADORAS = "Solo las personas administradoras pueden hacer esto.";
 
 /** Como una fila antigua de Access, de antes de exigir la matrícula y el usuario de red. */
@@ -64,7 +65,7 @@ const crudo = (correo: string) =>
     `SELECT esadministrador || '|' || activado FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${correo}'`,
   );
 
-const lista = (p: Page) => p.getByRole("table", { name: "Personas con acceso a la Lanzadera" });
+const lista = (p: Page) => p.getByRole("table", { name: "Personas de la Lanzadera" });
 const fila = (p: Page, nombre: string) => lista(p).locator("tbody tr").filter({ hasText: nombre });
 const dato = (donde: Locator, etiqueta: string) =>
   donde
@@ -467,14 +468,7 @@ caso("UAT-39", async ({ browser }) => {
     ).status(),
   ).toBe(204);
 
-  // Con fecha de baja no se reactiva: ni desde la pantalla ni desde el servidor.
-  await ficha.getByRole("button", { name: "Cerrar" }).last().click();
-  const baja = await abrirFormulario(pagina, q.nombre);
-  await expect(grupo(baja.f, "Activado").getByLabel("Sí")).toBeDisabled();
-  await expect(
-    baja.f.getByText("Tiene fecha de baja (15/03/2029): no se puede reactivar desde aquí."),
-  ).toBeVisible();
-  await captura(pagina, "UAT-39-baja");
+  // Con fecha de baja, el servidor no la reactiva sin la confirmación que la enseña (UAT-103).
   const r = await guardarApi(quien, q.id, { activado: true });
   expect(r.status()).toBe(409);
   expect((await r.json()).error).toBe(CON_BAJA);
@@ -483,6 +477,84 @@ caso("UAT-39", async ({ browser }) => {
       `SELECT to_char(fechabaja, 'YYYY-MM-DD') || '|' || activado FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${q.email}'`,
     ),
   ).toBe("2029-03-15|0");
+  await quien.dispose();
+});
+
+caso("UAT-103", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const p = await conAcceso(quien, "Persona Prueba103");
+  modificarFila(
+    p.email,
+    "activado = 0, fechabaja = '2029-03-15 00:00:00', fechabloqueo = '2029-05-03 08:15:00'",
+  );
+  const acceso = () =>
+    sql(
+      `SELECT activado || '|' || coalesce(fechabaja::text, '') || '|' || coalesce(fechabloqueo::text, '') FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${p.email}'`,
+    );
+  const entrar = async () => {
+    const sin = await anonimo();
+    const r = await sin.post("/api/auth/login", { data: { email: p.email, password: p.password } });
+    await sin.dispose();
+    return r.status();
+  };
+  expect(await entrar()).toBe(401);
+
+  const pagina = await paginaAdmin(browser);
+  const { f } = await abrirFormulario(pagina, p.nombre);
+  await expect(grupo(f, "Activado")).toHaveAccessibleDescription(
+    "Tiene fecha de baja (15/03/2029): para reactivarla, marque «Sí» y guarde.",
+  );
+  await grupo(f, "Activado").getByLabel("Sí").check();
+  await guardar(f).click();
+  const d = confirmacion(pagina);
+  for (const texto of [
+    `¿Reactivar a ${p.nombre}?`,
+    "Tiene fecha de baja: 15/03/2029.",
+    "También está bloqueada desde el 03/05/2029",
+    "volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones",
+  ]) {
+    await expect(d).toContainText(texto);
+  }
+  await expect(noConfirmar(pagina)).toBeFocused();
+  for (const [ancho, alto] of [
+    [1280, 800],
+    [390, 844],
+  ] as const) {
+    await pagina.setViewportSize({ width: ancho, height: alto });
+    await expect(siConfirmar(pagina)).toBeInViewport({ ratio: 1 });
+    expect(await sinDesbordar(pagina)).toBe(0);
+    expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+    await captura(pagina, `UAT-103-confirmacion-${ancho}`);
+  }
+  await noConfirmar(pagina).click();
+  expect(acceso()).toBe("0|2029-03-15 00:00:00|2029-05-03 08:15:00");
+
+  // La fecha cambia con el formulario abierto: no se guarda, y la confirmación siguiente enseña la nueva.
+  modificarFila(p.email, "fechabaja = '2029-04-01 00:00:00'");
+  await guardar(f).click();
+  await siConfirmar(pagina).click();
+  await expect(f.getByText(CAMBIADOS)).toBeVisible();
+  expect(acceso()).toBe("0|2029-04-01 00:00:00|2029-05-03 08:15:00");
+  await expect(f.getByText("Tiene fecha de baja (01/04/2029)")).toBeVisible();
+  await guardar(f).click();
+  await expect(d).toContainText("Tiene fecha de baja: 01/04/2029.");
+  await siConfirmar(pagina).click();
+  await expect(f).toHaveCount(0);
+
+  expect(acceso()).toBe("-1||");
+  expect(
+    JSON.parse(
+      sql(
+        `SELECT detalle->'anterior' FROM lanzadera.auditoria_administracion WHERE accion = 'persona_activada' AND sujeto_id = ${p.id}`,
+      ),
+    ),
+  ).toEqual({
+    activado: 0,
+    fechabaja: "2029-04-01T00:00:00",
+    fechabloqueo: "2029-05-03T08:15:00",
+  });
+  await captura(pagina, "UAT-103-reactivada-390");
+  expect(await entrar()).toBe(204);
   await quien.dispose();
 });
 
@@ -925,7 +997,7 @@ caso("UAT-50", async ({ browser }) => {
   ).toBe("true");
   expect((await entrar()).status()).toBe(204);
 
-  // Con fecha de baja no se desbloquea.
+  // Con fecha de baja no se desbloquea sin la confirmación que la enseña.
   const r = await conAcceso(quien, "Persona Prueba80");
   modificarFila(
     r.email,

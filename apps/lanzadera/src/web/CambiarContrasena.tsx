@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { CONTRASENA_MAX, CONTRASENA_MIN } from "../shared/personas";
-import { ApiError, cambiarContrasena } from "./api";
+import { cambiarContrasena, ResultadoDesconocido } from "./api";
 import { Dialogo } from "./Dialogo";
 import { Icon } from "./Icon";
 
@@ -49,7 +49,21 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
   const [nueva, setNueva] = useState("");
   const [repetida, setRepetida] = useState("");
   const [intentado, setIntentado] = useState(false);
-  const cambiar = useMutation({ mutationFn: () => cambiarContrasena(actual, nueva) });
+  const formulario = useRef<HTMLFormElement>(null);
+  const cambiar = useMutation({
+    mutationFn: () => cambiarContrasena(actual, nueva),
+    // Sin red falla al momento: en pausa, se enviaría sola al volver la conexión, sin que la persona lo supiera.
+    networkMode: "always",
+  });
+  const sinSaber = cambiar.error instanceof ResultadoDesconocido;
+
+  /** Mientras se envía no se cierra: la contraseña podría cambiar sin que la persona lo supiera. */
+  function cerrar() {
+    if (!cambiar.isPending) return onCerrar();
+    // Con Escape el navegador ya lo ha cerrado cuando avisa: se vuelve a abrir, con lo escrito.
+    const dialogo = formulario.current?.closest("dialog");
+    if (dialogo && !dialogo.open) dialogo.showModal();
+  }
 
   const errores = {
     actual: !actual && "Escriba su contraseña actual.",
@@ -67,19 +81,30 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
   }
 
   return (
-    <Dialogo icono="lock" titulo="Cambiar contraseña" onCerrar={onCerrar}>
-      {cambiar.isSuccess ? (
+    <Dialogo icono="lock" titulo="Cambiar contraseña" onCerrar={cerrar}>
+      {cambiar.isSuccess || sinSaber ? (
         <>
           <div className="db">
-            <div className="note" role="status">
-              <Icon nombre="check" />
-              <div>
-                <b>Contraseña cambiada</b>
-                <br />
-                Sigue dentro en esta ventana. Si tenía la sesión abierta en otro sitio, se ha
-                cerrado.
+            {sinSaber ? (
+              // Sin el formulario: si ya ha cambiado, repetirlo fallaría por la contraseña actual.
+              <p className="degbox" role="alert">
+                <Icon nombre="alert" />
+                <span>
+                  No sabemos si la contraseña ha cambiado. La próxima vez, pruebe a entrar con la
+                  nueva y, si no funciona, con la anterior.
+                </span>
+              </p>
+            ) : (
+              <div className="note" role="status">
+                <Icon nombre="check" />
+                <div>
+                  <b>Contraseña cambiada</b>
+                  <br />
+                  Sigue dentro en esta ventana. Si tenía la sesión abierta en otro sitio, se ha
+                  cerrado.
+                </div>
               </div>
-            </div>
+            )}
           </div>
           <div className="dfoot">
             <button className="btn pri" type="button" onClick={onCerrar}>
@@ -88,7 +113,7 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
           </div>
         </>
       ) : (
-        <form onSubmit={enviar} noValidate>
+        <form onSubmit={enviar} noValidate ref={formulario}>
           <div className="db">
             <Campo
               etiqueta="Contraseña actual"
@@ -116,14 +141,12 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
             </p>
             {cambiar.isError && (
               <p className="err" role="alert">
-                {cambiar.error instanceof ApiError
-                  ? cambiar.error.message
-                  : "No se ha podido cambiar la contraseña. Inténtelo de nuevo."}
+                {cambiar.error.message}
               </p>
             )}
           </div>
           <div className="dfoot">
-            <button className="btn" type="button" onClick={onCerrar}>
+            <button className="btn" type="button" onClick={cerrar} disabled={cambiar.isPending}>
               Cancelar
             </button>
             <button

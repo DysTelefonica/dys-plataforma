@@ -2,8 +2,18 @@ import { z } from "zod";
 import { enteroPositivoParam, paramsFichaRegistroSchema } from "./ficha.js";
 import { esIdTipoValido } from "./tipos.js";
 
-/** Maximum attachment size in bytes (25 MiB). */
-export const MAX_BYTES_ADJUNTO = 25 * 1024 * 1024;
+/** Maximum attachment size in bytes (50 MiB). */
+export const MAX_BYTES_ADJUNTO = 50 * 1024 * 1024;
+
+/**
+ * For a whole request to arrive: 50 MB need 1.4 Mbit/s, and 25 MB half of that. It stops whoever sends a byte now and
+ * then from holding one of the few upload places for ever.
+ */
+export const PLAZO_PETICION_MS = 5 * 60 * 1000;
+
+/** Only for a 408: the server had not received the whole file, so it cannot have stored it. */
+export const SUBIDA_AGOTADA =
+  "La subida ha tardado demasiado y el archivo no se ha guardado. Inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.";
 
 /** Maximum length for `tb0adjuntos.nombreadjuntolocal` (`varchar(255)`). */
 export const MAX_LONGITUD_NOMBRE_ADJUNTO = 255;

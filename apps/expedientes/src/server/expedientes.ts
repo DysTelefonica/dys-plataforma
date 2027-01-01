@@ -47,7 +47,7 @@ export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YY
 export const errorDeConsulta = (error: ZodError) =>
   `Parámetros no válidos: ${[...new Set(error.issues.map((i) => i.path.join(".") || "consulta"))].join(", ")}.`;
 
-const PANTALLA_DESACTUALIZADA =
+export const PANTALLA_DESACTUALIZADA =
   "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.";
 
 /** El de guardar una cabecera: un campo que ya no existe lo manda una pestaña abierta con una versión anterior. */
