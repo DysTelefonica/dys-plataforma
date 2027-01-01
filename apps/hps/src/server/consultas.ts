@@ -1,7 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import type { Database } from "./db.js";
-import { contarHabilitacionesActivas, patronLiteral } from "./personal.js";
+import { consultaPersonal, contarHabilitacionesActivas, patronLiteral } from "./personal.js";
 
 /** One table result: the rail shows filters, the results panel renders columns and rows. */
 export type Resultado = {
@@ -77,6 +77,8 @@ const ESQUEMAS = {
   observaciones: z.object({ q: campoTexto }),
   global: z.object({ q: campoTexto }),
   indicadores: z.object({}),
+  // `consultaPersonal` validates its own filters.
+  estado: z.looseObject({}),
 } as const;
 
 export const PRESETS = Object.keys(ESQUEMAS) as (keyof typeof ESQUEMAS)[];
@@ -785,6 +787,59 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
   };
 }
 
+const FILTROS_ESTADO = {
+  estado: "Estado",
+  nombre: "Nombre",
+  dni: "DNI",
+  idexpediente: "Expediente",
+  idempresausuario: "Empresa del usuario",
+  ...TIPOHPS,
+  especialidad: "Especialidad",
+  operador: "Operador",
+};
+
+/** Preset 10: active staff with the legacy state per scope and the legacy list columns. */
+async function consultaEstado(
+  db: Kysely<Database>,
+  params: ConsultaParams,
+  hoy: Date,
+): Promise<Resultado> {
+  const personal = await consultaPersonal(db, params, hoy);
+  const filtros = Object.entries(FILTROS_ESTADO)
+    .filter(([clave]) => params[clave])
+    .map(([clave, etiqueta]) => `${etiqueta}: ${params[clave]}`);
+  return {
+    titulo: [
+      "Personal activo por estado",
+      ...(filtros.length ? filtros : ["Todo el personal"]),
+    ].join(" · "),
+    columnas: [
+      { id: "id", etiqueta: "ID" },
+      { id: "dni", etiqueta: "DNI" },
+      { id: "usuario", etiqueta: "Usuario" },
+      { id: "empresaUsuario", etiqueta: "Empresa usuario" },
+      { id: "empresaTramitadora", etiqueta: "Empresa tramitadora" },
+      { id: "expediente", etiqueta: "Expediente" },
+      { id: "nacional", etiqueta: "HPS Nacional" },
+      { id: "otan", etiqueta: "HPS OTAN" },
+      { id: "ue", etiqueta: "HPS UE" },
+      { id: "esa", etiqueta: "HPS ESA" },
+      { id: "requiereCurso", etiqueta: "Requiere curso" },
+      { id: "semaforo", etiqueta: "Semáforo" },
+      { id: "referenciaBaja", etiqueta: "Referencia baja" },
+    ],
+    filas: personal.map(({ hps, semaforoVerde, ...persona }) => ({
+      ...persona,
+      nacional: hps.nacional.estado,
+      otan: hps.otan.estado,
+      ue: hps.ue.estado,
+      esa: hps.esa.estado,
+      requiereCurso: persona.requiereCurso ? "Sí" : "No",
+      semaforo: semaforoVerde ? "Verde" : "Rojo",
+    })),
+  };
+}
+
 export type ConsultaParams = Record<string, string | undefined>;
 
 /** Runs one rail preset; `hoy` defaults to now and is injectable for deterministic tests. */
@@ -819,6 +874,8 @@ export async function ejecutarConsulta(
       return consultaObservaciones(db, p as z.infer<typeof ESQUEMAS.observaciones>);
     case "global":
       return consultaGlobal(db, p as z.infer<typeof ESQUEMAS.global>);
+    case "estado":
+      return consultaEstado(db, params, hoy);
     default:
       return consultaIndicadores(db, hoy);
   }

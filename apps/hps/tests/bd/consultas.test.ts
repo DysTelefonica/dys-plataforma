@@ -202,7 +202,7 @@ it("los indicadores separan a punto de caducar y caducadas, y cuentan personas",
   });
 });
 
-/** Active staff with one habilitation per case, next to the seeded persons 1 to 3 (all of them removed by `HOY`). */
+/** Active staff for the state query, next to the seeded persons 1 to 3 (all of them removed by `HOY`). */
 const sembrarEstado = async (db: Kysely<Database>) => {
   await sql`
     INSERT INTO hpst_legacy.tbusuarios
@@ -224,6 +224,70 @@ const sembrarEstado = async (db: Kysely<Database>) => {
       (924, 'Nacional', '2028-01-01', '2031-01-01', 'Secreto')`.execute(db);
 };
 
+const dnis = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => f.dni);
+
+it("preset estado combina el estado con otro filtro y devuelve las columnas del listado", async () => {
+  await conDatos(sembrarEstado, async (db) => {
+    const activos = await ejecutarConsulta(db, "estado", { estado: "Activo" }, HOY);
+    expect(dnis(activos)).toEqual(["E-CURSO", "E-SIN-CURSO"]);
+    expect(activos.filas[1]).toMatchObject({ requiereCurso: "Sí", semaforo: "Rojo" });
+
+    const { titulo, columnas, filas } = await ejecutarConsulta(
+      db,
+      "estado",
+      { estado: "Activo", idempresausuario: "10", operador: "Y" },
+      HOY,
+    );
+    expect(titulo).toBe(
+      "Personal activo por estado · Estado: Activo · Empresa del usuario: 10 · Operador: Y",
+    );
+    expect(filas).toHaveLength(1);
+    expect(columnas.map((c) => [c.etiqueta, filas[0]?.[c.id]])).toEqual([
+      ["ID", 921],
+      ["DNI", "E-CURSO"],
+      ["Usuario", "Persona Prueba21"],
+      ["Empresa usuario", "Empresa Prueba01 S.A."],
+      ["Empresa tramitadora", "Empresa Prueba02 S.L."],
+      ["Expediente", "EXP-2026-0019"],
+      ["HPS Nacional", "Activo sin Solicitud"],
+      ["HPS OTAN", "Caducada con Renovación<>No Sin Solicitud"],
+      ["HPS UE", "Pendiente de Renovación"],
+      ["HPS ESA", "A punto de Caducar con Renovación<>No Sin Solicitud"],
+      ["Requiere curso", "No"],
+      ["Semáforo", "Verde"],
+      ["Referencia baja", "REF-21"],
+    ]);
+  });
+});
+
+it("preset estado sin filtros lista a todo el personal activo; un estado inválido es un 400", async () => {
+  await conDatos(sembrarEstado, async (db) => {
+    const todos = await ejecutarConsulta(db, "estado", {}, HOY);
+    expect(todos.titulo).toBe("Personal activo por estado · Todo el personal");
+    expect(dnis(todos)).toEqual([
+      ...["00000003C", "00000004D", "00000005E"],
+      ...["E-CURSO", "E-SIN-CURSO", "E-SIN-HPS", "E-DE-BAJA"],
+    ]);
+  });
+  expect(await pedir("estado?estado=Otro", await pase())).toMatchObject({
+    estado: 400,
+    cuerpo: { error: "La petición no es válida." },
+  });
+});
+
+it("preset estado se exporta por la ruta común, con los mismos filtros y errores", async () => {
+  const headers = await pase();
+  const exportar = (filtros: string) =>
+    app.inject({ url: `/api/consultas/estado/exportar.xlsx?${filtros}`, headers });
+  const libro = await exportar("dni=00000003C");
+  expect(libro.statusCode).toBe(200);
+  expect(libro.headers["content-disposition"]).toBe(
+    'attachment; filename="hps-consulta-estado.xlsx"',
+  );
+  expect(libro.rawPayload.subarray(0, 2).toString("ascii")).toBe("PK");
+  expect((await exportar("estado=Otro")).statusCode).toBe(400);
+});
+
 it("«Habilitaciones vigentes» aplica la regla Activo por día de Madrid", async () => {
   await conDatos(sembrarEstado, async (db) => {
     const vigentes = async (hoy: Date) =>
@@ -236,8 +300,6 @@ it("«Habilitaciones vigentes» aplica la regla Activo por día de Madrid", asyn
     expect(await vigentes(new Date("2030-03-10T22:30:00Z"))).toBe(4);
   });
 });
-
-const dnis = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => f.dni);
 
 it("persona y observaciones buscan %, _ y \\ como texto literal", async () => {
   const sembrar = async (db: Kysely<Database>) => {
