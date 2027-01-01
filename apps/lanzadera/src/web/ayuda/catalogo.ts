@@ -361,7 +361,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/web/PersonasSinCuenta.tsx": "f5630c72f45a",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
@@ -389,7 +389,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/web/editar.ts": "919484ad4d1a",
       "src/shared/personas.ts": "4a19a210dd40",
     },
@@ -426,7 +426,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/web/ReactivarConBaja.tsx": "c07ff1b0668d",
       "src/web/editar.ts": "919484ad4d1a",
       "src/web/ficha.ts": "3f688420aefc",
@@ -462,7 +462,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/web/PermisosLectura.tsx": "6f35868b00d4",
       "src/web/personas-lista.ts": "285200551a89",
       "src/server/rutas-personas.ts": "500df6e8661d",
@@ -489,7 +489,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -524,7 +524,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "955983f9e68f",
+      "src/web/Personas.tsx": "0df5f7af91cd",
       "src/web/Banner.tsx": "fd53d111880f",
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",
@@ -584,7 +584,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/Aplicaciones.tsx": "f5da9408349b",
       "src/web/UsoAplicacion.tsx": "68c8485fd9a3",
       "src/server/aplicaciones-uso.ts": "c1116085e369",
-      "src/web/filas-aplicacion.ts": "723cf4744230",
+      "src/web/filas-aplicacion.ts": "ddee2c5467f7",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
