@@ -42,7 +42,7 @@ export function ModalSubirAdjunto({
         queryClient.invalidateQueries({ queryKey: ["relaciones"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones-detalle"] }),
       ]);
-      if (fallidos > 0) return;
+      if (fallidos.length > 0) return;
       onCerrar();
       onExito(
         subidos === 1
