@@ -8,6 +8,7 @@ import type {
 } from "../shared/historial.js";
 import { numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
+import { leerCambios } from "./rechazo.js";
 import {
   DESARROLLO_TECNICO,
   ID_NO_VALIDO,
@@ -21,7 +22,13 @@ import { APROBADA, SIN_BD } from "./solicitudes.js";
 const VALIDACION = 5;
 const REVISION = 6;
 
-type Estado = { id: number; nombre: string; esFinal: boolean; orden: number };
+type Estado = {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  esFinal: boolean;
+  orden: number;
+};
 type Transicion = { anterior: number; nuevo: number; fecha: string; usuario: string | null };
 
 export type DatosHistorial = {
@@ -35,7 +42,7 @@ export type DatosHistorial = {
   numRechazos: number;
   /** Last round with the RAC; null if there is none. */
   ultimaVueltaRac: number | null;
-  rechazos: RechazoCalidad[];
+  rechazos: (Omit<RechazoCalidad, "cambios"> & { cambiosTecnico: string | null })[];
   enviosRac: EnvioRac[];
 };
 
@@ -46,6 +53,11 @@ export const ahoraEnMadrid = (instante = new Date()): string =>
 /** `DateDiff("n")` of VBA: minute changes on the clock, not elapsed time. */
 const minutoDe = (fecha: string) => Math.floor(Date.parse(`${fecha}Z`) / 60_000);
 const minutosEntre = (desde: string, hasta: string) => minutoDe(hasta) - minutoDe(desde);
+
+function cambiosDe(cambiosTecnico: string | null) {
+  const { hayCambios, cambios } = leerCambios(cambiosTecnico);
+  return hayCambios || cambios.ilegible ? cambios : null;
+}
 
 /** Same rules as `SolicitudServicio.cls:327` and `WorkflowServicio.cls:378` and `:3190` at 26be0a2. */
 export function calcularHistorial(datos: DatosHistorial, ahora: string): HistorialSolicitud {
@@ -87,10 +99,14 @@ export function calcularHistorial(datos: DatosHistorial, ahora: string): Histori
     estados: estados.map((e) => ({
       id: e.id,
       nombre: e.nombre,
+      descripcion: e.descripcion,
       minutos: Math.max(0, minutos.get(e.id) ?? 0),
       detalle: esAnterior(e) ? detalle(e.id) : null,
     })),
-    rechazos: datos.rechazos,
+    rechazos: datos.rechazos.map(({ cambiosTecnico, ...rechazo }) => ({
+      ...rechazo,
+      cambios: cambiosDe(cambiosTecnico),
+    })),
     enviosRac: datos.enviosRac,
   };
 }
@@ -105,6 +121,7 @@ async function leerDatos(db: Kysely<Database>, id: number): Promise<DatosHistori
       to_char(s.fechacreacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "fechaCreacion",
       s.idestadointerno AS "idEstado",
       (SELECT coalesce(json_agg(json_build_object('id', est.idestado, 'nombre', est.nombreestado,
+          'descripcion', est.descripcion,
           'esFinal', est.esestadofinal = -1, 'orden', est.orden) ORDER BY est.orden, est.idestado), '[]')
         FROM condor_legacy.tbestados est) AS estados,
       (SELECT coalesce(json_agg(json_build_object('anterior', l.idestadoanterior,
@@ -117,7 +134,7 @@ async function leerDatos(db: Kysely<Database>, id: number): Promise<DatosHistori
       (SELECT max(v.ordinal) FROM condor_legacy.tbvalidacionrevision v
         WHERE v.idsolicitud = s.idsolicitud) AS "ultimaVueltaRac",
       (SELECT coalesce(json_agg(json_build_object('fecha', r.fecharechazo, 'autor', r.usuariorechazo,
-          'motivo', r.motivoprincipal, 'comentarios', r.comentarios)
+          'motivo', r.motivoprincipal, 'comentarios', r.comentarios, 'cambiosTecnico', r.cambiostecnico)
           ORDER BY r.fecharechazo DESC NULLS LAST, r.idrechazo DESC), '[]')
         FROM condor_legacy.tbrechazos r WHERE r.idsolicitud = s.idsolicitud) AS rechazos,
       (SELECT coalesce(json_agg(json_build_object('vuelta', v.ordinal, 'envio', v.fechaenvio,

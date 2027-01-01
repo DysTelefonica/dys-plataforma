@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type InjectOptions } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
@@ -353,13 +353,9 @@ const alConfirmar = async (cuerpo: string, hacer: () => Promise<unknown>) => {
   }
 };
 
-/** Lo borra Calidad con una carpeta que falla en eso; da también lo que se registra. */
-const borrarCon = async (
-  que: Que,
-  ids: Ids,
-  trampas: (almacen: PuertoAlmacenAnexos) => Partial<PuertoAlmacenAnexos>,
-) => {
-  const base = await baseDe(que, ids);
+type Trampas = (almacen: PuertoAlmacenAnexos) => Partial<PuertoAlmacenAnexos>;
+/** Lo pide Calidad con una carpeta que falla en eso; da también lo que se registra. */
+const pedirCon = async (peticion: InjectOptions, trampas: Trampas) => {
   const carpeta = abrirCarpeta(raiz, 1024);
   if (!carpeta) throw new Error("Falta la carpeta");
   const almacen = { ...carpeta.almacen, ...trampas(carpeta.almacen) };
@@ -370,9 +366,13 @@ const borrarCon = async (
     request.identidad = { usuarioId: "3", rol: "calidad" } as Identidad;
   });
   registrarEscrituraNcAuditoria(otra, db, { ...carpeta, almacen });
-  const res = await otra.inject({ method: "DELETE", url: rutaDe(que, ids), payload: { base } });
+  const res = await otra.inject(peticion);
   await otra.close();
   return { estado: res.statusCode, cuerpo: res.json(), registro };
+};
+const borrarCon = async (que: Que, ids: Ids, trampas: Trampas) => {
+  const payload = { base: await baseDe(que, ids) };
+  return pedirCon({ method: "DELETE", url: rutaDe(que, ids), payload }, trampas);
 };
 
 describe("borrar una tarea", () => {
@@ -1017,8 +1017,11 @@ describe("cambiar el tipo con otro número", () => {
     await nuevoDocumento({ ...deNc, idnoconformidad: otra.id });
     const { valores: base } = (await llamar("GET", `${RAIZ}/${ids.id}/edicion`)).cuerpo;
     const cuerpo = { base, valores: { ...base, tipo: "OB" }, numero: "2" };
-    const confirmar = (en = app) => llamar("PUT", `${RAIZ}/${ids.id}`, cuerpo, {}, en);
-    return { ...ids, acta, confirmar };
+    const url = `${RAIZ}/${ids.id}`;
+    const confirmar = (en = app) => llamar("PUT", url, cuerpo, {}, en);
+    const confirmarCon = (trampas: Trampas) =>
+      pedirCon({ method: "PUT", url, payload: cuerpo }, trampas);
+    return { ...ids, acta, confirmar, confirmarCon };
   };
 
   it("sus ficheros y los de sus tareas pasan a la carpeta del número nuevo; el que usa otra, además, se queda", async () => {
@@ -1027,7 +1030,10 @@ describe("cambiar el tipo con otro número", () => {
     const sinNumero = await nuevaTarea(accion, { naccion: null });
     await nuevoDocumento({ idaccionrealizada: sinNumero, nombreanexo: "Antiguo.pdf" });
     const antes = await todo();
-    expect(await confirmar()).toMatchObject({ estado: 200, cuerpo: { tipo: "OB", numero: "2" } });
+    expect(await confirmar()).toMatchObject({
+      estado: 200,
+      cuerpo: { tipo: "OB", numero: "2", aviso: sinFichero("Antiguo") },
+    });
     const nueva = `${carpeta}/NC02`;
     expect(await enCarpeta()).toEqual({
       ...movidos(antes, {
@@ -1043,6 +1049,48 @@ describe("cambiar el tipo con otro número", () => {
       const url = `${RAIZ}/documentos/${id}`;
       expect((await app.inject({ url, headers: await cabeceras() })).body).toBe(contenido);
     }
+  });
+
+  it("si falta un fichero y otro no se puede quitar de la carpeta de antes, se guarda y se dice", async () => {
+    const { carpeta, deTarea, uno, dos, confirmarCon } = await preparar();
+    await rm(join(raiz, deTarea, "AR01_01.pdf"));
+    const { estado, cuerpo, registro } = await confirmarCon((almacen) => ({
+      borrar: async (clave) => {
+        if (clave.endsWith("/AR01_02.pdf")) throw new Error("abierto por otro");
+        await almacen.borrar(clave);
+      },
+    }));
+    const noQuitado =
+      "El fichero de estos documentos se ha copiado a la carpeta del número nuevo, pero no se ha podido quitar de la del anterior: Dos.";
+    expect([estado, cuerpo]).toMatchObject([
+      200,
+      { numero: "2", aviso: `${sinFichero("Uno")} ${noQuitado}` },
+    ]);
+    expect(registro).toEqual(["Moved document file could not be removed"]);
+    expect(await documento(uno)).toMatchObject({ nombreanexo: "AR01_01.pdf" });
+    const original = `${deTarea}/AR01_02.pdf`;
+    expect(await enCarpeta()).toMatchObject({
+      [original]: original,
+      [`${carpeta}/NC02/AR01/AR01_w${dos}.pdf`]: original,
+    });
+  });
+
+  it("si falla la segunda copia, 502, no se guarda nada y se quita la primera", async () => {
+    const { confirmarCon } = await preparar();
+    const antes = await todo();
+    let copias = 0;
+    const { registro, ...respuesta } = await confirmarCon((almacen) => ({
+      guardar: async (clave, contenido) => {
+        copias++;
+        if (copias === 1) return almacen.guardar(clave, contenido);
+        throw new ErrorAlmacenAnexos("error-escritura", "Disco lleno");
+      },
+    }));
+    const error =
+      "No se han podido pasar los documentos a la carpeta del número nuevo. No se ha guardado nada.";
+    expect(respuesta).toEqual({ estado: 502, cuerpo: { error } });
+    expect([copias, registro]).toEqual([2, ["Document file could not be written"]]);
+    expect(await todo()).toEqual(antes);
   });
 
   it("si no se pueden mover, no se guarda nada", async () => {

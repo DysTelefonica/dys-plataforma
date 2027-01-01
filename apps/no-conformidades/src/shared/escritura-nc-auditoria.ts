@@ -89,6 +89,8 @@ export type AccionAuditoriaCreada = { id: number; numero: number } & Omit<
  * cuáles no se ha podido quitar el original de la carpeta de su tarea.
  */
 export type AccionAuditoriaBorrada = NcAuditoriaGuardada & { aviso: string | null };
+/** El 200 de la edición. `aviso`, lo mismo si con el número cambian de carpeta sus documentos y los de sus tareas. */
+export type NcAuditoriaEditada = AccionAuditoriaBorrada;
 
 /** `GET /api/nc-auditoria/alta/opciones`. */
 export type OpcionesAltaNcAuditoria = {

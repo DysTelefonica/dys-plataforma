@@ -46,7 +46,18 @@ Sin ellos, o sin la carpeta entera, no pasa nada grave: la puerta arranca y func
 | `Authorization: Bearer dys_…` (un token personal)                                   | A la Lanzadera, que lo comprueba y da el pase; la aplicación recibe el pase, nunca el token (véase abajo)         |
 | Ruta ambigua (`//`, `..`, `%2f`, `%2e`, `\`…)                                       | 400                                                                                                               |
 
-Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y nunca vuelven de ella `Set-Cookie`, `x-lanzadera-pase` ni órdenes `X-Accel-*`. Si la Lanzadera no contesta, 503.
+Nunca llegan a una aplicación el pase ni las cookies que envíe el navegador, y nunca vuelven de ella `Set-Cookie`, `x-lanzadera-pase` ni órdenes `X-Accel-*`.
+
+## Cuando algo no contesta
+
+Si la Lanzadera o una aplicación están paradas, por una actualización o por una avería, la puerta no puede saber cuál de las dos es, y su texto vale para ambas: «No está disponible en este momento. Puede que se esté actualizando. Vuelva a intentarlo en unos minutos.»
+
+| Qué ha pasado                                                   | Estado    | Navegación sin token                  | Lo demás, y siempre con un token |
+| --------------------------------------------------------------- | --------- | ------------------------------------- | -------------------------------- |
+| La aplicación, o la Lanzadera en sus rutas, no contesta o corta | 502 o 504 | Una página con enlace para reintentar | JSON `{ "error" }`               |
+| Falla la pregunta a la Lanzadera por el pase                    | 503       | La misma página                       | JSON `{ "error" }`               |
+
+Con un token personal, el JSON del 502 y del 504 lleva además `codigo`: `aplicacion_caida` o `lanzadera_caida`, el mismo motivo que queda en el registro. Todas estas respuestas llevan `Cache-Control: no-store`. Un 502, 503 o 504 que envíe la propia aplicación llega intacto.
 
 ## Tokens personales
 

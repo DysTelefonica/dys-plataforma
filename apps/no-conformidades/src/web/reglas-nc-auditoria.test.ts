@@ -245,15 +245,20 @@ describe("lo que se dice al grabar", () => {
       tipo: "NC",
       estadoAntes: "ENEJECUCION",
       estado: "ENEJECUCION",
+      aviso: null,
     };
     expect(loGrabado(guardada, "2026_Externa", BASE, false)).toEqual({
       hecho: "Grabada: no conformidad 3 de 2026_Externa",
       ademas: undefined,
+      atencion: null,
     });
     const otra = { ...guardada, tipo: "OB", estado: "Cerrada" };
-    expect(loGrabado(otra, "2026_Externa", { ...SIN_ACCION, tipo: "OB" }, false)).toEqual({
+    const aviso = "No se ha encontrado un fichero.";
+    const conAviso = { ...otra, aviso };
+    expect(loGrabado(conAviso, "2026_Externa", { ...SIN_ACCION, tipo: "OB" }, false)).toEqual({
       hecho: "Grabada: observación 3 de 2026_Externa",
       ademas: "Queda cerrada en su fecha de apertura.",
+      atencion: aviso,
     });
     const reabierta = { ...guardada, estadoAntes: "Cerrada" };
     expect(loGrabado(reabierta, "2026_Externa", BASE, false).ademas).toBe(

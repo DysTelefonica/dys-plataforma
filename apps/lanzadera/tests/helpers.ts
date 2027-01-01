@@ -251,6 +251,7 @@ export const vaciarUsuarios = () =>
       const soloInserciones = [
         "entradas_aplicacion",
         "auditoria_administracion",
+        "auditoria_aplicaciones",
         "accesos_sesion",
         "tokens_personales",
         "auditoria_resultados",

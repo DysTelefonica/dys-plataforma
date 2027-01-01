@@ -14,6 +14,7 @@ const calcular = (cambios: Partial<DatosHistorial>, ahora = "2026-12-31T09:00:00
       estados: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({
         id,
         nombre: `Estado ${id}`,
+        descripcion: null,
         esFinal: id >= 8,
         orden: id * 10,
       })),
@@ -115,6 +116,7 @@ it("[CON-009/historial-de-estados] Rechazado no da detalle aunque el catálogo l
   const estados = [9, 1, 2].map((id, orden) => ({
     id,
     nombre: `Estado ${id}`,
+    descripcion: null,
     esFinal: false,
     orden,
   }));

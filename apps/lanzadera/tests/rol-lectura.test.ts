@@ -61,6 +61,25 @@ const COLUMNAS_APLICACION = [
   "comando",
 ];
 
+/** Las únicas que modifica. */
+const EDITABLES_APLICACION = [
+  "nombreaplicacion",
+  "nombrecorto",
+  "nombreejecutable",
+  "nombrearchivodatos",
+  "nombrecarpeta",
+  "nombrecarpetatemporal",
+  "nombreicono",
+  "nombreiconolanzadera",
+  "nombreiconoparaarbol",
+  "ejecucionenoficina",
+  "nombrecarpetadocumentacion",
+  "nombredirectorioiconos",
+  "nombredirectoriorecursos",
+  "enpruebas",
+  "coniconoenlanzadera",
+];
+
 const ROL = `lectura_${randomBytes(6).toString("hex")}`;
 const CLAVE = randomBytes(12).toString("hex");
 
@@ -130,7 +149,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
   });
 
-  it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
+  it("puede leer las columnas del catálogo de aplicaciones salvo pass y modificar solo las quince de la ficha", async () => {
     const id = 20_000 + Math.floor(Math.random() * 800);
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
@@ -159,7 +178,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         `SELECT count(pass) FROM lanzadera_legacy.tbaplicaciones`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (${id + 1000}, 'x', 'x')`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto, pass) VALUES (${id + 1000}, 'x', 'x', 'x')`,
-        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x', pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET comando = 'x'`,
         `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
@@ -168,6 +187,13 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(await estado()).toEqual(antes);
+      const { rows } = await sql<{ columna: string }>`
+        SELECT column_name AS columna FROM information_schema.columns
+        WHERE table_schema = 'lanzadera_legacy' AND table_name = 'tbaplicaciones'
+          AND has_column_privilege(${ROL}, 'lanzadera_legacy.tbaplicaciones', column_name, 'UPDATE')`.execute(
+        dueno,
+      );
+      expect(rows.map((r) => r.columna).sort()).toEqual([...EDITABLES_APLICACION].sort());
     } finally {
       await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
         dueno,

@@ -234,7 +234,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-39",
     titulo: "Desactivar y reactivar a una persona",
     criterio:
-      "DADA una persona con la sesión abierta, CUANDO una administradora global la desactiva y confirma, ENTONCES queda con «Activado» a «No» y fecha de bloqueo, su sesión se cierra, no puede volver a entrar y la lista la marca como desactivada; al reactivarla vuelve a entrar y la fecha de bloqueo desaparece. Si tiene fecha de baja, no se puede reactivar ni desde la pantalla ni desde el servidor.",
+      "DADA una persona con la sesión abierta, CUANDO una administradora global la desactiva y confirma, ENTONCES queda con «Activado» a «No» y fecha de bloqueo, su sesión se cierra, no puede volver a entrar y la lista la marca como desactivada; al reactivarla vuelve a entrar y la fecha de bloqueo desaparece. Si tiene fecha de baja, el servidor no la reactiva sin la confirmación que enseña esa fecha.",
   },
   {
     id: "UAT-40",
@@ -608,5 +608,11 @@ export const CASOS: readonly Caso[] = [
     titulo: "Quién usa una aplicación",
     criterio:
       "DADA una administradora global, CUANDO pulsa «Quién la usa» en una aplicación con versión web, ENTONCES ve una vez a cada persona con la sesión abierta que ha entrado en ella, con su nombre, su correo y su última entrada en hora de Madrid, y la frase que explica que no asegura que la estén usando en ese instante; quien ve o actúa como otra persona sale con su propio nombre y «Viendo como …» o «Actuando por …»; si no hay nadie, lo dice; en una aplicación que sigue en Access dice que se consulta en la Lanzadera de Access; quien no es administradora global recibe un 403; y a 390 píxeles no hay desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-103",
+    titulo: "Reactivar a una persona con fecha de baja",
+    criterio:
+      "DADA una persona con fecha de baja y además bloqueada, CUANDO una administradora global pone «Activado» en «Sí» y guarda, ENTONCES la confirmación enseña la fecha de baja y avisa de que volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones, con «No» enfocado; con «No» no cambia nada; si la fecha ha cambiado mientras tanto, no se guarda y se enseña la nueva; al confirmar, queda activada, sin fecha de baja ni de bloqueo, la auditoría guarda los tres valores anteriores y la persona entra con su contraseña de siempre; a 1280 y a 390 píxeles la confirmación se ve entera, sin desplazamiento horizontal.",
   },
 ];
