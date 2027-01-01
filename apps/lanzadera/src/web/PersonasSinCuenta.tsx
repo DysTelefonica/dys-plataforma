@@ -42,12 +42,17 @@ function DialogoFichaSinCuenta({
     },
     onError: refrescarFicha,
   });
+  // Tras un rechazo la lista puede estar anticuada. Se refresca al cerrar: antes, su fila podría irse con el mensaje.
+  const cerrarFicha = () => {
+    if (reactivar.isError) void queryClient.invalidateQueries({ queryKey: ["personas"] });
+    onCerrar();
+  };
   return (
     <Dialogo
       icono="file"
       titulo={`Ficha de ${persona.nombre}`}
       descripcion="Esta persona figura en la Lanzadera de Access, pero no tiene cuenta en la web: sus datos son de solo lectura."
-      onCerrar={onCerrar}
+      onCerrar={cerrarFicha}
     >
       <div className="db">
         <p className="hint" role="status">
@@ -71,7 +76,7 @@ function DialogoFichaSinCuenta({
         {ficha.data && <DatosFicha ficha={ficha.data} />}
       </div>
       <div className="dfoot">
-        <button className="btn" type="button" ref={cerrar} onClick={onCerrar}>
+        <button className="btn" type="button" ref={cerrar} onClick={cerrarFicha}>
           Cerrar
         </button>
         {ficha.data && !ficha.data.activado && (

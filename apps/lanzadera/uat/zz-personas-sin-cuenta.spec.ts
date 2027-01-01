@@ -122,6 +122,23 @@ caso("UAT-107", async ({ browser }) => {
   }
   expect(acceso()).toBe("0|2029-03-15|2029-05-03");
 
+  // Otra persona la ha reactivado entretanto: se dice, y al cerrar la lista ya lo enseña.
+  modificarFila(
+    correo,
+    "activado = -1, fechabaja = NULL, fechabloqueo = NULL, matricula = 'M-0107'",
+  );
+  await reactivar.click();
+  await si.click();
+  await expect(ficha.getByRole("alert")).toContainText("ya está activa");
+  await ficha.getByRole("button", { name: "Cerrar" }).last().click();
+  await expect(fila(pagina, nombre)).not.toContainText("Desactivada");
+  modificarFila(
+    correo,
+    "activado = 0, fechabaja = '2029-03-15', fechabloqueo = '2029-05-03 08:15:00', matricula = NULL",
+  );
+  await pagina.reload();
+  await pagina.getByRole("button", { name: `Ficha de ${nombre}`, exact: true }).click();
+
   // Le falta la matrícula: se dice y no cambia nada.
   await reactivar.click();
   await si.click();
