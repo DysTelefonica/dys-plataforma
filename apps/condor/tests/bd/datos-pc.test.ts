@@ -1,7 +1,7 @@
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterEach, beforeEach, expect, it, onTestFinished } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
@@ -24,7 +24,10 @@ beforeEach(async () => {
   claves = await crearClaves();
   app = await buildApp(config(), { logger, db: createDb<Database>(bd.url, logger) });
 });
+const conDireccion: FastifyInstance[] = [];
 afterEach(async () => {
+  // Before the database: it waits up to 5 s for connections still open.
+  await Promise.all(conDireccion.splice(0).map((servidor) => servidor.close()));
   await app.close();
   await bd.cerrar();
 });
@@ -371,7 +374,7 @@ const DIRECCION = "Calle Inventada 5 (bajo) 'A' \"B\" 100% %s $1 $& \\1, 00000 C
 async function crearConDireccion(direccion: string, registro = logger) {
   const db = createDb<Database>(bd.url, registro);
   const servidor = await buildApp(config(direccion), { logger: registro, db });
-  onTestFinished(() => servidor.close());
+  conDireccion.push(servidor);
   return servidor;
 }
 
@@ -656,5 +659,40 @@ it("con varias filas de datos, CD_CA y CD_CA_SUB dan la primera de su solicitud,
     await ejecutarSql(`INSERT INTO ${tabla} (${clave}, idsolicitud, causanc)
       VALUES (90, ${id}, 'última'), (-1, ${id}, 'primera'), (-2, 1001, 'ajena')`);
     expect((await datos(id)).detalle).toMatchObject({ causaNc: "primera" });
+  }
+});
+
+it("la dirección solo sale por `/datos`, y solo en los nombres de empresa calculados", async () => {
+  await quitarDatos();
+  const servidor = await crearConDireccion(DIRECCION);
+  const headers = {
+    [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioAdministrador: true }, { sub: "900001" }),
+  };
+  const deSolicitud = TIPOS.flatMap(({ id }) =>
+    ["", "/requisitos", "/historial", "/adjuntos", "/cambios-rechazo"].map(
+      (ruta) => `/api/solicitudes/${id}${ruta}`,
+    ),
+  );
+  for (const url of [
+    "/api/healthz",
+    "/api/me",
+    "/api/solicitudes",
+    "/api/solicitudes/opciones",
+    "/api/peticiones",
+    "/api/peticiones/1",
+    "/api/expedientes",
+    "/api/expedientes/412",
+    ...deSolicitud,
+  ]) {
+    const res = await servidor.inject({ url, headers });
+    expect(res.statusCode, url).toBe(200);
+    expect(res.body, url).not.toContain("Inventada");
+  }
+  for (const { id } of TIPOS) {
+    const conAjuste = (await pedir(id, undefined, {}, servidor)).json();
+    for (const [campo, valor] of Object.entries(conAjuste.general))
+      if (campo.endsWith("ombreDir") && typeof valor === "string")
+        conAjuste.general[campo] = valor.replace(` (${DIRECCION})`, "");
+    expect(conAjuste).toEqual(await datos(id));
   }
 });
