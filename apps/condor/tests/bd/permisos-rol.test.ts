@@ -94,11 +94,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     const res = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
     expect(res.statusCode, res.body).toBe(200);
   };
-  await leerDatos(1001);
-  await leerDatos(1003);
+  for (const id of [1001, 1002, 1003, 1004]) await leerDatos(id);
   // Without stored data, they are calculated from the expediente.
-  await sql`DELETE FROM condor_legacy.tbdatospcsub`.execute(bd.db);
-  await leerDatos(1003);
+  for (const tabla of ["tbdatospcsub", "tbdatoscdca", "tbdatoscdcasub"])
+    await sql`DELETE FROM ${sql.table(`condor_legacy.${tabla}`)}`.execute(bd.db);
+  for (const id of [1002, 1003, 1004]) await leerDatos(id);
   const anotado = await sql`SELECT actor_id, sujeto_id FROM condor.auditoria`.execute(bd.db);
   expect(anotado.rows).toEqual(Array(4).fill({ actor_id: 900001, sujeto_id: 900003 }));
   for (const orden of [
@@ -117,6 +117,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
     "SELECT usuariosubida FROM condor_legacy.tbadjuntos",
     "SELECT racdecision FROM condor_legacy.tbdatospc",
+    "SELECT racdecision FROM condor_legacy.tbdatoscdca",
+    "SELECT descripcionimpactonccont FROM condor_legacy.tbdatoscdcasub",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -137,6 +139,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
       "descripcion etapawf fechasubida idadjunto idsolicitud nombrearchivo tipoaccion",
     "SELECT condor_legacy.tbcancelaciones":
       "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
+    "SELECT condor_legacy.tbdatoscdca":
+      "afectaapariencia afectafiabilidad afectaintercambiabilidad afectamantenibilidad afectamedioambiente afectaotros afectaprestaciones afectaseguridad afectavidautil cantidadperiodo causanc clasificacionnc decisionfinal descripcionimpactonc efectofechaentrega essuministradorad firmaaprobacionrepresentantesumnombre firmaaprobacionrespcalidadnombre firmaaprobacionrespdisenionombre firmaaprobacionrespingenierianombre firmaaprobacionrespproduccionnombre iddatoscdca identificacionautoridaddiseno identificacionmaterial idsolicitud impactocoste nombrefirmantefinal numcontrato numplanoespecificacion numserielote observacionesfinales observacionesrac raccodigo racnombre refdesviacionesprevias refsuministrador requieremodificacioncontrato suministradornombredir",
+    "SELECT condor_legacy.tbdatoscdcasub":
+      "afectaapariencia afectafiabilidad afectaintercambiabilidad afectamantenibilidad afectamedioambiente afectaotros afectaprestaciones afectaseguridad afectavidautil cantidadperiodo causanc clasificacionnc decisionfinal descripcionimpactonc efectofechaentrega essubsuministradorad firmaaprobacionrepresentantesumnombre firmaaprobacionrespcalidadnombre firmaaprobacionrespdisenionombre firmaaprobacionrespingenierianombre firmaaprobacionrespproduccionnombre iddatoscdcasub identificacionautoridaddiseno identificacionmaterial idsolicitud impactocoste nombrefirmantefinal numplanoespecificacion numserielote observacionesfinales observacionesrac observacionesracdelegador raccodigo racnombre racnombredelegador refdesviacionesprevias refsubsuministrador refsuministrador requieremodificacioncontrato subsuministradornombredir suministradorprincipalnombredir",
     "SELECT condor_legacy.tbdatospc":
       "cambioafectaamaterial decisionfinal denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio firmaoficinatecnicanombre firmarepsuministradornombre iddatospc idsolicitud impactoclasificacion incidenciacoste incidenciafiabilidad incidenciafuncionamientofuncion incidenciaintercambiabilidad incidenciamantenibilidad incidenciaplazo incidenciaseguridad incidenciavidautilalmacen motivoaumentarnacionalizacion motivocorregirdeficiencias motivomejorarcapacidad motivomejorarcosteeficacia motivomejorarfiabilidad motivomejorarseguridad motivootros motivootrosdetalle nombreautoridaddiseno nombrefirmantefinal numplanoespecificacion objetocontrato obsaprobacionautoridaddiseno obsdecisionfinal observacionesrac raccodigo racnombre refcontratoinspeccionoficial refsuministrador suministradornombredir",
     "SELECT condor_legacy.tbdatospcsub":
