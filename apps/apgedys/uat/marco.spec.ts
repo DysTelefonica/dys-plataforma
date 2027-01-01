@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { captura, DESPLIEGUE_UAT, test, titulo } from "./ayudas.js";
+import { captura, conLetraAncha, DESPLIEGUE_UAT, test, titulo } from "./ayudas.js";
 
 const cambio = (p: Page) =>
   p.getByRole("button", { name: "Cambiar de aplicación. Está en APGEDYS" });
@@ -88,6 +88,14 @@ test(titulo("MA04"), async ({ page: p, abrir }) => {
     expect(recortado, `nombre recortado a ${width}`).toBe(false);
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await captura(p.locator("header.top"), "MA04", `-nombre-${width}`);
+  }
+  await conLetraAncha(p);
+  for (const width of [360, 390, 1366]) {
+    await p.setViewportSize({ width, height: 768 });
+    expect(
+      await p.evaluate(() => document.documentElement.scrollWidth),
+      `con letra ancha a ${width}`,
+    ).toBeLessThanOrEqual(width);
   }
   puerta.marco = "contesta";
   await p.reload();
