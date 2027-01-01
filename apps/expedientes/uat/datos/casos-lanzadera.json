@@ -52,7 +52,7 @@
     "pasos": [
       "Entra en la Lanzadera de prueba como una persona sin permisos de Expedientes y ábrelo."
     ],
-    "esperado": "Se lee «No ha podido entrar en Expedientes» y «No tienes acceso a Expedientes.», con un enlace para volver a la Lanzadera.",
+    "esperado": "Se lee «No ha podido entrar en Expedientes» y «No tiene acceso a Expedientes.», con un enlace para volver a la Lanzadera.",
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {

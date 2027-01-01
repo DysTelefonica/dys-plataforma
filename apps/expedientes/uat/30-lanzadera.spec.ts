@@ -126,7 +126,7 @@ test(titulo("LU04"), async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "No ha podido entrar en Expedientes" }),
   ).toBeVisible();
-  await expect(page.getByText("No tienes acceso a Expedientes.")).toBeVisible();
+  await expect(page.getByText("No tiene acceso a Expedientes.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Volver a la Lanzadera" })).toHaveAttribute(
     "href",
     "/",
