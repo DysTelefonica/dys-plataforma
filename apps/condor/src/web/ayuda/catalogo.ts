@@ -33,7 +33,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       captura(
         "inicio.webp",
         "Pantalla de inicio de Condor con el menú lateral y las tarjetas de gestión",
-        "La pantalla «Inicio», con el menú lateral según su perfil, las secciones abiertas y las próximas.",
+        "La pantalla «Inicio», con el menú lateral y las secciones de su perfil.",
       ),
     ],
     pasos: [
@@ -44,11 +44,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
-      "Las secciones marcadas como «Próximamente» todavía no se pueden abrir. Se activarán de forma progresiva.",
+      "Con el perfil Administrador, «Administración» tiene además el «Registro de cambios» y el «Registro de errores».",
+      "Las demás secciones se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "713e6cfde963",
-      "src/web/Menu.tsx": "b2b22a9ad3e5",
+      "src/web/Inicio.tsx": "4c64bc305b7d",
+      "src/web/Menu.tsx": "45e3691b929c",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
     },
   },
@@ -294,11 +295,61 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     },
   },
   {
+    id: "consultar-registros",
+    titulo: "Consultar los registros de cambios y de errores",
+    resumen: "Cómo buscar en los dos registros, ver una línea entera y copiar sus textos.",
+    categoria: "como-hacer",
+    rutas: ["/registros/cambios", "/registros/errores"],
+    roles: ["administrador"],
+    palabrasClave: [
+      "administracion",
+      "registro de cambios",
+      "registro de errores",
+      "auditoria",
+      "log",
+      "usuario",
+      "tabla",
+      "modulo",
+      "procedimiento",
+      "suplantado",
+      "copiar",
+    ],
+    capturas: [
+      captura(
+        "registros.webp",
+        "Registro de cambios de Condor con los filtros arriba y la tabla de cambios debajo",
+        "El registro de cambios, con sus filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "En el menú lateral, dentro de «Administración», abra «Registro de cambios» o «Registro de errores».",
+      "Elija el usuario y la tabla, o el usuario y el módulo: se aplican al momento y se suman.",
+      "En los cambios, escriba el «ID Registro»; en los errores, parte del nombre del procedimiento. Después pulse «Buscar».",
+      "Pulse una línea para ver su detalle. Con el teclado, sitúese en su fecha y pulse Intro.",
+      "Para copiar un texto largo entero, sitúese en su cuadro, pulse Ctrl+A y después Ctrl+C. Se copia con sus saltos de línea.",
+      "Pulse «Cerrar», o la tecla Escape, para volver a la lista. «Quitar filtros» la deja completa.",
+    ],
+    contenido: [
+      "Los dos registros empiezan por lo más reciente. «N/A» indica que falta el dato, y «…», que el texto sigue en el detalle.",
+      "«ID Registro» es el número interno de la fila que se cambió, dentro de su tabla. Si no es un número válido, un aviso lo dice junto al campo y la lista no sale hasta que lo corrija.",
+      "«Suplantado por» es la persona que actuaba en nombre del usuario. En los errores puede faltar aunque la hubiera, porque no siempre se guardó.",
+      "Los registros pueden contener datos personales y rutas internas: revise el texto antes de copiarlo fuera de Condor.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla. El detalle no tiene dirección propia.",
+      "Los registros son solo de consulta. En «Administración» todavía no está disponible la búsqueda de expedientes.",
+    ],
+    revisado: {
+      "src/web/registros/PaginaRegistro.tsx": "1c76216fc2f1",
+      "src/web/registros/FiltrosRegistro.tsx": "21c3fbb922da",
+      "src/web/registros/TablaRegistro.tsx": "dcd95c407a23",
+      "src/web/registros/DetalleRegistro.tsx": "a21de1e69735",
+    },
+  },
+  {
     id: "perfiles-y-acceso",
     titulo: "Perfiles y acceso en Condor",
     resumen: "Qué perfiles acceden a la aplicación: Administrador, Calidad y Técnico.",
     categoria: "explicacion",
-    rutas: ["/", "/ayuda"],
+    rutas: ["/", "/registros/cambios", "/registros/errores", "/ayuda"],
     palabrasClave: [
       "perfiles",
       "roles",
@@ -310,12 +361,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
+      "La aplicación distingue tres perfiles: «Administrador» (todas las solicitudes y, en «Administración», los registros de cambios y de errores, que los demás perfiles no pueden abrir), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "ffaa18f837b2",
+      "src/web/App.tsx": "51bd2a5a4c60",
     },
   },
   {
@@ -348,6 +399,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Registros de cambios y de errores",
+    resumen:
+      "Con el perfil Administrador ya puede consultarlos, filtrarlos y ver cada línea entera.",
+  },
   {
     fecha: "2027-01",
     titulo: "Ficha de la petición y de su expediente",
@@ -413,6 +470,8 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/peticiones", "Peticiones de sub-suministradores"],
   ["/peticiones/:id", "Ficha de la petición"],
   ["/expedientes/:id", "Ficha del expediente"],
+  ["/registros/cambios", "Registro de cambios"],
+  ["/registros/errores", "Registro de errores"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

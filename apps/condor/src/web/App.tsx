@@ -8,6 +8,8 @@ import { PaginaExpediente } from "./expedientes/PaginaExpediente";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { PaginaPeticiones } from "./peticiones/PaginaPeticiones";
+import { CAMBIOS, ERRORES } from "./registros/definiciones";
+import { PaginaRegistro } from "./registros/PaginaRegistro";
 import { SesionCaducada } from "./SesionCaducada";
 import { PaginaSolicitudes } from "./solicitudes/PaginaSolicitudes";
 
@@ -43,6 +45,15 @@ export function App() {
               <Route path="/peticiones" element={<PaginaPeticiones caducada={caducada} />} />
               <Route path="/peticiones/:id" element={<PaginaPeticiones caducada={caducada} />} />
               <Route path="/expedientes/:id" element={<PaginaExpediente caducada={caducada} />} />
+              {/* With a key, nothing of one log stays when going to the other. */}
+              <Route
+                path="/registros/cambios"
+                element={<PaginaRegistro key="cambios" registro={CAMBIOS} caducada={caducada} />}
+              />
+              <Route
+                path="/registros/errores"
+                element={<PaginaRegistro key="errores" registro={ERRORES} caducada={caducada} />}
+              />
               <Route
                 path="/ayuda"
                 element={
