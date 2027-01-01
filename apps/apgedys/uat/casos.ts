@@ -98,4 +98,10 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Selector de modo oscuro compartido",
     criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
   },
+  {
+    id: "IN01",
+    titulo: "Inicio con los ámbitos técnico y económico",
+    criterio:
+      "Cada perfil ve los dos bloques con sus cuatro áreas en «Próximamente», en dos columnas a 1366 y en una a 360 y 390, sin desplazamiento horizontal.",
+  },
 ];

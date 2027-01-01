@@ -467,6 +467,23 @@ a.tarjeta:hover {
   font-size: 12px;
   color: var(--muted);
 }
+/* Search results: twelve columns, compact on desktop and one card per project on narrow screens */
+.tabla-gestiones {
+  font-size: 13px;
+}
+.tabla-gestiones th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.tabla-gestiones th,
+.tabla-gestiones td {
+  padding: 8px 6px;
+  overflow-wrap: break-word;
+}
+.tabla-gestiones .fecha {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
 
 /* Direction A: Split-pane Risk Tree */
 .arbol-shell {
@@ -1322,19 +1339,40 @@ a.tarjeta:hover {
   color: var(--muted);
   cursor: not-allowed;
 }
+@media (max-width: 900px) {
+  .tabla-gestiones,
+  .tabla-gestiones tbody {
+    display: block;
+  }
+  .tabla-gestiones thead {
+    display: none;
+  }
+  .tabla-gestiones tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabla-gestiones td {
+    border-bottom: 0;
+  }
+  .tabla-gestiones td::before {
+    content: attr(data-etiqueta);
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .filtros-bar .campo {
+    flex: 1 1 100%;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 620px) {
   .tarjetas {
     grid-template-columns: minmax(0, 1fr);
   }
   .tarjetas .doble {
     grid-column: auto;
-  }
-}
-
-/* The two person filters take the full width on narrow screens, however long the name. */
-@media (max-width: 900px) {
-  .filtros-bar .campo {
-    flex: 1 1 100%;
-    grid-template-columns: minmax(0, 1fr);
   }
 }

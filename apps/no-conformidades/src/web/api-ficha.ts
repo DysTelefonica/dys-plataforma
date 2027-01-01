@@ -7,7 +7,7 @@ import {
 import type { BaseBorradoAccion, BaseBorradoTarea } from "../shared/borrado-acciones-proyecto";
 import type { ValoresControl } from "../shared/control-eficacia";
 import type { DocumentoEliminado } from "../shared/documentos-proyecto";
-import { documentoSchema } from "../shared/ficha-proyecto";
+import { documentoSchema, riesgosExpedienteSchema } from "../shared/ficha-proyecto";
 import type { Me } from "../shared/me";
 import type { NcVinculadas } from "../shared/notas-borrado-proyecto";
 import {
@@ -148,6 +148,8 @@ export const borrarDocumento = (me: Me, nc: Cual, documento: number, base: strin
 
 export const fetchVinculadas = (nc: number, signal?: AbortSignal) =>
   pedir<NcVinculadas>(`${de(nc)}/vinculadas`, vinculadasSchema, signal);
+export const fetchRiesgos = (nc: number, signal?: AbortSignal) =>
+  pedir(`${de(nc)}/riesgos`, riesgosExpedienteSchema, signal);
 export const marcarBorrada = (me: Me, nc: Cual, motivo: string) =>
   escribir(me, "POST", `${de(nc)}/borrado`, { motivo }, guardadaSchema);
 export const habilitar = (me: Me, nc: Cual) =>

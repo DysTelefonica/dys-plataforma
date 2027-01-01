@@ -57,7 +57,7 @@ test(titulo("D13"), async ({ page }) => {
       "0",
       "0",
       "0",
-      "0",
+      "-1",
       "0",
       "0",
       "Usuario dado de alta desde Expedientes por Tramitadora 01",

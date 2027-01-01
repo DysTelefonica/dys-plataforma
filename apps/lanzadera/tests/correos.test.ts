@@ -66,7 +66,7 @@ describe("encolar un mensaje de la Lanzadera (B3)", () => {
     expect(filas).toEqual([
       {
         aplicacion: "Lanzadera",
-        originador: "",
+        originador: null,
         destinatarios: "uno@ejemplo.invalid;dos@ejemplo.invalid",
         destinatariosconcopia: null,
         destinatariosconcopiaoculta: "oculta@ejemplo.invalid",
@@ -76,6 +76,17 @@ describe("encolar un mensaje de la Lanzadera (B3)", () => {
         fechagrabacion: expect.stringMatching(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/),
       },
     ]);
+  });
+
+  it.each([
+    ["el usuario de red, sin espacios en los extremos", " uprueba01 ", "uprueba01"],
+    ["hasta 50 caracteres, los que admite la columna", "u".repeat(51), "u".repeat(50)],
+    ["nada si está en blanco", "  ", null],
+    ["nada si la persona no lo tiene", null, null],
+  ])("en el originador va %s", async (_caso, originador, guardado) => {
+    const asunto = `Asunto ${azar()}`;
+    await poner(REALES, { para: "uno@ejemplo.invalid", originador, asunto, cuerpo: "Cuerpo" });
+    expect((await filasDe(asunto)).map((f) => f.originador)).toEqual([guardado]);
   });
 
   it("sin CORREO_COPIA_OCULTA no lleva copia oculta", async () => {

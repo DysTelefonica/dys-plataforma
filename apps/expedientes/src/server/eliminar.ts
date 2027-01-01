@@ -13,7 +13,7 @@ import {
 
 /*
  * Eliminación de un expediente (botón Eliminar bajo cada lista de la búsqueda). Calca
- * ExpedienteOperaciones.Eliminar (:2089-2200) y MotivoEliminarNoOK (:2203-2264):
+ * ExpedienteOperaciones.Eliminar (:2089-2200) y MotivoEliminarNoOK (:2438-2515):
  *  - borrado duro, en una transacción, de las 12 tablas y en este orden (:2133-2175);
  *  - nada más: no escribe TbUltimoCambio ni avisa a E2E (Eliminar no llama a RegistrarUltimoCambio
  *    ni a NotificarCambioE2E), no toca TbE2EEnlaces/TbE2ECola, y no borra ni actualiza filas de otras
@@ -55,20 +55,20 @@ const TABLAS = [
   "tbexpedientes",
 ] as const;
 
-/** Los textos de `MotivoEliminarNoOK` (:2203-2264) de las cuatro aplicaciones que mira el Access, que se conservan al listar sus elementos. */
+/** Lo que encabeza las líneas de cada aplicación: los textos de `MotivoEliminarNoOK` (:2438-2515) y el de E2E. */
 const MOTIVOS: Partial<Record<Aplicacion, string>> = {
   AGEDYS: "Este expediente está vinculado a los DPDs: ",
   "Gestión de Riesgos": "Este expediente tiene Gestiones de Riesgo asociadas: ",
   HPS: "Este expediente está en uso por usuarios de HPS: ",
   "No Conformidades": "Este expediente tiene No Conformidades asociadas: ",
+  Automatización: "Este expediente tiene en E2E: ",
 };
 
 const filas = (n: number) => `${n} ${n === 1 ? "fila" : "filas"}`;
 
 /**
  * El rechazo por uso: una línea con todas las aplicaciones y sus filas y, debajo, lo que el Access listaría de cada
- * una (en su orden: DPDs, riesgos, HPS, no conformidades). A diferencia del Access, que se detiene en la primera
- * aplicación con elementos, no oculta las demás.
+ * una (en su orden: DPDs, riesgos, HPS, no conformidades y E2E).
  */
 function motivoExterno(usos: UsoAplicacion[]): string | null {
   if (usos.length === 0) return null;
@@ -126,9 +126,9 @@ export function registrarEliminar(
         const fila = rows[0];
         if (!fila) throw new Rechazo(404, NO_ENCONTRADO);
 
+        // Uno que es su propio padre no deriva de sí mismo (como en cambiar-tipo.ts).
         const derivados = await sql`SELECT 1 FROM expedientes_legacy.tbexpedientes
-          WHERE idexpedientepadre = ${id} LIMIT 1`.execute(trx);
-        if (derivados.rows.length) throw new Rechazo(409, DERIVADOS);
+          WHERE idexpedientepadre = ${id} AND idexpediente <> ${id} LIMIT 1`.execute(trx);
 
         // Con la fila bloqueada y en esta misma transacción: ninguna acción de la web puede enlazar el
         // expediente entre la comprobación y el borrado. Las otras aplicaciones no bloquean esta fila, pero sus 11
@@ -165,8 +165,13 @@ export function registrarEliminar(
             throw new Rechazo(503, NO_COMPROBABLE(error.aplicacion));
           }
         };
+        // Como `MotivoEliminarNoOK` (:2438-2515): todos los motivos a la vez, primero los derivados.
         const externo = motivoExterno(await comprobarUso());
-        if (externo) throw new Rechazo(409, externo);
+        const motivos = [
+          ...(derivados.rows.length ? [DERIVADOS] : []),
+          ...(externo ? [externo] : []),
+        ];
+        if (motivos.length) throw new Rechazo(409, motivos.join("\n"));
 
         await sql`SAVEPOINT baja_expediente`.execute(trx);
         try {

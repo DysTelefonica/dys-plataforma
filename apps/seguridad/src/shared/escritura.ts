@@ -11,11 +11,15 @@ import {
 /** Header required by `@dys/identidad` to confirm write operations while acting as another user. */
 export const CABECERA_CONFIRMAR_ACTUAR = "X-Confirmar-Actuar";
 
-/** Machine-readable code returned with `409 Conflict` when deleting a record with dependencies. */
+/** Code of the `409 Conflict` when the record to delete does not have the confirmed attachments and relations. */
 export const CODIGO_CONFLICTO_DEPENDENCIAS = "registro_con_dependencias";
 
 /** What the edit answers when nothing changes: nothing is written, as in the legacy application. */
 export const SIN_CAMBIOS = "Ningún cambio que registrar.";
+
+/** Who writes is stored with each record, always by the network user. */
+export const SIN_USUARIO_DE_RED =
+  "No se puede guardar: su cuenta no tiene usuario de red. Pida a la administración de la Lanzadera que lo complete.";
 
 const PATRON_FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -261,6 +265,15 @@ export function validarEdicion(
     },
   };
 }
+
+const recuentoConfirmado = z.string().regex(/^\d+$/).transform(Number).default(0);
+
+/** Query of `DELETE /api/registros/:idTipo/:id`: the counts the person has seen and confirmed. */
+export const consultaBajaRegistroSchema = z.object({
+  adjuntos: recuentoConfirmado,
+  relaciones: recuentoConfirmado,
+});
+export type RecuentosBaja = z.infer<typeof consultaBajaRegistroSchema>;
 
 export const conflictoBajaSchema = z.object({
   error: z.string(),

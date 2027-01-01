@@ -3,6 +3,7 @@ import { tieneAcceso } from "@dys/identidad/permisos";
 import type { Kysely, Transaction } from "kysely";
 import { AMBITOS, type AplicacionAmbito, ambitosDe } from "../shared/ambitos.js";
 import { MAX_TOKENS_VIVOS, PREFIJO_DYS } from "../shared/tokens.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
@@ -15,17 +16,19 @@ export type MotivoDeRetirada = "propietario" | "administrador" | "contrasena" | 
 /**
  * Las aplicaciones del catálogo que se ofrecen a una persona: las que ella abre (`tieneAcceso` en alguna aplicación
  * para el tablero, que es de servicios comunes, como en el pase; en esa aplicación para las demás) y, si administra a
- * todas las personas, también Personas y Permisos. Una persona que no está activa no tiene nada. Las partes que la
- * instalación apaga siguen en el catálogo, no disponibles; una aplicación sin ninguna disponible tampoco lo está.
+ * todas las personas, también Personas y Permisos. Una persona que no está activa no tiene nada, y una aplicación sin
+ * fila en `tbaplicaciones` no se ofrece a nadie, como en el menú. Las partes que la instalación apaga siguen en el
+ * catálogo, no disponibles; una aplicación sin ninguna disponible tampoco lo está.
  */
 export async function catalogoDe(
   db: Kysely<Database>,
   correo: string,
   apagadas: ReadonlySet<string>,
 ): Promise<AplicacionAmbito[]> {
-  const [persona, filas] = await Promise.all([
+  const [persona, filas, sinFila] = await Promise.all([
     personaLegacyDe(db, correo),
     permisosLegacyDe(db, correo),
+    aplicacionesSinFila(db),
   ]);
   if (!persona?.activa) return [];
   const permisosDe = new Map(filas.map((f) => [f.idAplicacion, f.permisos]));
@@ -36,6 +39,7 @@ export async function catalogoDe(
     }).map((a) => a.clave),
   );
   const ofrecida = (a: AplicacionAmbito) => {
+    if (sinFila.some((s) => s.clave === a.clave)) return false;
     if (a.soloAdministracion) return persona.esAdministrador;
     if (persona.esAdministrador) return true;
     return a.clave === "tablero" ? entra.size > 0 : entra.has(a.clave);

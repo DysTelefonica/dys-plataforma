@@ -38,9 +38,9 @@ describe("configuración de los anexos", () => {
     }
   });
 
-  it("PRESERVE: la configuración existente no cambia (E2E_CARPETA_ENTRADA y puerto)", () => {
-    const c = loadConfig({ ...BASE, E2E_CARPETA_ENTRADA: "/e2e", PORT: "9000" });
-    expect(c.carpetaEntradaE2E).toBe("/e2e");
-    expect(c.port).toBe(9000);
+  it("E2E_CARPETA_ENTRADA, donde siga puesta, se ignora: la configuración es la misma que sin ella", () => {
+    const env = { ...BASE, PORT: "9000" };
+    expect(loadConfig({ ...env, E2E_CARPETA_ENTRADA: "/e2e" })).toEqual(loadConfig(env));
+    expect(loadConfig(env).port).toBe(9000);
   });
 });

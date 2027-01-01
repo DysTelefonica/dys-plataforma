@@ -7,7 +7,13 @@ SELECT s.nspname || '.' || t.relname AS tabla, json_build_object(
       'tipo', format_type(a.atttypid, a.atttypmod),
       'nulo', NOT a.attnotnull,
       'defecto', pg_get_expr(d.adbin, d.adrelid),
-      'identidad', CASE a.attidentity WHEN 'd' THEN 'BY DEFAULT' WHEN 'a' THEN 'ALWAYS' END
+      'identidad', (
+        SELECT format('%s AS %s START %s INCREMENT %s MIN %s MAX %s CACHE %s %s',
+          CASE a.attidentity WHEN 'd' THEN 'BY DEFAULT' ELSE 'ALWAYS' END, q.seqtypid::regtype, q.seqstart,
+          q.seqincrement, q.seqmin, q.seqmax, q.seqcache, CASE WHEN q.seqcycle THEN 'CYCLE' ELSE 'NO CYCLE' END)
+        FROM pg_sequence q
+        WHERE a.attidentity <> ''
+          AND q.seqrelid = pg_get_serial_sequence(format('%I.%I', s.nspname, t.relname), a.attname)::regclass)
     ) ORDER BY a.attnum)
     FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
     WHERE a.attrelid = t.oid AND a.attnum > 0 AND NOT a.attisdropped),

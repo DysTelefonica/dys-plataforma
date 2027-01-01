@@ -15,6 +15,7 @@ import {
   type PaginaNcAuditoria,
   paginaNcAuditoriaSchema,
 } from "../shared/auditorias";
+import { CABECERA_CONFIRMAR } from "../shared/confirmar";
 import {
   type EdicionNc,
   edicionSchema,
@@ -100,27 +101,36 @@ export const pedir = async <T>(
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
 /**
- * Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). Un formulario
- * va como tal, con sus ficheros; lo demás, como JSON; y sin `cuerpo`, sin nada.
+ * Toda escritura. Actuando como otra persona va confirmada: si no, el servidor la rechaza (428). Si pide confirmar algo
+ * más, se pregunta con `me.preguntar` y se repite. Un formulario va como tal, con sus ficheros; lo demás, como JSON; y sin
+ * `cuerpo`, sin nada.
  */
 export async function escribir<T>(
-  me: Me,
+  me: Me & { preguntar?: (que: string) => Promise<boolean> },
   method: "POST" | "PUT" | "DELETE",
   ruta: string,
   cuerpo: unknown,
   esquema: { parse: (dato: unknown) => T },
+  confirmado: unknown[] = [],
 ): Promise<T> {
   const formulario = cuerpo instanceof FormData;
   const headers = new Headers(
     formulario || cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
   );
   if (me.suplantacion?.modo === "actuar") headers.set("X-Confirmar-Actuar", "1");
-  const respuesta = await responder(ruta, {
-    method,
-    headers,
-    body: formulario ? cuerpo : JSON.stringify(cuerpo),
-  });
-  return esquema.parse(await respuesta.json());
+  if (confirmado.length > 0) headers.set(CABECERA_CONFIRMAR, confirmado.join(","));
+  const body = formulario ? cuerpo : JSON.stringify(cuerpo);
+  try {
+    return esquema.parse(await (await responder(ruta, { method, headers, body })).json());
+  } catch (error) {
+    const falta = error instanceof ErrorApi && error.codigo === "sin-confirmar" && error;
+    if (!falta || !me.preguntar) throw error;
+    if (!(await me.preguntar(falta.texto ?? ""))) {
+      throw new ErrorApi(409, undefined, "No se ha guardado ningún cambio.");
+    }
+    const todo = [...confirmado, falta.cuerpo.confirmar];
+    return escribir(me, method, ruta, cuerpo, esquema, todo);
+  }
 }
 
 /** El fichero de un documento. `base`: `nc-proyecto` o `nc-auditoria`. */
@@ -178,13 +188,15 @@ export const fetchInicioVinculada = (id: string, signal?: AbortSignal) =>
     inicioVinculadaSchema,
     signal,
   );
-export const crearVinculada = (me: Me, original: number, alta: AltaVinculada) =>
+/** Si la original está borrada, la pantalla ya lo ha dicho: va confirmado. */
+export const crearVinculada = (me: Me, de: InicioVinculada["original"], alta: AltaVinculada) =>
   escribir<AltaCreada>(
     me,
     "POST",
-    `/api/nc-proyecto/${original}/vinculada`,
+    `/api/nc-proyecto/${de.id}/vinculada`,
     alta,
     altaCreadaSchema,
+    de.borrada ? ["borrada"] : [],
   );
 
 export const fetchFichaNc = (id: string, signal?: AbortSignal) =>

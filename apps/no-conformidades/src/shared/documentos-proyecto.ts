@@ -29,7 +29,8 @@ export const MAX_BYTES_DOCUMENTO = 50 * 1024 * 1024;
 export const MENSAJES_DOCUMENTO = {
   sinTitulo: "Escriba el título",
   largo: "No puede pasar de 255 caracteres",
-  repetido: "Ya hay otro documento con ese título",
+  /** `donde`: «en la no conformidad», «en la tarea 1.2»… */
+  repetido: (donde: string) => `Ya hay otro documento con ese título ${donde}`,
   igual: "Es el mismo título que ya tiene",
   sinFichero: "Elija un fichero",
   extension: `Ese tipo de fichero no se admite. Se admiten: ${EXTENSIONES_DOCUMENTO.join(", ")}`,

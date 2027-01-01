@@ -330,6 +330,22 @@ describe("write routes without DB (auth, CSRF, param validation, 503)", () => {
     }
   });
 
+  it("returns 400 when a confirmed count is not a non-negative integer", async () => {
+    const headers = await conPase();
+    for (const nombre of ["adjuntos", "relaciones"]) {
+      for (const valor of ["-1", "1.5", "abc", "", "1e3", "%201", `1&${nombre}=2`]) {
+        const consulta = `${nombre}=${valor}`;
+        const res = await app.inject({
+          method: "DELETE",
+          url: `/api/registros/11/1?${consulta}`,
+          headers,
+        });
+        expect(res.statusCode, consulta).toBe(400);
+        expect(res.json()).toEqual({ error: `Parámetros no válidos: ${nombre}.` });
+      }
+    }
+  });
+
   it("returns 503 without DB on POST, PUT, and DELETE", async () => {
     const headers = await conPase();
     expect(
@@ -442,7 +458,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
     try {
       for (const [permisos, usuarioRed] of [
         [{ EsUsuarioAdministrador: true }, "prueba01"],
-        [{ EsUsuarioTecnico: true }, null],
+        [{ EsUsuarioTecnico: true }, "prueba02"],
       ] as const) {
         const headers = {
           [CABECERA_PASE]: await firmarPase(claves, permisos, { usuario_red: usuarioRed }),
@@ -475,8 +491,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       expect(inserts[0]?.parameters).toContain("prueba01");
       expect(inserts[0]?.parameters).toContain("Sí");
       expect(inserts[0]?.parameters).toContain("No");
-      // Fallback to nombre when usuario_red is null
-      expect(inserts[1]?.parameters).toContain("Persona Prueba01");
+      expect(inserts[1]?.parameters).toContain("prueba02");
 
       // D106: audit log contains ONLY opaque IDs; zero asunto, notas, field values, names, or emails
       const eventos = lineas
@@ -575,6 +590,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       if (sqlText.includes("FOR UPDATE")) {
         return { rows: estado.existe ? [{ id: 5 }] : [] };
       }
+      if (sqlText.includes("DELETE FROM")) return { rows: [] };
       if (sqlText.includes("FROM seguridad_legacy.tb0adjuntos")) {
         return { rows: [{ total: estado.adjuntos }] };
       }
@@ -604,7 +620,7 @@ describe("write routes with simulated DB (CRUD, roles, impersonation, D106 audit
       expect(eventos).toHaveLength(1);
       expect(eventos[0]).toMatchObject({
         user: { id: "42" },
-        details: { tipo_id: 11, registro_id: 5 },
+        details: { tipo_id: 11, registro_id: 5, adjuntos: 0, relaciones: 0 },
       });
 
       // Missing -> 404

@@ -214,7 +214,7 @@ describe("alta de un usuario nuevo", () => {
       usuarioimborrable: 0,
       passwordnuncacaduca: 0,
       mantenerlanzaderaabierta: 0,
-      tienequecambiarlacontrasenia: 0,
+      tienequecambiarlacontrasenia: -1,
       permisosasignados: 0,
       paratareasprogramadas: 0,
       observaciones: `Usuario dado de alta desde Expedientes por ${tramitadoraNombre}`,

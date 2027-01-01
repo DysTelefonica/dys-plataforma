@@ -281,7 +281,13 @@ it("personas y permisos de la Lanzadera: lectura, escritura en 202, puerta bloqu
   const datosAntes = await con(tokenAdmin, `/api/admin/personas/${id}/datos`);
   expect(datosAntes.estado, datosAntes.texto).toBe(200);
   const anterior = json(datosAntes).datos;
-  const nuevo = { ...anterior, telefono: "910 555 001" };
+  // La orden que da de alta a la administradora no pide estos dos datos, y sin ellos no se guarda ningún cambio.
+  const nuevo = {
+    ...anterior,
+    telefono: "910 555 001",
+    matricula: "M-0001",
+    usuarioRed: "uprueba01",
+  };
 
   // La escritura con token nunca aplica directamente: queda pendiente (202).
   const pedida = await con(tokenAdmin, `/api/admin/personas/${id}/datos`, {

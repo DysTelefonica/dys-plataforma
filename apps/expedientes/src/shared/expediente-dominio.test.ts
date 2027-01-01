@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_TITULO } from "./estados.js";
 import {
+  AM_GUARDADO_CON_PADRE,
   type CabeceraExpediente,
   type ContextoMotivoNoOK,
   ESTADOS,
@@ -593,6 +594,12 @@ describe("motivoNoOK (MotivoNoOK:861-1100, cabecera)", () => {
     [{ esexpediente: "No" }, "Debe seleccionar un tipo (EsAM, EsLote, EsExpediente o EsBasado)"],
   ])("tipología %j: «%s»", (c, esperado) => {
     expect(motivo(c)).toBe(esperado);
+  });
+
+  it("un AM ya guardado con padre dice cómo quitárselo; en un alta, no", () => {
+    const am = { esam: "Sí", esexpediente: "No", idexpedientepadre: 4 };
+    expect(motivo(am, { inicial: { ...valida, ...am } })).toBe(AM_GUARDADO_CON_PADRE);
+    expect(motivo(am, { inicial: null })).toBe("Un Acuerdo Marco no puede tener padre");
   });
 
   it("un AM sin padre y un Lote con padre son válidos", () => {

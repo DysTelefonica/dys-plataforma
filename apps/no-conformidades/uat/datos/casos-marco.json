@@ -46,5 +46,13 @@
     "titulo": "Volver al inicio desde el menú",
     "criterio": "DADA cualquier persona, CUANDO pulsa «Inicio» en el menú, ENTONCES vuelve a la página de inicio de No Conformidades sin recargar.",
     "ref": "src/web/Menu.tsx"
+  },
+  {
+    "id": "MA07",
+    "area": "Aviso de entorno de pruebas",
+    "audiencia": "usuario",
+    "titulo": "En una instalación de pruebas, todas las páginas lo avisan",
+    "criterio": "DADA una instalación con ENTORNO_PRUEBAS=1, CUANDO cualquier persona abre cualquier página, también la ayuda y actuando como otra, ENTONCES bajo la cabecera dice que los datos no son reales, también al desplazarse, en oscuro, en 390 px y al imprimir, sin tapar los menús ni el campo en el que se escribe. «Ver como página» no lo lleva. Sin ENTORNO_PRUEBAS no aparece.",
+    "ref": "src/web/App.tsx · src/server/config.ts"
   }
 ]

@@ -57,7 +57,9 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/seguimiento`);
   await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
   await expect(p.getByRole("row", { name: /NC0007/ })).toContainText("Hace 1 día");
-  await expect(p.getByRole("row", { name: /NC0005/ })).toContainText("Hoy");
+  await expect(p.getByRole("row", { name: /NC0005/ })).toContainText(
+    /Pendiente de replanificar.*Hoy/,
+  );
   // El estado de la NC y el de la tarea, cada uno en su columna.
   await expect(p.getByRole("row", { name: /NC0007/ }).getByRole("cell")).toContainText([
     "NC0007",
@@ -236,4 +238,37 @@ test(titulo("SE08"), async ({ page: p, abrirConBase }) => {
   await expect.poll(() => enDireccion(p, "responsable")).not.toBeNull();
   expect(enDireccion(p, "vista")).toBe("revision");
   expect(enDireccion(p, "expediente")).toBeNull();
+});
+
+test(titulo("SE09"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(ADMINISTRADOR);
+  const abrir = p.getByRole("button", { name: "Buscar expediente" });
+  const panel = p.getByRole("region", { name: "Expediente", exact: true });
+  for (const [vista, antes, codigos] of [
+    ["tareas", 3, ["NC0016"]],
+    ["revision", 6, ["NC0013"]],
+  ] as const) {
+    await p.goto(`${url}/nc/seguimiento?vista=${vista}`);
+    await expect(p.locator("tbody tr")).toHaveCount(antes);
+    await abrir.click();
+    await p.keyboard.type("prueba");
+    await p.keyboard.press("Enter");
+    const elegir = panel.getByRole("button", { name: "Elegir PRUEBA DOS (EXP-PRUEBA-02)" });
+    await expect(elegir).toBeVisible();
+    await captura(p, "SE09", `-${vista}-a-claro`);
+    await p.emulateMedia({ colorScheme: "dark" });
+    await captura(p, "SE09", `-${vista}-b-oscuro`);
+    await p.setViewportSize({ width: 390, height: 1400 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "SE09", `-${vista}-c-390`);
+    await p.setViewportSize({ width: 1280, height: 720 });
+    await p.emulateMedia({ colorScheme: "light" });
+    await elegir.click();
+    await salen(p, [...codigos]);
+    await expect(chips(p)).toHaveText(["Expediente: PRUEBA DOS (EXP-PRUEBA-02)"]);
+    await expect(abrir).toBeFocused();
+  }
+  await p.goto(`${url}/nc/seguimiento-auditorias`);
+  await expect(campo(p, "Auditoría")).toBeVisible();
+  await expect(abrir).toHaveCount(0);
 });

@@ -83,7 +83,7 @@ describe("el menú lateral no cambia", () => {
         createElement(Lateral, { me, resumen: undefined, servicios }),
       ),
     );
-    expect(html).toContain("Tus aplicaciones");
+    expect(html).toContain("Sus aplicaciones");
     expect(html).toContain('<a href="/expedientes/">');
     expect(html).toContain("En Access");
     expect(html).not.toContain("apps-item");

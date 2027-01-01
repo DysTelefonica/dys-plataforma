@@ -99,7 +99,7 @@ export function Lateral({
   const bloqueado = enSoloLectura(me);
   return (
     <LateralComun etiqueta="Lanzadera">
-      <SeccionLateral titulo="Tus aplicaciones">
+      <SeccionLateral titulo="Sus aplicaciones">
         <li>
           <NavLink to="/" end>
             <Icon nombre="home" />
