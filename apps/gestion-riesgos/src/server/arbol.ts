@@ -31,6 +31,7 @@ import {
   resumirPublicabilidad,
   tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
+import { nombrarAutores } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -200,7 +201,7 @@ async function cargarArbol(
   const idsPc = planesPc.map((p) => p.idcontingencia);
 
   // Batch 4: PM and PC actions for those plans.
-  const [accionesPm, accionesPc] = await Promise.all([
+  const [accionesPm, accionesPc, nombreAutor] = await Promise.all([
     idsPm.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
@@ -219,6 +220,7 @@ async function cargarArbol(
           .orderBy("idaccioncontingencia", "asc")
           .execute()
       : Promise.resolve([]),
+    nombrarAutores(db, [edicionActiva.usuarioultimocambio]),
   ]);
 
   // Index anexos and edition evidence flags.
@@ -514,7 +516,7 @@ async function cargarArbol(
         anexos: anexosEdicion,
         suministradores: suministradoresEdicion.length,
         fechaUltimoCambio: fechaHoraIso(edicionActiva.fechaultimocambio),
-        usuarioUltimoCambio: edicionActiva.usuarioultimocambio,
+        usuarioUltimoCambio: nombreAutor(edicionActiva.usuarioultimocambio),
       },
       riesgos,
       publicabilidad,
