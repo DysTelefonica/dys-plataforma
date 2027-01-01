@@ -33,23 +33,68 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       captura(
         "inicio.webp",
         "Pantalla de inicio de Condor con el menú lateral y las tarjetas de gestión",
-        "La pantalla «Inicio», con el menú lateral según su perfil y el aviso de próximas secciones.",
+        "La pantalla «Inicio», con el menú lateral según su perfil, las secciones abiertas y las próximas.",
       ),
     ],
     pasos: [
-      "Use el menú lateral para abrir «Inicio», consultar las próximas secciones disponibles para su perfil o entrar en «Ayuda».",
+      "Use el menú lateral o las tarjetas de «Inicio» para abrir una sección. «Tareas pendientes» abre la misma lista que «Solicitudes» («Mis solicitudes» con el perfil Técnico), pero solo con lo pendiente.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» encontrará una vista general de las próximas pantallas de trabajo de Condor adaptadas a su perfil: «Solicitudes», «Peticiones a subcontratistas», «Consultas» y «Administración».",
-      "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
+      "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes y las tareas pendientes.",
+      "Las secciones marcadas como «Próximamente» todavía no se pueden abrir. Se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "4781259253fe",
-      "src/web/Menu.tsx": "8c839cf70fdf",
+      "src/web/Inicio.tsx": "3054674b0e1f",
+      "src/web/Menu.tsx": "b2b22a9ad3e5",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
+    },
+  },
+  {
+    id: "buscar-solicitudes",
+    titulo: "Buscar solicitudes",
+    resumen: "Cómo usar la lista de solicitudes, sus filtros y las tareas pendientes.",
+    categoria: "como-hacer",
+    rutas: ["/solicitudes"],
+    palabrasClave: [
+      "solicitudes",
+      "mis solicitudes",
+      "tareas pendientes",
+      "filtros",
+      "estado",
+      "tipo",
+      "suministrador",
+      "responsable",
+      "paginas",
+    ],
+    capturas: [
+      captura(
+        "solicitudes.webp",
+        "Lista de solicitudes de Condor con los filtros a la izquierda y la tabla de resultados",
+        "La lista de solicitudes, con los filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "Abra «Solicitudes» en el menú lateral. Con el perfil Técnico se llama «Mis solicitudes».",
+      "Escriba parte del código, del nemotécnico o del expediente y pulse «Buscar». Si escribe varias palabras, busca las solicitudes que las tienen todas.",
+      "Marque o elija los demás filtros: se aplican al momento y se suman. En «Estado» puede marcar varios.",
+      "Pulse «Quitar filtros» para volver a la lista completa.",
+      "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+    ],
+    contenido: [
+      "La lista empieza por las solicitudes creadas más recientemente y enseña su código, estado, tipo, nemotécnico, responsable técnico y responsable de calidad. «N/A» indica que falta el dato.",
+      "«Solo tareas pendientes» enseña lo pendiente para su perfil. Con Administrador y Calidad son todas, salvo las que están en desarrollo técnico y las aprobadas. Con Técnico son las que están en desarrollo técnico. Al marcarlo se quitan los estados elegidos.",
+      "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
+      "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "Todavía no se puede abrir una solicitud desde la lista.",
+    ],
+    revisado: {
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "0e9a37dfb9c4",
+      "src/web/solicitudes/FiltrosSolicitudes.tsx": "48b77f09ff9b",
+      "src/web/solicitudes/TablaSolicitudes.tsx": "ee9da93bf25b",
     },
   },
   {
@@ -69,12 +114,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (solicitudes, «Peticiones a subcontratistas» y «Consultas») y «Técnico» (solicitudes y «Consultas»).",
+      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes y «Peticiones a subcontratistas») y «Técnico» (las solicitudes de los expedientes de los que es responsable).",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "2e32e4da6890",
+      "src/web/App.tsx": "470e30280c03",
     },
   },
   {
@@ -108,6 +153,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
   {
+    fecha: "2027-01",
+    titulo: "Lista de solicitudes",
+    resumen: "Ya puede buscar y filtrar las solicitudes, y ver solo sus tareas pendientes.",
+  },
+  {
     fecha: "2026-12",
     titulo: "Armazón inicial de Condor con ayuda integrada",
     resumen:
@@ -134,6 +184,7 @@ export function soporteCondor(tablero: boolean): SoporteAyuda {
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
+  ["/solicitudes", "Solicitudes"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

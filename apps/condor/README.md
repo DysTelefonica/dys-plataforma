@@ -8,7 +8,7 @@ Solo con el pase firmado de la Lanzadera (aplicación `condor`, `IDAplicacion = 
 
 Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en `condor.auditoria` cada petición a `/api` y cada escritura, pero no los ficheros de la pantalla. Sin ella, las rechaza.
 
-`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina`, `porPagina` y los filtros avanzados: `tipo`, `estado` (uno o varios números: `3,8`), `responsableTecnico`, `responsableCalidad` y `suministrador` (números). Para no filtrar, omita el parámetro. Como en el Access, `soloPendientes` anula `estado`, y `soloMias`, siempre activo para el Técnico, anula los dos de responsable. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
+`GET /api/solicitudes` admite `q`, `soloPendientes`, `soloMias`, `pagina`, `porPagina` y los filtros avanzados: `tipo`, `estado` (uno o varios números: `3,8`), `responsableTecnico`, `responsableCalidad` y `suministrador` (números). Para no filtrar, omita el parámetro. Como en el Access, `soloPendientes` anula `estado`, y `soloMias`, siempre activo para el Técnico, anula los dos de responsable. Cualquier otro parámetro o valor responde 400. El Técnico solo recibe las suyas. Necesita `DATABASE_URL`: sin ella responde 503. La pantalla `/solicitudes` guarda sus filtros en la dirección con estos mismos nombres, pagina de 25 en 25 y descarta los valores que no valen. El rol de la base necesita los permisos de `config/permisos-rol.sql`.
 
 `GET /api/solicitudes/opciones` da a Administración y Calidad las opciones de los filtros, con número y nombre: `tipos`, `estados`, `responsablesTecnicos`, `responsablesCalidad` y `suministradores`. Al Técnico le responde 403: en el Access no tiene filtros avanzados.
 
@@ -50,7 +50,7 @@ pnpm --filter condor-web build
 pnpm --filter condor-web uat
 ```
 
-`test` necesita Docker: levanta un PostgreSQL desechable para `tests/bd/`. Sin Docker, `pnpm --filter condor-web exec vitest run --project sin-base`.
+`test` y `uat` necesitan Docker: cada uno levanta su PostgreSQL desechable. Sin Docker, `test` se queda en `pnpm --filter condor-web exec vitest run --project sin-base`.
 
 `DATABASE_URL=… pnpm --filter condor-web db:migrate` crea o actualiza el esquema propio `condor`. No toca los esquemas `*_legacy`. En el PostgreSQL común lo ejecuta un rol propio, dueño de `condor`, y nunca el de la aplicación, que podría borrar la auditoría. Después, quien administre la base aplica `config/permisos-rol.sql` al rol de la aplicación.
 
