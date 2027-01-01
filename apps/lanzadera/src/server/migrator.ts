@@ -61,7 +61,8 @@ export async function migrar<T>(
   { replica }: { replica: boolean },
 ): Promise<MigrationResultSet> {
   if (replica) {
-    const error = await comprobarReplica(db);
+    // Si ni siquiera se puede preguntar a la base, es un fallo como los demás: se devuelve, para que quede en el registro.
+    const error = await comprobarReplica(db).catch((e: unknown) => e);
     if (error) return { error };
   }
   const resultado = await migrateToLatest(db);
