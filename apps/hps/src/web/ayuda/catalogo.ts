@@ -66,7 +66,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "e3ee9948a74f",
+      "src/web/App.tsx": "25be203a7790",
     },
   },
   {

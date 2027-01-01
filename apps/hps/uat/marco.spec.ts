@@ -86,6 +86,7 @@ test(titulo("MA04"), async ({ page: p, abrir }) => {
 test(titulo("MA05"), async ({ page: p, abrir }) => {
   await p.goto(`${(await abrir({})).url}/hps/`);
   await expect(p.locator("header.top")).toHaveAttribute("data-despliegue", DESPLIEGUE_UAT);
+  await expect(p.getByRole("note", { name: "Entorno de pruebas" })).toHaveCount(0);
   const distintivo = p.locator(".top-despliegue");
   await expect(distintivo).toBeVisible();
   await expect(distintivo).toContainText("30/12 09:30");

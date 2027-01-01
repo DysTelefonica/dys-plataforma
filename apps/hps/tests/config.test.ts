@@ -37,6 +37,36 @@ it("APP_DESPLIEGUE se recorta y vacío queda sin definir", () => {
   ).toBe("2026-12-30T08:30:00Z");
 });
 
+describe("ENTORNO_PRUEBAS", () => {
+  it.each([
+    [undefined, false],
+    ["", false],
+    [" ", false],
+    ["0", false],
+    ["1", true],
+  ])("con %j, entornoPruebas es %j", (ENTORNO_PRUEBAS, esperado) => {
+    expect(loadConfig({ NODE_ENV: "test", ENTORNO_PRUEBAS }).entornoPruebas).toBe(esperado);
+  });
+
+  it.each(["true", "sí", "2"])("con %j no arranca", async (ENTORNO_PRUEBAS) => {
+    await expect(arrancar({ NODE_ENV: "test", ENTORNO_PRUEBAS })).rejects.toThrow(
+      "ENTORNO_PRUEBAS",
+    );
+  });
+
+  it("con «1» lo dice /api/me; con «0», la respuesta es la de siempre", async () => {
+    const persona = { nombre: "Persona de desarrollo", rol: "administrador", tablero: true };
+    for (const [ENTORNO_PRUEBAS, esperado] of [
+      ["1", { ...persona, entornoPruebas: true }],
+      ["0", persona],
+    ] as const) {
+      const app = await arrancar({ NODE_ENV: "test", ENTORNO_PRUEBAS });
+      expect((await app.inject({ url: "/api/me" })).json()).toEqual(esperado);
+      await app.close();
+    }
+  });
+});
+
 it("DATABASE_URL es opcional al arrancar y obligatoria en loadDatabaseUrl", () => {
   expect(loadConfig({ NODE_ENV: "test" }).databaseUrl).toBeUndefined();
   expect(loadConfig({ NODE_ENV: "test", DATABASE_URL: "  " }).databaseUrl).toBeUndefined();
