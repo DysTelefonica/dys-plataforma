@@ -12,10 +12,19 @@ import { textoEscrito } from "./texto.js";
 export const accionSchema = z.object({
   // El Access cambia los mismos caracteres que en la descripción de una NC (ACProyectoOperaciones.cls:135-136).
   accion: altaProyectoSchema.shape.descripcion,
-  /** El `valor` de uno de los jefes de proyecto que se ofrecen en el alta de una NC; "" si no tiene. */
+  /**
+   * El `valor` de uno de los jefes de proyecto que se ofrecen en el alta de una NC; "" si no tiene. En auditoría, el
+   * nombre de uno de los de Calidad o un `responsableEscrito`.
+   */
   responsable: z.string().trim().default(""),
   notas: textoEscrito.default(""),
 });
+/** El que se escribe a mano: en una línea, sin caracteres que no se ven y con lo que cabe en su columna. */
+export const responsableEscrito = z
+  .string("Elija o escriba el responsable")
+  .trim()
+  .max(255, "No puede pasar de 255 caracteres")
+  .regex(/^[^\p{C}\p{Zl}\p{Zp}]*$/u, "No puede llevar saltos de línea ni caracteres invisibles");
 export type ValoresAccion = z.infer<typeof accionSchema>;
 export type CampoAccion = keyof ValoresAccion;
 

@@ -12,11 +12,12 @@ import type {
   ValoresNcAuditoria,
 } from "../../src/shared/escritura-nc-auditoria.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
+import { enOrden } from "./orden.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
-type Quien = { sub?: string; permiso?: string; suplantacion?: object };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object; confirma?: string };
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const TECNICO = { sub: "1", permiso: "EsUsuarioTecnico" };
 const ACTUANDO = {
@@ -30,6 +31,11 @@ const PLAN = "Registrar Control de Eficacia";
 const EDICION = "Edición de NC de Auditoría";
 const APERTURA_TARDIA = "La fecha de apertura no puede ser posterior a la fecha prevista de cierre";
 const BORRADA = { error: "Está borrada. Para cambiarla, primero hay que habilitarla." };
+const SIN_CONFIRMAR = {
+  error: "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.",
+  codigo: "sin-confirmar",
+  confirmar: "borrada",
+};
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 let bd: BdTemporal;
@@ -59,12 +65,13 @@ const llamar = async (
   method: Metodo,
   url: string,
   payload?: object,
-  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
+  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion, confirma }: Quien = {},
 ) => {
   const headers = {
     [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
     "sec-fetch-site": "same-origin",
     "x-confirmar-actuar": "1",
+    ...(confirma && { "x-confirmar-cambio": confirma }),
   };
   const res = await app.inject({ method, url, headers, ...(payload && { payload }) });
   return { estado: res.statusCode, cuerpo: res.json() };
@@ -198,6 +205,7 @@ const seGuarda = async (id: number, cambios: object, cambiadas: Fila, respuesta:
       tipo: "NC",
       estadoAntes: suya.estado,
       estado: cambiadas.estado ?? suya.estado,
+      aviso: null,
       ...respuesta,
     },
   });
@@ -409,19 +417,30 @@ describe("el alta", () => {
     expect(altas.map((a) => a.cuerpo.numero).toSorted()).toEqual(["1", "2"]);
   });
 
-  it("a la vez que otra cambia a ese tipo: cada una recibe un número", async () => {
-    const auditoria = await nuevaAuditoria();
-    const id = await nueva({ idauditoria: auditoria, tipo: "OB" });
-    const { valores } = await abrir(id);
-    const [alta, cambio] = await aLaVez(
-      (trx) =>
-        sql`LOCK TABLE noconformidades_legacy.tbnoconformidadesauditoria IN SHARE MODE`.execute(
-          trx,
-        ),
-      () => [crear(auditoria, ALTA), guardar(id, valores, { tipo: "NC" })],
-    );
-    expect([alta?.estado, cambio?.estado]).toEqual([201, 200]);
-    expect([alta?.cuerpo.numero, cambio?.cuerpo.numero].toSorted()).toEqual(["1", "2"]);
+  it("a la vez que otra cambia a ese tipo: el alta toma el siguiente, y el cambio no mueve su número", async () => {
+    const lanzar = async (primeroElAlta: boolean) => {
+      const auditoria = await nuevaAuditoria();
+      const id = await nueva({ idauditoria: auditoria, tipo: "OB" });
+      const { valores } = await abrir(id);
+      const alta = () => crear(auditoria, ALTA);
+      const cambio = () => guardar(id, valores, { tipo: "NC" });
+      const respuestas = await enOrden(
+        db,
+        (trx) =>
+          sql`SELECT 1 FROM noconformidades_legacy.tbauditorias
+            WHERE idauditoria = ${auditoria} FOR UPDATE`.execute(trx),
+        primeroElAlta ? [alta, cambio] : [cambio, alta],
+      );
+      return respuestas.map((r) => [r.estado, r.cuerpo.numero]);
+    };
+    expect(await lanzar(false)).toEqual([
+      [200, "1"],
+      [201, "2"],
+    ]);
+    expect(await lanzar(true)).toEqual([
+      [201, "1"],
+      [409, "2"],
+    ]);
   });
 
   it("un punto de la norma nuevo se añade a la lista, sin repetirlo por mayúsculas", async () => {
@@ -582,16 +601,129 @@ describe("la edición", () => {
     });
   });
 
-  it("al cambiar el tipo, toma el número siguiente del nuevo", async () => {
+  it("al cambiar el tipo, el número no cambia", async () => {
     const id = await nueva({ numero: "4" });
     const { idauditoria } = await fila(id);
-    await nueva({ idauditoria, tipo: "OB", numero: "2", borrado: -1 });
-    await seGuarda(id, { tipo: "OB" }, { tipo: "OB", numero: "3" }, { tipo: "OB", numero: "3" });
-    // El de antes queda libre: el siguiente se calcula con lo que hay.
+    await nueva({ idauditoria, tipo: "OB", numero: "2" });
+    await seGuarda(id, { tipo: "OB" }, { tipo: "OB" }, { tipo: "OB", numero: "4" });
+    expect(await historial(id)).toMatchObject([
+      {
+        titulo: EDICION,
+        linea: ["", "Edición de No Conformidad", "Tipo_Inicial:NC|Tipo_Final:OB"].join("\r\n"),
+      },
+    ]);
+    // El siguiente de cada tipo se calcula con lo que hay.
     expect((await crear(Number(idauditoria), ALTA)).cuerpo.numero).toBe("1");
+    expect((await crear(Number(idauditoria), { ...ALTA, tipo: "OB" })).cuerpo.numero).toBe("5");
   });
 
-  it("un tipo que ya no se ofrece vale si no se cambia, y no se numera de nuevo", async () => {
+  describe("al cambiar a un tipo en el que otra, aunque esté borrada, tiene ya ese número", () => {
+    const CAMBIO = { tipo: "OB", causa: "Otra" };
+    const OTRA = { tipo: "OB", numero: "4", borrado: -1 };
+    /** La edición abierta, para confirmar después el número que se ha enseñado. */
+    const abierta = async (id: number) => {
+      const { valores: base } = await abrir(id);
+      const cuerpo = { base, valores: { ...base, ...CAMBIO } };
+      return (numero: string) => llamar("PUT", `/api/nc-auditoria/${id}`, { ...cuerpo, numero });
+    };
+    const conOtra = async (suya = OTRA) => {
+      const id = await nueva({ numero: "4" });
+      const auditoria = Number((await fila(id)).idauditoria);
+      const otra = await nueva({ idauditoria: auditoria, ...suya });
+      return { id, auditoria, otra, confirmar: await abierta(id) };
+    };
+    const ofrece = (numero: string, ya = "") => ({
+      error: `Ya existe la observación 4 en esta auditoría${ya}. No se ha guardado nada.`,
+      codigo: "numero-repetido",
+      numero,
+    });
+
+    it("no se guarda nada, se dice cuál es y se ofrece el siguiente libre", async () => {
+      const { id } = await conOtra();
+      await seRechaza(() => editar(id, CAMBIO), 409, ofrece("5"));
+      expect((await editar(id, { tipo: "OP" })).cuerpo).toMatchObject({ tipo: "OP", numero: "4" });
+    });
+
+    it("al confirmarlo toma ese número con lo demás que se cambia, y el histórico dice los dos", async () => {
+      const { id, confirmar } = await conOtra();
+      const [antes, suya] = [await todo(), await fila(id)];
+      expect(await confirmar("5")).toMatchObject({ estado: 200, cuerpo: { id, numero: "5" } });
+      expect(await fila(id)).toEqual({ ...suya, tipo: "OB", numero: "5", causaraiz: "Otra" });
+      await loDemasIgual(id, antes);
+      const linea = [
+        "",
+        "Edición de No Conformidad",
+        "Numero_Inicial:4|Numero_Final:5",
+        "CAUSARAIZ_Inicial:Causa|CAUSARAIZ_Final:Otra",
+        "Tipo_Inicial:NC|Tipo_Final:OB",
+      ].join("\r\n");
+      expect(await historial(id)).toMatchObject([{ titulo: EDICION, usuario: "prueba03", linea }]);
+    });
+
+    it("si el que se enseñó ya no es el siguiente, no se guarda nada y se ofrece el nuevo", async () => {
+      const { auditoria, confirmar } = await conOtra();
+      expect((await crear(auditoria, { ...ALTA, tipo: "OB" })).cuerpo.numero).toBe("5");
+      const ya = " y el siguiente número libre ya no es el 5";
+      await seRechaza(() => confirmar("5"), 409, ofrece("6", ya));
+      expect((await confirmar("6")).cuerpo).toMatchObject({ tipo: "OB", numero: "6" });
+    });
+
+    it("dos personas lo confirman a la vez: una lo toma y a la otra se le ofrece el siguiente", async () => {
+      const { auditoria, confirmar } = await conOtra();
+      const id = await nueva({ idauditoria: auditoria, tipo: "OP", numero: "4" });
+      const tambien = await abierta(id);
+      const [una, otra] = await enOrden(
+        db,
+        (trx) =>
+          sql`SELECT 1 FROM noconformidades_legacy.tbauditorias
+            WHERE idauditoria = ${auditoria} FOR UPDATE`.execute(trx),
+        [() => confirmar("5"), () => tambien("5")],
+      );
+      expect(una).toMatchObject({ estado: 200, cuerpo: { numero: "5" } });
+      expect(otra).toMatchObject({ estado: 409, cuerpo: { numero: "6" } });
+      expect(await fila(id)).toMatchObject({ tipo: "OP", numero: "4" });
+    });
+
+    it("si entretanto el suyo ha quedado libre, lo conserva", async () => {
+      const { id, confirmar, otra } = await conOtra();
+      await sql`UPDATE ${sql.table(TABLA)} SET tipo = 'OP' WHERE id = ${otra}`.execute(db);
+      expect((await confirmar("5")).estado).toBe(200);
+      expect(await fila(id)).toMatchObject({ tipo: "OB", numero: "4", causaraiz: "Otra" });
+    });
+
+    it("si entretanto la ha cambiado otra persona, se dice eso y no se guarda", async () => {
+      const { id, confirmar } = await conOtra();
+      await editar(id, { descripcion: "De otra" }, { sub: "4" });
+      const antes = await todo();
+      expect(await confirmar("5")).toMatchObject({ estado: 409, cuerpo: { codigo: "cambiada" } });
+      expect(await todo()).toEqual(antes);
+    });
+
+    it("si la otra llega sin bloquear la auditoría, como desde el Access, también se ofrece", async () => {
+      const { id, otra } = await conOtra({ ...OTRA, tipo: "OP" });
+      const [respuesta] = await enOrden(
+        db,
+        (trx) => sql`UPDATE ${sql.table(TABLA)} SET tipo = 'OB' WHERE id = ${otra}`.execute(trx),
+        [() => editar(id, CAMBIO)],
+      );
+      expect(respuesta).toEqual({ estado: 409, cuerpo: ofrece("5") });
+    });
+
+    it("donde la base no lo impide, tampoco se repite", async () => {
+      const INDICE = "tbnoconformidadesauditoria_numeracion";
+      const { rows } = await sql<{ crear: string }>`SELECT pg_get_indexdef(
+        ${`noconformidades_legacy.${INDICE}`}::regclass) AS crear`.execute(db);
+      const { id } = await conOtra();
+      await sql`DROP INDEX ${sql.table(`noconformidades_legacy.${INDICE}`)}`.execute(db);
+      try {
+        await seRechaza(() => editar(id, CAMBIO), 409, ofrece("5"));
+      } finally {
+        await sql.raw(rows[0]?.crear ?? "").execute(db);
+      }
+    });
+  });
+
+  it("un tipo que ya no se ofrece vale si no se cambia, y su número tampoco", async () => {
     const id = await nueva({ tipo: "ZZ", numero: "7" });
     await seGuarda(id, { causa: "Otra" }, { causaraiz: "Otra" }, { tipo: "ZZ", numero: "7" });
     await seRechaza(() => editar(id, { tipo: "YY" }), 400, mal({ tipo: "Elija el tipo" }));
@@ -812,7 +944,11 @@ describe("la nota, el borrado y la habilitación", () => {
     await seRechaza(() => escribir(id, HABILITAR), 409, { error: "No está borrada." });
     await seRechaza(() => escribir(borrada, BORRAR), 409, { error: "Ya está borrada." });
     const nota: Escritura = ["PUT", "nota", { base: "Nota", nota: "Mía" }];
-    await seRechaza(() => escribir(borrada, nota), 409, BORRADA);
+    for (const una of [nota, ["DELETE", "nota", { base: "Mía" }] satisfies Escritura]) {
+      await seRechaza(() => escribir(borrada, una), 409, SIN_CONFIRMAR);
+      expect((await escribir(borrada, una, { confirma: "borrada" })).estado).toBe(200);
+    }
+    expect(await titulos(borrada)).toEqual(["Registrar Notas", "Registrar Eliminar Notas"]);
     expect(
       (await escribir(id, ["PUT", "nota", { base: "Nota", nota: "De otra" }], { sub: "4" })).estado,
     ).toBe(200);
@@ -877,6 +1013,19 @@ describe("el control de eficacia", () => {
       },
       "Registrar Eliminación de Resultado de Control de Eficacia",
     ],
+    [
+      "sin resultado si se vacía el plan, que se conserva",
+      FILA_CONFORME,
+      CONFORME,
+      { fechaPrevista: "", control: "" },
+      {
+        fechacontroleficacia: null,
+        resultadocontroleficacia: null,
+        conformecontroleficacia: null,
+        estado: "CERRADAPTECE",
+      },
+      "Registrar Eliminación de Resultado de Control de Eficacia",
+    ],
   ])("se guarda %s", async (_caso, guardada, base, cambios, cambiadas, titulo) => {
     const id = await conAcciones({ ...TERMINADA, ...guardada }, ["2026-02-10"]);
     const [antes, suya] = [await todo(), await fila(id)];
@@ -903,9 +1052,16 @@ describe("el control de eficacia", () => {
     );
   });
 
-  it("no se cambia si está borrada, no requiere control o no requiere acciones", async () => {
+  it("vaciar el plan sin resultado: se conserva y se dice", async () => {
+    const id = await nueva();
+    await seRechaza(() => controlar(id, { fechaPrevista: "", control: "" }), 409, {
+      error: "No hay cambios que guardar. La previsión se conserva.",
+    });
+  });
+
+  it("borrada, solo confirmándolo; si no requiere control o acciones, no se cambia", async () => {
     const casos: [Fila, object][] = [
-      [{ borrado: -1 }, BORRADA],
+      [{ borrado: -1 }, SIN_CONFIRMAR],
       [
         { requierecontroleficacia: "No" },
         { error: "Tiene marcado que no requiere control de eficacia. Se cambia en «General»." },
@@ -922,6 +1078,10 @@ describe("el control de eficacia", () => {
       const id = await nueva(guardada);
       await seRechaza(() => controlar(id, { control: "Otro" }), 409, cuerpo);
     }
+    const { estado } = await controlar(await nueva({ borrado: -1 }), { control: "Otro" }, BASE, {
+      confirma: "borrada",
+    });
+    expect(estado).toBe(200);
   });
 
   it("si otra persona lo ha cambiado, 409 con lo que hay; a un técnico, 403", async () => {

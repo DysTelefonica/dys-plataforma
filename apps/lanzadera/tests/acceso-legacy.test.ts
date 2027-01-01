@@ -159,6 +159,24 @@ describe("S2: solo cuentan los ids del fichero", () => {
   });
 });
 
+describe("una aplicación del fichero sin fila en tbaplicaciones", () => {
+  it("no se ofrece a nadie, tampoco a la administradora general, y las demás siguen", async () => {
+    // LUCIA tiene permiso en Expedientes (19) y no en Contratos (18).
+    await conBd((db) =>
+      sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (18, 19)`.execute(db),
+    );
+    const quedan = CLAVES.filter((c) => c !== "expedientes" && c !== "contratos");
+    const admin = await meDe(MARTA);
+    expect(claves(admin.aplicaciones)).toEqual(quedan);
+    expect(admin.otrasAplicaciones).toEqual([]);
+    const persona = await meDe(LUCIA);
+    expect(claves(persona.aplicaciones)).toContain("nc");
+    expect(claves([...persona.aplicaciones, ...persona.otrasAplicaciones]).sort()).toEqual(
+      [...quedan].sort(),
+    );
+  });
+});
+
 describe("S4: administrador general", () => {
   it("lo es quien tiene esadministrador «Sí» (sin distinguir mayúsculas) y ve todas las aplicaciones", async () => {
     await ponerPersona(JORGE, { esadministrador: "sí" });

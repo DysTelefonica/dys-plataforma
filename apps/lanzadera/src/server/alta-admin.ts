@@ -2,19 +2,21 @@ import { hash } from "@node-rs/argon2";
 import { sql } from "kysely";
 import { z } from "zod";
 import { contrasenaDebil, MENSAJE_CONTRASENA_DEBIL } from "../shared/contrasenas.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
 import { hayAdministradorActivo, personaLegacyDe } from "./permisos-legacy.js";
-import { registrarAplicaciones, registrarPersonaLegacy } from "./seed-datos.js";
+import { APLICACIONES, registrarAplicaciones, registrarPersonaLegacy } from "./seed-datos.js";
 
 /*
  * Solo para dar de alta a una persona que aún no tiene cuenta en la Lanzadera: administradora general y
  * administradora de todas las aplicaciones del fichero de configuración, en la réplica de `lanzadera_legacy`.
  * Se niega, sin cambiar nada, si el correo ya tiene cuenta (para volver a entrar, `enlace-admin`), si la persona
  * ya figura en el legacy sin ser administradora general activa y sin bloqueo, o si no figura y ya hay otra
- * administradora general activa. Si ya figura en el legacy como administradora general activa, no cambia sus
+ * administradora general activa. También si a alguna aplicación del fichero le falta su fila en `tbaplicaciones`: la web
+ * no las crea, vienen del traslado del Access. Si ya figura en el legacy como administradora general activa, no cambia sus
  * datos ni los permisos que tenga: crea su cuenta y añade solo los permisos que le falten. Sus datos llegan
  * por variables de entorno y nunca se escriben en el repositorio ni en la salida. No toca a nadie más.
  */
@@ -77,6 +79,14 @@ try {
         "Ya hay una persona administradora general activa; el alta solo sirve para la primera instalación. Para volver a entrar, use enlace-admin.",
       );
     }
+    const sinFila = await aplicacionesSinFila(trx);
+    if (sinFila.length > 0) {
+      const nombreDe = new Map<string, string>(APLICACIONES.map(([clave, n]) => [clave, n]));
+      const lista = sinFila.map((a) => `${a.idaplicacion} (${nombreDe.get(a.clave) ?? a.clave})`);
+      throw new Rechazo(
+        `Faltan aplicaciones en la tabla tbaplicaciones del legacy: ${lista.join(", ")}. Sus filas vienen del traslado del Access y la web no las crea: complételo y repita el alta. No se ha cambiado nada.`,
+      );
+    }
     await registrarAplicaciones(trx);
     const { id } = await trx
       .insertInto("usuarios")
@@ -109,8 +119,9 @@ try {
       (await registrarPersonaLegacy(trx, { correo: email, nombre, esAdministrador: true }));
     for (const { idaplicacion } of APLICACIONES_LEGACY) {
       await sql`INSERT INTO lanzadera_legacy.tbusuariosaplicacionespermisos
-          (correousuario, idaplicacion, esusuarioadministrador, esusuariosinacceso)
-        VALUES (${correo}, ${idaplicacion}, 'Sí', 'No')
+          (correousuario, idaplicacion, esusuarioadministrador, esusuariocalidad, esusuarioeconomia,
+           esusuariosecretaria, esusuariotecnico, esusuariosinacceso, esusuariocalidadavisos)
+        VALUES (${correo}, ${idaplicacion}, 'Sí', 'No', 'No', 'No', 'No', 'No', 'No')
         ON CONFLICT (correousuario, idaplicacion) DO NOTHING`.execute(trx);
     }
   });

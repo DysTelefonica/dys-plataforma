@@ -51,7 +51,7 @@ export function Preparando({
   const { estado = 0, texto } = error instanceof ErrorApi ? error : {};
   return (
     <p className="note red" role="alert">
-      <b>{texto ?? fallo}</b> {/* Que no exista o esté borrada no cambia por volver a pedirla. */}
+      <b>{texto ?? fallo}</b> {/* Que no exista no cambia por volver a pedirla. */}
       {![400, 404, 409].includes(estado) && (
         <button
           type="button"

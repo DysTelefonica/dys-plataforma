@@ -314,4 +314,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una tarea con un cambio hecho con un token personal y otro hecho por la persona en la web, CUANDO se abre su historial, ENTONCES el primero dice el nombre de la persona seguido de «mediante su asistente» y el nombre del token, como texto aunque lleve etiquetas, y el segundo no menciona ningún asistente; y en un móvil un nombre largo cabe sin desbordar.",
   },
+  {
+    id: "UAT-53",
+    titulo: "Terminar el cuestionario sin conexión avisa y no se envía solo después",
+    criterio:
+      "DADA una persona que responde el catálogo, CUANDO pulsa «He terminado» sin conexión, ENTONCES se le avisa de que no se ha podido y, al volver la conexión, el cuestionario sigue sin terminar hasta que lo pide de nuevo.",
+  },
 ];

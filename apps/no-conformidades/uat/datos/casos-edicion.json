@@ -12,7 +12,7 @@
     "area": "Edición",
     "audiencia": "usuario",
     "titulo": "Una antigua a la que le faltan datos",
-    "criterio": "DADA una no conformidad sin responsable de Calidad ni motivo y con valores que ya no se ofrecen, CUANDO se abre, ENTONCES un aviso en calma dice lo que falta, se propone el responsable del expediente y nada sale en rojo; al grabar, el mensaje sale junto a su campo, y lo antiguo se conserva.",
+    "criterio": "DADA una no conformidad sin responsable de Calidad ni motivo y con valores que ya no se ofrecen, CUANDO se abre, ENTONCES un aviso en calma dice lo que falta, se propone el responsable del expediente y nada sale en rojo; al grabar, el mensaje sale junto a su campo, y lo antiguo se conserva. Sin jefe de proyecto se propone el del expediente, y salir sin tocar nada ni pregunta ni guarda.",
     "ref": "src/web/reglas-edicion.ts"
   },
   {
@@ -28,7 +28,7 @@
     "area": "Vinculadas",
     "audiencia": "usuario",
     "titulo": "Editar una vinculada",
-    "criterio": "DADA una vinculada, CUANDO se edita, ENTONCES un aviso enlaza con la original, lo que es de ella se ve sin poder cambiarlo y el jefe de proyecto cambia solo con el expediente.",
+    "criterio": "DADA una vinculada, CUANDO se edita, ENTONCES un aviso enlaza con la original, lo que es de ella se ve sin poder cambiarlo y el jefe de proyecto cambia solo con el expediente, que lo pone también si no tenía.",
     "ref": "NC-058; src/web/Edicion.tsx"
   },
   {

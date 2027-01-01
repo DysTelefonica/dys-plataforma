@@ -217,6 +217,10 @@ const leerTareas = (
 ): Promise<PaginaTareas> => {
   const o = ORIGENES[ambito];
   const hoy = hoyEnMadrid();
+  // Solo con este filtro, la que vence hoy sale también como pendiente (Form_FormNCProyectoSeguimientoTareas.cls:532-538
+  // y Form_FormNCAuditoriaSeguimientoTareas.cls:253-263).
+  const pendientes = c.estado === PENDIENTES || c.estado === "PTEREPLANIFICAR";
+  const estado = pendientes ? sql`'PTEREPLANIFICAR'` : estadoTarea(hoy);
   return paginar(
     db,
     c,
@@ -224,7 +228,7 @@ const leerTareas = (
       ${o.expediente} AS expediente, a.naccion AS "numeroAccion", t.naccion AS numero,
       ${texto(sql`t.accionrealizada`)} AS texto, ${o.tipo} AS tipo,
       ${o.responsableTarea} AS responsable, ${o.calidad} AS calidad,
-      ${estadoTarea(hoy)} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
+      ${estado} AS estado, calculo.estado AS "estadoNc", ${dia(sql`t.fechafinprevista`)} AS prevista`,
     desdeTareas(o, hoy),
     sql`${filtrar(o, ambito, c, o.responsableTarea)} AND ${estadoDeTareas(c, hoy)}`,
     ORDEN_TAREAS,

@@ -52,6 +52,13 @@ export type ClaseNc = {
   /** Por qué no se pueden cambiar sus acciones y sus tareas, o los documentos de la NC y de sus tareas. */
   sinAcciones(nc: FilaComun): string | undefined;
   sinDocumentos(nc: FilaComun): string | undefined;
+  /**
+   * Lo que se puede cambiar en una borrada, confirmándolo. «acciones»: añadir y eliminar acciones y tareas, y los
+   * documentos de estas; «documentos»: añadir uno a la NC.
+   */
+  enBorrada: readonly ("nota" | "control" | "acciones" | "documentos")[];
+  /** Una tarea terminada no se puede quedar sin documentos, tampoco confirmándolo. */
+  exigeEvidencia: boolean;
   /** Su código o su número. */
   nombre(nc: FilaComun): string;
   documentos: ClaseDocumentos;
@@ -59,6 +66,8 @@ export type ClaseNc = {
   faltaGeneral: RawBuilder<boolean>;
   /** Los responsables que se ofrecen en una acción o en una tarea. */
   responsables(db: Kysely<Database>): Promise<PersonaElegible[]>;
+  /** También se puede escribir uno que no se ofrezca. */
+  responsableLibre: boolean;
   /** El responsable que se propone en sus acciones, si es obligatorio poner uno. */
   responsablePropuesto(nc: FilaComun): string | undefined;
   /** La fecha de una acción nueva. */
@@ -91,17 +100,24 @@ export const NC_PROYECTO: ClaseNc = {
   sinAcciones: ({ codigonoconformidadasociada: original }: FilaNc) =>
     original === null
       ? undefined
-      : `Está vinculada a ${original}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`,
+      : `Está vinculada a ${original}: las acciones y tareas son las de la original y se cambian allí.`,
   // D-43; Form_FormNCProyectoDocumentos.cls:40-44 y 129-137.
   sinDocumentos: ({ codigonoconformidadasociada: original }: FilaNc) =>
     original === null
       ? undefined
       : `Está vinculada a ${original}: los documentos son los de la original y se cambian allí.`,
+  // Form_FormNCProyecto.cls:376-379.
+  enBorrada: [],
+  // DocumentoProyectoOperaciones.cls:38-43.
+  exigeEvidencia: true,
   nombre: (nc: FilaNc) => String(nc.codigonoconformidad),
   documentos: DOCUMENTOS_PROYECTO,
   faltaGeneral: FALTA_GENERAL,
   // Los jefes de proyecto (FuncionesGenerales.bas:1763).
   responsables: async (db) => (await leerOpciones(db)).jefes,
+  // Se guarda el usuario de red del elegido: sin él, no hay nada que guardar (Form_FormNCProyectoAC.cls:247 y
+  // Form_FormNCProyectoAR.cls:422).
+  responsableLibre: false,
   responsablePropuesto: () => undefined,
   fechaAccion: ahoraEnMadrid,
   textoAccion: textoHistorialAccion,
@@ -110,6 +126,9 @@ export const NC_PROYECTO: ClaseNc = {
   anotaEstadoAccion: false,
   guardaMaximos: true,
 };
+
+const sinAccion = (nc: FilaNcAuditoria) =>
+  String(nc.requiereaccioncorrectiva ?? "").toLowerCase() === "no";
 
 export const NC_AUDITORIA: ClaseNc = {
   origen: AUDITORIA,
@@ -127,17 +146,28 @@ export const NC_AUDITORIA: ClaseNc = {
   sinNota: () => undefined,
   // NCaUDITORIAOperaciones.cls:602: quiere impedirlo, pero compara «Sí» con un booleano y no lo consigue.
   sinControl: (nc: FilaNcAuditoria) =>
-    String(nc.requiereaccioncorrectiva ?? "").toLowerCase() === "no"
+    sinAccion(nc)
       ? "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General»."
       : undefined,
-  // No hay vinculadas, y el Access deja añadir acciones también a la que no las requiere.
-  sinAcciones: () => undefined,
+  // El Access cierra su pestaña, la única entrada a ellas (FuncionesGenerales.bas:2186-2189): tampoco se cambian las que
+  // ya tuviera.
+  sinAcciones: (nc: FilaNcAuditoria) =>
+    sinAccion(nc)
+      ? "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General»."
+      : undefined,
   sinDocumentos: () => undefined,
+  // Solo lo mira para editar una acción o una tarea (Form_FormNCAuditoriaAC.cls:135 y Form_FormNCAuditoriaAR.cls:135) y
+  // para cambiar o eliminar un documento de la NC (Form_FormNCAuditoriaDocumentos.cls:296 y 431).
+  enBorrada: ["nota", "control", "acciones", "documentos"],
+  // DocumentoAuditoriaOperaciones.cls:148-182 no lo mira.
+  exigeEvidencia: false,
   nombre: (nc: FilaNcAuditoria) => String(nc.numero ?? ""),
   documentos: DOCUMENTOS_AUDITORIA,
   faltaGeneral: FALTA_GENERAL_AUDITORIA,
   // Los de Calidad, por su nombre (FuncionesGenerales.bas:2830-2850).
   responsables: async (db) => (await leerDeCalidad(db)).rows,
+  // Form_FormNCAuditoriaAC.cls:235 y Form_FormNCAuditoriaAR.cls:409.
+  responsableLibre: true,
   // ACAuditoriaOperaciones.cls:82-85 y Form_FormNCAuditoriaAC.cls:60-62.
   responsablePropuesto: (nc: FilaNcAuditoria) => String(nc.responsableimplantacion ?? ""),
   // Nadie le da valor.

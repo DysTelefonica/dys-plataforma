@@ -16,6 +16,7 @@ import {
   MARTA,
   ponerPersona,
   sesionDe,
+  urlDelRol,
 } from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
@@ -38,7 +39,7 @@ function ejecutar(args: string[], env: Record<string, string> = {}) {
   return spawnSync(
     process.execPath,
     ["--import", "tsx", "src/server/identificadores-cli.ts", ...args],
-    { env: { ...process.env, ...env }, encoding: "utf8" },
+    { env: { ...process.env, DATABASE_URL: urlDelRol(), ...env }, encoding: "utf8" },
   );
 }
 

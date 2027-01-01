@@ -73,6 +73,18 @@ export function contratoAlmacenAnexos(nombre: string, crear: FabricaAlmacen): vo
   );
 
   it(
+    `${nombre}: un fichero grande se lee entero aunque se empiece a leer más tarde`,
+    conAlmacen(async (a) => {
+      const grande = Buffer.alloc(5_000_000, "datos inventados ");
+      await a.guardar(CLAVE, Readable.from([grande]));
+      const leido = await a.leer(CLAVE);
+      await new Promise((seguir) => setTimeout(seguir, 50));
+      expect(leido.bytes).toBe(grande.length);
+      expect((await leerTodo(leido.flujo)).equals(grande)).toBe(true);
+    }),
+  );
+
+  it(
     `${nombre}: un nombre con tildes, eñes y espacios vuelve igual`,
     conAlmacen(async (a) => {
       const clave = "ANEXOS/00042/Informe año ñandú (v2).pdf".normalize("NFC");

@@ -13,6 +13,7 @@ import {
   LUCIA,
   MARTA,
   nombreNuevo,
+  obligatorios,
   sesionDe,
 } from "./helpers.js";
 
@@ -136,7 +137,7 @@ async function registrar() {
     method: "POST",
     url: "/api/admin/personas",
     headers: { cookie },
-    payload: { correo, nombre: nombreNuevo() },
+    payload: { correo, nombre: nombreNuevo(), ...obligatorios() },
   });
   expect(res.statusCode).toBe(201);
   return { cookie, correo, id: res.json().id as number };
@@ -739,6 +740,7 @@ describe("S8 · registrar a una persona con sus primeros permisos", () => {
     const res = await alta(cookie, {
       correo,
       nombre: nombreNuevo(),
+      ...obligatorios(),
       permisos: [
         { idAplicacion: CONDOR, permisos: marcar("EsUsuarioCalidad") },
         {
@@ -770,10 +772,10 @@ describe("S8 · registrar a una persona con sus primeros permisos", () => {
     const { cookie } = await sesionDe(app, MARTA);
     const sin = correoNuevo();
     const vacia = correoNuevo();
-    expect((await alta(cookie, { correo: sin, nombre: nombreNuevo() })).statusCode).toBe(201);
-    expect(
-      (await alta(cookie, { correo: vacia, nombre: nombreNuevo(), permisos: [] })).statusCode,
-    ).toBe(201);
+    for (const cuerpo of [{ correo: sin }, { correo: vacia, permisos: [] }]) {
+      const res = await alta(cookie, { nombre: nombreNuevo(), ...obligatorios(), ...cuerpo });
+      expect(res.statusCode, res.body).toBe(201);
+    }
     expect(await guardadas(sin)).toEqual([]);
     expect(await guardadas(vacia)).toEqual([]);
   });
@@ -832,6 +834,7 @@ describe("S8 · registrar a una persona con sus primeros permisos", () => {
       const res = await alta(cookie, {
         correo: correoNuevo(),
         nombre: nombreNuevo(),
+        ...obligatorios(),
         permisos: [
           { idAplicacion: EXPEDIENTES, permisos: marcar("EsUsuarioTecnico") },
           { idAplicacion: CONDOR, permisos: marcar("EsUsuarioCalidad") },

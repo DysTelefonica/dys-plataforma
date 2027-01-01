@@ -3,10 +3,15 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { AltaCreada, OpcionesAlta } from "../shared/alta-proyecto";
 import type { Me } from "../shared/me";
-import type { AltaVinculada, InicioVinculada } from "../shared/vinculada-proyecto";
+import {
+  type AltaVinculada,
+  avisoOriginalBorrada,
+  type InicioVinculada,
+} from "../shared/vinculada-proyecto";
 import { type DatosAlta, ETIQUETAS, listas } from "./alta";
 import { crearVinculada, fetchInicioVinculada } from "./api";
 import { fecha } from "./definir-busqueda";
+import { PantallaEditable, usePantalla } from "./FichaEditable";
 import { Dato } from "./FichaPartes";
 import type { EstadoHecho } from "./Hecho";
 import { useOpcionesAlta } from "./Nueva";
@@ -14,7 +19,6 @@ import { Campo, Resumen } from "./NuevaCampos";
 import { NuevaExpediente } from "./NuevaExpediente";
 import { Barra, Fallo, Preparando } from "./NuevaMarco";
 import { comprobarVinculada, textosCopiados, valoresVinculada } from "./reglas-vinculada";
-import { PreguntaAlSalir } from "./SinGrabar";
 import { useFormulario } from "./useFormulario";
 
 function Copiado({ codigo, copiado: c }: { codigo: string; copiado: InicioVinculada["copiado"] }) {
@@ -38,15 +42,8 @@ function Copiado({ codigo, copiado: c }: { codigo: string; copiado: InicioVincul
   );
 }
 
-function Formulario({
-  me,
-  inicio,
-  opciones,
-}: {
-  me: Me;
-  inicio: InicioVinculada;
-  opciones: OpcionesAlta;
-}) {
+function Formulario({ inicio, opciones }: { inicio: InicioVinculada; opciones: OpcionesAlta }) {
+  const { me } = usePantalla();
   const navegar = useNavigate();
   const { state } = useLocation();
   const { original, copiado } = inicio;
@@ -57,7 +54,7 @@ function Formulario({
     inicial,
     expedienteInicial: inicio.expediente ?? undefined,
     comprobar,
-    enviar: (alta: AltaVinculada) => crearVinculada(me, original.id, alta),
+    enviar: (alta: AltaVinculada) => crearVinculada(me, original, alta),
     alGrabar: (nueva: AltaCreada) => {
       const hecho: EstadoHecho = {
         hecho: `Registro correcto de la NC de Proyecto ${nueva.codigo} asociada con la NC ${original.codigo}`,
@@ -82,6 +79,11 @@ function Formulario({
   const campo = { ...datos, poner, obligatorio: true as const };
   return (
     <form className="alta" noValidate onSubmit={(e) => e.preventDefault()}>
+      {original.borrada && (
+        <p className="note amb">
+          <b>{avisoOriginalBorrada(original.codigo)}</b>
+        </p>
+      )}
       {(fallo !== undefined || Object.keys(datos.errores).length > 0) && (
         <div ref={aviso} tabIndex={-1}>
           {fallo !== undefined ? <Fallo error={fallo} /> : <Resumen {...datos} />}
@@ -176,9 +178,9 @@ export function Vinculada({ me, caducada }: { me: Me; caducada: boolean }) {
         fallo="No se ha podido preparar el alta."
       />
       {inicio.data && opciones.data && (
-        <PreguntaAlSalir key={id}>
-          <Formulario me={me} inicio={inicio.data} opciones={opciones.data} />
-        </PreguntaAlSalir>
+        <PantallaEditable key={id} me={me}>
+          <Formulario inicio={inicio.data} opciones={opciones.data} />
+        </PantallaEditable>
       )}
     </>
   );

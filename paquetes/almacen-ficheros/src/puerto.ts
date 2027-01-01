@@ -83,7 +83,7 @@ export interface PuertoAlmacenAnexos {
     contenido: Readable,
     opciones?: OpcionesGuardar,
   ): Promise<RecepcionAlmacenAnexos>;
-  /** El contenido en flujo y su tamaño; «no-existe» si no hay nada con esa clave. */
+  /** El contenido en flujo, ya empezado a leer, y su tamaño; «no-existe» si no hay nada con esa clave. */
   leer(clave: string): Promise<{ flujo: Readable; bytes: number }>;
   /** Quita lo que haya con esa clave; si no hay nada, termina bien. */
   borrar(clave: string): Promise<void>;

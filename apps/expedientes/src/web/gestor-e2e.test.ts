@@ -10,6 +10,7 @@ import {
   resumenAyer,
   textoConfirmarDesvincular,
   textoContadorEnlaces,
+  textoEspera,
   textoHijos,
 } from "./gestor-e2e";
 
@@ -96,6 +97,25 @@ describe("cola", () => {
     expect(claseEstadoCola("Procesado")).toBe("b-grn");
     expect(claseEstadoCola("Fallido")).toBe("b-red");
     expect(claseEstadoCola("Otro")).toBe("b-gry");
+  });
+
+  it("dice cuánto lleva esperando la fila pendiente más antigua y, sin pendientes, nada", () => {
+    expect(textoEspera(null)).toBeNull();
+    for (const [minutos, tiempo] of [
+      [0, "menos de 1 min"],
+      [1, "1 min"],
+      [59, "59 min"],
+      [60, "1 h"],
+      [135, "2 h 15 min"],
+      [1439, "23 h 59 min"],
+      [1440, "1 día"],
+      [1499, "1 día"],
+      [2 * 1440 + 185, "2 días y 3 h"],
+    ] as const) {
+      expect(textoEspera(minutos)).toBe(
+        `La fila pendiente más antigua espera desde hace ${tiempo}.`,
+      );
+    }
   });
 
   it("resume AHORA y AYER con los contadores del servidor", () => {
