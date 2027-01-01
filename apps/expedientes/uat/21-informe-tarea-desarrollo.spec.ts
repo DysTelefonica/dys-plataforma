@@ -40,12 +40,10 @@ const IDS: Record<number, string> = {
       WHERE e.fechainiciocontrato IS NULL AND e.garantiameses IS NULL AND e.fechafincontrato IS NULL
         AND e.fechaadjudicacion IS NOT NULL AND lower(e.aplicaestado) <> 'no' ORDER BY 1`,
   5: `SELECT e.idexpediente FROM ${E}
-      WHERE lower((SELECT string_agg(coalesce(nullif(s.nemotecnico, ''), s.nombre, ''), '|'
-                                     ORDER BY x.idexpedientesuministrador)
-                   FROM expedientes_legacy.tbexpedientessuministradores x
-                   JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
-                   WHERE x.idexpediente = e.idexpediente AND x.idpadre IS NULL
-                     AND lower(x.contratistaprincipal) = 'sí')) = 'tsol'
+      WHERE EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores x
+                    JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+                    WHERE x.idexpediente = e.idexpediente AND x.idpadre IS NULL
+                      AND lower(x.contratistaprincipal) = 'sí' AND s.nemotecnico = 'TSOL')
         AND lower(e.adjudicado) = 'sí' AND e.cods4h IS NULL AND lower(e.aplicatareas4h) <> 'no'
       ORDER BY 1`,
   6: `SELECT e.idexpediente FROM ${E}

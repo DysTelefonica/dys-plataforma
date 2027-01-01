@@ -35,21 +35,12 @@ export function condicionTarea(id: TareaId, hoy: string): Condicion {
         AND e.fechafincontrato IS NULL AND e.fechaadjudicacion IS NOT NULL
         AND lower(e.aplicaestado) <> 'no'`;
     case 5:
-      return sql<SqlBool>`lower((
-          SELECT string_agg(t.v, '|' ORDER BY t.ord)
-          FROM (
-            SELECT o.v, o.ord, bool_or(o.v <> '') OVER (ORDER BY o.ord) AS iniciada
-            FROM (
-              SELECT coalesce(nullif(s.nemotecnico, ''), s.nombre, '') AS v,
-                     x.idexpedientesuministrador AS ord
-              FROM expedientes_legacy.tbexpedientessuministradores x
-              JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
-              WHERE x.idexpediente = e.idexpediente
-                AND x.idpadre IS NULL AND lower(x.contratistaprincipal) = 'sí'
-            ) o
-          ) t
-          WHERE t.iniciada
-        )) = 'tsol'
+      // TSOL, sola o en UTE, por su nemotécnico exacto (`InformeVivo_IDsConContratistaPrincipal`).
+      return sql<SqlBool>`EXISTS (
+        SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores x
+        JOIN expedientes_legacy.tbsuministradores s ON s.idsuministrador = x.idsuministrador
+        WHERE x.idexpediente = e.idexpediente AND x.idpadre IS NULL
+          AND lower(x.contratistaprincipal) = 'sí' AND s.nemotecnico = 'TSOL')
         AND lower(e.adjudicado) = 'sí' AND e.cods4h IS NULL AND lower(e.aplicatareas4h) <> 'no'`;
     case 6:
       return sql<SqlBool>`e.fechaoferta IS NOT NULL AND e.fechaperdida IS NULL AND e.fechadesestimada IS NULL

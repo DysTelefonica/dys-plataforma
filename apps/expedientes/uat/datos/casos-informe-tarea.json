@@ -260,9 +260,9 @@
       "En «Lista de trabajo» elige «Adjudicados sin contrato» y pulsa «Ver informe».",
       "Comprueba que no están 9824 ni 9825.",
       "En «Lista de trabajo» elige «Adjudicados TSOL sin CodS4H» y pulsa «Ver informe».",
-      "Comprueba que no están 9826 ni 9827."
+      "Comprueba que está 9828 y que no están 9826 ni 9827."
     ],
-    "esperado": "En «Adjudicados sin contrato» no aparecen 9824 (UAT-IT-24, sin aplicar estado) ni 9825 (UAT-IT-25, con 12 meses de garantía) y sí 9806. En «Adjudicados TSOL sin CodS4H» no aparecen 9826 (UAT-IT-26, con CodS4H) ni 9827 (UAT-IT-27, sin aplicar tareas S4H) y sí 9807.",
+    "esperado": "En «Adjudicados sin contrato» no aparecen 9824 (UAT-IT-24, sin aplicar estado) ni 9825 (UAT-IT-25, con 12 meses de garantía) y sí 9806. En «Adjudicados TSOL sin CodS4H» no aparecen 9826 (UAT-IT-26, con CodS4H) ni 9827 (UAT-IT-27, sin aplicar tareas S4H) y sí 9807 y 9828 (UAT-IT-28, una UTE con TSOL).",
     "ref": "00_EXPEDIENTES modules/constructor.bas:1676-1782 · src/server/tareas.ts (condicionTarea 4 y 5)"
   },
   {

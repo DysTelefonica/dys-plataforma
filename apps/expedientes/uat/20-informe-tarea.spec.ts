@@ -423,6 +423,7 @@ test(titulo("IU18"), async ({ page }) => {
   await expect(page).toHaveURL(/\/tareas\/5\/informe$/);
   await expect(tabla(page)).toBeVisible();
   await expect(filasDe(page, 9807)).toHaveCount(1);
+  await expect(filasDe(page, 9828)).toHaveCount(1);
   for (const id of [9826, 9827]) await expect(filasDe(page, id)).toHaveCount(0);
   await foto(page, "IU18", "adjudicados-tsol");
 });
