@@ -35,7 +35,7 @@ describe("migración 0022: réplica de tbexpedientesrespcalidad y tbexpedientesr
     try {
       const migrator = crearMigratorReplica(bd.db);
       expect((await migrator.migrateTo("0021_replica_retirar_fk_copias")).error).toBeUndefined();
-      const subida = await migrator.migrateToLatest();
+      const subida = await migrator.migrateTo("0022_replica_resp_calidad_seguridad");
       expect(subida.error).toBeUndefined();
       expect(subida.results?.map((r) => r.migrationName)).toContain(
         "0022_replica_resp_calidad_seguridad",
@@ -315,7 +315,7 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
       expect(sinConfirm.statusCode).toBe(409);
       expect(sinConfirm.json()).toEqual({
         error:
-          "Ya hay un responsable principal: Persona Prueba01. ¿Quieres que este pase a ser el principal?",
+          "Ya hay un responsable principal: Persona Prueba01. ¿Quiere que este pase a ser el principal?",
         requiereConfirmacion: true,
         nombrePrincipalActual: "Persona Prueba01",
       });
@@ -363,7 +363,7 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
       expect(promoSinConfirm.statusCode).toBe(409);
       expect(promoSinConfirm.json()).toEqual({
         error:
-          "Ya hay un responsable principal: Persona Prueba03. ¿Quieres que este pase a ser el principal?",
+          "Ya hay un responsable principal: Persona Prueba03. ¿Quiere que este pase a ser el principal?",
         requiereConfirmacion: true,
         nombrePrincipalActual: "Persona Prueba03",
       });
@@ -454,43 +454,39 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
     });
   });
 
-  it("sincroniza tbexpedientesrespcalidad y tbexpedientesrespseguridad desde alta.ts y registrar.ts", async () => {
-    // Alta con calidad = U1 y seguridad = U2
-    const altaRes = await app.inject({
-      method: "POST",
-      url: "/api/expedientes",
-      headers: cookieTramitadora,
-      payload: {
-        ...CUERPO_VACIO,
-        tipoAlta: "individual",
-        idexpedientepadre: null,
-        ambito: "DEFENSA",
-        aplicaestado: "Sí",
-        agedys: "no",
-        hpsaplica: "No",
-        codexp: "26/8199",
-        codexplargo: "EXP-2026-8199",
-        titulo: "Expediente Prueba Alta Sync",
-        nemotecnico: "PAS26-8199",
-        idresponsablecalidad: U1,
-        idresponsableseguridad: U2,
-      },
+  it("registrar la cabecera no cambia filas, principal ni columnas, aunque el cuerpo mande los campos retirados", async () => {
+    for (const [tipo, payload] of [
+      ["calidad", { idUsuario: U1 }],
+      ["calidad", { idUsuario: U2, esPrincipal: false }],
+      ["seguridad", { idUsuario: U3 }],
+    ] as const) {
+      const res = await app.inject({
+        method: "POST",
+        url: `/api/expedientes/${EXP}/entidades/${tipo}`,
+        headers: cookieTramitadora,
+        payload,
+      });
+      expect(res.statusCode, res.body).toBe(201);
+    }
+    const leer = async () => ({
+      calidad: await filasTabla("calidad"),
+      seguridad: await filasTabla("seguridad"),
+      columnas: await cabeceraResp(),
     });
-    expect(altaRes.statusCode, altaRes.body).toBe(201);
-    const nuevoId = (altaRes.json() as { id: number }).id;
-
-    try {
-      expect(await filasTabla("calidad", nuevoId)).toMatchObject([
+    const antes = await leer();
+    expect(antes).toMatchObject({
+      calidad: [
         { idusuario: U1, esprincipal: -1 },
-      ]);
-      expect(await filasTabla("seguridad", nuevoId)).toMatchObject([
-        { idusuario: U2, esprincipal: -1 },
-      ]);
+        { idusuario: U2, esprincipal: 0 },
+      ],
+      seguridad: [{ idusuario: U3, esprincipal: -1 }],
+      columnas: { idresponsablecalidad: U1, idresponsableseguridad: U3 },
+    });
 
-      // Registrar cambiando calidad a U3 y borrando seguridad (null)
-      const regRes = await app.inject({
+    const registrar = (cambios: Record<string, unknown>) =>
+      app.inject({
         method: "PUT",
-        url: `/api/expedientes/${nuevoId}`,
+        url: `/api/expedientes/${EXP}`,
         headers: cookieTramitadora,
         payload: {
           ...CUERPO_VACIO,
@@ -498,24 +494,20 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
           aplicaestado: "Sí",
           agedys: "no",
           hpsaplica: "No",
-          codexp: "26/8199",
-          codexplargo: "EXP-2026-8199",
-          titulo: "Expediente Prueba Alta Sync",
-          nemotecnico: "PAS26-8199",
-          idresponsablecalidad: U3,
-          idresponsableseguridad: null,
+          codexp: "26/8101",
+          codexplargo: "EXP-2026-8101",
+          titulo: "Expediente Prueba Multi",
+          nemotecnico: "PM26-8101",
+          ...cambios,
         },
       });
-      expect(regRes.statusCode, regRes.body).toBe(200);
-      expect(await filasTabla("calidad", nuevoId)).toMatchObject([
-        { idusuario: U1, esprincipal: 0 },
-        { idusuario: U3, esprincipal: -1 },
-      ]);
-      expect(await filasTabla("seguridad", nuevoId)).toEqual([]);
-    } finally {
-      await sql`DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente = ${nuevoId}`.execute(
-        bd.db,
-      );
+    const guardado = await registrar({ observaciones: "Solo la cabecera" });
+    expect(guardado.statusCode, guardado.body).toBe(200);
+    expect(await leer()).toEqual(antes);
+    for (const valor of [null, U2]) {
+      const viejo = await registrar({ idresponsablecalidad: valor, idresponsableseguridad: valor });
+      expect(viejo.statusCode, viejo.body).toBe(400);
+      expect(await leer()).toEqual(antes);
     }
   });
 

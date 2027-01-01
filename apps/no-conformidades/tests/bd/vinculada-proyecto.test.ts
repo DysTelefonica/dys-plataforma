@@ -1,17 +1,20 @@
 import { createLogger } from "@dys/registro";
+import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { hoyEnMadrid } from "../../src/server/fechas.js";
 import { sembrar } from "../../src/server/seed-datos.js";
+import type { EstadoNc } from "../../src/shared/estado.js";
+import { fichaNcSchema } from "../../src/shared/ficha-proyecto.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
-type Quien = { sub?: string; permiso?: string; suplantacion?: object };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object; confirma?: string };
 const NC = "tbnoconformidades";
 const ACCIONES = "tbncaccioncorrectivas";
 const TAREAS = "tbncaccionesrealizadas";
@@ -53,15 +56,16 @@ afterAll(async () => {
 });
 
 const llamar = async (
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PUT",
   url: string,
   payload?: object,
-  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion }: Quien = {},
+  { sub = "3", permiso = "EsUsuarioCalidad", suplantacion, confirma }: Quien = {},
 ) => {
   const headers = {
     [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
     "sec-fetch-site": "same-origin",
     "x-confirmar-actuar": "1",
+    ...(confirma && { "x-confirmar-cambio": confirma }),
   };
   const res = await app.inject({ method, url, headers, ...(payload && { payload }) });
   return { estado: res.statusCode, cuerpo: res.json() };
@@ -74,7 +78,8 @@ const crear = (id: number | string, cuerpo: object, quien?: Quien) =>
 const filas = async (tabla: string) =>
   (
     await sql<{ fila: Fila }>`
-      SELECT to_jsonb(t) AS fila FROM ${sql.table(`noconformidades_legacy.${tabla}`)} t`.execute(db)
+      SELECT to_jsonb(t) AS fila FROM ${sql.table(`noconformidades_legacy.${tabla}`)} t
+      ORDER BY to_jsonb(t)::text`.execute(db)
   ).rows.map((r) => r.fila);
 const TABLAS = [
   NC,
@@ -213,7 +218,10 @@ describe("lo que necesita el formulario", () => {
     expect([estado, cuerpo]).toEqual([
       200,
       {
-        original: { id, codigo: await codigoDe(id), fechaApertura: "2026-01-10" },
+        original: {
+          ...{ id, codigo: await codigoDe(id), fechaApertura: "2026-01-10" },
+          borrada: false,
+        },
         valores: {
           idExpediente: 1,
           descripcion: "Descripción de la original",
@@ -268,6 +276,17 @@ describe("lo que se rechaza, sin guardar nada", () => {
     });
   });
 
+  it("400 con una descripción de solo espacios", async () => {
+    await seRechaza(
+      await original(),
+      { ...ALTA, descripcion: " \n " },
+      {
+        estado: 400,
+        cuerpo: { error: NO_VALIDO, campos: { descripcion: "Escriba la descripción" } },
+      },
+    );
+  });
+
   it("400 con un expediente sin código, una apertura anterior y un origen que no es de la lista ni de la original", async () => {
     await seRechaza(
       await original(),
@@ -286,16 +305,18 @@ describe("lo que se rechaza, sin guardar nada", () => {
     );
   });
 
-  it("409 si la original está borrada, también al abrirla", async () => {
+  it("409 si la original está borrada y no se confirma: al abrirla ya se sabe", async () => {
     const id = await conAcciones({ borrado: -1, motivoborrado: "Motivo" });
-    const respuesta = {
+    const { estado, cuerpo } = await abrir(id);
+    expect([estado, cuerpo.original.borrada]).toEqual([200, true]);
+    await seRechaza(id, ALTA, {
       estado: 409,
       cuerpo: {
-        error: `${await codigoDe(id)} está borrada. Para vincularle otra, primero hay que habilitarla.`,
+        error: `La original, ${await codigoDe(id)}, está borrada.`,
+        codigo: "sin-confirmar",
+        confirmar: "borrada",
       },
-    };
-    expect(await abrir(id)).toEqual(respuesta);
-    await seRechaza(id, ALTA, respuesta);
+    });
   });
 
   it("404 si no existe y 400 si el identificador no vale", async () => {
@@ -469,6 +490,44 @@ describe("lo que se guarda", () => {
     expect(lineaNc).toContain(`CodigoNoConformidadAsociada:${await codigoDe(id)}`);
   });
 
+  it.each([
+    ["con sus apóstrofos, sus «;» y sus espacios", " L'avería; sigue ", " L'avería; sigue "],
+    ["aunque sea solo un apóstrofo", "'", "'"],
+    ["con los saltos de línea de siempre", "Una\nDos;", "Una\r\nDos;"],
+  ])("la descripción se guarda tal cual, %s", async (_caso, descripcion, guardada) => {
+    const id = await original();
+    const antes = await todo();
+    expect((await crear(id, { ...ALTA, descripcion })).estado).toBe(201);
+    const { ncs, log } = anadidas(antes, await todo());
+    expect(ncs).toMatchObject([{ descripcion: guardada }]);
+    expect(log.at(-1)?.linea).toContain(`\r\nDESCRIPCION:${guardada}\r\n`);
+  });
+
+  it("de una borrada, confirmándolo: nace sin borrar y con su propio estado, y se cambia como cualquier vinculada", async () => {
+    const id = await conAcciones({ borrado: -1, motivoborrado: "Motivo", estado: "BORRADA" });
+    const antes = await todo();
+    const { estado, cuerpo } = await crear(id, ALTA, { confirma: "borrada" });
+    expect(estado).toBe(201);
+    const { ncs, acciones, tareas, log } = anadidas(antes, await todo());
+    const propio = { borrado: 0, motivoborrado: null, estado: "ENEJECUCION", cerrada: "No" };
+    expect(ncs).toMatchObject([{ ...propio, idncasociada: id, notas: "Nota de la original" }]);
+    expect([acciones.length, tareas.length, log.length]).toEqual([2, 3, 6]);
+    expect(log.at(-1)?.linea).toContain("ESTADO:ENEJECUCION");
+    // Lo que enseña: el estado que tendría la original sin borrar, también en la lista, y sus acciones.
+    const ruta = `/api/nc-proyecto/${cuerpo.id}`;
+    const { cuerpo: ficha } = await llamar("GET", ruta);
+    const original = { id, estado: "ENEJECUCION", borrada: true };
+    expect(ficha).toMatchObject({ estado: "ENEJECUCION", original, motivoBorrado: null });
+    expect(ficha.acciones).toEqual((await llamar("GET", `/api/nc-proyecto/${id}`)).cuerpo.acciones);
+    const lista = `/api/nc-proyecto?codigo=${cuerpo.codigo}&estado=`;
+    expect((await llamar("GET", `${lista}ENEJECUCION`)).cuerpo.items[0].estado).toBe("ENEJECUCION");
+    const { valores: base } = (await llamar("GET", `${ruta}/edicion`)).cuerpo;
+    const valores = { ...base, descripcion: "Otra", fechaApertura: "2026-01-10" };
+    expect((await llamar("PUT", ruta, { base, valores })).estado).toBe(200);
+    const editada = (await filas(NC)).find((f) => f.idnoconformidad === cuerpo.id);
+    expect(editada).toMatchObject({ ...propio, descripcion: "Otra" });
+  });
+
   it("de una original vinculada se copia lo que guarda ella, no lo de la suya", async () => {
     const primera = await conAcciones({ causayanalisraiz: "Causa de la primera" });
     const id = await original({
@@ -481,8 +540,11 @@ describe("lo que se guarda", () => {
       acciones: 0,
     });
     const antes = await todo();
-    const { estado } = await crear(id, ALTA);
+    const { estado, cuerpo } = await crear(id, ALTA);
     expect(estado).toBe(201);
+    // Las tareas que enseña son de una vinculada: no admiten documentos.
+    const { original: suya } = (await llamar("GET", `/api/nc-proyecto/${cuerpo.id}`)).cuerpo;
+    expect(suya).toMatchObject({ id, vinculada: true });
     const { ncs, acciones, tareas, log } = anadidas(antes, await todo());
     expect(ncs).toMatchObject([
       { idncasociada: id, causayanalisraiz: "Causa guardada", estado: "REGISTRADA" },
@@ -535,8 +597,8 @@ describe("lo que se guarda", () => {
         general: { causa: "Causa de ahora", descripcion: "Descripción de la vinculada" },
         notas: "Nota de ahora",
         acciones: [
-          { numero: 1, tareas: [{ numero: 4 }, { numero: 5 }] },
-          { numero: 2, tareas: [{ numero: 3 }] },
+          { numero: 2, tareas: [{ numero: null }, { numero: 4 }] },
+          { numero: 5, tareas: [{ numero: 3 }] },
         ],
       },
     });
@@ -571,5 +633,187 @@ describe("lo que se guarda", () => {
       creadas.some((c) => c.cuerpo.id === f.idnoconformidad),
     );
     expect(copiadas).toHaveLength(4);
+  });
+});
+
+// modNCVinculada.bas (2026-013): se lee de la original y no se guarda nada en la vinculada.
+describe("lo que enseña cuando la original ha cambiado después", () => {
+  const poner = (id: number, cambio: RawBuilder<unknown>) =>
+    sql`UPDATE noconformidades_legacy.tbnoconformidades SET ${cambio}
+      WHERE idnoconformidad = ${id}`.execute(db);
+  const ficha = async (id: number) =>
+    fichaNcSchema.parse((await llamar("GET", `/api/nc-proyecto/${id}`)).cuerpo);
+  const enLista = async (id: number, filtro = "") => {
+    const url = `/api/nc-proyecto?codigo=${await codigoDe(id)}${filtro}`;
+    const [fila] = (await llamar("GET", url)).cuerpo.items;
+    return fila && { estado: fila.estado, cierre: fila.cierre };
+  };
+  const pagina = async (id: number) => {
+    const headers = { [CABECERA_PASE]: await firmarPase(claves, { EsUsuarioCalidad: true }) };
+    return (await app.inject({ url: `/api/nc-proyecto/${id}/pagina`, headers })).body;
+  };
+  /** El estado y el cierre del Excel. */
+  const enExcel = async (id: number) => {
+    const headers = { [CABECERA_PASE]: await firmarPase(claves) };
+    const url = `/api/nc-proyecto/exportar.xlsx?codigo=${await codigoDe(id)}`;
+    const { rawPayload } = await app.inject({ url, headers });
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(rawPayload as unknown as ExcelJS.Buffer);
+    const fila = libro.worksheets[0]?.getRow(2);
+    const cierre = fila?.getCell(8).value as Date | null;
+    return [fila?.getCell(5).value, cierre?.toISOString().slice(0, 10) ?? null];
+  };
+  const seguimiento = async (lista: "tareas" | "revision", filtro = "") => {
+    const url = `/api/seguimiento/proyecto/${lista}?size=200${filtro}`;
+    type Pagina = { total: number; items: { ncId: number; estado: string }[] };
+    return (await llamar("GET", url)).cuerpo as Pagina;
+  };
+  /** La vinculada queda planificada; la original tiene después otra acción y una tarea replanificada. */
+  const preparar = async () => {
+    const id = await conAcciones();
+    const { cuerpo } = await crear(id, ALTA);
+    const deLaNueva = await pagina(cuerpo.id);
+    const nueva = { accion: "Acción posterior", responsable: "", notas: "" };
+    expect((await llamar("POST", `/api/nc-proyecto/${id}/acciones`, nueva)).estado).toBe(201);
+    const tarea = (await ficha(id)).acciones.find((a) => a.numero === 5)?.tareas[0]?.id;
+    const ruta = `/api/nc-proyecto/${id}/tareas/${tarea}`;
+    for (const finPrevisto of ["2099-01-10", "2099-02-20"]) {
+      const { valores: base } = (await llamar("GET", `${ruta}/edicion`)).cuerpo;
+      const valores = { ...base, inicio: "2026-01-12", finPrevisto };
+      const cambio = await llamar("PUT", ruta, { base, valores, motivo: "Falta material" });
+      expect(cambio.estado).toBe(200);
+    }
+    return { id, vinculada: Number(cuerpo.id), deLaNueva };
+  };
+  /** Esas fechas en todas sus tareas, una por acción como mínimo. */
+  const fechar = async (id: number, inicio: string | null, real: string | null) => {
+    await sql`INSERT INTO noconformidades_legacy.tbncaccionesrealizadas (idaccioncorrectiva)
+      SELECT idaccioncorrectiva FROM noconformidades_legacy.tbncaccioncorrectivas
+      WHERE idnoconformidad = ${id}`.execute(db);
+    await sql`UPDATE noconformidades_legacy.tbncaccionesrealizadas SET fechainicio = ${inicio}::date,
+      fechafinprevista = '2026-03-20', fechafinreal = ${real}::date
+      WHERE idaccioncorrectiva IN (SELECT idaccioncorrectiva
+        FROM noconformidades_legacy.tbncaccioncorrectivas WHERE idnoconformidad = ${id})`.execute(
+      db,
+    );
+  };
+  /** Todas acabadas y sin control de eficacia. */
+  const cerrar = async (id: number) => {
+    await fechar(id, "2026-01-12", "2026-03-25");
+    await poner(id, sql`requierecontroleficacia = 'No'`);
+  };
+
+  it("sus acciones, fechas, estado y lo que falta son los de ahora; leer no escribe, y el correo no cambia", async () => {
+    const { id, vinculada, deLaNueva } = await preparar();
+    await poner(id, sql`causayanalisraiz = NULL`);
+    const antes = await todo();
+    const [suya, original] = [await ficha(vinculada), await ficha(id)];
+    expect(original.acciones.map((a) => a.texto)).toContain("Acción posterior");
+    expect(suya.acciones).toEqual(original.acciones);
+    expect(suya.general.cierrePrevisto).toBe("2099-02-20");
+    expect(suya.porCompletar).toEqual(["general", "acciones"]);
+    expect(suya.original?.estado).toBe("ACSSINTAREAS");
+    expect(await enLista(vinculada)).toEqual({ estado: "ACSSINTAREAS", cierre: null });
+    // Los filtros siguen con lo suyo (Form_FormNCProyectoGestion.cls:1061).
+    expect(await enLista(vinculada, `&estado=${suya.estado}`)).toBeDefined();
+    expect(await enLista(vinculada, "&estado=ACSSINTAREAS")).toBeUndefined();
+    await poner(id, sql`causayanalisraiz = 'Causa raíz'`);
+    expect(await pagina(vinculada)).toBe(deLaNueva);
+    await poner(id, sql`causayanalisraiz = NULL`);
+    expect(await todo()).toEqual(antes);
+  });
+
+  it("cerrada la original, su cierre, su motivo y ninguna marca", async () => {
+    const { id, vinculada } = await preparar();
+    await cerrar(id);
+    const suya = await ficha(vinculada);
+    expect(suya).toMatchObject({
+      original: { estado: "Cerrada" },
+      general: { cierre: "2026-03-25", motivoNoRequiere: "Motivo que no se copia" },
+      porCompletar: [],
+      eficacia: null,
+    });
+    expect(suya.estado).not.toBe("Cerrada");
+    expect(await enLista(vinculada)).toEqual({ estado: "Cerrada", cierre: "2026-03-25" });
+  });
+
+  it.each<[EstadoNc, string | null, (id: number) => Promise<unknown>]>([
+    ["ACSSINTAREAS", null, async () => {}],
+    ["PLANIFICADA", null, (id) => fechar(id, null, null)],
+    ["ENEJECUCIONFUERADEPLAZO", null, (id) => fechar(id, "2026-01-12", null)],
+    ["Cerrada", "2026-03-25", cerrar],
+  ])(
+    "borrada la original, se sigue viendo %s; filtros, Excel y Seguimiento, con lo suyo",
+    async (estado, cierre, dejar) => {
+      const { id, vinculada } = await preparar();
+      await dejar(id);
+      /** Lo que se ve de la vinculada en cada sitio. */
+      const visto = async () => {
+        const filtros = ["", "&estado=Abiertas", "&cerrada=si", "&cerrada=no", "&estado=BORRADA"];
+        for (const e of [estado, "ENEJECUCION"]) filtros.push(`&estado=${e}`);
+        const lista = await Promise.all(filtros.map((f) => enLista(vinculada, f)));
+        const listas = await Promise.all([
+          seguimiento("revision"),
+          seguimiento("revision", "&estado=PENDIENTES"),
+          seguimiento("tareas", "&estado=PENDIENTES"),
+        ]);
+        const { proyecto } = (await llamar("GET", "/api/seguimiento/contador")).cuerpo;
+        expect(proyecto.total).toBe((listas[1]?.total ?? 0) + (listas[2]?.total ?? 0));
+        const suyas = listas.map((l) => l.items.filter((f) => f.ncId === vinculada));
+        return { ficha: await ficha(vinculada), lista, excel: await enExcel(vinculada), suyas };
+      };
+      const antes = await visto();
+      const { original } = antes.ficha;
+      const fila = { estado, cierre };
+      expect([original?.estado, antes.ficha.estado]).toEqual([estado, "ENEJECUCION"]);
+      // Se filtra por el suyo, no por el que se ve.
+      const no = undefined;
+      expect(antes.lista).toEqual([fila, fila, no, fila, no, no, fila]);
+      expect(antes.excel).toEqual(["ENEJECUCION", null]);
+
+      await poner(id, sql`borrado = -1`);
+      const conBorrada = { ...antes.ficha, original: { ...original, borrada: true } };
+      expect(await visto()).toEqual({ ...antes, ficha: conBorrada });
+      // Las borradas, «Borrada».
+      expect([(await ficha(id)).estado, (await enLista(id))?.estado]).toEqual([
+        "BORRADA",
+        "BORRADA",
+      ]);
+      await poner(vinculada, sql`borrado = -1`);
+      expect((await ficha(vinculada)).estado).toBe("BORRADA");
+      expect((await enLista(vinculada))?.estado).toBe("BORRADA");
+
+      await sql`UPDATE noconformidades_legacy.tbnoconformidades SET borrado = 0
+      WHERE idnoconformidad IN (${id}, ${vinculada})`.execute(db);
+      expect(await visto()).toEqual(antes);
+    },
+  );
+
+  it("vinculada a otra que lo está a una borrada: nada cambia, la suya no está borrada", async () => {
+    const { id, vinculada } = await preparar();
+    const { cuerpo } = await crear(vinculada, ALTA);
+    const antes = [await ficha(cuerpo.id), await enLista(cuerpo.id)];
+    await poner(id, sql`borrado = -1`);
+    expect([await ficha(cuerpo.id), await enLista(cuerpo.id)]).toEqual(antes);
+  });
+
+  it("borrada ella, su estado y su pestaña; si la original ya no existe, todo es suyo", async () => {
+    const { id, vinculada } = await preparar();
+    const copiadas = (await filas(ACCIONES)).filter((a) => a.idnoconformidad === vinculada);
+    await cerrar(id);
+    await poner(vinculada, sql`borrado = -1`);
+    expect(await enLista(vinculada)).toEqual({ estado: "BORRADA", cierre: null });
+    const borrada = await ficha(vinculada);
+    expect(borrada).toMatchObject({ estado: "BORRADA", porCompletar: [] });
+    // La suya requiere control; la original, ya no (FuncionesGenerales.bas:2089-2095).
+    expect(borrada.eficacia).not.toBeNull();
+    expect(borrada.acciones).toEqual((await ficha(id)).acciones);
+    await poner(vinculada, sql`borrado = 0, idncasociada = 99999`);
+    const suelta = await ficha(vinculada);
+    expect(suelta.original).toBeNull();
+    expect(suelta.acciones.map((a) => a.id).toSorted()).toEqual(
+      copiadas.map((a) => a.idaccioncorrectiva).toSorted(),
+    );
+    expect(await enLista(vinculada)).toEqual({ estado: suelta.estado, cierre: null });
   });
 });

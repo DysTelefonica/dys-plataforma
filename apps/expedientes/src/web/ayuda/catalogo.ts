@@ -111,8 +111,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Esta ayuda solo muestra los artículos que su perfil puede abrir. Que un artículo esté oculto no concede ni retira permisos: quien decide es el servidor.",
     ],
     revisado: {
-      "src/web/SinAcceso.tsx": "087e66fdaa86",
-      "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
+      "src/web/SinAcceso.tsx": "d1910c58c5ee",
+      "src/web/AvisoSesion.tsx": "b188de287a83",
       "src/web/Login.tsx": "def9eb965c36",
     },
   },
@@ -135,7 +135,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "El botón «Ver informe» abre el informe completo de la lista de trabajo seleccionada, independientemente del resto de filtros aplicados en la bandeja.",
     ],
     revisado: {
-      "src/web/Bandeja.tsx": "f520adb40374",
+      "src/web/Bandeja.tsx": "51e3523b36db",
       "src/web/BandejaFiltros.tsx": "8f55b99a55a1",
       "src/web/BandejaTabla.tsx": "ca49c3951ef2",
     },
@@ -189,15 +189,15 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Con permiso de tramitación (fuera de «Ver como»), cada lista ofrece además acciones sobre la fila seleccionada: alta derivada, «Cambio de tipo», «Eliminar» y enlace o desvinculación con E2E.",
-      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
+      "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados; el aviso indica todos los motivos. En «Cambio de tipo», «Buscar padre» muestra todos los expedientes que contienen la palabra clave, con su tipo, código, título y fechas. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
-      "src/web/Busqueda.tsx": "6ee2da95b825",
+      "src/web/Busqueda.tsx": "b6534f93b6b5",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
-      "src/web/CambiarTipo.tsx": "9d69c07cc395",
+      "src/web/CambiarTipo.tsx": "aa3d2921964c",
       "src/web/DialogoConsulta.tsx": "93c6a5c5c71d",
     },
   },
@@ -227,7 +227,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Los criterios elegidos permanecen en la dirección del navegador, de modo que «Volver a la búsqueda simplificada» en la ficha recupera exactamente la lista anterior.",
     ],
     revisado: {
-      "src/web/BusquedaTecnica.tsx": "f940105dafad",
+      "src/web/BusquedaTecnica.tsx": "43b24ff8c06a",
       "src/web/BusquedaTecnicaLista.tsx": "44f0c3b58f1f",
     },
   },
@@ -281,19 +281,20 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "La cabecera muestra el código, el título, el estado, el tipo y el enlace de vuelta a la pantalla desde la que llegó («Volver a la bandeja», «Volver a la búsqueda» o «Volver a la búsqueda simplificada»).",
+      "En «Hitos», si ya hay alguno en la fecha escrita, se muestra cuáles se van a sustituir, con su descripción, fin de garantía e importe, y se pide confirmación. Si cambian entre tanto, no se guarda nada y se vuelve a preguntar.",
       "Durante la edición de «General» y «Entidades» dispone de alta rápida para añadir valores a los catálogos sin salir de la ficha, así como el alta de usuario técnico en «Entidades».",
-      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos; el principal se sincroniza con la pestaña «General».",
+      "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos. La pestaña «General» solo los muestra: registrar la cabecera no los cambia.",
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
       "src/web/Expediente.tsx": "d505b6c7f453",
       "src/web/FichaPestana.tsx": "45c9eb2c9728",
-      "src/web/FichaEdicion.tsx": "42a7c1832641",
+      "src/web/FichaEdicion.tsx": "2e9c50bd58ad",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
-      "src/web/FichaEntidades.tsx": "ebd8fa01bb00",
+      "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",
       "src/web/FichaAnexos.tsx": "4677531642d5",
-      "src/web/FichaHitos.tsx": "60729dedd2ef",
+      "src/web/FichaHitos.tsx": "79b88cc2436b",
       "src/web/FichaModificados.tsx": "c665c087bdf5",
       "src/web/AltaRapida.tsx": "fada494e2351",
       "src/web/AltaTecnico.tsx": "0bf7e373a055",
@@ -354,11 +355,13 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Para enlazar un expediente nuevo con E2E hágalo desde «Búsqueda de expedientes»; una vez enlazado aparece en «Gestor E2E».",
+      "Al enlazar una familia, al cambiar un expediente enlazado y al pulsar «Exportar a E2E ahora», la familia queda en la cola como «Pendiente». El proceso de Automatización la entrega a E2E y la pasa a «Enviado».",
+      "En «Ahora», bajo los totales, se indica cuánto lleva esperando la fila pendiente más antigua. Si no hay ninguna pendiente, no aparece.",
       "Solo las personas tramitadoras pueden abrir esta pantalla. En «Ver como» se consulta toda la información sin ejecutar acciones.",
     ],
     revisado: {
       "src/web/GestorE2e.tsx": "e81f7a4c088c",
-      "src/web/GestorE2eCola.tsx": "2149b743883e",
+      "src/web/GestorE2eCola.tsx": "1f748834775a",
     },
   },
   {
@@ -376,9 +379,11 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "El cuestionario de esta pantalla está cerrado y es de solo lectura: sirve para consultar las respuestas que ya había guardado a su nombre y enlazar con el catálogo activo en «Desarrollo».",
+      "Una función con el distintivo «Ya no existe…» se retiró después de preguntarla: su respuesta se conserva y sigue contando.",
+      "Pulse «La descripción ha cambiado desde que se preguntó» o «El nombre ha cambiado desde que se preguntó», en las funciones que lo llevan, para leer el texto al que contestó.",
     ],
     revisado: {
-      "src/web/Catalogo.tsx": "9a26a0034bc3",
+      "src/web/Catalogo.tsx": "b2978e0842ad",
     },
   },
   {
@@ -405,9 +410,11 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "Esta pantalla es exclusiva para personas administradoras. Las funciones con votos a la vez en «Se queda» y «Se depreca» aparecen destacadas con la marca «Discrepan».",
+      "Las funciones que ya no existen conservan sus respuestas y llevan un distintivo, que en el Excel es la columna «Situación». Las de «Añadida después del cierre» van al final con «No se preguntó»: no cuentan en ningún total ni salen en el Excel.",
+      "«La descripción ha cambiado desde que se preguntó», o «El nombre…», despliega el texto al que contestaron las personas; en el Excel es la columna «Descripción que se preguntó».",
     ],
     revisado: {
-      "src/web/CatalogoResultados.tsx": "e4ddd8e81ae0",
+      "src/web/CatalogoResultados.tsx": "0f794c4fcb37",
     },
   },
   {
@@ -429,7 +436,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas administradoras no se pueden suplantar. Cuando la aplicación funciona detrás de la Lanzadera, la gestión de personas y suplantaciones se realiza desde la propia Lanzadera.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "9f8d0e84c679",
+      "src/web/Personas.tsx": "aceb6d98c272",
     },
   },
 ];

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { captura, testQueEscribe as test, titulo } from "./ayudas.js";
@@ -232,7 +232,7 @@ test(titulo("AE05"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await campo(p, "Título").fill("INFORME DEL AUDITOR");
   await boton(p, "Grabar").click();
   await expect(campo(p, "Título")).toHaveAccessibleDescription(
-    "Ya hay otro documento con ese título",
+    "Ya hay otro documento con ese título en la auditoría",
   );
   await boton(p, "Cancelar").click();
   await boton(p, "Salir sin grabar").click();
@@ -316,7 +316,7 @@ test(titulo("AE06"), async ({ page: p, abrirConBase }) => {
   await expect(resumen(p)).toContainText("Elija la auditoría");
 });
 
-test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
+test(titulo("AE07"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2017);
   await nuevaNcDe(p, auditoria, { tipo: "OB" });
@@ -326,14 +326,21 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("form")).toBeFocused();
   await boton(p, "Grabar").click();
   await expect(p.getByRole("alert")).toHaveText("No hay cambios que guardar.");
+  await expect(campo(p, "Tipo")).toHaveAccessibleDescription("Si lo cambia, conserva su número.");
   await campo(p, "Tipo").selectOption({ label: "Observación" });
-  await expect(p.locator("main").getByRole("status").first()).toHaveText(
-    "Al grabar cambia su número: deja de ser la 1 y toma el siguiente de las observaciones.",
-  );
-  await captura(p, "AE07", "-a-cambia-el-numero");
   await boton(p, "Grabar").click();
-  await expect(hecho(p)).toHaveText("Grabada: observación 2 de 2017_Interna Antes era la 1.");
-  await expect(p.getByRole("heading", { level: 1 })).toHaveText("2017_Interna · 2");
+  const repetida = "Ya existe la observación 1 en esta auditoría. No se ha guardado nada.";
+  await expect(dialogo(p)).toContainText(`${repetida} Puede cambiar el tipo con el siguiente`);
+  await expect(boton(p, "No grabar")).toBeFocused();
+  await captura(p, "AE07", "-a-numero-repetido");
+  await p.keyboard.press("Escape");
+  await expect(dialogo(p)).toHaveCount(0);
+  await expect(p.locator(":focus")).toHaveText(repetida);
+  await expect(campo(p, "Tipo")).toHaveValue("OB");
+  await campo(p, "Tipo").selectOption({ label: "Oportunidad de mejora" });
+  await boton(p, "Grabar").click();
+  await expect(hecho(p)).toHaveText("Grabada: oportunidad de mejora 1 de 2017_Interna");
+  await expect(p.getByRole("heading", { level: 1 })).toHaveText("2017_Interna · 1");
 
   await p.getByRole("link", { name: "Editar", exact: true }).click();
   await respuesta(p, REQUIERE_ACCIONES, "No").check();
@@ -354,12 +361,44 @@ test(titulo("AE07"), async ({ page: p, abrirConBase }) => {
   await expect(hecho(p)).toContainText("Queda cerrada en su fecha de apertura.");
   await expect(estado(p)).toHaveText("Cerrada");
 
+  // Se confirma otro número, con lo demás que se ha escrito. Mientras tanto, alguien toma el que se enseñaba.
+  const { id: tercera } = await nuevaNcDe(p, auditoria);
+  // El fichero de su documento ya no está: se graba igual y se dice.
+  const archivo = await p.evaluate(async (ruta) => {
+    const datos = new FormData();
+    datos.set("titulo", "Acta");
+    datos.set("fichero", new File(["Un acta inventada"], "acta.pdf"));
+    return (await (await fetch(ruta, { method: "POST", body: datos })).json()).archivo;
+  }, `/nc/api/nc-auditoria/${tercera}/documentos`);
+  rmSync(join(anexos, "auditorias", "2017_Interna", "NC01", archivo));
+  await p.goto(`${url}/nc/nc-auditoria/${tercera}/editar`);
+  await campo(p, "Tipo").selectOption({ label: "Observación" });
+  await campo(p, "Descripción").fill("Lo que no se pierde.");
+  await boton(p, "Grabar").click();
+  await expect(boton(p, "Grabar con el número 2")).toBeVisible();
+  await nuevaNcDe(p, auditoria, { tipo: "OB" });
+  await boton(p, "Grabar con el número 2").click();
+  await expect(dialogo(p)).toContainText("y el siguiente número libre ya no es el 2.");
+  await expect(boton(p, "No grabar")).toBeFocused();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await captura(p, "AE07", "-e-ofrece-otro-390");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE07", "-f-ofrece-otro-oscuro");
+  await p.keyboard.press("Shift+Tab");
+  await p.keyboard.press("Enter");
+  await expect(hecho(p)).toHaveText(
+    "Grabada: observación 3 de 2017_InternaEstos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos: Acta.",
+  );
+  await expect(hecho(p)).toBeFocused();
+  await captura(p, "AE07", "-g-aviso-390-oscuro");
+  await p.emulateMedia({ colorScheme: "light" });
+  await captura(p, "AE07", "-h-aviso-390");
+  await expect(p.locator("main")).toContainText("Lo que no se pierde.");
+
   // La 1 de la semilla tiene documentos.
   await p.goto(`${url}/nc/nc-auditoria/1/editar`);
-  await expect(campo(p, "Tipo")).toBeDisabled();
-  await expect(campo(p, "Tipo")).toHaveAccessibleDescription(
-    "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-  );
+  await expect(campo(p, "Tipo")).toBeEnabled();
   await captura(p, "AE07", "-d-con-documentos");
 });
 
@@ -427,7 +466,23 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await captura(p, "AE09", "-a-accion-y-tarea");
   await boton(p, "Editar la acción 1").click();
   await campo(p, "Acción correctiva").fill("Corregir el registro a mano");
+  await campo(p, "Responsable").selectOption("Otra persona: escribir su nombre");
+  const escrito = campo(p, "Nombre del responsable");
+  await expect(escrito).toBeFocused();
+  await escrito.fill("x".repeat(256));
+  await boton(p, "Grabar").click();
+  await expect(escrito).toHaveAccessibleDescription("No puede pasar de 255 caracteres");
+  await expect(escrito).toBeFocused();
+  await captura(p, "AE09", "-d-escrito");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE09", "-e-escrito-390-oscuro");
+  await p.emulateMedia({ colorScheme: "light" });
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await escrito.fill("Empresa de prueba");
   await grabar(p);
+  await expect(panel(p).getByRole("article")).toContainText("Empresa de prueba");
   await expect(panel(p)).toContainText("Corregir el registro a mano");
 
   await boton(p, "Editar la tarea 1.1").click();
@@ -529,20 +584,124 @@ test(titulo("AE14"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
 
 test(titulo("AE10"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
-  // La 2 de la semilla no requiere acciones.
-  await abrirNc(p, url, 2, ACCIONES);
+  const { id: auditoria } = await nuevaAuditoria(p, url, 2010);
+  const { id } = await nuevaNcDe(p, auditoria);
+  const accion = { accion: "Avisar a la oficina", responsable: "Persona Prueba03" };
+  await pedir(p, "POST", `/${id}/acciones`, accion, "nc-auditoria");
+  await p.goto(`${url}/nc/nc-auditoria/${id}/editar`);
+  await respuesta(p, REQUIERE_ACCIONES, "No").check();
+  await expect(p.getByText("se conserva, pero no se podrá cambiar.")).toBeVisible();
+  await campo(p, "Motivo de que no requiera acciones correctivas").fill("Se arregló.");
+  await campo(p, "Motivo de que no lo requiera").fill("Se comprobó.");
+  await boton(p, "Grabar").click();
+  await boton(p, "Guardar y perderlo").click();
+  await expect(estado(p)).toHaveText("Cerrada");
+  await pestana(p, ACCIONES).click();
   await expect(panel(p)).toContainText(
-    "En «General» dice que no requiere acciones correctivas, y por eso está cerrada. Aun así se pueden añadir.",
+    "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.",
   );
+  await expect(panel(p).getByRole("article")).toContainText("1. Avisar a la oficina");
+  await expect(panel(p).getByRole("button", { name: /^(Añadir|Editar|Eliminar)/ })).toHaveCount(0);
+  await captura(p, "AE10");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE10", "-b-390-oscuro");
+});
+
+test(titulo("AE15"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const { id: auditoria } = await nuevaAuditoria(p, url, 2023);
+  const { id } = await nuevaNcDe(p, auditoria);
+  const accion = { accion: "Corregir", responsable: "Persona Prueba03" };
+  await pedir(p, "POST", `/${id}/acciones`, accion, "nc-auditoria");
+  await abrirNc(p, url, id, ACCIONES);
+  await boton(p, "Añadir una tarea a la acción 1").click();
+  await campo(p, "Tarea").fill("Revisar");
+  for (const cuando of ["Inicio", "Fin previsto", "Fin real"]) await campo(p, cuando).fill(dia());
+  await campo(p, "Evidencia").setInputFiles(fichero("Registro.pdf"));
+  await grabar(p);
+  await pestana(p, "Documentos (1)").click();
+  await boton(p, "Eliminar Registro").click();
+  await boton(p, "Eliminar").click();
+  const pregunta = p.getByRole("dialog", { name: "¿Seguir adelante?" });
+  await expect(pregunta).toContainText("la tarea se queda sin ninguna y sigue terminada.");
+  await expect(boton(p, "No seguir")).toBeFocused();
+  await captura(p, "AE15", "-a-pregunta");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(":focus")).toHaveText("No se ha guardado ningún cambio.");
+  await expect(panel(p).locator("tbody tr")).toHaveCount(1);
+
+  await boton(p, "Eliminar").click();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AE15", "-b-390-oscuro");
+  await grabar(p, "Seguir");
+  await expect(hecho(p)).toHaveText(/^Documento eliminado\./);
+  await expect(panel(p)).toContainText("No tiene documentos.");
+  await pestana(p, ACCIONES).click();
+  await panel(p)
+    .getByRole("button", { name: /^Notas.*historial/ })
+    .last()
+    .click();
+  await expect(panel(p)).toContainText("Era la única evidencia de la tarea, ya terminada.");
+});
+
+test(titulo("AE16"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const { id: auditoria } = await nuevaAuditoria(p, url, 2009);
+  const { id } = await nuevaNcDe(p, auditoria);
+  const accion = { accion: "Corregir", responsable: "Persona Prueba03" };
+  await pedir(p, "POST", `/${id}/acciones`, accion, "nc-auditoria");
+  await abrirNc(p, url, id, ACCIONES);
+  await boton(p, "Añadir una tarea a la acción 1").click();
+  await campo(p, "Tarea").fill("Revisar");
+  for (const cuando of ["Inicio", "Fin previsto", "Fin real"]) await campo(p, cuando).fill(dia());
+  await campo(p, "Evidencia").setInputFiles(fichero("Registro.pdf"));
+  await grabar(p);
+  await pedir(p, "POST", `/${id}/borrado`, { motivo: "Repetida." }, "nc-auditoria");
+
+  await abrirNc(p, url, id, "Notas");
+  await campo(p, "Nota").fill("Lo que no se pierde.");
+  await boton(p, "Grabar").click();
+  const pregunta = p.getByRole("dialog", { name: "¿Seguir adelante?" });
+  await expect(pregunta).toContainText("Esta no conformidad está borrada.");
+  await captura(p, "AE16", "-a-pregunta");
+  await boton(p, "No seguir").click();
+  await expect(p.locator(":focus")).toHaveText("No se ha guardado ningún cambio.");
+  await expect(campo(p, "Nota")).toHaveValue("Lo que no se pierde.");
+  await boton(p, "Grabar").click();
+  await expect(pregunta).toBeVisible();
+  await grabar(p, "Seguir");
+  await expect(hecho(p)).toHaveText("Nota guardada.");
+
+  await pestana(p, ACCIONES).click();
+  await expect(boton(p, "Editar la acción 1")).toBeDisabled();
+  await expect(boton(p, "Editar la tarea 1.1")).toBeDisabled();
+  await captura(p, "AE16", "-b-acciones");
   await boton(p, "Añadir acción").click();
   await campo(p, "Acción correctiva").fill("Avisar a la oficina");
-  await grabar(p);
-  await expect(hecho(p)).toContainText(
-    "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas.",
-  );
-  await expect(estado(p)).toHaveText("Cerrada");
-  await expect(panel(p).getByRole("article")).toContainText("1. Avisar a la oficina");
-  await captura(p, "AE10");
+  await boton(p, "Grabar").click();
+  await expect(pregunta).toBeVisible();
+  await grabar(p, "Seguir");
+  await expect(panel(p)).toContainText("2. Avisar a la oficina");
+
+  await pestana(p, "Documentos (1)").click();
+  await p.setViewportSize({ width: 390, height: 800 });
+  await p.emulateMedia({ colorScheme: "dark" });
+  await sinDesplazamiento(p, 390);
+  await captura(panel(p), "AE16", "-c-documentos-390-oscuro");
+  await boton(p, "Eliminar Registro").click();
+  await boton(p, "Eliminar").click();
+  await expect(pregunta).toContainText("Esta no conformidad está borrada.");
+  await boton(p, "Seguir").click();
+  await expect(pregunta).toContainText("la tarea se queda sin ninguna y sigue terminada.");
+  await grabar(p, "Seguir");
+  await expect(panel(p)).toContainText("No tiene documentos.");
+  await expect(estado(p)).toHaveText("Borrada");
+  await boton(p, "Historial").click();
+  await expect(p.getByRole("region", { name: /^Historial/ })).toContainText("Registrar Notas");
 });
 
 test(titulo("AE11"), async ({ page: p, abrirConBase }) => {
@@ -582,8 +741,7 @@ test(titulo("AE11"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("link", { name: "Editar", exact: true })).toHaveCount(0);
   for (const nombre of [ACCIONES, CONTROL, "Notas", "Documentos"]) {
     await pestana(p, nombre).click();
-    await expect(panel(p).getByText(/Está borrada\. Para cambiar/)).toBeVisible();
-    await expect(panel(p).getByRole("button", { name: /^(Añadir|Editar|Grabar)/ })).toHaveCount(0);
+    await expect(panel(p).getByText(/Está borrada/)).toBeVisible();
   }
   await captura(p, "AE11", "-b-borrada");
   await boton(p, "Habilitar").click();

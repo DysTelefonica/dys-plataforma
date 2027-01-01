@@ -89,6 +89,8 @@ export type AccionAuditoriaCreada = { id: number; numero: number } & Omit<
  * cuáles no se ha podido quitar el original de la carpeta de su tarea.
  */
 export type AccionAuditoriaBorrada = NcAuditoriaGuardada & { aviso: string | null };
+/** El 200 de la edición. `aviso`, lo mismo si con el número cambian de carpeta sus documentos y los de sus tareas. */
+export type NcAuditoriaEditada = AccionAuditoriaBorrada;
 
 /** `GET /api/nc-auditoria/alta/opciones`. */
 export type OpcionesAltaNcAuditoria = {
@@ -113,4 +115,9 @@ export const edicionNcAuditoriaSchema = z.object({
   base: z.record(altaNcAuditoriaSchema.keyof(), z.string()),
   // Se comprueban campo a campo, como en el alta.
   valores: z.looseObject({}).catch({}),
+  /** El que se ha ofrecido y confirmado, si al cambiar de tipo el suyo ya lo tenía otra. */
+  numero: z.string().optional(),
 });
+
+/** El 409 si, al cambiar de tipo, otra tiene ya su número: `numero` es el siguiente libre, que hay que confirmar. */
+export type NumeroRepetido = { error: string; codigo: "numero-repetido"; numero: string };

@@ -1,5 +1,9 @@
-import { expect, request, test } from "@playwright/test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, type Locator, type Page, type Route, request, test } from "@playwright/test";
 import {
+  admin,
   anonimo,
   azar,
   cabecera,
@@ -25,12 +29,34 @@ import {
 /*
  * Entrar, bloqueo, salir y cambiar la contraseña. Cada caso usa su propia persona, para que el bloqueo o el cambio de
  * contraseña de una no afecte a las demás. Fallos de contraseña que provocan, contra el límite de 50 por dirección:
- * UAT-20, 2; UAT-21, 3; UAT-22, 8; UAT-24, 2.
+ * UAT-20, 2; UAT-21, 3; UAT-22, 8; UAT-24, 2; UAT-57, 1; UAT-58, 1. Todos los
+ * ficheros comparten ese límite: un fallo de más aquí deja sin crear tokens a los casos del final.
  */
 const gente = {} as Record<
-  "entra" | "errores" | "vacios" | "bloqueada" | "libre" | "sale" | "cambia",
+  | "entra"
+  | "errores"
+  | "vacios"
+  | "bloqueada"
+  | "libre"
+  | "sale"
+  | "cambia"
+  | "caduca"
+  | "vuelve"
+  | "cancela"
+  | "envia"
+  | "duda",
   Persona
 >;
+
+const campoCorreo = (p: Page | Locator) => p.getByLabel("Correo electrónico");
+const campoClave = (p: Page | Locator) => p.getByLabel("Contraseña", { exact: true });
+/** Cuánto se sale la página de la pantalla, a lo ancho. */
+const sobra = (p: Page) =>
+  p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const cerrarSesion = async (p: Page) => {
+  await cabecera(p).getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(paginaDeAcceso(p)).toBeVisible();
+};
 
 test.beforeAll(async () => {
   const quien = await sesionAdmin();
@@ -42,6 +68,11 @@ test.beforeAll(async () => {
     libre: "Persona Prueba15",
     sale: "Persona Prueba16",
     cambia: "Persona Prueba17",
+    caduca: "Persona Prueba18",
+    vuelve: "Persona Prueba19",
+    cancela: "Persona Prueba27",
+    envia: "Persona Prueba28",
+    duda: "Persona Prueba29",
   } as const;
   for (const [clave, nombre] of Object.entries(nombres) as [keyof typeof nombres, string][]) {
     gente[clave] = await conAcceso(quien, nombre);
@@ -350,4 +381,302 @@ caso("UAT-24", async ({ browser }) => {
   await expect(d).toHaveCount(0);
   await contexto.close();
   await Promise.all([otra.dispose(), sin.dispose()]);
+});
+
+caso("UAT-55", async ({ browser }) => {
+  const yo = gente.caduca;
+  const { contexto, pagina } = await paginaNueva(browser);
+  const guardado = () =>
+    pagina.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
+  const preparada = async (donde: Page | Locator, correo: string) => {
+    await expect(campoCorreo(donde)).toHaveValue(correo);
+    await expect(correo ? campoClave(donde) : campoCorreo(donde)).toBeFocused();
+  };
+
+  // Sin nada escrito, se empieza por el correo.
+  await preparada(pagina, "");
+  await captura(pagina, "UAT-55-acceso-1366");
+  await pagina.setViewportSize({ width: 390, height: 844 });
+  await pagina.reload();
+  await preparada(pagina, "");
+  expect(await sobra(pagina)).toBe(0);
+  await captura(pagina, "UAT-55-acceso-390");
+
+  // Lo que necesita el navegador para ofrecer el correo, si la persona ha decidido guardarlo en él.
+  for (const [campo, name, type, autocomplete] of [
+    [campoCorreo(pagina), "email", "email", "username"],
+    [campoClave(pagina), "password", "password", "current-password"],
+  ] as const) {
+    await expect(campo).toHaveAttribute("name", name);
+    await expect(campo).toHaveAttribute("type", type);
+    await expect(campo).toHaveAttribute("autocomplete", autocomplete);
+  }
+  const formulario = pagina.locator("form").filter({ has: campoClave(pagina) });
+  await expect(formulario.getByLabel("Correo electrónico")).toHaveCount(1);
+  await expect(formulario.getByRole("button", { name: "Entrar" })).toHaveAttribute(
+    "type",
+    "submit",
+  );
+
+  // La sesión caduca: el correo de la persona ya está escrito.
+  const caducar = async () => {
+    await contexto.clearCookies();
+    await menu(pagina)
+      .getByRole("link", { name: /Mi perfil/ })
+      .first()
+      .click();
+    return pagina.getByRole("dialog", { name: "La sesión ha caducado" });
+  };
+  expect((await iniciar(pagina, yo.email, yo.password)).status()).toBe(204);
+  await expect(menu(pagina).getByText("Inicio")).toBeVisible();
+  await preparada(await caducar(), yo.email);
+  await captura(pagina, "UAT-55-caducada");
+
+  // Tras salir, la aplicación no ha guardado nada en el navegador y el acceso sale vacío.
+  await pagina.goto("/");
+  expect((await iniciar(pagina, admin().email, admin().password)).status()).toBe(204);
+  await expect(menu(pagina).getByText("Inicio")).toBeVisible();
+  await cerrarSesion(pagina);
+  await preparada(pagina, "");
+  for (const dato of [yo.email, yo.password, admin().email, admin().password]) {
+    expect(await guardado()).not.toContain(dato);
+  }
+
+  // Viendo a otra persona no se escribe ningún correo, tampoco el suyo.
+  expect((await iniciar(pagina, admin().email, admin().password)).status()).toBe(204);
+  await expect(menu(pagina).getByText("Inicio")).toBeVisible();
+  const r = await pagina.request.post("/api/suplantacion", {
+    data: { sujetoId: yo.id, motivo: "Comprobar el acceso caducado", minutos: 15 },
+    headers: { "sec-fetch-site": "same-origin" },
+  });
+  expect(r.status()).toBe(201);
+  await pagina.goto("/");
+  await expect(pagina.getByLabel(/^Suplantación activa/)).toBeVisible();
+  const cookies = await contexto.cookies();
+  await preparada(await caducar(), "");
+  // Con su sesión de nuevo, salir termina también la suplantación.
+  await contexto.addCookies(cookies);
+  await pagina.goto("/");
+  await cerrarSesion(pagina);
+  await contexto.close();
+});
+
+caso("UAT-56", async ({ browser }) => {
+  const yo = gente.vuelve;
+  // Un perfil en disco: al cerrar se pierde todo lo que el navegador no guarda, como las cookies de sesión sin fecha.
+  const perfil = mkdtempSync(join(tmpdir(), "lanzadera-uat-perfil-"));
+  const abrir = async () => {
+    const contexto = await browser.browserType().launchPersistentContext(perfil, {
+      baseURL: process.env.UAT_URL,
+      viewport: { width: 390, height: 844 },
+      locale: "es-ES",
+    });
+    const pagina = await contexto.newPage();
+    await pagina.goto("/");
+    return { contexto, pagina };
+  };
+  try {
+    let { contexto, pagina } = await abrir();
+    expect((await iniciar(pagina, yo.email, yo.password)).status()).toBe(204);
+    await expect(menu(pagina).getByText("Inicio")).toBeVisible();
+    await contexto.close();
+
+    ({ contexto, pagina } = await abrir());
+    await expect(menu(pagina).getByText("Inicio")).toBeVisible();
+    expect((await (await pagina.request.get("/api/me")).json()).usuario.id).toBe(yo.id);
+    await captura(pagina, "UAT-56-sigue-dentro");
+    await cerrarSesion(pagina);
+    await contexto.close();
+
+    ({ contexto, pagina } = await abrir());
+    await expect(paginaDeAcceso(pagina)).toBeVisible();
+    await expect(campoClave(pagina)).toHaveValue("");
+    expect((await pagina.request.get("/api/me")).status()).toBe(401);
+    await captura(pagina, "UAT-56-pide-la-clave");
+    await contexto.close();
+  } finally {
+    rmSync(perfil, { recursive: true, force: true });
+  }
+});
+
+caso("UAT-57", async ({ browser }) => {
+  const yo = gente.cancela;
+  const { contexto, pagina } = await paginaConSesion(browser, yo);
+  const enviadas: string[] = [];
+  pagina.on("request", (r) => {
+    if (r.url().endsWith("/api/contrasena")) enviadas.push(r.method());
+  });
+  const d = pagina.getByRole("dialog", { name: "Cambiar contraseña" });
+  const campos = [
+    d.getByLabel("Contraseña actual"),
+    d.getByLabel("Contraseña nueva", { exact: true }),
+    d.getByLabel("Repita la contraseña nueva"),
+  ];
+  const abrirVacio = async () => {
+    await cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" }).click();
+    for (const campo of campos) await expect(campo).toHaveValue("");
+  };
+  const formas: [string, () => Promise<void>][] = [
+    ["cancelar", () => d.getByRole("button", { name: "Cancelar" }).click()],
+    ["cruz", () => d.getByRole("button", { name: "Cerrar", exact: true }).click()],
+    ["escape", () => pagina.keyboard.press("Escape")],
+  ];
+  const sin = await anonimo();
+  const entrar = async (password: string) =>
+    (await sin.post("/api/auth/login", { data: { email: yo.email, password } })).status();
+
+  const nueva = claveNueva();
+  for (const [forma, cerrar] of formas) {
+    for (const ancho of [1366, 390]) {
+      await pagina.setViewportSize({ width: ancho, height: 844 });
+      await abrirVacio();
+      for (const [i, valor] of [yo.password, nueva, nueva].entries()) await campos[i]?.fill(valor);
+      expect(await sobra(pagina), `${forma} a ${ancho}`).toBe(0);
+      await captura(pagina, `UAT-57-${forma}-${ancho}`);
+      await cerrar();
+      await expect(d).toHaveCount(0);
+    }
+    expect((await pagina.request.get("/api/me")).status(), forma).toBe(200);
+    expect(await entrar(yo.password), `la de antes, tras ${forma}`).toBe(204);
+  }
+  await abrirVacio();
+  await captura(pagina, "UAT-57-vacio");
+  expect(await entrar(nueva), "la nueva").toBe(401);
+  expect(enviadas).toEqual([]);
+  await contexto.close();
+  await sin.dispose();
+});
+
+caso("UAT-58", async ({ browser }) => {
+  const yo = gente.envia;
+  const { contexto, pagina } = await paginaConSesion(browser, yo);
+  const d = pagina.getByRole("dialog", { name: "Cambiar contraseña" });
+  const cruz = d.getByRole("button", { name: "Cerrar", exact: true }).first();
+  const nueva = claveNueva();
+  await cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" }).click();
+
+  // La respuesta se retiene hasta haber intentado cerrar: primero la de un rechazo y después la del cambio.
+  const enviarSinPoderCerrar = async (actual: string, ancho: number) => {
+    await pagina.setViewportSize({ width: ancho, height: 844 });
+    let soltar = () => {};
+    const retenida = new Promise<void>((r) => {
+      soltar = r;
+    });
+    await pagina.route("**/api/contrasena", async (ruta) => {
+      await retenida;
+      await ruta.continue();
+    });
+    await d.getByLabel("Contraseña actual").fill(actual);
+    await d.getByLabel("Contraseña nueva", { exact: true }).fill(nueva);
+    await d.getByLabel("Repita la contraseña nueva").fill(nueva);
+    await d.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(d.locator('[aria-busy="true"]')).toBeVisible();
+    // Escape, dos veces: tras la primera, el diálogo se ha vuelto a abrir y tiene que resistir otra.
+    for (const cerrar of [
+      () => pagina.keyboard.press("Escape"),
+      () => pagina.keyboard.press("Escape"),
+      () => cruz.click(),
+    ]) {
+      await cerrar();
+      await pagina.evaluate(
+        () =>
+          new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      );
+      await expect(d).toBeVisible();
+    }
+    await expect(d.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+    await captura(pagina, `UAT-58-enviando-${ancho}`);
+    soltar();
+  };
+
+  await enviarSinPoderCerrar(`incorrecta-${azar()}`, 1366);
+  await expect(d.getByRole("alert")).toHaveText("La contraseña actual no es correcta.");
+  await pagina.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+
+  await pagina.unroute("**/api/contrasena");
+  await cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" }).click();
+  await enviarSinPoderCerrar(yo.password, 390);
+  await expect(d.getByRole("status")).toContainText("Contraseña cambiada");
+  await captura(pagina, "UAT-58-cambiada-390");
+  await cruz.click();
+  await expect(d).toHaveCount(0);
+  await (await sesion(yo.email, nueva)).dispose();
+  await contexto.close();
+});
+
+caso("UAT-102", async ({ browser }) => {
+  const yo = gente.duda;
+  const { contexto, pagina } = await paginaConSesion(browser, yo);
+  // El plazo de 20 segundos, acortado; los demás siguen igual.
+  await pagina.addInitScript(() => {
+    const original = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => original(ms === 20_000 ? 2_000 : ms);
+  });
+  await pagina.reload();
+  // Con la página ya cargada: si se corta la red antes, dice «Servidor no disponible».
+  await expect(cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" })).toBeVisible();
+  let enviadas = 0;
+  pagina.on("request", (r) => {
+    if (r.url().endsWith("/api/contrasena")) enviadas += 1;
+  });
+  const d = pagina.getByRole("dialog", { name: "Cambiar contraseña" });
+  const nueva = claveNueva();
+  const intentar = async (caso: string, ancho: number, mensaje: string) => {
+    await pagina.setViewportSize({ width: ancho, height: 844 });
+    await cabecera(pagina).getByRole("button", { name: "Cambiar contraseña" }).click();
+    await d.getByLabel("Contraseña actual").fill(yo.password);
+    await d.getByLabel("Contraseña nueva", { exact: true }).fill(nueva);
+    await d.getByLabel("Repita la contraseña nueva").fill(nueva);
+    await d.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(d.getByRole("alert")).toHaveText(mensaje);
+    expect(await sobra(pagina), caso).toBe(0);
+    await captura(pagina, `UAT-102-${caso}-${ancho}`);
+  };
+  const cerrar = async () => {
+    await pagina.keyboard.press("Escape");
+    await expect(d).toHaveCount(0);
+  };
+  const sin = await anonimo();
+  const entrar = async (password: string) =>
+    (await sin.post("/api/auth/login", { data: { email: yo.email, password } })).status();
+
+  // Sin conexión: se dice al momento, y al volver la red no sale nada.
+  await contexto.setOffline(true);
+  await intentar("sin-conexion", 390, "No hay conexión. La contraseña no ha cambiado.");
+  await cerrar();
+  await contexto.setOffline(false);
+  await pagina.waitForTimeout(2_000);
+  expect(enviadas).toBe(0);
+  expect(await entrar(yo.password)).toBe(204);
+
+  // La petición sale y no se sabe qué ha pasado con ella. En la última, el servidor sí ha hecho el cambio.
+  let hecho = 0;
+  const finales: [string, number, (ruta: Route) => Promise<void>][] = [
+    ["puerta", 1366, (ruta) => ruta.fulfill({ status: 503, body: "Servicio no disponible" })],
+    ["corte", 390, (ruta) => ruta.abort("connectionreset")],
+    [
+      "plazo",
+      390,
+      async (ruta) => {
+        hecho = (await ruta.fetch()).status();
+      },
+    ],
+  ];
+  for (const [forma, ancho, responder] of finales) {
+    await pagina.route("**/api/contrasena", responder);
+    await intentar(
+      forma,
+      ancho,
+      "No sabemos si la contraseña ha cambiado. La próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior.",
+    );
+    await expect(d.getByRole("button", { name: "Cambiar contraseña" })).toHaveCount(0);
+    await cerrar();
+    await pagina.unroute("**/api/contrasena");
+  }
+  expect(enviadas).toBe(3);
+  expect(hecho).toBe(204);
+  expect(await entrar(nueva)).toBe(204);
+  await contexto.close();
+  await sin.dispose();
 });

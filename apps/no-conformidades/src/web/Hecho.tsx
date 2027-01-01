@@ -7,13 +7,13 @@ export type EstadoHecho = RecienCreada & {
   hecho: string;
   /** Lo que ha cambiado además. */
   ademas?: string | undefined;
+  /** Algo que hay que mirar, aunque se haya grabado. */
+  atencion?: string | null | undefined;
   /** La que se acaba de crear, si no es la de esta página. */
   nueva?: { id: number; codigo: string };
 };
 
 export type LoHecho = EstadoHecho & {
-  /** Algo que hay que mirar, aunque se haya grabado. */
-  atencion?: string | null | undefined;
   /** Si no se ha hecho: `amb`, hay que mirarlo; `red`, ha fallado. */
   tono?: "amb" | "red";
 };
@@ -58,11 +58,11 @@ export function HechoAlLlegar() {
   const navegar = useNavigate();
   const [alLlegar] = useState<Partial<EstadoHecho>>(state ?? {});
   // `recienCreada` tampoco se queda: al volver atrás no se avisa otra vez (AvisoDeAlta.tsx).
-  const { hecho, ademas, nueva, recienCreada: _, ...demas } = alLlegar;
+  const { hecho, ademas, atencion, nueva, recienCreada: _, ...demas } = alLlegar;
   // Solo al llegar: después, la dirección cambia con los filtros.
   // biome-ignore lint/correctness/useExhaustiveDependencies: es lo que había al llegar.
   useEffect(() => {
     if (hecho) void navegar({ pathname, search }, { replace: true, state: demas });
   }, []);
-  return hecho && <Hecho hecho={hecho} ademas={ademas} {...(nueva && { nueva })} />;
+  return hecho && <Hecho {...{ hecho, ademas, atencion }} {...(nueva && { nueva })} />;
 }

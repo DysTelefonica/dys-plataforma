@@ -25,14 +25,13 @@ import {
   type RespuestaRegistrar,
   registrarSchema,
 } from "../shared/registrar.js";
-import { cargarCombos } from "./catalogo-combos.js";
+import { cargarCatalogos } from "./catalogo-combos.js";
 import type { Database } from "./db.js";
 import type { PuertoDependenciasExternas } from "./dependencias-externas/puerto.js";
-import { sincronizarRespDesdeCabecera } from "./entidades-ficha.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { errorDeCuerpo } from "./expedientes.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
-import { sinEspacios } from "./texto.js";
+import { conSaltosCrLf, sinEspacios } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
 
 /*
@@ -54,6 +53,10 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * IDExpedientePadre y EsAM, EsLote, EsBasado, EsExpediente (:112-157, con valor vacío van a NULL, pero
  * tras MotivoNoOK las banderas son «Sí»/«No» y el padre es el guardado). AplicaTareaS4H solo se
  * escribe si tiene valor (:398-400), como el legacy.
+ *
+ * Los responsables de calidad y de seguridad no se escriben nunca aquí (`Registrar`, :259-267 de la
+ * versión 2026-013: en una edición conservan el valor guardado): ni sus columnas ni sus tablas. Solo
+ * los cambia la pestaña Entidades (`entidades-ficha.ts`); la regla de PECAL usa el guardado.
  *
  * ContratistaPrincipal es la única columna que Registrar escribe sin «vacío = NULL»: se guarda tal como
  * llega en el DTO, incluida la cadena vacía (:402-406, comentario del operador 2026-10-16). El DTO la
@@ -111,8 +114,6 @@ const COMPARADOS = [
   "idorganocontratacion",
   "idejercito",
   "idoficinaprograma",
-  "idresponsablecalidad",
-  "idresponsableseguridad",
   "cods4h",
   "npedido",
   "codproyecto",
@@ -150,15 +151,22 @@ const asignarFecha = (columna: string, dia: string | null): RawBuilder<unknown> 
     THEN ${col} ELSE ${dia}::timestamp END`;
 };
 
+/** Los cuadros de texto de varias líneas de la cabecera. */
+const MULTILINEA = ["objetocontrato", "observaciones"] as const;
+
 /**
  * Lo que el formulario entrega tras recortar cada cuadro de texto de Access (solo los espacios del
  * principio y del final): se hace antes de comparar y de validar, así que un texto de solo espacios es
- * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian.
+ * vacío (y va a NULL). Los números, los ids y los combos no son texto escrito y no cambian. En los campos
+ * de varias líneas los saltos quedan como CR+LF.
  */
-export const recortado = (cuerpo: CuerpoRegistrar): CuerpoRegistrar =>
-  Object.fromEntries(
+export function recortado(cuerpo: CuerpoRegistrar): CuerpoRegistrar {
+  const nuevo = Object.fromEntries(
     Object.entries(cuerpo).map(([k, v]) => [k, typeof v === "string" ? sinEspacios(v) : v]),
   ) as CuerpoRegistrar;
+  for (const k of MULTILINEA) nuevo[k] = conSaltosCrLf(nuevo[k]);
+  return nuevo;
+}
 
 /**
  * Un expediente con el mismo valor (`getExpedientePorCampo`, `getExpediente`): sin distinguir
@@ -207,24 +215,24 @@ export function registrarRegistrar(
     const guardada = bloqueada.rows[0]?.f;
     if (!guardada) throw new Rechazo(404, MENSAJES_REGISTRAR.noEncontrado);
     const inicial = cabeceraDe(guardada);
+    // Un texto que solo difiere en la clase de salto no se ha tocado: queda como estaba guardado.
+    for (const k of MULTILINEA) {
+      const guardado = t(inicial[k]);
+      if (conSaltosCrLf(guardado) === cuerpo[k]) cuerpo[k] = guardado;
+    }
 
     // Los combos limitan lo que se puede elegir (`LimitToList`): lo que no figura en ellos es un
     // cuerpo mal formado. El valor que el expediente ya tenía vale aunque el catálogo lo haya perdido.
-    const combos = await cargarCombos(trx, {
-      calidad: guardada.idresponsablecalidad as number | null,
-      seguridad: guardada.idresponsableseguridad as number | null,
-    });
+    const combos = await cargarCatalogos(trx);
     const elegibles: [keyof CuerpoRegistrar, { id: number }[]][] = [
       ["idgradoclasificacion", combos.grados],
       ["idorganocontratacion", combos.organos],
       ["idejercito", combos.ejercitos],
       ["idoficinaprograma", combos.oficinas],
-      ["idresponsablecalidad", combos.calidad],
-      ["idresponsableseguridad", combos.seguridad],
     ];
     const invalidos = elegibles.filter(([campo, lista]) => {
       const elegido = cuerpo[campo] as number | null;
-      if (elegido === null || (campo === "idresponsableseguridad" && elegido === 0)) return false;
+      if (elegido === null) return false;
       return !lista.some((o) => o.id === elegido) && elegido !== guardada[campo];
     });
     if (invalidos[0]) {
@@ -252,8 +260,6 @@ export function registrarRegistrar(
       idorganocontratacion: cuerpo.idorganocontratacion,
       idejercito: cuerpo.idejercito,
       idoficinaprograma: cuerpo.idoficinaprograma,
-      idresponsablecalidad: cuerpo.idresponsablecalidad,
-      idresponsableseguridad: cuerpo.idresponsableseguridad,
       cods4h: cuerpo.cods4h,
       npedido: cuerpo.npedido,
       codproyecto: cuerpo.codproyecto,
@@ -333,7 +339,8 @@ export function registrarRegistrar(
       ...c,
       estado,
       fechafingarantia: fechaFinGarantia(c),
-      tipo: tipoCalculadoTexto(tipoCalculado(c, padre)),
+      // Sin tipo calculable (un basado que es su propio padre) queda el guardado: el Access lo vacía y no deja volver a guardar.
+      tipo: tipoCalculadoTexto(tipoCalculado(c, padre)) ?? c.tipo,
       tipoinforme: tipoInformeCalculado(c),
     };
 
@@ -374,8 +381,6 @@ export function registrarRegistrar(
       sql`observaciones = ${dia("observaciones")}`,
       sql`ambito = ${dia("ambito")}`,
       sql`npedido = ${dia("npedido")}`,
-      sql`idresponsablecalidad = ${nulo(cuerpo.idresponsablecalidad)}`,
-      sql`idresponsableseguridad = ${c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad)}`,
       sql`tipo = ${dia("tipo")}`,
       sql`agedysaplica = ${dia("agedysaplica")}`,
       sql`agedysgenerico = ${dia("agedysgenerico")}`,
@@ -405,16 +410,6 @@ export function registrarRegistrar(
     await sql`UPDATE expedientes_legacy.tbexpedientes SET ${sql.join(asignaciones)}
       WHERE idexpediente = ${id}`.execute(trx);
 
-    const nuevoCalidad = nulo(cuerpo.idresponsablecalidad);
-    const nuevoSeguridad =
-      c.idresponsableseguridad == null ? null : Number(c.idresponsableseguridad);
-    if (Number(inicial.idresponsablecalidad ?? 0) !== Number(nuevoCalidad ?? 0)) {
-      await sincronizarRespDesdeCabecera(trx, id, "calidad", nuevoCalidad);
-    }
-    if (Number(inicial.idresponsableseguridad ?? 0) !== Number(nuevoSeguridad ?? 0)) {
-      await sincronizarRespDesdeCabecera(trx, id, "seguridad", nuevoSeguridad);
-    }
-
     return { estado: nulo(estado), avisos };
   }
 
@@ -427,7 +422,7 @@ export function registrarRegistrar(
     const parsed = idExpedienteSchema.safeParse(request.params.id);
     if (!parsed.success) return reply.code(400).send({ error: MENSAJES_REGISTRAR.idNoValido });
     const cuerpo = registrarSchema.safeParse(request.body);
-    if (!cuerpo.success) return reply.code(400).send({ error: errorDeConsulta(cuerpo.error) });
+    if (!cuerpo.success) return reply.code(400).send({ error: errorDeCuerpo(cuerpo.error) });
     const id = parsed.data;
 
     try {

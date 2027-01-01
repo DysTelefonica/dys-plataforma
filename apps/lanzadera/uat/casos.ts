@@ -162,7 +162,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-27",
     titulo: "Altas rechazadas",
     criterio:
-      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, o sin nombre, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
+      "DADA una administradora global, CUANDO registra a una persona con un correo ya registrado (también con otras mayúsculas) o no válido, sin nombre, o, si no está ya en la Lanzadera de Access, con un correo que no es corporativo o sin matrícula ni usuario de red, ENTONCES el servidor lo rechaza con su mensaje y no se crea a nadie; y una persona que no es administradora no puede registrar a nadie.",
   },
   {
     id: "UAT-28",
@@ -216,7 +216,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-36",
     titulo: "Datos obligatorios, matrícula y usuario de red, y datos repetidos",
     criterio:
-      "DADA una administradora global con el formulario de datos abierto, CUANDO deja el nombre vacío o vacía una matrícula que tenía, ENTONCES el error sale junto a su campo sin enviar nada al servidor; el usuario de red ya asignado no se puede editar, ni en la pantalla ni en el servidor; y un nombre, usuario de red o matrícula ya usados por otra persona se rechazan nombrando el campo, sin decir de quién son. Una persona sin matrícula ni usuario de red se guarda sin rellenarlos.",
+      "DADA una administradora global con el formulario de datos abierto, CUANDO deja el nombre vacío o vacía una matrícula que tenía, ENTONCES el error sale junto a su campo sin enviar nada al servidor; el usuario de red ya asignado no se puede editar, ni en la pantalla ni en el servidor; y un nombre, usuario de red o matrícula ya usados por otra persona se rechazan nombrando el campo, sin decir de quién son. A una persona sin matrícula ni usuario de red no se le guarda ningún cambio hasta que se indican los dos, salvo desactivarla.",
   },
   {
     id: "UAT-37",
@@ -234,7 +234,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-39",
     titulo: "Desactivar y reactivar a una persona",
     criterio:
-      "DADA una persona con la sesión abierta, CUANDO una administradora global la desactiva y confirma, ENTONCES queda con «Activado» a «No» y fecha de bloqueo, su sesión se cierra, no puede volver a entrar y la lista la marca como desactivada; al reactivarla vuelve a entrar y la fecha de bloqueo desaparece. Si tiene fecha de baja, no se puede reactivar ni desde la pantalla ni desde el servidor.",
+      "DADA una persona con la sesión abierta, CUANDO una administradora global la desactiva y confirma, ENTONCES queda con «Activado» a «No» y fecha de bloqueo, su sesión se cierra, no puede volver a entrar y la lista la marca como desactivada; al reactivarla vuelve a entrar y la fecha de bloqueo desaparece. Si tiene fecha de baja, el servidor no la reactiva sin la confirmación que enseña esa fecha.",
   },
   {
     id: "UAT-40",
@@ -264,7 +264,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-44",
     titulo: "Ver y buscar las aplicaciones del catálogo",
     criterio:
-      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
+      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que sus datos los usa la versión de Access y de que se modifican desde la ficha, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
   },
   {
     id: "UAT-45",
@@ -318,13 +318,43 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-53",
     titulo: "Un dato repetido en el alta no guarda nada",
     criterio:
-      "DADA una administradora global que registra a una persona con permisos y un usuario de red que ya tiene otra, CUANDO pulsa «Registrar», ENTONCES el error sale junto a ese campo sin decir de quién es, el foco va a él, lo escrito se conserva, no se crea ni cuenta, ni fila, ni permisos, ni enlace, y al corregirlo se registra; la ayuda de «Modificar» explica cómo cambiar el correo de una persona.",
+      "DADA una administradora global que registra a una persona con permisos y un usuario de red o un nombre que ya tiene otra, CUANDO pulsa «Registrar», ENTONCES el error sale junto a ese campo sin decir de quién es, el foco va a él, lo escrito se conserva, no se crea ni cuenta, ni fila, ni permisos, ni enlace, y al corregirlo se registra; la ayuda de «Modificar» explica cómo cambiar el correo de una persona.",
   },
   {
     id: "UAT-54",
     titulo: "Registrar en una pantalla estrecha",
     criterio:
       "DADA una pantalla de 390 px, CUANDO se abre «Registrar a una persona», ENTONCES no hay desplazamiento horizontal, el cuerpo del diálogo se desplaza con los botones siempre a la vista, los permisos van plegados por aplicación y un error de un campo lleva el foco a ese campo, que queda a la vista.",
+  },
+  {
+    id: "UAT-55",
+    titulo: "El acceso está preparado para escribir y la aplicación no guarda el correo",
+    criterio:
+      "DADA la página de acceso sin nada escrito, CUANDO se abre, a 1366 y a 390 píxeles, ENTONCES el foco está en el correo y los campos se identifican para que el navegador pueda ofrecer lo que la persona haya decidido guardar en él; CUANDO la sesión caduca, ENTONCES el correo ya está escrito y el foco está en la contraseña, salvo viendo a otra persona, que sale vacío y con el foco en el correo; y tras entrar y salir, la aplicación no ha guardado el correo ni la contraseña en el navegador.",
+  },
+  {
+    id: "UAT-56",
+    titulo: "Cerrar y volver a abrir el navegador",
+    criterio:
+      "DADA una persona que ha entrado, CUANDO cierra el navegador y lo vuelve a abrir dentro del plazo de la sesión, ENTONCES sigue dentro sin escribir la contraseña; y CUANDO pulsa «Cerrar sesión» y lo cierra y lo abre otra vez, ENTONCES la página de acceso le pide la contraseña.",
+  },
+  {
+    id: "UAT-57",
+    titulo: "Cerrar el cambio de contraseña sin guardar",
+    criterio:
+      "DADA una persona que ha escrito en los tres campos de «Cambiar contraseña», CUANDO cierra con «Cancelar», con la cruz o con Escape, a 1366 y a 390 píxeles, ENTONCES no se envía nada, la contraseña de antes sigue entrando, la que había escrito no entra, su sesión sigue abierta y, al volver a abrir el diálogo, los campos están vacíos.",
+  },
+  {
+    id: "UAT-58",
+    titulo: "El cambio de contraseña no se cierra mientras se envía",
+    criterio:
+      "DADA una persona que ha enviado el cambio de contraseña y espera la respuesta, CUANDO pulsa «Cancelar», la cruz o Escape, a 1366 y a 390 píxeles, ENTONCES el diálogo sigue abierto y acaba diciendo si la contraseña se ha cambiado; después de la respuesta, también si es un error, se puede cerrar.",
+  },
+  {
+    id: "UAT-102",
+    titulo: "El cambio de contraseña sin conexión o sin respuesta",
+    criterio:
+      "DADA una persona que cambia su contraseña, a 1366 y a 390 píxeles, CUANDO no hay conexión, ENTONCES se dice al momento que no ha cambiado y no se envía nada tampoco al volver la red; y CUANDO la petición sale pero la puerta responde con un 503, se corta la conexión o la respuesta no llega en 20 segundos aunque el servidor haya hecho el cambio, ENTONCES se dice que no se sabe y con qué contraseñas probar, sin ofrecer repetirlo; en todos los casos la ventana se puede cerrar.",
   },
   {
     id: "UAT-71",
@@ -554,5 +584,47 @@ export const CASOS: readonly Caso[] = [
     titulo: "Las confirmaciones pendientes no se ven desde otra persona ni con «Ver como»",
     criterio:
       "DADA una confirmación pendiente de la administradora, CUANDO otra persona que no administra entra o la administradora ve la Lanzadera como otra persona, ENTONCES la campana no la enseña y el servidor responde 403; al salir de «Ver como» vuelve a verse; y en pantalla de 390 píxeles la campana abierta no tiene desplazamiento horizontal y quedan las capturas.",
+  },
+  {
+    id: "UAT-99",
+    titulo: "Personas de Access sin cuenta en la web",
+    criterio:
+      "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» y «Permisos» como únicos botones; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
+  },
+  {
+    id: "UAT-104",
+    titulo: "Escrituras sin resultado en el historial",
+    criterio:
+      "DADA una sesión de «Actuar como» ya terminada, CUANDO una administradora global abre el «Historial de suplantaciones», ENTONCES su fila no dice nada de resultados si no falta ninguno; y si una petición de escritura empezó y no consta su respuesta, dice «Escrituras sin resultado: 1», sin desplazamiento horizontal a 1366 ni a 390 píxeles.",
+  },
+  {
+    id: "UAT-101",
+    titulo: "Permisos guardados de quien no se le pueden cambiar",
+    criterio:
+      "DADAS una persona desactivada y una administradora global con cuenta, y una persona que solo está en Access, las tres con permisos guardados en Expedientes, CUANDO una administradora global pulsa «Permisos» en cada una, ENTONCES ve los permisos guardados de cada aplicación, sin casillas ni «Guardar», y una frase que dice qué significan: que ahora no puede entrar y son los que tendría, que entra en todas las aplicaciones aunque no tenga ninguno marcado, o que son los del Access; el servidor rechaza cambiarlos y no cambia nada; en una persona activa, «Permisos» sigue teniendo sus casillas; y nada se desborda a 1280 ni a 390 píxeles.",
+  },
+  {
+    id: "UAT-100",
+    titulo: "Quién usa una aplicación",
+    criterio:
+      "DADA una administradora global, CUANDO pulsa «Quién la usa» en una aplicación con versión web, ENTONCES ve una vez a cada persona con la sesión abierta que ha entrado en ella, con su nombre, su correo y su última entrada en hora de Madrid, y la frase que explica que no asegura que la estén usando en ese instante; quien ve o actúa como otra persona sale con su propio nombre y «Viendo como …» o «Actuando por …»; si no hay nadie, lo dice; en una aplicación que sigue en Access dice que se consulta en la Lanzadera de Access; quien no es administradora global recibe un 403; y a 390 píxeles no hay desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-103",
+    titulo: "Reactivar a una persona con fecha de baja",
+    criterio:
+      "DADA una persona con fecha de baja y además bloqueada, CUANDO una administradora global pone «Activado» en «Sí» y guarda, ENTONCES la confirmación enseña la fecha de baja y avisa de que volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones, con «No» enfocado; con «No» no cambia nada; si la fecha ha cambiado mientras tanto, no se guarda y se enseña la nueva; al confirmar, queda activada, sin fecha de baja ni de bloqueo, la auditoría guarda los tres valores anteriores y la persona entra con su contraseña de siempre; a 1280 y a 390 píxeles la confirmación se ve entera, sin desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-105",
+    titulo: "Modificar la ficha de una aplicación",
+    criterio:
+      "DADA una administradora global en la ficha de una aplicación, CUANDO pulsa «Modificar», ENTONCES ve los 15 datos que se modifican y lo que pasa si alguien tiene la ficha abierta en Access; un dato que falta se dice junto a su campo sin enviar nada; un cambio sin efecto en Access se guarda sin preguntar y la lista y la ficha enseñan lo nuevo; con algún efecto se pide confirmación, con «No» enfocado, el valor anterior, el nuevo y el efecto de cada dato, y marcado con palabras lo que puede dejar de funcionar; con «No» no cambia nada y se conserva lo escrito, igual que con un nombre repetido, un servidor ocupado o sin red; si otra persona ha cambiado los datos, no se guarda y se enseñan los actuales; el nombre de una aplicación protegida no se puede cambiar y se dice por qué, pero lo demás sí; la auditoría guarda el valor anterior y el nuevo; al ver o actuar como otra persona la pantalla no está disponible; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-106",
+    titulo: "Guardar sin conexión no se envía después solo",
+    criterio:
+      "DADA una administradora global con los datos de una persona cambiados en el formulario, CUANDO pulsa «Guardar» sin conexión, ENTONCES el formulario dice que no se ha podido guardar y conserva lo escrito; al volver la conexión no se envía nada hasta que pulsa «Guardar» de nuevo.",
   },
 ];

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { abrirBusqueda, expect, foto, iniciarSesion, test, titulo } from "./ayudas";
 
 const total = async (page: Page) => {
@@ -128,6 +128,14 @@ test(titulo("BU08"), async ({ page }) => {
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(todos));
 });
 
+/** Pulsa dos controles seguidos, sin dar tiempo a que la pantalla se repinte entre uno y otro. */
+async function pulsarALaVez(page: Page, uno: Locator, otro: Locator) {
+  const controles = await Promise.all([uno.elementHandle(), otro.elementHandle()]);
+  await page.evaluate((lista) => {
+    for (const control of lista) (control as HTMLElement).click();
+  }, controles);
+}
+
 /** Espera la respuesta de la búsqueda que lleva todos los trozos indicados en su dirección. */
 const respuestaDeBusqueda = (page: Page, ...trozos: string[]) =>
   page.waitForResponse(
@@ -175,6 +183,31 @@ test(titulo("BU09"), async ({ page }) => {
   await expect(page.getByLabel("Palabra clave")).toHaveValue("EXP-2024");
   expect(await totalTrasRespuesta(page, await recargada)).toBe(antes);
   await foto(page, "BU09", "despues-de-recargar");
+
+  // Dos criterios cambiados antes de que la pantalla se repinte: ninguno deshace al otro, en las tres pantallas.
+  await pulsarALaVez(
+    page,
+    grupo(page, "PECAL").getByLabel("Todos", { exact: true }),
+    grupo(page, "Enlazado a E2E").getByLabel("No", { exact: true }),
+  );
+  await expect(page).toHaveURL(/e2e=no/);
+  await expect(page).not.toHaveURL(/pecal=/);
+  await expect(grupo(page, "PECAL").getByLabel("Todos", { exact: true })).toBeChecked();
+
+  await page.goto("/bandeja?adjudicado=S%C3%AD&estado=Oferta");
+  const quitar = page.getByRole("list", { name: "Filtros aplicados" }).locator("button.chip-x");
+  await expect(quitar).toHaveCount(2);
+  await pulsarALaVez(page, quitar.nth(0), quitar.nth(1));
+  await expect(quitar).toHaveCount(0);
+
+  await page.goto("/expedientes/tecnico?estado=Oferta&q=UAT");
+  const verTodos = (criterio: string) =>
+    page.getByRole("button", { name: `Ver Todos: ${criterio}`, exact: true });
+  await expect(verTodos("Palabra clave")).toBeEnabled();
+  await expect(verTodos("Estado")).toBeEnabled();
+  await pulsarALaVez(page, verTodos("Estado"), verTodos("Palabra clave"));
+  await expect(verTodos("Palabra clave")).toBeDisabled();
+  await expect(verTodos("Estado")).toBeDisabled();
 });
 
 test(titulo("BU10"), async ({ page }) => {

@@ -33,6 +33,8 @@ type Props<C extends ConsultaBase, O, F> = {
   Tabla: ComponentType<PropsTabla<F>>;
   acciones: (total: number | undefined) => ReactNode;
   avisos?: ReactNode;
+  /** Lo que va tras los filtros; `filtrar` cambia los que se le den. */
+  trasFiltros?: (filtrar: (cambios: CambiosDe<C>) => void) => ReactNode;
   /** Lo que va entre el recuento y la lista. */
   trasRecuento?: ReactNode;
   /** Lo que se añade al recuento; `enlazar` da un enlace que hace esos cambios. */
@@ -57,6 +59,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
   Tabla,
   acciones,
   avisos,
+  trasFiltros,
   trasRecuento,
   recuento,
   alCambiar = (cambios) => cambios,
@@ -167,6 +170,7 @@ export function ListaBusqueda<C extends ConsultaBase, O, F>({
           cambiar={cambiar}
         />
       )}
+      {opciones && consulta && trasFiltros?.(cambiar)}
       {chips.length > 0 && (
         <ul className="chips" aria-label="Filtros aplicados">
           {chips.map(({ clave: c, texto }) => (

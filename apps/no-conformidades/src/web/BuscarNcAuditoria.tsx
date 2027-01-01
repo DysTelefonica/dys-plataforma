@@ -9,11 +9,12 @@ import {
   type PaginaNcAuditoria,
   TITULOS_TIPO,
 } from "../shared/auditorias";
-import { ABIERTAS } from "../shared/nc-proyecto";
+import type { Me } from "../shared/me";
 import { fetchInforme, fetchNcAuditoria, fetchOpcionesNcAuditoria } from "./api";
 import { CabeceraOrdenable, Celda, Estado, type PropsTabla } from "./BuscarTabla";
 import { conNombre, conTitulo, definirBusqueda, ESTADO, fecha, SI_NO } from "./definir-busqueda";
 import { useInformeWord } from "./ExportarExcel";
+import { conPersona } from "./filtros-nc";
 import { Icon } from "./Icon";
 import { ListaBusqueda } from "./ListaBusqueda";
 
@@ -76,18 +77,22 @@ function Tabla({ filas, busqueda, ...orden }: PropsTabla<PaginaNcAuditoria["item
   );
 }
 
-const INICIAL = { estado: ABIERTAS } as const;
-
 /** «Buscar NC auditorías». */
-export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
+export function BuscarNcAuditoria({ me, caducada }: { me: Me; caducada: boolean }) {
   const valores = useQuery({
     queryKey: ["opciones-nc-auditoria"],
     queryFn: ({ signal }) => fetchOpcionesNcAuditoria(signal),
   });
+  const inicial = valores.data?.inicial;
+  // Quien no está en la lista de responsables también empieza por las suyas, como en el Access.
+  const opciones = valores.data && {
+    ...valores.data,
+    responsables: conPersona(valores.data.responsables, inicial?.responsable, me.nombre),
+  };
   const [params] = useSearchParams();
   // Todas las del resultado, no solo la página que se ve.
   const informe = useInformeWord(() => {
-    const { consulta } = BUSQUEDA.leer(params, INICIAL);
+    const { consulta } = BUSQUEDA.leer(params, inicial);
     return fetchInforme(
       "nc-auditoria",
       BUSQUEDA.aPeticion({ ...consulta, page: undefined, size: undefined }),
@@ -98,8 +103,8 @@ export function BuscarNcAuditoria({ caducada }: { caducada: boolean }) {
       titulo="No conformidades de auditoría"
       busqueda={BUSQUEDA}
       valores={valores}
-      opciones={valores.data}
-      inicial={INICIAL}
+      opciones={opciones}
+      inicial={inicial}
       clave="nc-auditoria"
       pedir={fetchNcAuditoria}
       Tabla={Tabla}

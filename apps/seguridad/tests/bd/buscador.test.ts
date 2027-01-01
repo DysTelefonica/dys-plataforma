@@ -1,6 +1,7 @@
 import { createLogger } from "@dys/registro";
 import ExcelJS from "exceljs";
 import type { FastifyInstance } from "fastify";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
@@ -12,8 +13,62 @@ import {
   respuestaTiposSchema,
   resumenRegistroSchema,
 } from "../../src/shared/buscador.js";
+import { TIPOS_CERTIFICADOS } from "../../src/shared/tipos.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd } from "./pg.js";
+
+/** The columns with a list of values already used in the legacy forms and advanced searches (`setColCombos`). */
+const COMBOS_LEGACY: Record<number, string[]> = {
+  1: ["refdelcontratomatclasificadosintegracion", "clasificacion"],
+  2: ["destinatariomatclasificadoreciboentrega", "clasificacion"],
+  3: ["destinatariomatclasificadorecibotransporte", "clasificacion"],
+  4: ["empresasolicitasoldocclas", "solicitantesoldocclas"],
+  5: ["remitentebuzonte", "destinatariobuzonte"],
+  6: ["remitentenombramientojs", "destinatarionombramientojs"],
+  7: [
+    "subtipoelevaciongradohsem",
+    "remitenteelevaciongradohsem",
+    "destinatarioelevaciongradohsem",
+    "gradoelevaciongradohsem",
+    "soporteelevaciongradohsem",
+    "ubicacionelevaciongradohsem",
+  ],
+  8: ["ubicacionseguridadedificio", "soporteseguridadedificio"],
+  9: [
+    "remitenteinformeseguimiento",
+    "destinatarioinformeseguimiento",
+    "ubicacioninformeseguimiento",
+    "soporteinformeseguimiento",
+  ],
+  10: ["remitenteacreditacionsistema", "destinatarioacreditacionsistema"],
+  11: [],
+  12: ["remitentelistadodocumentacionclasificada", "destinatariolistadodocumentacionclasificada"],
+  13: [
+    "soportecorrespondencia",
+    "remitentecorrespondencia",
+    "destinatariocorrespondencia",
+    "ubicacioncorrespondencia",
+    "tipocorrespondenciaacreditacionsistema",
+  ],
+  15: [],
+  16: [],
+  17: [],
+  18: [
+    "emisorautorcertificado",
+    "destinatariocertificado",
+    "ubicacioncertificado",
+    "soportecertificado",
+  ],
+  19: ["ubicacionpoderesseguridad", "soportepoderesseguridad"],
+  20: ["ubicacionplanseguridad", "soporteplanseguridad"],
+  21: ["responsableproyecto"],
+  22: [],
+};
+/** Lists that the web already had apart from those: their combo boxes are not filled by `setColCombos`. */
+const OTRAS_LISTAS: Record<number, string[]> = {
+  13: ["modoentradacorrespondencia", "modosalidacorrespondencia"],
+  22: ["clasificacionauditoria", "soportenormativa"],
+};
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
@@ -68,6 +123,35 @@ describe("buscador unificado, búsquedas avanzadas y exportación sobre PostgreS
       expect.arrayContaining(["General", "Técnica"]),
     );
     expect(op22.opciones.soportenormativa).toContain("Digital");
+  });
+
+  it("GET /api/tipos/:id/opciones devuelve los valores ya usados de las columnas con desplegable, y de ninguna más", async () => {
+    const headers = await cabeceras();
+    expect(TIPOS_CERTIFICADOS.map((t) => String(t.id))).toEqual(Object.keys(COMBOS_LEGACY));
+    for (const { id, tabla, pk } of TIPOS_CERTIFICADOS) {
+      const columnas = COMBOS_LEGACY[id] ?? [];
+      for (const [i, columna] of columnas.entries()) {
+        await sql`UPDATE ${sql.table(`seguridad_legacy.${tabla}`)} SET ${sql.ref(columna)} =
+          CASE ${sql.ref(pk)} WHEN 1 THEN ${`Valor ${i}`} ELSE NULL END`.execute(bd.db);
+      }
+      const res = await app.inject({ url: `/api/tipos/${id}/opciones`, headers });
+      expect(res.statusCode).toBe(200);
+      const { opciones } = respuestaOpcionesTipoSchema.parse(res.json());
+      const esperadas = [...columnas, ...(OTRAS_LISTAS[id] ?? [])];
+      expect(Object.keys(opciones).sort(), `tipo ${id}`).toEqual(esperadas.sort());
+      for (const [i, columna] of (COMBOS_LEGACY[id] ?? []).entries()) {
+        expect(opciones[columna], columna).toEqual([`Valor ${i}`]);
+      }
+    }
+  });
+
+  it("los campos de texto con sugerencias se siguen buscando por una parte del valor", async () => {
+    const campos = encodeURIComponent(JSON.stringify({ remitentecorrespondencia: "ORGANISMO" }));
+    const res = await app.inject({
+      url: `/api/registros?tipo=13&campos=${campos}`,
+      headers: await cabeceras(),
+    });
+    expect(respuestaRegistrosSchema.parse(res.json()).filas.map((f) => f.id)).toEqual([1]);
   });
 
   it("GET /api/registros aplica búsqueda sin tildes, fechas semiabiertas, jurídicas y filtros de tipo", async () => {

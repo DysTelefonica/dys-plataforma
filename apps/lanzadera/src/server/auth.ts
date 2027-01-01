@@ -30,6 +30,8 @@ export type AuthDeps = {
   plazos: PlazosSesion;
   correo: CorreoLanzadera;
   cookieSegura?: boolean;
+  /** El dominio que se exige al correo de una persona nueva; sin él, no se comprueba. */
+  dominioCorreo?: string;
 };
 
 /** Lo que cambia en cada entorno y la web necesita saber; llega de la configuración. */
@@ -312,8 +314,10 @@ export function registrarAuth(
   app.post("/api/auth/logout", async (request, reply) => {
     const suplantacion = request.identidad?.suplantacion;
     if (suplantacion) {
-      await finalizar(db, suplantacion.id, ahora());
-      if (request.auditoria) request.auditoria.detalle.evento = "logout";
+      // En la misma transacción, como al salir: una suplantación no termina sin que conste por qué.
+      const detalle = { evento: "logout" };
+      await finalizar(db, suplantacion.id, ahora(), { filaId: request.auditoria?.filaId, detalle });
+      if (request.auditoria) Object.assign(request.auditoria.detalle, detalle);
     }
     await cerrarSesion(db, request, reply, ahora());
     return reply.code(204).send();

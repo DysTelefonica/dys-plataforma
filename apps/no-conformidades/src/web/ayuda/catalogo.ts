@@ -69,9 +69,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "Un técnico busca y consulta las no conformidades de proyecto, sigue sus tareas y descarga los Excel y los informes. No cambia nada.",
       "Calidad y los administradores, además, dan de alta, editan y borran no conformidades, envían correos, gestionan los tipos, consultan los indicadores y trabajan con las auditorías.",
+      "Si ve bajo la cabecera «Entorno de pruebas: los datos no son reales.», está en una instalación de pruebas: lo que consulte o cambie en ella no afecta a los datos reales.",
     ],
     revisado: {
-      "src/web/App.tsx": "b612f494ded4",
+      "src/web/App.tsx": "5d241a75b98b",
     },
   },
   {
@@ -91,17 +92,20 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     pasos: [
       "Entre en «Buscar no conformidad», en el menú de Proyectos.",
       "Escriba o elija en los filtros. La lista cambia sola; en «Más filtros» están el código, el jefe de proyecto, el tipo y los demás.",
+      "Si no recuerda el expediente, pulse «Buscar expediente» y escriba parte de su nemotécnico o de su título, o su identificador. También puede buscarlo por su responsable de Calidad.",
       "Pulse el código de una no conformidad para abrir su ficha.",
       "Pulse «Exportar a Excel» o «Informe Word» para descargar todas las del resultado, no solo las de la página que ve.",
     ],
     contenido: [
       "Al entrar salen solo las abiertas y, si es técnico, solo aquellas en las que es jefe de proyecto. Si no encuentra una, quite los filtros que aparecen encima de la lista.",
+      "De una vinculada se ven el estado y el cierre de la original. Los filtros, el orden y el Excel siguen usando los que tiene ella, que pueden ser otros.",
       "El informe Word admite hasta 1.000 no conformidades; si el resultado tiene más, acote la búsqueda.",
     ],
     revisado: {
-      "src/web/Buscar.tsx": "87f38a29e09d",
+      "src/web/Buscar.tsx": "ff4da2c5d7c4",
       "src/web/BuscarFiltros.tsx": "902dcc28c509",
-      "src/web/ListaBusqueda.tsx": "9eee55290a04",
+      "src/web/BuscarExpediente.tsx": "08096f3b6534",
+      "src/web/ListaBusqueda.tsx": "6034d8ef5423",
       "src/web/ExportarExcel.tsx": "2a9c201d2354",
     },
   },
@@ -130,11 +134,14 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
-      "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir. Si está vinculada a otra, la ficha enlaza con la original.",
+      "En «General» están los riesgos asociados. A Calidad y a los administradores se les avisa de los retirados y de los que no son de la última edición del expediente, que es la última entre todos sus proyectos. Con «Ver los riesgos del expediente» ven los de esa edición y cuáles están asociados. Una vinculada tiene los suyos, no los de la original.",
+      "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir.",
+      "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original; desde la vinculada solo se pueden añadir documentos a sus tareas, que se guardan en la original y no se admiten si está borrada. Con la original borrada, la ficha lo dice y enseña el estado que tendría si no lo estuviera. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
     ],
     revisado: {
-      "src/web/Ficha.tsx": "3e933949d140",
-      "src/web/FichaPartes.tsx": "3dc33a4356eb",
+      "src/web/Ficha.tsx": "0ce9095c5bb3",
+      "src/web/FichaPartes.tsx": "11353147b987",
+      "src/web/RiesgosExpediente.tsx": "e79dd47c105a",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
   },
@@ -152,15 +159,16 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Para mandar la no conformidad por correo, pulse «Enviar por correo».",
     ],
     contenido: [
+      "Para dejar sin planificar una tarea que no está terminada, quite a la vez su inicio y su fin previsto: vuelve a «Registrada».",
       "Si otra persona la ha cambiado mientras tanto, no se graba encima: la aplicación avisa y le deja traer esos cambios sin perder lo que ha escrito.",
       "Si sale con cambios sin grabar, la aplicación pregunta antes.",
     ],
     revisado: {
-      "src/web/Edicion.tsx": "ab6e1921db2f",
-      "src/web/EdicionAcciones.tsx": "a2517eb365a6",
-      "src/web/EdicionDocumentos.tsx": "906b81b96707",
-      "src/web/EdicionEficacia.tsx": "ef522a960f9b",
-      "src/web/EdicionNotas.tsx": "249cf94c7f4b",
+      "src/web/Edicion.tsx": "51e3aec5fa63",
+      "src/web/EdicionAcciones.tsx": "198826f94f77",
+      "src/web/EdicionDocumentos.tsx": "2ea71d4c8c40",
+      "src/web/EdicionEficacia.tsx": "95cf6aea6c1c",
+      "src/web/EdicionNotas.tsx": "be154cca50a8",
       "src/web/EnviarCorreo.tsx": "1507ad8c63e7",
       "src/web/BorrarNc.tsx": "31e335568762",
     },
@@ -191,8 +199,8 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Nueva.tsx": "6d30f32d1125",
-      "src/web/NuevaExpediente.tsx": "f4f8c131a6d6",
-      "src/web/NuevaSecciones.tsx": "047ab1363a99",
+      "src/web/NuevaExpediente.tsx": "c4cf9031cceb",
+      "src/web/NuevaSecciones.tsx": "54842701a4db",
       "src/web/AvisoDeAlta.tsx": "091e41daf98a",
     },
   },
@@ -210,10 +218,11 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Pulse «Grabar».",
     ],
     contenido: [
-      "La causa raíz, la tipología, la entidad responsable y el control de eficacia son los de la original. La original no cambia.",
+      "La causa raíz, la tipología, la entidad responsable, las acciones con sus tareas y el control de eficacia son los de la original: si cambian allí, la vinculada enseña lo nuevo. La original no cambia.",
+      "También se puede vincular a una borrada: se avisa antes de grabar. La nueva no nace borrada.",
     ],
     revisado: {
-      "src/web/Vinculada.tsx": "effc863d2c99",
+      "src/web/Vinculada.tsx": "a3adb9a9672c",
     },
   },
   {
@@ -233,14 +242,16 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     pasos: [
       "Entre en «Seguimiento», en el menú de Proyectos.",
       "En «Tareas» están las que hay que atender o replanificar; en «Revisión de estados», las no conformidades que hay que revisar.",
+      "Para ver solo un expediente, elíjalo en su filtro o pulse «Buscar expediente» y escriba parte de su nemotécnico o de su título.",
       "Pulse el código para abrir la ficha.",
     ],
     contenido: [
       "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word (hasta 1.000 no conformidades).",
+      "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "239e501e617c",
+      "src/web/Seguimiento.tsx": "c813a6a9d34e",
       "src/web/AvisoRevisar.tsx": "9f786efb4bec",
     },
   },
@@ -259,9 +270,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Solo lo ven Calidad y los administradores. Al entrar sale lo suyo; quite el filtro para ver lo de todos.",
+      "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "239e501e617c",
+      "src/web/Seguimiento.tsx": "c813a6a9d34e",
     },
   },
   {
@@ -289,22 +301,28 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     pasos: [
       "En «Buscar auditorías» están todas, con sus documentos y cuántas no conformidades tiene cada una. Para añadir otra, pulse «Nueva auditoría».",
-      "En «Buscar NC auditorías» se busca entre las no conformidades de todas las auditorías.",
+      "En «Buscar NC auditorías» se busca entre las no conformidades de todas las auditorías. Al entrar salen las abiertas de las que usted es responsable de implantación; quite los filtros para ver las demás.",
       "En «Nueva NC de auditoría» se registra una no conformidad, una observación o una oportunidad de mejora.",
     ],
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
+      "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme. Sus ficheros pasan a la carpeta del número nuevo; si falta alguno o no se puede quitar de la de antes, se le dice al grabar.",
+      "Si dice que no requiere acciones correctivas, no se le pueden añadir ni cambiar; las que ya tuviera se siguen viendo.",
+      "En una borrada se pueden cambiar la nota, el control de eficacia y los documentos de sus tareas, añadir o eliminar acciones y tareas, y añadirle documentos; la aplicación pide que lo confirme y sigue borrada. Para lo demás, habilítela.",
+      "El único documento de una tarea terminada se puede eliminar: la aplicación pregunta otra vez y queda en el historial de la tarea.",
+      "El responsable de una acción o de una tarea puede ser uno de la lista u otro escrito a mano. El seguimiento va por el responsable de implantación de la no conformidad, no por este.",
+      "Para dejar sin planificar una tarea que no está terminada, quite a la vez su inicio y su fin previsto: vuelve a «Registrada».",
       "Tanto desde el listado de «Buscar NC auditorías» (hasta 1.000 registros) como desde la ficha de cada no conformidad se puede descargar el «Informe Word».",
     ],
     revisado: {
       "src/web/Auditorias.tsx": "317d2dd406ba",
       "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
       "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
-      "src/web/BuscarNcAuditoria.tsx": "2e1a3ca0f34d",
+      "src/web/BuscarNcAuditoria.tsx": "2060a99ad6f0",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
       "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
-      "src/web/EdicionNcAuditoria.tsx": "924ee7bf9a3c",
-      "src/web/NcAuditoriaSecciones.tsx": "53bb014d784c",
+      "src/web/EdicionNcAuditoria.tsx": "a31dabfd8143",
+      "src/web/NcAuditoriaSecciones.tsx": "dc8b52b6731b",
     },
   },
   {

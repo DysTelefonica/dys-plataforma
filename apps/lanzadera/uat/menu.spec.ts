@@ -211,7 +211,7 @@ caso("UAT-08", async ({ browser }) => {
 
   // El menú lateral no cambia: sus secciones siguen siendo las aplicaciones.
   await pagina.goBack();
-  await expect(menu(pagina).getByText("Tus aplicaciones")).toBeVisible();
+  await expect(menu(pagina).getByText("Sus aplicaciones")).toBeVisible();
   await expect(menu(pagina).getByRole("link", { name: /Expedientes/ })).toBeVisible();
   await expect(menu(pagina).locator(".apps-item")).toHaveCount(0);
 });

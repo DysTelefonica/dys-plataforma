@@ -24,6 +24,7 @@ import {
   noValida,
 } from "./acciones-proyecto.js";
 import { type ClaseNc, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn } from "./confirmar.js";
 import type { Database } from "./db.js";
 import {
   conflicto,
@@ -45,6 +46,7 @@ import {
   type GuardarDocumento,
   partesDe,
   textoDe,
+  titulosDeNc,
 } from "./fichero-proyecto.js";
 import { type FilaTarea, textoHistorialReplanificacion } from "./historial.js";
 import { huellaTarea } from "./huella.js";
@@ -109,8 +111,8 @@ const valoresDe = (t: FilaTarea): ValoresTarea => ({
   notas: String(t.notas ?? ""),
 });
 
-/** El documento que llega con la tarea (D-31). */
-type Evidencia = { titulo: string; fichero: File; guardar: GuardarDocumento };
+/** El documento que llega con la tarea (D-31). `propuesto`: su título es el nombre del fichero, no lo ha escrito nadie. */
+type Evidencia = { titulo: string; propuesto: boolean; fichero: File; guardar: GuardarDocumento };
 
 /** Lo guardado ya no es la `base`. */
 export const tareaDistinta = (base: ValoresTarea, valores: ValoresTarea): boolean =>
@@ -130,7 +132,8 @@ type Guardada = { id: number; valores: ValoresTarea; documentos: number; motivo:
 /** Lo que se guarda, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
   trx: Transaction<Database>,
-  { origen, documentos }: ClaseNc,
+  { origen, responsableLibre }: ClaseNc,
+  nc: number,
   accion: { id: number; responsable: string },
   peticion: Record<string, unknown>,
   responsables: PersonaElegible[],
@@ -146,8 +149,13 @@ async function comprobar(
     campos[campo] = MENSAJES_TAREA[campo];
   }
   const pedido = leido(peticion, "responsable");
-  const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
-  if (rechazado) campos.responsable = MENSAJES_TAREA.responsable;
+  const { elegido, mensaje } = elegirResponsable(
+    responsables,
+    pedido,
+    cambia("responsable"),
+    responsableLibre,
+  );
+  if (mensaje) campos.responsable = mensaje;
   if (!campos.tarea && cambia("tarea")) {
     // OT:75-97 y 415-450: sin distinguir mayúsculas. Se compara el texto que se va a guardar.
     const { rows } = await sql`SELECT 1 FROM ${tabla(origen.tareas)}
@@ -165,11 +173,12 @@ async function comprobar(
   if (inicio && inicio > hoy) campos.inicio = FUTURA;
   // OT:48-53.
   if (inicio === "" && finPrevisto) campos.inicio = "Ponga el inicio: ya hay fin previsto";
-  if (finPrevisto === "") {
-    // El Access deja vaciarlo si también se vacía el inicio.
-    if (antes?.finPrevisto) campos.finPrevisto = "No se puede quitar: ponga otra fecha";
-    // OT:42-47 y 54-59.
-    else if (inicio || finReal) campos.finPrevisto = "Ponga el fin previsto";
+  // OT:42-47 y 54-59. Sin inicio ni fin real se puede quitar: vuelve a estar registrada.
+  if (finPrevisto === "" && (inicio || finReal)) {
+    campos.finPrevisto =
+      antes?.finPrevisto && !finReal
+        ? "Ponga otra fecha o quite también el inicio"
+        : "Ponga el fin previsto";
   }
   if (finReal && finReal > hoy) campos.finReal = FUTURA;
   // OT:386-391.
@@ -181,9 +190,10 @@ async function comprobar(
     campos.evidencia = "Adjunte la evidencia";
   }
   if (evidencia) {
-    const suya = { de: "idar", id: guardada?.id ?? 0 } as const;
-    const { titulo, fichero } = evidencia;
-    const malos = await comprobarDocumento(trx, suya, titulo, fichero, 0, documentos.tabla);
+    const { titulo, propuesto, fichero } = evidencia;
+    // El propuesto solo se compara con los de su tarea: que otro se llame igual no impide terminarla.
+    const otros = titulosDeNc(origen, nc, propuesto ? (guardada?.id ?? 0) : undefined);
+    const malos = await comprobarDocumento(trx, otros, titulo, fichero);
     if (malos.titulo) campos.tituloEvidencia = malos.titulo;
     if (malos.fichero) campos.evidencia = malos.fichero;
   }
@@ -272,6 +282,7 @@ const crear =
     const comprobada = await comprobar(
       trx,
       clase,
+      nc,
       suAccion,
       peticion,
       responsables,
@@ -345,6 +356,7 @@ const editar =
     const comprobada = await comprobar(
       trx,
       clase,
+      nc,
       accion,
       peticion,
       responsables,
@@ -371,8 +383,8 @@ const editar =
     const { fechaaccionrealizada } = antes;
     const linea = clase.textoTarea(antes, { ...despues, fechaaccionrealizada });
     const edicion = { de: "idar", id, titulo: "Edición de Acción Realizada", linea } as const;
-    // OT:267-289.
-    if (!valores.finPrevisto || finPrevisto === valores.finPrevisto) {
+    // OT:267-289: ponerlo por primera vez o quitarlo no es replanificar.
+    if (!valores.finPrevisto || !finPrevisto || finPrevisto === valores.finPrevisto) {
       return { accion: accion.id, entradas: [...adjunta, edicion] };
     }
     await replanificar(trx, clase, nc, id, valores.finPrevisto, finPrevisto, motivo);
@@ -393,17 +405,20 @@ const editar =
 function leerCuerpo(cuerpo: unknown): {
   datos: unknown;
   titulo: string;
+  propuesto: boolean;
   fichero?: File | undefined;
 } {
-  if (!(cuerpo instanceof FormData)) return { datos: cuerpo, titulo: "" };
+  if (!(cuerpo instanceof FormData)) return { datos: cuerpo, titulo: "", propuesto: true };
   const fichero = ficheroDe(cuerpo, "evidencia");
   const { base } = partesDe(fichero?.name ?? "");
-  const titulo = textoDe(cuerpo, "tituloEvidencia").trim() || base.normalize("NFC").trim();
+  const nombre = base.normalize("NFC").trim();
+  const titulo = textoDe(cuerpo, "tituloEvidencia").trim() || nombre;
+  const propuesto = titulo === nombre;
   try {
-    return { datos: JSON.parse(textoDe(cuerpo, "datos")), titulo, fichero };
+    return { datos: JSON.parse(textoDe(cuerpo, "datos")), titulo, propuesto, fichero };
   } catch {
     // Lo mismo que si no hubiera llegado.
-    return { datos: undefined, titulo, fichero };
+    return { datos: undefined, titulo, propuesto, fichero };
   }
 }
 
@@ -430,19 +445,21 @@ export function rutasTareas(
   const guardar = async (
     { identidad, log }: FastifyRequest,
     id: number,
-    { titulo, fichero }: ReturnType<typeof leerCuerpo>,
+    { titulo, propuesto, fichero }: ReturnType<typeof leerCuerpo>,
     cambio: (responsables: PersonaElegible[], evidencia?: Evidencia) => Cambio,
+    confirmado?: string,
   ): Promise<Respuesta> => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const persona = firmante(identidad);
     const conEvidencia = async (evidencia?: Evidencia) => {
       const responsables = await clase.responsables(db);
       // También sin evidencia: mientras se guarda una tarea no cambia el nombre de su auditoría.
-      return escribir(db, id, persona, cambio(responsables, evidencia), clase, true);
+      const suyo = cambio(responsables, evidencia);
+      return escribir(db, id, persona, suyo, clase, true, confirmado);
     };
     if (!fichero) return conEvidencia();
     return conFichero(carpeta, db, log, fichero, clase.documentos, (guardarDocumento) =>
-      conEvidencia({ titulo, fichero, guardar: guardarDocumento }),
+      conEvidencia({ titulo, propuesto, fichero, guardar: guardarDocumento }),
     );
   };
 
@@ -465,6 +482,7 @@ export function rutasTareas(
       ids.data.id,
       recibido,
       (responsables, evidencia) => crear(clase, ids.data.accion, peticion, responsables, evidencia),
+      confirmadoEn(request.headers),
     );
     return reply.code(estado).send(cuerpo);
   });

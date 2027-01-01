@@ -191,6 +191,7 @@ const mal = (campos: object) => ({
   error: "Faltan datos o hay alguno que no es válido.",
   campos,
 });
+const repetido = (donde: string) => `Ya hay otro documento con ese título ${donde}`;
 const NO_EXISTE = { error: "No existe o ya no está." };
 const EXTENSION = expect.stringMatching(/^Ese tipo de fichero no se admite\. Se admiten: pdf, /);
 const NO_GUARDADO = { error: "No se ha podido guardar el fichero. No se ha cambiado nada." };
@@ -356,14 +357,26 @@ describe("añadir un documento", () => {
     expect((await anadir(id, "x".repeat(255))).estado).toBe(201);
   });
 
-  it("un título repetido entre los suyos, sin distinguir mayúsculas, no; en la tarea o en otra NC, sí", async () => {
-    const { id, tarea } = await conTarea();
+  it("un título repetido entre los de la NC y los de sus tareas, sin distinguir mayúsculas, no; en otra NC, sí", async () => {
+    const { id, accion, tarea } = await conTarea();
+    const otra = await insertar("tbncaccionesrealizadas", "idaccionrealizada", {
+      idaccioncorrectiva: accion,
+      naccion: null,
+    });
     expect((await anadir(id, "Título ñ")).estado).toBe(201);
-    const repetido = mal({ titulo: "Ya hay otro documento con ese título" });
-    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, repetido);
-    expect((await anadirATarea(id, tarea, "Título ñ")).estado).toBe(201);
-    await seRechaza(() => anadirATarea(id, tarea, "título ñ"), 400, repetido);
-    expect((await anadir((await nuevaNc()).id, "Título ñ")).estado).toBe(201);
+    const enLaNc = mal({ titulo: repetido("en la no conformidad") });
+    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, enLaNc);
+    await seRechaza(() => anadirATarea(id, tarea, "título ñ"), 400, enLaNc);
+    expect((await anadirATarea(id, tarea, "De la tarea")).estado).toBe(201);
+    const enLaTarea = mal({ titulo: repetido("en la tarea 1.1") });
+    await seRechaza(() => anadirATarea(id, tarea, "DE LA TAREA"), 400, enLaTarea);
+    await seRechaza(() => anadirATarea(id, otra, "DE LA TAREA"), 400, enLaTarea);
+    await seRechaza(() => anadir(id, "DE LA TAREA"), 400, enLaTarea);
+    expect((await anadirATarea(id, otra, "Sin número")).estado).toBe(201);
+    await seRechaza(() => anadir(id, "sin número"), 400, mal({ titulo: repetido("en una tarea") }));
+    const { id: ajena, tarea: suya } = await conTarea();
+    expect((await anadir(ajena, "Título ñ")).estado).toBe(201);
+    expect((await anadirATarea(ajena, suya, "De la tarea")).estado).toBe(201);
   });
 
   it("si el Access guarda a la vez ese título, el índice responde lo mismo y no queda fichero", async () => {
@@ -380,16 +393,18 @@ describe("añadir un documento", () => {
     );
     expect(respuesta).toEqual({
       estado: 400,
-      cuerpo: mal({ titulo: "Ya hay otro documento con ese título" }),
+      cuerpo: mal({ titulo: repetido("en la no conformidad") }),
     });
     expect(await enCarpeta()).toEqual(antes);
     expect(await historial("idnc", id)).toEqual([]);
   });
 
   it("dos a la vez: con el mismo título, solo uno; con distinto, los dos con su fichero", async () => {
-    const { id } = await nuevaNc();
+    const { id, tarea } = await conTarea();
     const iguales = await Promise.all([anadir(id, "Mismo"), anadir(id, "MISMO")]);
     expect(iguales.map((r) => r.estado).toSorted()).toEqual([201, 400]);
+    const cruzados = await Promise.all([anadir(id, "Cruce"), anadirATarea(id, tarea, "CRUCE")]);
+    expect(cruzados.map((r) => r.estado).toSorted()).toEqual([201, 400]);
     const [uno, dos] = await Promise.all([
       anadir(id, "Uno", pdf("a.pdf", Buffer.from("uno"))),
       anadir(id, "Dos", pdf("a.pdf", Buffer.from("dos"))),
@@ -536,17 +551,30 @@ describe("cambiar el título", () => {
     ]);
   });
 
-  it("el de una tarea se compara con los de su tarea y queda en su histórico", async () => {
+  it("se compara con los de la NC y los de sus tareas, sea de quien sea; el de una tarea queda en su histórico", async () => {
     const { id, tarea } = await conTarea();
-    await delAccess({ idnoconformidad: id, documento: "De la NC" });
+    const deNc = await delAccess({ idnoconformidad: id, documento: "De la NC" });
     await delAccess({ idaccionrealizada: tarea, documento: "Otro" });
     const suyo = await delAccess({ idaccionrealizada: tarea });
-    const repetido = mal({ titulo: "Ya hay otro documento con ese título" });
-    await seRechaza(() => renombrar(id, suyo, "Antiguo", "OTRO"), 400, repetido);
-    expect((await renombrar(id, suyo, "Antiguo", "De la NC")).estado).toBe(200);
+    const enLaTarea = mal({ titulo: repetido("en la tarea 1.1") });
+    await seRechaza(() => renombrar(id, suyo, "Antiguo", "OTRO"), 400, enLaTarea);
+    await seRechaza(() => renombrar(id, deNc, "De la NC", "OTRO"), 400, enLaTarea);
+    const enLaNc = mal({ titulo: repetido("en la no conformidad") });
+    await seRechaza(() => renombrar(id, suyo, "Antiguo", "DE LA NC"), 400, enLaNc);
+    expect((await renombrar(id, suyo, "Antiguo", "Libre")).estado).toBe(200);
     expect(await historial("idar", tarea)).toMatchObject([
       { titulo: "Edición de Documento de AR de Proyecto" },
     ]);
+  });
+
+  it("los que ya se repetían siguen, y se les puede poner uno libre", async () => {
+    const { id, tarea } = await conTarea();
+    const deNc = await delAccess({ idnoconformidad: id });
+    const deTarea = await delAccess({ idaccionrealizada: tarea });
+    const ficha: FichaNc = (await llamar("GET", `/api/nc-proyecto/${id}`)).cuerpo;
+    expect(ficha.documentos.map((d) => d.titulo)).toEqual(["Antiguo", "Antiguo"]);
+    expect((await renombrar(id, deTarea, "Antiguo", "Libre")).estado).toBe(200);
+    expect(await documento(deNc)).toMatchObject({ documento: "Antiguo" });
   });
 
   it.each([
@@ -554,7 +582,7 @@ describe("cambiar el título", () => {
     ["demasiado largo", "x".repeat(256), "No puede pasar de 255 caracteres"],
     ["igual", "Antiguo", "Es el mismo título que ya tiene"],
     ["igual salvo las mayúsculas, como en el Access", "ANTIGUO", "Es el mismo título que ya tiene"],
-    ["el de otro", "otro", "Ya hay otro documento con ese título"],
+    ["el de otro", "otro", repetido("en la no conformidad")],
   ])("%s, no", async (_caso, titulo, mensaje) => {
     const { id } = await nuevaNc();
     await delAccess({ idnoconformidad: id, documento: "Otro" });
@@ -674,7 +702,7 @@ describe("eliminar un documento", () => {
     await seRechaza(
       () => anadir(id, "ANTIGUO"),
       400,
-      mal({ titulo: "Ya hay otro documento con ese título" }),
+      mal({ titulo: repetido("en la no conformidad") }),
     );
     expect((await renombrar(id, suelto, "Antiguo", "Nuevo")).estado).toBe(200);
     expect(await eliminar(id, suelto, "Nuevo")).toEqual(ELIMINADO);
@@ -927,11 +955,35 @@ describe("una tarea con su evidencia, a la vez", () => {
       mal({ tarea: "Escriba la tarea", evidencia: EXTENSION }),
     );
     await delAccess({ idaccionrealizada: tarea, documento: "Acta" });
-    const repetido = { tituloEvidencia: "Ya hay otro documento con ese título" };
-    await seRechaza(() => terminar(id, tarea, { evidencia: pdf("ACTA.pdf") }), 400, mal(repetido));
+    const enLaTarea = { tituloEvidencia: repetido("en la tarea 1.1") };
+    await seRechaza(() => terminar(id, tarea, { evidencia: pdf("ACTA.pdf") }), 400, mal(enLaTarea));
     const url = `/api/nc-proyecto/${id}/tareas/${tarea}`;
     const sinDatos = { error: "La petición no es válida.", campos: {} };
     await seRechaza(() => mandar("PUT", url, { datos: "{", evidencia: pdf() }), 400, sinDatos);
+  });
+
+  it("un título escrito no se repite con los de la NC ni con los de otra tarea; el del fichero no lo impide", async () => {
+    const { id, accion, tarea } = await conTarea({}, TERMINADA);
+    await delAccess({ idnoconformidad: id, documento: "Acta" });
+    await delAccess({ idaccionrealizada: tarea, documento: "Foto" });
+    const escrito = (tituloEvidencia: string) => () =>
+      crear(id, accion, { evidencia: pdf("Fichero.pdf"), tituloEvidencia });
+    const enLaNc = { tituloEvidencia: repetido("en la no conformidad") };
+    await seRechaza(escrito("ACTA"), 400, mal(enLaNc));
+    const enLaTarea = { tituloEvidencia: repetido("en la tarea 1.1") };
+    await seRechaza(escrito("foto"), 400, mal(enLaTarea));
+    // La web manda como título el nombre del fichero si nadie lo cambia.
+    for (const tituloEvidencia of ["", "Acta"]) {
+      const datos = { ...NUEVA, tarea: `Con «${tituloEvidencia}»` };
+      const { estado, cuerpo } = await crear(
+        id,
+        accion,
+        { evidencia: pdf("Acta.pdf"), tituloEvidencia },
+        datos,
+      );
+      expect(estado).toBe(201);
+      expect(await deLaTarea(cuerpo.id)).toMatchObject([{ documento: "Acta" }]);
+    }
   });
 
   it("si falla la última fila del histórico, no queda nada de ninguna de las dos", async () => {
