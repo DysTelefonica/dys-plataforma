@@ -450,6 +450,20 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     }
   });
 
+  it("al editar pone la fecha del día en el estado, como el origen", async () => {
+    const { idRiesgo } = (await alta({})).json();
+    const leer = async () =>
+      (
+        await sql<{ fechaestado: string }>`SELECT fechaestado
+          FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db)
+      ).rows[0]?.fechaestado;
+    const hoy = await leer();
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET fechaestado = '2026-11-03'
+      WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+    expect((await editar(idRiesgo, { causaRaiz: "Otra causa" })).statusCode).toBe(200);
+    expect(await leer()).toBe(hoy);
+  });
+
   it("solo comprueba duplicados si cambian la descripción o la causa raíz", async () => {
     const { idRiesgo } = (await alta({})).json();
     await sql`INSERT INTO gestion_riesgos_legacy.tbriesgos

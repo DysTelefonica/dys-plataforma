@@ -709,7 +709,7 @@ async function guardarRiesgoDb(
     requiereplancontingencia: requierePlanContingencia,
     causaraiz: body.causaRaiz?.trim() || null,
     estado: estadoCalculado,
-    fechaestado: hoyIso,
+    fechaestado: hoyIso, // Also when editing (`Riesgo.cls:5375`).
     priorizacion: body.priorizacion ?? null,
     requiereriesgodebiblioteca: requiereBiblioteca ? "Sí" : "No",
     codriesgobiblioteca: retip.codRiesgoBiblioteca,
