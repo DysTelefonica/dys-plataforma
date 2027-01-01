@@ -165,6 +165,24 @@ export const testConBase = base.extend<{ abrir: Abrir }, { servidorConBase: App 
   abrir: ({ servidorConBase }, usar) => conPuertas(servidorConBase, usar),
 });
 
+/** The people of `seed-datos.ts`. */
+export const CALIDAD = { permisos: { EsUsuarioCalidad: true }, cambios: { sub: "900002" } };
+export const ADMIN = { permisos: { EsUsuarioAdministrador: true }, cambios: { sub: "900001" } };
+export const TECNICO = { permisos: { EsUsuarioTecnico: true }, cambios: { sub: "900003" } };
+
+export async function ejecutar(databaseUrl: string, ...ordenes: string[]): Promise<void> {
+  const cliente = new pg.Client({ connectionString: databaseUrl });
+  await cliente.connect();
+  try {
+    for (const orden of ordenes) await cliente.query(orden);
+  } finally {
+    await cliente.end();
+  }
+}
+
+export const sinDesplazamiento = async (p: Page, ancho: number) =>
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
+
 export function titulo(id: string): string {
   const caso = CASOS.find((c) => c.id === id);
   if (!caso) throw new Error(`Falta ${id} en uat/casos.ts`);
@@ -183,7 +201,10 @@ export async function respuestaDeMe(
 }
 
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
-  await origen.screenshot({ path: join(EVIDENCIAS, `${id}${sufijo}.png`), animations: "disabled" });
+  await origen.screenshot({
+    path: join(EVIDENCIAS, `${id}${sufijo}.webp`),
+    animations: "disabled",
+  });
 }
 
 export function constancia(

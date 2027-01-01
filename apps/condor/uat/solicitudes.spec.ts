@@ -1,16 +1,16 @@
 import { expect, type Page } from "@playwright/test";
-import pg from "pg";
 import {
+  ADMIN,
+  CALIDAD,
   captura,
+  ejecutar,
   guardarSalida,
+  sinDesplazamiento,
+  TECNICO,
   testConBase as test,
   test as testSinBase,
   titulo,
 } from "./ayudas.js";
-
-const CALIDAD = { permisos: { EsUsuarioCalidad: true }, cambios: { sub: "900002" } };
-const ADMIN = { permisos: { EsUsuarioAdministrador: true }, cambios: { sub: "900001" } };
-const TECNICO = { permisos: { EsUsuarioTecnico: true }, cambios: { sub: "900003" } };
 
 /** Codes of `seed-solicitudes.ts`, newest first. */
 const TODAS = [
@@ -37,18 +37,6 @@ const actual = (p: Page) => menu(p).locator("[aria-current]");
 const veCodigos = (p: Page, codigos: string[]) =>
   expect(resultados(p).getByRole("rowheader")).toHaveText(codigos);
 const consulta = (p: Page) => decodeURIComponent(new URL(p.url()).search);
-const sinDesplazamiento = async (p: Page, ancho: number) =>
-  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
-
-async function ejecutar(databaseUrl: string, ...ordenes: string[]): Promise<void> {
-  const cliente = new pg.Client({ connectionString: databaseUrl });
-  await cliente.connect();
-  try {
-    for (const orden of ordenes) await cliente.query(orden);
-  } finally {
-    await cliente.end();
-  }
-}
 
 test(`${titulo("SO01")} [CON-008/columnas-del-listado] [CON-008/nombre-del-tipo]`, async ({
   page: p,
@@ -100,7 +88,7 @@ test(`${titulo("SO01")} [CON-008/columnas-del-listado] [CON-008/nombre-del-tipo]
       `Persona Prueba${calidad}`,
     ]);
   }
-  await expect(resultados(p).locator("a, button")).toHaveCount(0);
+  await expect(resultados(p).getByRole("link")).toHaveText(TODAS);
   await captura(p, "SO01");
 });
 
@@ -224,7 +212,7 @@ test(titulo("SO05"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     await expect(recuento(p)).toHaveText("31 solicitudes · Página 1 de 2");
     await expect(resultados(p).getByRole("rowheader")).toHaveCount(25);
     await expect(pagina(p, "Anterior")).toBeDisabled();
-    await pagina(p, "Siguiente").click();
+    await pagina(p, "Siguiente").press("Enter");
     await expect(recuento(p)).toHaveText("31 solicitudes · Página 2 de 2");
     await expect(recuento(p)).toBeFocused();
     await expect(recuento(p)).toBeInViewport();
@@ -232,6 +220,18 @@ test(titulo("SO05"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     await expect(pagina(p, "Siguiente")).toBeDisabled();
     expect(consulta(p)).toBe("?pagina=2");
     await captura(p, "SO05");
+    await pagina(p, "Anterior").click();
+    await expect(recuento(p)).toHaveText("31 solicitudes · Página 1 de 2");
+    await expect(recuento(p)).toBeFocused();
+
+    // Far down the list: opening turns the table into cards, and both the row and its record stay in view.
+    const ultima = resultados(p).getByRole("link").last();
+    await ultima.click();
+    await expect(p.getByRole("heading", { name: /^Solicitud / })).toBeInViewport();
+    await expect(ultima).toBeInViewport();
+    await p.goBack();
+    await expect(ultima).toBeFocused();
+    await expect(ultima).toBeInViewport();
 
     await selector(p, "Tipo").selectOption("PC");
     await expect(recuento(p)).toHaveText("27 solicitudes · Página 1 de 2");

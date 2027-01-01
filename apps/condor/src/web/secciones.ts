@@ -50,11 +50,13 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
   },
 ];
 
-/** Two entries open the list: «Tareas pendientes» is the current one only while that filter is on. */
+/** Two entries open the list and its records: «Tareas pendientes» is the current one only while that filter is on. */
 export function esActual(ruta: string, pathname: string, search: string): boolean {
   const [camino, propia] = ruta.split("?");
-  const pendientes = (consulta?: string) => new URLSearchParams(consulta).get("soloPendientes");
-  return camino === pathname && pendientes(propia) === pendientes(search);
+  const pendientes = (consulta?: string) =>
+    new URLSearchParams(consulta).get("soloPendientes") === "true";
+  const dentro = pathname === camino || pathname.startsWith(`${camino}/`);
+  return dentro && pendientes(propia) === pendientes(search);
 }
 
 /** Returns the Condor sections visible for the given role. */

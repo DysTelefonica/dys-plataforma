@@ -1,6 +1,6 @@
+import { Link } from "react-router";
 import type { FilaSolicitud } from "../../shared/solicitudes";
-
-const o = (valor: string | null, falta = "N/A") => valor?.trim() || falta;
+import { o } from "./formato";
 
 const COLUMNAS = [
   "Código",
@@ -11,8 +11,19 @@ const COLUMNAS = [
   "Responsable de calidad",
 ] as const;
 
-/** Visible columns of `lstResultados` (`frmBuscarSolicitudes`); the rows do not open anything yet. */
-export function TablaSolicitudes({ filas, ocupada }: { filas: FilaSolicitud[]; ocupada: boolean }) {
+export const idEnlace = (id: number | string) => `solicitud-${id}`;
+
+type Props = {
+  filas: FilaSolicitud[];
+  ocupada: boolean;
+  /** Filters of the list, which the record keeps in its address. */
+  consulta: string;
+  /** Number of the open solicitud, as it is in the address. */
+  abierta: string | undefined;
+};
+
+/** Visible columns of `lstResultados` (`frmBuscarSolicitudes`). The link covers its whole row. */
+export function TablaSolicitudes({ filas, ocupada, consulta, abierta }: Props) {
   const [, estado, tipo, nemotecnico, tecnico, calidad] = COLUMNAS;
   return (
     <table className="sol-tabla" aria-label="Solicitudes" aria-busy={ocupada}>
@@ -28,7 +39,15 @@ export function TablaSolicitudes({ filas, ocupada }: { filas: FilaSolicitud[]; o
       <tbody>
         {filas.map((fila) => (
           <tr key={fila.id}>
-            <th scope="row">{fila.codigo}</th>
+            <th scope="row">
+              <Link
+                id={idEnlace(fila.id)}
+                to={{ pathname: `/solicitudes/${fila.id}`, search: consulta }}
+                aria-current={String(fila.id) === abierta ? "true" : undefined}
+              >
+                {fila.codigo}
+              </Link>
+            </th>
             <td data-l={estado}>
               <span className="badge b-gry">{o(fila.estado, "Desconocido")}</span>
             </td>

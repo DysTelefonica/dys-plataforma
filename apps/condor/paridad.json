@@ -53,12 +53,12 @@
         "nombre-del-tipo": { "legacy": "src/classes/SolicitudServicio.cls:767 @ 26be0a2", "pruebas": ["navegador"] },
         "responsable-tecnico-es-el-jefe-de-proyecto": { "legacy": "src/classes/SolicitudServicio.cls:235 @ 26be0a2", "pruebas": ["servidor"] },
         "mas-recientes-primero": { "legacy": "src/classes/SolicitudServicio.cls:156 @ 26be0a2", "pruebas": ["servidor"] },
-        "abrir-solicitud": { "legacy": "src/forms/frmBuscarSolicitudes.cls:286 @ 26be0a2", "pendiente": 445 }
+        "abrir-solicitud": { "legacy": "src/forms/frmBuscarSolicitudes.cls:286 @ 26be0a2", "pruebas": ["navegador"] }
       }
     },
     "CON-009": {
       "comportamientos": {
-        "resumen": { "legacy": "src/classes/WorkflowServicio.cls:3099 @ 26be0a2", "pendiente": 445 },
+        "resumen": { "legacy": "src/classes/WorkflowServicio.cls:3099 @ 26be0a2", "pruebas": ["navegador"] },
         "no-conformidad-asociada": { "legacy": "src/classes/WorkflowServicio.cls:3141 @ 26be0a2", "pruebas": ["servidor"] },
         "contratistas-y-subsuministradores": { "legacy": "src/classes/ExpedienteServicio.cls:161 @ 26be0a2", "pruebas": ["servidor"] },
         "decision-de-calidad": { "legacy": "src/classes/WorkflowServicio.cls:3125 @ 26be0a2", "pruebas": ["servidor"] },
@@ -72,8 +72,8 @@
         "cambios-tras-el-rechazo": { "legacy": "src/forms/frmGestionSolicitud.cls:598 @ 26be0a2", "pruebas": ["servidor"] },
         "historial-del-rac": { "legacy": "src/forms/frmGestionSolicitud.cls:605 @ 26be0a2", "pruebas": ["servidor"] },
         "descripcion-segun-perfil-y-cambios": { "legacy": "src/classes/WorkflowServicio.cls:169 @ 26be0a2", "pruebas": ["servidor"] },
-        "lista-de-requisitos": { "legacy": "src/classes/WorkflowServicio.cls:3511 @ 26be0a2", "pruebas": ["servidor"] },
-        "aviso-de-rechazada": { "legacy": "src/modules/CancelacionFormHelper.bas:65 @ 26be0a2", "pendiente": 445 },
+        "lista-de-requisitos": { "legacy": "src/classes/WorkflowServicio.cls:3511 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "aviso-de-rechazada": { "legacy": "src/modules/CancelacionFormHelper.bas:65 @ 26be0a2", "pruebas": ["navegador"] },
         "peticion-vinculada": { "legacy": "src/forms/frmGestionSolicitud.cls:1760 @ 26be0a2", "pruebas": ["servidor"] },
         "documento-original-de-la-peticion": { "legacy": "src/forms/frmGestionSolicitud.cls:1775 @ 26be0a2", "pruebas": ["servidor"] },
         "documento-de-cada-estado": { "legacy": "src/classes/WorkflowServicio.cls:470 @ 26be0a2", "pruebas": ["servidor"] },

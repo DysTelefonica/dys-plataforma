@@ -1,4 +1,10 @@
+import { z } from "zod";
 import type { CambiosRechazo } from "./rechazo.js";
+
+/** The only part of the history that the web reads for now: the summary shows it. */
+export const tiempoCicloSchema = z.object({
+  tiempoCiclo: z.object({ minutos: z.number(), enCurso: z.boolean() }),
+});
 
 export type DetalleEstado = {
   /** Last time it entered and left the state. Null without a record, as in the first state. */
@@ -48,8 +54,7 @@ export type EnvioRac = {
 };
 
 /** `GET /api/solicitudes/:id/historial`. Dates have no time zone, as stored: Madrid local time. */
-export type HistorialSolicitud = {
-  tiempoCiclo: { minutos: number; enCurso: boolean };
+export type HistorialSolicitud = z.infer<typeof tiempoCicloSchema> & {
   /** Every state of the catalog, in its order. */
   estados: EstadoHistorial[];
   /** Active or not, newest first. */

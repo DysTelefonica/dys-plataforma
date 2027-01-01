@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import type { FilaSolicitud } from "../../shared/solicitudes";
 import { TablaSolicitudes } from "./TablaSolicitudes";
@@ -16,9 +17,18 @@ const FILA: FilaSolicitud = {
   responsableCalidad: "Persona Prueba02",
 };
 
-const pintar = (cambios: Partial<FilaSolicitud> = {}) =>
+const pintar = (cambios: Partial<FilaSolicitud> = {}, abierta?: string) =>
   renderToStaticMarkup(
-    createElement(TablaSolicitudes, { filas: [{ ...FILA, ...cambios }], ocupada: false }),
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(TablaSolicitudes, {
+        filas: [{ ...FILA, ...cambios }],
+        ocupada: false,
+        consulta: "q=nemo&tipo=PC_SUB",
+        abierta,
+      }),
+    ),
   );
 const celdas = (html: string) =>
   [...html.matchAll(/<t[hd] (?:scope="row"|data-l)[^>]*>(.*?)<\/t[hd]>/g)].map(([, c = ""]) =>
@@ -55,4 +65,11 @@ it("pone «N/A» en lo que falta y «Desconocido» en un estado sin nombre", () 
 
 it("lo guardado sale como texto, nunca como HTML", () => {
   expect(pintar({ nemotecnico: "<b>x</b>" })).toContain("&lt;b&gt;x&lt;/b&gt;");
+});
+
+it("el código enlaza con la ficha, conserva los filtros y marca la que está abierta", () => {
+  expect(pintar()).toContain('href="/solicitudes/1?q=nemo&amp;tipo=PC_SUB"');
+  expect(pintar()).not.toContain("aria-current");
+  expect(pintar({}, "1")).toContain('aria-current="true"');
+  expect(pintar({}, "11")).not.toContain("aria-current");
 });

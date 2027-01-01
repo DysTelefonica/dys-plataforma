@@ -35,6 +35,10 @@ export function App() {
                 element={<PaginaSolicitudes me={me} caducada={caducada} />}
               />
               <Route
+                path="/solicitudes/:id"
+                element={<PaginaSolicitudes me={me} caducada={caducada} />}
+              />
+              <Route
                 path="/ayuda"
                 element={
                   <Suspense fallback={<p role="status">Cargando ayuda…</p>}>

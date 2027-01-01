@@ -135,10 +135,15 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Genera la captura solicitudes.webp para el catálogo de ayuda.",
   },
   {
+    id: "CA03",
+    titulo: "Captura de ayuda de la ficha de una solicitud",
+    criterio: "Genera la captura ficha.webp para el catálogo de ayuda.",
+  },
+  {
     id: "SO01",
     titulo: "Columnas del listado y nombre de cada tipo",
     criterio:
-      "Calidad ve las seis solicitudes, de la más reciente a la más antigua, con sus columnas, el nombre de cada tipo y «N/A» en lo que falta. Las filas no llevan enlaces ni botones.",
+      "Calidad ve las seis solicitudes, de la más reciente a la más antigua, con sus columnas, el nombre de cada tipo y «N/A» en lo que falta. El código de cada fila enlaza con su ficha.",
   },
   {
     id: "SO02",
@@ -162,7 +167,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "SO05",
     titulo: "Páginas y total",
     criterio:
-      "Con 31 solicitudes hay dos páginas de 25 y 6. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+      "Con 31 solicitudes hay dos páginas de 25 y 6, y al cambiar de página, con teclado o con ratón, el recuento recibe el foco. Al abrir una del final, su fila y su ficha quedan a la vista. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
   },
   {
     id: "SO06",
@@ -201,13 +206,75 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "SO11",
     titulo: "Manejo solo con teclado",
-    criterio:
-      "Intro busca sin perder el foco, Espacio marca dos estados seguidos y el recuento recibe el foco al cambiar de página.",
+    criterio: "Intro busca sin perder el foco y Espacio marca dos estados seguidos.",
   },
   {
     id: "SO12",
     titulo: "Tema oscuro y anchos de 1366, 1000, 390 y 360",
     criterio:
       "La lista se lee en los dos temas y no hay desplazamiento horizontal. En estrecho cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "FI01",
+    titulo: "Abrir y cerrar una solicitud con el ratón",
+    criterio:
+      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Al cerrarla o ir atrás, el foco vuelve a la fila.",
+  },
+  {
+    id: "FI02",
+    titulo: "Abrir y cerrar una solicitud con el teclado",
+    criterio: "Intro abre la ficha y el foco pasa a su título. Al cerrarla vuelve a la fila.",
+  },
+  {
+    id: "FI03",
+    titulo: "Enlace directo y pestaña nueva",
+    criterio:
+      "La fila se abre en otra pestaña. El Técnico abre con su enlace una solicitud que no es suya; al cerrarla, el foco va al recuento.",
+  },
+  {
+    id: "FI04",
+    titulo: "Campos del resumen",
+    criterio:
+      "Salen todos los campos del resumen, «N/A» en lo que falta, el número de una no conformidad que no se encuentra, «Desconocido» en un estado sin nombre y la petición vinculada. Lo guardado sale como texto.",
+  },
+  {
+    id: "FI05",
+    titulo: "Aviso de solicitud rechazada",
+    criterio:
+      "Dice que solo se puede consultar y, si quedó registro, la fecha, la persona y el motivo, con sus saltos de línea.",
+  },
+  {
+    id: "FI06",
+    titulo: "Rechazo de Calidad para cada perfil",
+    criterio: "Cada perfil ve su recuadro, con cambios y sin ellos, y el motivo del rechazo.",
+  },
+  {
+    id: "FI07",
+    titulo: "Requisitos de cada estado",
+    criterio:
+      "Los nueve estados enseñan los suyos, con la palabra «Cumplido», «Pendiente» o «Manual», o explican que no hay.",
+  },
+  {
+    id: "FI08",
+    titulo: "Fallo de una parte de la ficha",
+    criterio:
+      "Si falla el resumen, los requisitos o el tiempo de ciclo, lo avisa, el resto sigue y «Reintentar» lo recupera.",
+  },
+  {
+    id: "FI09",
+    titulo: "Solicitud que no existe, carga y sesión caducada",
+    criterio:
+      "Explica que no existe o que el número no vale, avisa mientras carga y, con la sesión caducada, lo dice una sola vez y conserva la lista.",
+  },
+  {
+    id: "FI10",
+    titulo: "Ficha sin base de datos",
+    criterio: "Explica una sola vez en la ficha que no hay base de datos.",
+  },
+  {
+    id: "FI11",
+    titulo: "Ficha en los dos temas y de 1366 a 360",
+    criterio:
+      "Desde 1280 la ficha sale junto a la lista; por debajo ocupa la página. No hay desplazamiento horizontal en ningún tema.",
   },
 ];

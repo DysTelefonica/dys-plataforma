@@ -21,7 +21,7 @@ describe("catálogo de ayuda de Condor", () => {
   it.each(["administrador", "calidad", "tecnico"] as const)(
     "%s tiene ayuda contextual en todas las pantallas",
     (rol) => {
-      for (const ruta of ["/", "/solicitudes", "/ayuda"]) {
+      for (const ruta of ["/", "/solicitudes", "/solicitudes/1001", "/ayuda"]) {
         const contextuales = articulosContextuales(ARTICULOS_CONDOR, ruta, rol);
         expect(contextuales.length, `sin artículos en ${ruta} para ${rol}`).toBeGreaterThan(0);
       }
@@ -91,6 +91,7 @@ describe("catálogo de ayuda de Condor", () => {
   it("etiquetaPantallaCondor devuelve nombres legibles para las rutas", () => {
     expect(etiquetaPantallaCondor("/")).toBe("Inicio");
     expect(etiquetaPantallaCondor("/solicitudes")).toBe("Solicitudes");
+    expect(etiquetaPantallaCondor("/solicitudes/1001")).toBe("Ficha de la solicitud");
     expect(etiquetaPantallaCondor("/ayuda")).toBe("Centro de Ayuda");
     expect(etiquetaPantallaCondor("/otra")).toBe("Condor");
   });
