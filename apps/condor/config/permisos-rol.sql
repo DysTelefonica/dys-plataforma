@@ -8,6 +8,7 @@ GRANT SELECT (idestado, nombreestado, descripcion, orden, esestadofinal) ON cond
 GRANT SELECT (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usuariotransicion, idlogestado) ON condor_legacy.tblogestados TO <rol>;
 GRANT SELECT (idsolicitud, esactivo, idrechazo, fecharechazo, motivoprincipal, comentarios, usuariorechazo, cambiostecnico) ON condor_legacy.tbrechazos TO <rol>;
 GRANT SELECT (idsolicitud, ordinal, id, fechaenvio, fecharecepcion, resultado, comentarios, usuario, idadjunto) ON condor_legacy.tbvalidacionrevision TO <rol>;
+GRANT SELECT (idadjunto, idsolicitud, etapawf, nombrearchivo, fechasubida, descripcion, tipoaccion) ON condor_legacy.tbadjuntos TO <rol>;
 GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocancelacion, fecharehabilitacion) ON condor_legacy.tbcancelaciones TO <rol>;
 GRANT SELECT (idpeticionsub, idexpediente, idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion) ON condor_legacy.tbpeticionessub TO <rol>;
 GRANT SELECT (idpeticionsubadjunto, idpeticionsub, nombrearchivo) ON condor_legacy.tbpeticionessubadjuntos TO <rol>;

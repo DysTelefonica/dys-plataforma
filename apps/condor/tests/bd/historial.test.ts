@@ -176,6 +176,29 @@ it("[CON-009/historial-de-estados] cada estado, pasado, actual o futuro, lleva s
   expect(descripciones).toEqual(esperadas);
 });
 
+it("[CON-009/documento-de-cada-estado] cada estado anterior lleva el último documento guardado con su nombre, o nulo", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 7");
+  // A number, an old name or a name without its accent do not count, as in the Access.
+  await ejecutarSql(`INSERT INTO condor_legacy.tbadjuntos
+    (idadjunto, idsolicitud, etapawf, nombrearchivo, fechasubida, usuariosubida) VALUES
+    (101, 1003, 'PRE-REGISTRO', 'a', '2026-12-03', 'x'), (102, 1003, 'PRE-REGISTRO', 'b', '2026-12-02', 'x'),
+    (103, 1003, 'REGISTRO', 'c', '2026-12-02', 'x'), (104, 1003, 'REGISTRO', 'd', '2026-12-02', 'x'),
+    (105, 1003, 'modificación', 'e', '2026-12-02', 'x'), (106, 1003, '5', 'f', '2026-12-02', 'x'),
+    (107, 1003, 'VALIDACION', 'g', '2026-12-02', 'x'), (108, 1003, 'Cierre', 'h', '2026-12-02', 'x'),
+    (109, 1003, NULL, 'i', '2026-12-02', 'x'), (110, 1003, 'FORMALIZACIÓN', 'j', '2026-12-02', 'x'),
+    (111, 1002, 'REVISIÓN', 'k', '2026-12-02', 'x')`);
+  const { estados } = await historial(1003);
+  const documentos = estados.slice(0, 6).map((e) => e.detalle?.idAdjunto);
+  expect(documentos).toEqual([101, 104, null, 105, null, null]);
+  // The current state and the later ones have no detail.
+  expect(estados.slice(6).map((e) => e.detalle)).toEqual([null, null, null]);
+});
+
+it("[CON-009/documento-de-cada-envio-rac] conserva el número aunque el adjunto ya no exista, como el Access", async () => {
+  await ejecutarSql("DELETE FROM condor_legacy.tbadjuntos WHERE idadjunto = 5");
+  expect((await historial(1005)).enviosRac.map((e) => e.idAdjunto)).toEqual([null, 5]);
+});
+
 it("[CON-009/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, COMENTARIOS o PENDIENTE", async () => {
   await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, resultado)
     VALUES (1004, 9, 'APROBADO'), (1004, 8, 'COMENTARIOS'), (1004, 7, 'PENDIENTE'),

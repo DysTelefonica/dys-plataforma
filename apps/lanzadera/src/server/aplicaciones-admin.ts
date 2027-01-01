@@ -44,10 +44,14 @@ export async function aplicacionesSinFila(db: Kysely<Database>): Promise<Aplicac
 /** La réplica de esta instalación es de una versión anterior y no tiene las columnas de la ficha. */
 export class DatosAplicacionesAntiguos extends Error {}
 
-/** Los datos de una aplicación, con cada columna pedida por su nombre (nunca la contraseña); `null`: no existe. */
+/**
+ * Los datos de una aplicación, con cada columna pedida por su nombre (nunca la contraseña); `null`: no existe. Con
+ * `bloquear`, deja la fila bloqueada hasta el final de la transacción.
+ */
 export async function fichaAplicacion(
   db: Kysely<Database>,
   id: number,
+  bloquear = false,
 ): Promise<FichaAplicacion | null> {
   const { rows } = await sql<{
     idaplicacion: number;
@@ -77,7 +81,8 @@ export async function fichaAplicacion(
            nombrecarpetadocumentacion, nombredirectorioiconos, nombredirectorioayuda,
            nombredirectoriorecursos, urldirectorioiconoaplicacion, enpruebas, coniconoenlanzadera,
            comando
-    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`
+    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}
+    ${bloquear ? sql`FOR UPDATE` : sql``}`
     .execute(db)
     .catch((error: unknown) => {
       // 42703: columna inexistente. Solo lee: no se intenta arreglar nada.
