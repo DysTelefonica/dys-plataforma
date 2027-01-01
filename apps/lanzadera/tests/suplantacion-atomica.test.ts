@@ -133,6 +133,16 @@ describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
     expect(fila.fin_real).toBeNull();
     expect((await me(headers)).suplantacion).not.toBeNull();
   });
+
+  it("si falla anotar el cierre de sesión, responde 500 y ni la suplantación ni la sesión se cierran", async () => {
+    const headers = await martaVeComoLucia();
+    await fallaAuditoria("auditoria_resultados");
+    const res = await app.inject({ method: "POST", url: "/api/auth/logout", headers });
+    expect(res.statusCode).toBe(500);
+    const fila = await db.selectFrom("suplantaciones").selectAll().executeTakeFirstOrThrow();
+    expect(fila.fin_real).toBeNull();
+    expect((await me(headers)).suplantacion).not.toBeNull();
+  });
 });
 
 describe("2. rechazos previos al manejador con la auditoría caída", () => {

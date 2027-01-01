@@ -559,7 +559,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect(salida.json()).toMatchObject({ modo: "actuar", escrituras: 1 });
       const res = await app.inject({ method: "GET", url: "/api/suplantaciones", headers });
       expect(res.json().suplantaciones).toEqual([
-        expect.objectContaining({ finalizadaPor: "actor" }),
+        expect.objectContaining({ finalizadaPor: "actor", escriturasSinResultado: 0 }),
       ]);
     } finally {
       await app.close();

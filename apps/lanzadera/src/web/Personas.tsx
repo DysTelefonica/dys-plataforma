@@ -532,7 +532,7 @@ const marcadosDe = (valores: ValoresLegacy | null): PermisosMarcados => ({
 });
 
 /** Confirmación de un cambio importante: «No» es la respuesta que tiene el foco al abrirse. */
-function DialogoConfirmar({
+export function DialogoConfirmar({
   titulo,
   descripcion,
   etiquetaSi,
@@ -760,7 +760,7 @@ function DialogoPermisos({
 
 type CampoTexto = "nombre" | "matricula" | "usuarioRed" | "telefono" | "movil";
 
-function CampoDeTexto({
+export function CampoDeTexto({
   id,
   etiqueta,
   obligatorio,
@@ -835,30 +835,38 @@ const CAMPOS_DE_TEXTO: {
   { campo: "movil", etiqueta: "Móvil", maximo: TEXTO_MAX },
 ];
 
-function SiNo({
+export function SiNo({
   nombre,
   etiqueta,
   valor,
   deshabilitado,
   ayuda,
+  error,
   onCambio,
 }: {
   nombre: string;
   etiqueta: string;
-  valor: boolean;
+  /** `null`: sin valor, ninguna de las dos marcada. */
+  valor: boolean | null;
   deshabilitado: boolean;
   ayuda?: string;
+  error?: string;
   onCambio: (valor: boolean) => void;
 }) {
   const ayudaId = `${nombre}-ayuda`;
+  const errorId = `${nombre}-error`;
   return (
-    <fieldset className="dur" aria-describedby={ayuda ? ayudaId : undefined}>
+    <fieldset
+      className="dur"
+      aria-describedby={[ayuda && ayudaId, error && errorId].filter(Boolean).join(" ") || undefined}
+    >
       <legend>{etiqueta}</legend>
       <div className="seg">
         {[true, false].map((v) => (
           <label key={String(v)}>
             <input
               type="radio"
+              id={v ? nombre : undefined}
               name={nombre}
               checked={valor === v}
               disabled={deshabilitado}
@@ -871,6 +879,11 @@ function SiNo({
       {ayuda && (
         <p className="hint" id={ayudaId}>
           {ayuda}
+        </p>
+      )}
+      {error && (
+        <p className="err" id={errorId} role="alert">
+          {error}
         </p>
       )}
     </fieldset>
