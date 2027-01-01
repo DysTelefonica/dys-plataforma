@@ -621,4 +621,10 @@ export const CASOS: readonly Caso[] = [
     criterio:
       "DADA una administradora global en la ficha de una aplicación, CUANDO pulsa «Modificar», ENTONCES ve los 15 datos que se modifican y lo que pasa si alguien tiene la ficha abierta en Access; un dato que falta se dice junto a su campo sin enviar nada; un cambio sin efecto en Access se guarda sin preguntar y la lista y la ficha enseñan lo nuevo; con algún efecto se pide confirmación, con «No» enfocado, el valor anterior, el nuevo y el efecto de cada dato, y marcado con palabras lo que puede dejar de funcionar; con «No» no cambia nada y se conserva lo escrito, igual que con un nombre repetido, un servidor ocupado o sin red; si otra persona ha cambiado los datos, no se guarda y se enseñan los actuales; el nombre de una aplicación protegida no se puede cambiar y se dice por qué, pero lo demás sí; la auditoría guarda el valor anterior y el nuevo; al ver o actuar como otra persona la pantalla no está disponible; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
   },
+  {
+    id: "UAT-106",
+    titulo: "Guardar sin conexión no se envía después solo",
+    criterio:
+      "DADA una administradora global con los datos de una persona cambiados en el formulario, CUANDO pulsa «Guardar» sin conexión, ENTONCES el formulario dice que no se ha podido guardar y conserva lo escrito; al volver la conexión no se envía nada hasta que pulsa «Guardar» de nuevo.",
+  },
 ];
