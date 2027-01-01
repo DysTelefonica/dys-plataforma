@@ -73,12 +73,12 @@ describe("hitosConFecha", () => {
 
 describe("sustituir los hitos de una fecha", () => {
   const INSTANTE = "2026-01-01T00:00:00";
-  const uno = { id: 1, descripcion: "Entrega", importe: null };
-  const dos = { id: 2, descripcion: null, importe: 0 };
+  const uno = { id: 1, descripcion: "Entrega", importe: null, finGarantia: "2028-01-01" };
+  const dos = { id: 2, descripcion: null, importe: 0, finGarantia: null };
 
-  it("lista los de la fecha exacta con lo que se confirma: id, descripción e importe", () => {
+  it("lista los de la fecha exacta con lo que se confirma: id, descripción, importe y fin de garantía", () => {
     const conHora = { ...uno, id: 3, instante: "2026-01-01T10:30:00" };
-    const deEseDia = [uno, dos].map((h) => ({ ...h, instante: INSTANTE, finGarantia: null }));
+    const deEseDia = [uno, dos].map((h) => ({ ...h, instante: INSTANTE }));
     expect(seSustituyen([...deEseDia, conHora], INSTANTE)).toEqual([uno, dos]);
   });
 

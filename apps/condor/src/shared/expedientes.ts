@@ -23,5 +23,16 @@ export type FilaExpediente = {
   rac: string | null;
 };
 
+/** `GET /api/expedientes/:id`: what the record of the Access shows. Values as stored, or null. */
+export type FichaExpediente = FilaExpediente & {
+  titulo: string | null;
+  codigoLargo: string | null;
+  codigoActividad: string | null;
+  contratistas: string[];
+  subcontratistas: string[];
+  responsableCalidad: string | null;
+  fechaFinGarantia: string | null;
+};
+
 /** One page of rows; `total` counts every page. */
 export type RespuestaExpedientes = { filas: FilaExpediente[]; total: number };

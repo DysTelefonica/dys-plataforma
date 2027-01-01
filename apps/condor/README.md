@@ -24,6 +24,8 @@ Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en
 
 `GET /api/expedientes` lista los expedientes con PECAL, del número más alto al más bajo. Como la consulta del Access, es solo para Administración: a Calidad y al Técnico les responde 403. Admite `q` (todas las palabras, en el nemotécnico o el código), `responsableCalidad` y `jefeProyecto` (números), `pagina` y `porPagina`. Las opciones de esos dos filtros son `responsablesCalidad` y `responsablesTecnicos` de `GET /api/solicitudes/opciones`. Si hay varios jefes de proyecto o varios RAC, da el de menor número; lo que falta va nulo. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503.
 
+`GET /api/expedientes/:id` da la ficha de un expediente, en solo lectura. Administración y Calidad abren los que tienen PECAL o alguna petición de sub-suministrador; el Técnico, solo los que tienen alguna petición. Cualquier otro responde 404, igual que si no existiera. Los valores van como están guardados: lo que falta va nulo, y `contratistas` y `subcontratistas`, como lista vacía. Con varios jefes de proyecto o varios RAC, da el de menor número. Si el número no es válido responde 400, y sin `DATABASE_URL`, 503.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:

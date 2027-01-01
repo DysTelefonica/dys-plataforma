@@ -46,7 +46,12 @@ export const seSustituyen = (
 ): HitoSustituido[] =>
   hitos
     .filter((h) => h.instante === instante)
-    .map(({ id, descripcion, importe }) => ({ id, descripcion, importe }));
+    .map(({ id, descripcion, importe, finGarantia }) => ({
+      id,
+      descripcion,
+      importe,
+      finGarantia,
+    }));
 
 /** Los hitos que hay ahora si el alta se ha rechazado por no ser los confirmados; `null` con otro fallo. */
 export function hitosPorConfirmar(fallo: unknown): HitoSustituido[] | null {

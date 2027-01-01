@@ -1,9 +1,11 @@
 import {
   type AltaPersona,
+  type BajaVista,
   type DatosEditables,
   normalizarDatos,
   type PermisosMarcados,
 } from "../shared/personas";
+import { fechaLegible } from "./ficha";
 
 /** Lo que se escribe en el formulario de datos: los textos tal cual, sin `null`. */
 export type Formulario = {
@@ -69,6 +71,16 @@ export function confirmaciones(nombre: string, anterior: DatosEditables, f: Form
   }
   return frases;
 }
+
+/** Lo que se avisa, además, al reactivar a quien tiene fecha de baja; la fecha se enseña aparte. */
+export const avisosDeBaja = ({ fechaBloqueo }: BajaVista): string[] => [
+  ...(fechaBloqueo
+    ? [
+        `También está bloqueada desde el ${fechaLegible(fechaBloqueo)}: el bloqueo se quita a la vez.`,
+      ]
+    : []),
+  "Al reactivarla, la fecha de baja se quita: volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones.",
+];
 
 /** El formulario de datos vacío: el punto de partida de un alta, sin nada guardado con lo que compararlo. */
 export const formularioVacio: Formulario = {
