@@ -4,6 +4,7 @@ import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
+import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
 
 export function App() {
@@ -18,12 +19,15 @@ export function App() {
           Saltar al contenido
         </a>
         <Cabecera me={me} />
-        <main id="main">
-          {caducada && <SesionCaducada />}
-          <Routes>
-            <Route path="*" element={<Inicio me={me} />} />
-          </Routes>
-        </main>
+        <div className="shell">
+          <Menu me={me} />
+          <main id="main">
+            {caducada && <SesionCaducada />}
+            <Routes>
+              <Route path="*" element={<Inicio me={me} />} />
+            </Routes>
+          </main>
+        </div>
       </>
     );
   }

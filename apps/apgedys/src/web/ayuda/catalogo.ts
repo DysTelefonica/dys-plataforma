@@ -13,11 +13,12 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
   {
     id: "primeros-pasos-inicio",
     titulo: "Primeros pasos en APGEDYS",
-    resumen: "Cómo moverse por el inicio y la cabecera corporativa.",
+    resumen: "Cómo moverse por el menú lateral unificado, el inicio y la cabecera corporativa.",
     categoria: "primeros-pasos",
     rutas: ["/"],
     palabrasClave: [
       "inicio",
+      "menu lateral",
       "ambito tecnico",
       "ambito economico",
       "lanzadera",
@@ -25,7 +26,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "tema",
     ],
     pasos: [
-      "En «Inicio» consulte las áreas previstas en «Ámbito técnico» y «Ámbito económico».",
+      "Use el menú lateral para abrir «Inicio», consultar las áreas previstas en «Ámbito técnico» y «Ámbito económico» o acceder al bloque «Plataforma».",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
@@ -36,6 +37,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     ],
     revisado: {
       "src/web/Inicio.tsx": "de678efd5d34",
+      "src/web/Menu.tsx": "ac91b61f95ac",
       "src/web/Cabecera.tsx": "0524b42575bf",
     },
   },
@@ -63,7 +65,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en APGEDYS.",
     ],
     revisado: {
-      "src/web/App.tsx": "44e7a3bec49b",
+      "src/web/App.tsx": "b14f0fd12b0f",
     },
   },
 ];
