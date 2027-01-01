@@ -45,6 +45,30 @@ Para migrar aparte basta `DATABASE_URL`, que puede ser la de otro rol; las demá
 docker run --rm -e DATABASE_URL --entrypoint node <imagen> dist/server/migrate.js
 ```
 
+### Dos roles de PostgreSQL
+
+En una instalación, el rol que migra es dueño del esquema `lanzadera` y solo se usa al instalar y al actualizar; el que atiende no es dueño de nada, y por eso no puede cambiar ni borrar la auditoría. Los dos los crea, con su contraseña, quien administra la base: la aplicación no crea roles.
+
+| Orden                                               | Rol del `DATABASE_URL` | Permisos que necesita                                         |
+| --------------------------------------------------- | ---------------------- | ------------------------------------------------------------- |
+| `migrate.js`                                        | El que migra           | Ser dueño del esquema `lanzadera`, o poder crearlo en la base |
+| El servidor (`MIGRAR_AL_ARRANCAR=0`)                | El que atiende         | `config/permisos-rol-propio.sql` y `config/permisos-rol.sql`  |
+| `alta-admin`, `enlace-admin`, `identificadores-cli` | El que atiende         | Los mismos                                                    |
+| `seed.js` y `MIGRAR_REPLICA=1`                      | El dueño de la base    | Solo en bases desechables                                     |
+
+| Fichero                          | Sobre qué                              | Quién lo aplica                  |
+| -------------------------------- | -------------------------------------- | -------------------------------- |
+| `config/permisos-rol-propio.sql` | `lanzadera`                            | `migrate.js`, con `ROL_SERVICIO` |
+| `config/permisos-rol.sql`        | `lanzadera_legacy` y la cola de correo | Quien administra la base, a mano |
+
+`ROL_SERVICIO`, opcional, es el nombre del rol que atiende (por ejemplo `lanzadera_web`): letras minúsculas, cifras y guion bajo, empezando por letra, hasta 63 caracteres. Con ella, `migrate.js`, después de migrar, retira a ese rol todo lo que tenga sobre el esquema `lanzadera` y le concede lo del fichero, en una sola transacción: el resultado es siempre el mismo, también al repetirla o después de restaurar la base. Sin ella, solo migra. Si el nombre no vale (tampoco vacío), el rol no existe, es el que migra, pertenece a algún otro rol (heredaría sus permisos), `PUBLIC` tiene permisos en el esquema (salvo ejecutar sus funciones, que son de disparadores y no se pueden llamar), otro rol le concedió alguno, el esquema o alguna tabla son de otro dueño, o algo falla, termina con código 1, deja `db.permisos_rol` (FATAL) en el registro, que nombra lo que sobra, y los permisos se quedan como estaban; lo de `PUBLIC` nunca lo quita la aplicación, sino quien administra la base; las migraciones ya aplicadas no se deshacen.
+
+Fuera del esquema `lanzadera` la aplicación no concede ni retira nada. Si ese rol tiene allí algún permiso sobre esquemas, tablas, secuencias o columnas que no está en `config/permisos-rol.sql`, o es dueño de algo, `migrate.js` lo nombra en un aviso, `db.permisos_rol_de_mas` (WARN), y termina bien: lo retira quien administra la base.
+
+```sh
+docker run --rm -e DATABASE_URL -e ROL_SERVICIO=lanzadera_web --entrypoint node <imagen> dist/server/migrate.js
+```
+
 Volver a una versión anterior sobre una base ya actualizada exige `MIGRAR_AL_ARRANCAR=0`: si no, la imagen intenta migrar, la orden falla al encontrar migraciones que no conoce y el servidor no llega a arrancar.
 
 ## Compilar y probar
