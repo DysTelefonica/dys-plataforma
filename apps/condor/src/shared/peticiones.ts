@@ -69,6 +69,7 @@ export type FichaPeticion = {
   subsuministrador: string | null;
   tipo: string;
   resultado: string;
+  /** Null if there is none or it has no name: then there is nothing to download. */
   documento: { id: number; nombre: string } | null;
   idSolicitud: number | null;
 };

@@ -2,7 +2,7 @@ import type { CampoRac, Textos } from "./datos-pc.js";
 
 /** Specific data of a CD_CA or CD_CA_SUB, by tab. */
 export type DatosCdca = {
-  /** Calculated, the company names have no address: the Access takes it from its own configuration. */
+  /** Calculated, the address is that of `DIRECCION_UTE`: in CD_CA_SUB, only after one of the two names. */
   general: Textos<"refSuministrador" | "refDesviacionesPrevias"> & {
     requiereModificacionContrato: boolean;
   };

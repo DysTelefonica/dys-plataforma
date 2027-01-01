@@ -211,7 +211,7 @@
     },
     "CON-032": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Generales.cls:48 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Generales.cls:48 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Generales.cls:30 @ 26be0a2", "pendiente": 446 }
       }
     },
@@ -252,7 +252,7 @@
     },
     "CON-039": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Generales.cls:44 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Generales.cls:44 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Generales.cls:26 @ 26be0a2", "pendiente": 446 }
       }
     },
@@ -293,7 +293,7 @@
     },
     "CON-046": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Generales.cls:45 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Generales.cls:45 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Generales.cls:27 @ 26be0a2", "pendiente": 446 }
       }
     },

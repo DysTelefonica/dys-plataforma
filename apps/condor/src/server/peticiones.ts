@@ -184,7 +184,8 @@ export function registrarPeticiones(
     if (!conExpediente) return reply.code(404).send({ error: SIN_EXPEDIENTE });
     return {
       ...ficha,
-      documento: documento && { ...documento, nombre: sinCarpetas(documento.nombre) },
+      // Without a name, its download answers that there is none.
+      documento: documento?.nombre ? { ...documento, nombre: sinCarpetas(documento.nombre) } : null,
       cadenaContratacion: cadenaContratacion(eslabones),
     };
   });

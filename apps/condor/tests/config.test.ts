@@ -58,6 +58,29 @@ it("ANEXOS_ALMACEN y ANEXOS_FS_RAIZ van juntas, recortadas, o no va ninguna", ()
   expect(() => carpeta("s3", "/d")).toThrow();
 });
 
+it("DIRECCION_UTE es opcional: se recorta, y sin ella se avisa una vez al arrancar, sin escribir su valor", async () => {
+  const direccion = "Calle Inventada 5, 00000 Ciudad Prueba";
+  for (const [DIRECCION_UTE, esperada] of [
+    [undefined, undefined],
+    ["", undefined],
+    ["   ", undefined],
+    [` ${direccion} `, direccion],
+  ]) {
+    const config = loadConfig({ NODE_ENV: "test", DIRECCION_UTE });
+    expect(config.direccionUte).toBe(esperada);
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const opciones = { serviceName: "prueba", environment: "test", stdout: sink, stderr: sink };
+    const app = await buildApp(config, { logger: createLogger({ ...opciones, level: "DEBUG" }) });
+    await app.ready();
+    await app.close();
+    const avisos = lineas.filter((linea) => linea.includes("DIRECCION_UTE"));
+    expect(avisos).toHaveLength(esperada ? 0 : 1);
+    for (const aviso of avisos) expect(JSON.parse(aviso).log.level).toBe("WARN");
+    expect(lineas.join("")).not.toContain("Inventada");
+  }
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();

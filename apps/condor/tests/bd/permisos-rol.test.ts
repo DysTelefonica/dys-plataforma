@@ -26,7 +26,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
 
   const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
   const claves = await crearClaves();
-  const config = loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) });
+  const config = loadConfig({
+    LANZADERA_JWKS: JSON.stringify(claves.jwks),
+    DIRECCION_UTE: "Calle Inventada 5, 00000 Ciudad Prueba",
+  });
   const db = createDb<Database>(url.href, logger);
   const app = await buildApp(config, { logger, db });
   onTestFinished(() => app.close());
@@ -180,7 +183,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbvalidacionrevision":
       "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp codexplargo codigoactividad fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico objetocontrato pecal titulo",
+      "codexp codexplargo codigoactividad contratistaprincipal fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico objetocontrato pecal titulo",
     "SELECT expedientes_legacy.tbexpedientesracs": "idexpediente idrac",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":
