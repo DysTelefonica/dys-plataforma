@@ -443,7 +443,7 @@ test(titulo("LU11"), async ({ page }) => {
   await expect(cambio(page)).toHaveAttribute("aria-expanded", "true");
   await expect(panel(page).locator(".apps-item").first()).toContainText("Inicio de la Lanzadera");
   await expect(panel(page).locator(".apps-item").first()).toHaveAttribute("href", "/");
-  await expect(panel(page).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  await expect(panel(page).getByText("Sus aplicaciones", { exact: true })).toBeVisible();
   // La abierta lleva su marca; la que solo está en Access no es un enlace.
   const abierta = panel(page).locator('a[href="/expedientes/"]');
   await expect(abierta).toHaveAttribute("aria-current", "true");

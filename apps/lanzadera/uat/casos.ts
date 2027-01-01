@@ -48,7 +48,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-08",
     titulo: "El botón de aplicaciones de la cabecera",
     criterio:
-      "DADA una persona con aplicaciones, CUANDO pulsa el botón de la cabecera, ENTONCES se abre un panel con «Inicio de la Lanzadera» y «Tus aplicaciones», las que tienen web primero como enlaces y las que solo están en Access como texto sin enlace; al elegir una se va a esa aplicación y el menú lateral sigue siendo el de siempre.",
+      "DADA una persona con aplicaciones, CUANDO pulsa el botón de la cabecera, ENTONCES se abre un panel con «Inicio de la Lanzadera» y «Sus aplicaciones», las que tienen web primero como enlaces y las que solo están en Access como texto sin enlace; al elegir una se va a esa aplicación y el menú lateral sigue siendo el de siempre.",
   },
   {
     id: "UAT-09",
@@ -620,6 +620,12 @@ export const CASOS: readonly Caso[] = [
     titulo: "Modificar la ficha de una aplicación",
     criterio:
       "DADA una administradora global en la ficha de una aplicación, CUANDO pulsa «Modificar», ENTONCES ve los 15 datos que se modifican y lo que pasa si alguien tiene la ficha abierta en Access; un dato que falta se dice junto a su campo sin enviar nada; un cambio sin efecto en Access se guarda sin preguntar y la lista y la ficha enseñan lo nuevo; con algún efecto se pide confirmación, con «No» enfocado, el valor anterior, el nuevo y el efecto de cada dato, y marcado con palabras lo que puede dejar de funcionar; con «No» no cambia nada y se conserva lo escrito, igual que con un nombre repetido, un servidor ocupado o sin red; si otra persona ha cambiado los datos, no se guarda y se enseñan los actuales; el nombre de una aplicación protegida no se puede cambiar y se dice por qué, pero lo demás sí; la auditoría guarda el valor anterior y el nuevo; al ver o actuar como otra persona la pantalla no está disponible; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-107",
+    titulo: "Reactivar a quien no tiene cuenta en la web",
+    criterio:
+      "DADA una persona que está en Access con fecha de baja y bloqueada, y no tiene cuenta en la web, CUANDO una administradora global abre su ficha y pulsa «Reactivar», ENTONCES la confirmación enseña la fecha de baja, el bloqueo, los mismos avisos que con las demás personas y que entrará solo en la Lanzadera de Access hasta que se le cree una cuenta, con «No» enfocado; con «No» no cambia nada; si la fecha ha cambiado mientras tanto, no se guarda y la ficha enseña la nueva; sin matrícula, dice que falta y no cambia nada; al confirmar, queda activada, sin fecha de baja ni de bloqueo, la ficha y la lista lo enseñan, «Reactivar» desaparece y la auditoría guarda los valores anteriores; y nada se desborda a 1280 ni a 390 píxeles.",
   },
   {
     id: "UAT-106",

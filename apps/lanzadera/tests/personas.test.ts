@@ -182,6 +182,7 @@ describe("S1 · registrar a una persona", () => {
     const despues = await foto();
     const cuenta = despues.usuarios.find((u) => u.id === id);
     expect(cuenta).toMatchObject({ email: correo, nombre, cargo: "", fallos_login: 0 });
+    expect(cuenta?.contrasena_desde).toEqual(ahora);
     expect(cuenta?.bloqueado_hasta).toBeNull();
     expect(cuenta?.password_hash).toMatch(/^\$argon2/);
     // Nadie conoce esa contraseña: ni una cualquiera ni la del nombre entran.
@@ -441,6 +442,8 @@ describe("S2 · enlace de un solo uso", () => {
     expect(new Date(expiraEn).getTime()).toBe(ahora.getTime() + 24 * HORA);
 
     const despues = await foto();
+    // Restablecer es solo crear el enlace: ni la contraseña ni su fecha cambian hasta que se usa.
+    expect(despues.usuarios).toEqual(antes.usuarios);
     const nuevos = despues.enlaces.slice(antes.enlaces.length);
     expect(nuevos).toHaveLength(1);
     expect(nuevos[0]).toMatchObject({
@@ -606,7 +609,12 @@ describe("S3 · usar el enlace", () => {
 
     const despues = await foto();
     const cuenta = despues.usuarios.find((u) => u.id === lucia);
-    expect(cuenta).toMatchObject({ fallos_login: 0, bloqueado_hasta: null });
+    expect(cuenta).toMatchObject({
+      fallos_login: 0,
+      bloqueado_hasta: null,
+      contrasena_desde: ahora,
+    });
+    expect(despues.legacy).toEqual(antes.legacy);
     expect(cuenta?.password_hash).not.toBe(
       antes.usuarios.find((u) => u.id === lucia)?.password_hash,
     );
@@ -718,6 +726,7 @@ describe("S3 · usar el enlace", () => {
     respuestas.push(["sin token", await acceso({ password })]);
 
     const caducado = await crearEnlace(cookie, id);
+    const sinUsar = (await foto()).usuarios;
     ahora = new Date(ahora.getTime() + 24 * HORA);
     // La sesión de la persona administradora dura 8 horas: se vuelve a entrar con el reloj nuevo.
     cookie = (await sesionDe(app, MARTA)).cookie;
@@ -726,10 +735,14 @@ describe("S3 · usar el enlace", () => {
     const cancelado = await crearEnlace(cookie, id);
     await crearEnlace(cookie, id);
     respuestas.push(["cancelado", await acceso({ token: cancelado.token, password })]);
+    expect((await foto()).usuarios).toEqual(sinUsar);
 
     const usado = await crearEnlace(cookie, id);
     expect((await acceso({ token: usado.token, password })).statusCode).toBe(204);
+    const fijadaEn = ahora;
+    ahora = new Date(ahora.getTime() + 60_000);
     respuestas.push(["usado", await acceso({ token: usado.token, password })]);
+    expect((await foto()).usuarios.find((u) => u.id === id)?.contrasena_desde).toEqual(fijadaEn);
 
     const vigente = await crearEnlace(cookie, id);
     await conBd((db) =>

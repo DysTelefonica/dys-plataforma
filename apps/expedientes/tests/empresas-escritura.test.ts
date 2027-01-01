@@ -57,7 +57,7 @@ const E = {
 } as const;
 
 const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
-const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 const SIN_CAMBIOS = "No hay cambios que guardar";
 const NO_ENCONTRADO = "No se ha encontrado ese registro.";
 const FALTA_NOMBRE = "Falta el campo Nombre";

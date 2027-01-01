@@ -14,7 +14,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
-const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
+const SOLO_LECTURA = { error: "Solo lectura: está viendo como otra persona" };
 const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto." };
 const NOMBRE_ADMINISTRADORA = "Administradora 01";
 const NOMBRE_TRAMITADORA = "Tramitadora 01";

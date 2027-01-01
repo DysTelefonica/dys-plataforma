@@ -100,7 +100,7 @@ describe("FranjaSuplantacion", () => {
   it("en «Ver como» dice que es solo lectura, cuenta atrás y ofrece actuar", () => {
     const html = pintar({ onActuar: () => {}, onSalir: () => {} });
     expect(html).toContain("Suplantación activa: solo lectura");
-    expect(html).toContain("Estás viendo como <b>Ada Lovelace</b>");
+    expect(html).toContain("Está viendo como <b>Ada Lovelace</b>");
     expect(html).toContain("<b>Solo lectura</b>");
     expect(html).toContain('<time role="timer" aria-live="off" dateTime="PT75S">01:15</time>');
     expect(html).toContain("Actuar como Ada");

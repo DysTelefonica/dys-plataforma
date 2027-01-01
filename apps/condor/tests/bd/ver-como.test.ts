@@ -74,7 +74,7 @@ it("anota a las dos personas, sin nombres ni consulta, una vez y antes de atende
 });
 
 it.each([
-  ["ver", 403, "Solo lectura: estás viendo como otra persona"],
+  ["ver", 403, "Solo lectura: está viendo como otra persona"],
   ["actuar", 428, "Confirma la acción: falta la cabecera X-Confirmar-Actuar."],
 ] as const)(
   "en modo %s, un POST sin confirmar responde %i, no se atiende y queda anotado",

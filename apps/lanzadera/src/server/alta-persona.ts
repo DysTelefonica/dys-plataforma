@@ -174,7 +174,13 @@ export async function registrarPersonaEnBd(
   }
   const { id } = await trx
     .insertInto("usuarios")
-    .values({ email: alta.correo, nombre: alta.nombre, cargo: "", password_hash: inutilizable })
+    .values({
+      email: alta.correo,
+      nombre: alta.nombre,
+      cargo: "",
+      password_hash: inutilizable,
+      contrasena_desde: momento,
+    })
     .returning("id")
     .executeTakeFirstOrThrow();
   await anotarAdministracion(trx, {
