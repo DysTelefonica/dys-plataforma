@@ -18,6 +18,7 @@ FROM base AS build
 RUN pnpm install --frozen-lockfile --filter apgedys-web...
 COPY paquetes/registro paquetes/registro
 COPY paquetes/identidad paquetes/identidad
+COPY paquetes/ui paquetes/ui
 COPY apps/apgedys apps/apgedys
 RUN pnpm --filter apgedys-web build
 

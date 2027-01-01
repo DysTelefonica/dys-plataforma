@@ -1,0 +1,252 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px / 1.45 var(--letra);
+  min-height: 100vh;
+}
+main {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+a {
+  color: var(--pri);
+  text-decoration: underline;
+}
+:focus-visible {
+  outline: 3px solid var(--pri);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.intro {
+  color: var(--muted);
+}
+.note {
+  display: block;
+  font-size: inherit;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+.note.amb {
+  background: var(--amb-t);
+  border-color: var(--amb-b);
+  color: var(--amb);
+}
+.note.red {
+  background: var(--red-t);
+  border-color: var(--red-b);
+  color: var(--red);
+}
+.note.blu {
+  background: var(--blu-t);
+  border-color: var(--blu-b);
+  color: var(--blu);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pri);
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--pri);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--blu-t);
+  border-color: var(--pri-hover);
+  color: var(--pri-hover);
+}
+.top a {
+  color: inherit;
+  text-decoration: none;
+}
+.me,
+.me-datos {
+  min-width: 0;
+}
+.me b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#main {
+  max-width: 1200px;
+  padding: 20px 28px 32px;
+}
+.inicio-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.pane {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-alt);
+}
+.pane-head h2 {
+  font-size: 16px;
+}
+.pane-body {
+  padding: 16px 18px;
+}
+.pane-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.link-a {
+  color: var(--link-bg);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.link-a:hover {
+  text-decoration: underline;
+}
+.soon-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 84px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+a.tarjeta:hover {
+  border-color: var(--pri);
+}
+.recuadro {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--blu-t);
+  color: var(--blu);
+}
+.recuadro.ico-eco {
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.tarjeta .tx {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tarjeta .tx > * {
+  display: block;
+}
+.tarjeta .tx b {
+  font-size: 15px;
+}
+.tarjeta .sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tarjeta small {
+  margin-top: 6px;
+  color: var(--amb);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tarjeta[aria-disabled="true"] {
+  border: 1px dashed var(--line-alta);
+  background: var(--bg-alt);
+  box-shadow: none;
+  color: var(--muted);
+  cursor: default;
+}
+.tarjeta[aria-disabled="true"] .recuadro {
+  background: var(--line);
+  color: inherit;
+}
+
+@media (max-width: 960px) {
+  .inicio-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* On narrow screens the application name wins over the fallback link, whose accessible name stays whole. */
+@media (max-width: 480px) {
+  .top .brand {
+    flex: none;
+  }
+  .top nav {
+    margin-left: 6px;
+    font-size: 12px;
+  }
+  .enlace-largo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 760px) {
+  #main {
+    padding: 16px;
+  }
+}

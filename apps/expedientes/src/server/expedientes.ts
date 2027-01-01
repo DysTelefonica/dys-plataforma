@@ -47,6 +47,15 @@ export const dia = (columna: RawBuilder<unknown>) => sql`to_char(${columna}, 'YY
 export const errorDeConsulta = (error: ZodError) =>
   `Parámetros no válidos: ${[...new Set(error.issues.map((i) => i.path.join(".") || "consulta"))].join(", ")}.`;
 
+export const PANTALLA_DESACTUALIZADA =
+  "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.";
+
+/** El de guardar una cabecera: un campo que ya no existe lo manda una pestaña abierta con una versión anterior. */
+export const errorDeCuerpo = (error: ZodError) =>
+  error.issues.some((i) => i.code === "unrecognized_keys")
+    ? PANTALLA_DESACTUALIZADA
+    : errorDeConsulta(error);
+
 /**
  * WHERE y ORDER BY de la bandeja sobre `DESDE_BANDEJA`: los comparten el listado y la exportación,
  * así ambos aplican exactamente los mismos filtros, búsqueda y orden.

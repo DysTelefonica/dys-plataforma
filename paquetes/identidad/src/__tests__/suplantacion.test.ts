@@ -53,7 +53,7 @@ describe("exigirEscrituraPermitida", () => {
       const { app, auditoria } = await montar(base("ver"));
       const res = await app.inject({ method, url: "/api/x" });
       expect(res.statusCode).toBe(403);
-      expect(res.json()).toEqual({ error: "Solo lectura: estás viendo como otra persona" });
+      expect(res.json()).toEqual({ error: "Solo lectura: está viendo como otra persona" });
       expect(auditoria).toEqual([]);
     },
   );

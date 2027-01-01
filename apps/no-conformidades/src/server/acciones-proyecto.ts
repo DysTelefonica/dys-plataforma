@@ -10,15 +10,16 @@ import {
   edicionAccionSchema,
   MENSAJES_ACCION,
   type RechazoAccion,
+  responsableEscrito,
   type ValoresAccion,
 } from "../shared/acciones-proyecto.js";
 import type { PersonaElegible } from "../shared/alta-proyecto.js";
 import { idSchema } from "../shared/nc-proyecto.js";
 import { type ClaseNc, type FilaComun, NC_PROYECTO, guardada as ncGuardada } from "./clase-nc.js";
+import { confirmadoEn, impedida } from "./confirmar.js";
 import { DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
-  BORRADA,
   conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
@@ -60,14 +61,20 @@ export const noValida = (campos: Record<string, string>): Respuesta => ({
   cuerpo: { error: DATOS_NO_VALIDOS, campos },
 });
 
-/** El responsable pedido, entre los que se ofrecen. Uno antiguo que ya no se ofrece vale si no se cambia. */
+/**
+ * El responsable pedido, entre los que se ofrecen o, si es `libre`, escrito a mano; `mensaje`, por qué no vale. Uno
+ * antiguo que ya no se ofrece vale si no se cambia.
+ */
 export function elegirResponsable(
   responsables: PersonaElegible[],
   pedido: unknown,
   cambia: boolean,
-): { elegido?: PersonaElegible | undefined; rechazado: boolean } {
+  libre: boolean,
+): { elegido?: PersonaElegible | undefined; mensaje?: string | undefined } {
   const elegido = responsables.find(({ valor }) => valor.trim() === pedido);
-  return { elegido, rechazado: pedido !== "" && !elegido && cambia };
+  if (pedido === "" || elegido || !cambia) return { elegido };
+  if (!libre) return { mensaje: MENSAJES_ACCION.responsable };
+  return { mensaje: responsableEscrito.safeParse(pedido).error?.issues[0]?.message };
 }
 
 /** Una acción como la necesita su histórico; `undefined` si no existe. */
@@ -126,7 +133,7 @@ export async function leerLoDeSusTareas(
 /** Los valores que se guardan, o todo lo que falta o no vale. Sin `guardada`, es un alta. */
 async function comprobar(
   trx: Transaction<Database>,
-  { origen: { acciones, clave } }: ClaseNc,
+  { origen: { acciones, clave }, responsableLibre }: ClaseNc,
   nc: number,
   peticion: Record<string, unknown>,
   ofrecidos: PersonaElegible[],
@@ -142,12 +149,17 @@ async function comprobar(
     campos[campo] = MENSAJES_ACCION[campo];
   }
   const pedido = leido(peticion, "responsable");
-  // El que se propone vale aunque no se ofrezca: el de una NC de auditoría se puede escribir a mano.
+  // El que se propone vale siempre, tal como esté guardado en la NC de auditoría.
   const responsables = propuesto
     ? [...ofrecidos, { id: 0, valor: propuesto, nombre: propuesto }]
     : ofrecidos;
-  const { elegido, rechazado } = elegirResponsable(responsables, pedido, cambia("responsable"));
-  if (rechazado) campos.responsable = MENSAJES_ACCION.responsable;
+  const { elegido, mensaje } = elegirResponsable(
+    responsables,
+    pedido,
+    cambia("responsable"),
+    responsableLibre,
+  );
+  if (mensaje) campos.responsable = mensaje;
   // Una antigua que ya estaba sin responsable se puede cambiar en lo demás.
   if (propuesto !== undefined && pedido === "" && cambia("responsable")) {
     campos.responsable = SIN_RESPONSABLE;
@@ -181,7 +193,7 @@ export type Cambio = (
 
 /**
  * Una acción o una tarea de esa NC, su histórico y lo que hay que recalcular: todo o nada. `conFichero`, si además se
- * guarda una evidencia.
+ * guarda una evidencia; `confirmado`, si también se puede en una borrada.
  */
 export const escribir = (
   db: Kysely<Database>,
@@ -190,6 +202,7 @@ export const escribir = (
   cambio: Cambio,
   clase = NC_PROYECTO,
   conFichero = false,
+  confirmado?: string,
 ): Promise<Respuesta> => {
   const { origen, calculo, documentos } = clase;
   // Otra alta a la vez ha usado el mismo número: se calcula de nuevo.
@@ -198,8 +211,8 @@ export const escribir = (
     if (conFichero) await documentos.bloquear(trx, id);
     const nc = await clase.leer(trx, id);
     if (!nc) return rechazo(404, NO_EXISTE);
-    const motivo = nc.borrado !== 0 ? BORRADA : clase.sinAcciones(nc);
-    if (motivo) return rechazo(409, motivo);
+    const rechazada = impedida(clase, nc, "acciones", clase.sinAcciones(nc), confirmado);
+    if (rechazada) return rechazada;
     const escrita = await cambio(trx, id, nc);
     if ("cuerpo" in escrita) return escrita;
 
@@ -364,7 +377,7 @@ export function rutasAcciones(
     };
   });
 
-  rutas.post(ruta, async ({ identidad, params, body }, reply) => {
+  rutas.post(ruta, async ({ identidad, params, body, headers }, reply) => {
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const id = idSchema.safeParse((params as { id: string }).id);
     if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
@@ -372,7 +385,8 @@ export function rutasAcciones(
     const peticion = z.looseObject({}).catch({}).parse(body);
     const cambio = crear(clase, peticion, await clase.responsables(db));
     const persona = firmante(identidad);
-    const { estado, cuerpo } = await escribirAccion(db, id.data, persona, cambio, clase);
+    const si = confirmadoEn(headers);
+    const { estado, cuerpo } = await escribirAccion(db, id.data, persona, cambio, clase, false, si);
     return reply.code(estado).send(cuerpo);
   });
 

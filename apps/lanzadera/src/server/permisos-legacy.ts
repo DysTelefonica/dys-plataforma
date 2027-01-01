@@ -2,6 +2,13 @@ import { type Kysely, sql } from "kysely";
 import type { PermisosAplicacion } from "../shared/permisos.js";
 import type { Database } from "./db.js";
 
+/**
+ * Un momento tal como lo guarda Access en sus columnas de fecha, que no llevan zona: la hora de Madrid, sea cual sea la
+ * zona del proceso y la de la base.
+ */
+export const horaDeMadrid = (momento: Date) =>
+  sql`(${momento.toISOString()}::timestamptz AT TIME ZONE 'Europe/Madrid')`;
+
 export type PermisosLegacy = { idAplicacion: number; permisos: PermisosAplicacion };
 
 type Fila = {

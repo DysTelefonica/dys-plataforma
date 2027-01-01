@@ -69,6 +69,8 @@ export type ErrorLogContext = {
 };
 
 export type StructuredLogEvent = {
+  dys: { schema_version: 1 };
+  ecs: { version: "8.17.0" };
   "@timestamp": string;
   log: {
     level: LogLevel;
@@ -96,6 +98,8 @@ export type StructuredLogEvent = {
     /** Identificador estable del suceso (p. ej. `e2e.entrega.fallida`), para alertas sobre los logs. */
     code?: string;
     outcome?: EventOutcome;
+    /** Duración ECS en nanosegundos. */
+    duration?: number;
     duration_ms?: number;
   };
   message: string;

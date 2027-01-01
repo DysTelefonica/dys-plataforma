@@ -49,7 +49,7 @@
       "Comprueba las pestañas General, Fechas, Hitos, Modificados y Suministradores.",
       "Pulsa «Salir» en el aviso superior cuando termines."
     ],
-    "esperado": "Aparece el aviso «Estás viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan …». En la ficha no hay «Editar», ni formularios de hitos o modificados, ni botones de empresas; Suministradores muestra «Solo lectura en «Ver como».» y que las empresas no se pueden modificar mientras se consulta con la identidad de otra persona. Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo lectura: estás viendo como otra persona».",
+    "esperado": "Aparece el aviso «Está viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan …». En la ficha no hay «Editar», ni formularios de hitos o modificados, ni botones de empresas; Suministradores muestra «Solo lectura en «Ver como».» y que las empresas no se pueden modificar mientras se consulta con la identidad de otra persona. Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo lectura: está viendo como otra persona».",
     "ref": "AGENTS.md «Identidad» («Ver como» / «Actuar como»: solo administradores, solo lectura en «ver») · README.md (Ficha, «Ver como») · tests/suplantacion.test.ts · tests/registrar.test.ts ««Ver como» no escribe»"
   },
   {
@@ -67,7 +67,7 @@
       "Pulsa «Editar», escribe «Cambio UAT actuando como Tramitadora» en Observaciones y pulsa «Registrar».",
       "Cuando termines, pulsa «Salir» en el aviso superior."
     ],
-    "esperado": "El cuadro de confirmación dice «Podrás hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
+    "esperado": "El cuadro de confirmación dice «Podrá hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
     "ref": "AGENTS.md «Identidad» (auditoría de ambas identidades) · tests/registrar.test.ts ««Actuar como» sin confirmar da 428; confirmando, escribe y registra al sujeto» · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto»"
   },
   {
@@ -280,9 +280,10 @@
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
       "Escribe Descripción «Hito UAT 1», Fecha 01/03/2027, Fin de garantía 01/03/2028 e Importe «1.234,56».",
-      "Pulsa «Añadir hito»."
+      "Pulsa «Añadir hito».",
+      "Añade otro hito con Descripción «Hito UAT millares», Fecha 02/03/2027 e Importe «1.234»."
     ],
-    "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío.",
+    "esperado": "Aparece «Hito guardado.». La tabla muestra una fila nueva «Hito UAT 1 · 01/03/2027 · 01/03/2028 · 1234,56 €» después de los dos hitos que ya tenía, y el formulario queda vacío. El segundo hito se guarda con el importe «1234,00 €»: el punto es de millares.",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1743-1836 (RegistrarHito) · 00_EXPEDIENTES src/forms/Form_FormExpedienteHitos.cls:9-88"
   },
   {
@@ -308,15 +309,18 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Añadir un hito en una fecha que ya tiene hitos avisa y sustituye todos los de esa fecha",
-    "criterio": "DADO una fecha que ya tiene hitos, CUANDO se añade otro con esa fecha, ENTONCES se avisa antes de guardar y, al confirmar, el nuevo sustituye a los anteriores.",
+    "criterio": "DADO una fecha que ya tiene hitos, CUANDO se añade otro con esa fecha, ENTONCES se avisa antes de guardar de cuántos y cuáles se van a sustituir y, al confirmar, el nuevo sustituye a los anteriores; si han cambiado entre tanto, se vuelve a preguntar.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0012: (dirección del entorno)/expedientes/12?pestana=hitos.",
       "Anota el hito del 04/07/2025 («Pruebas de aceptación en fábrica», con fin de garantía e importe).",
       "Escribe Descripción «Hito UAT sustituto» y Fecha 04/07/2025, y pulsa «Añadir hito».",
-      "En el aviso pulsa primero «Cancelar» y comprueba la tabla; repite el alta y pulsa «Sustituir»."
+      "En el aviso pulsa primero «Cancelar» y comprueba la tabla; repite el alta y pulsa «Sustituir».",
+      "Escribe Descripción «Hito UAT único» y Fecha 08/08/2025, que tiene dos hitos, y pulsa «Añadir hito». Mira el aviso también con la ventana a 360 px de ancho.",
+      "Sin responder al aviso, cambia desde otra sesión los hitos de esa fecha por uno solo, «Hito UAT de otra persona», con fin de garantía 09/09/2027 e importe 20. Pulsa «Sustituir» en el aviso y, cuando vuelva a preguntar, pulsa «Sustituir» otra vez.",
+      "Sin recargar la ficha, añade desde otra sesión un hito igual con fecha 10/10/2025. Escribe Descripción «Hito UAT en fecha ocupada» y esa fecha, pulsa «Añadir hito» y, en el aviso, «Cancelar»."
     ],
-    "esperado": "Aparece el diálogo «¿Sustituir los hitos del 04/07/2025?» con «Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.». Con «Cancelar» no cambia nada. Con «Sustituir» aparece «Hito guardado.»: el hito antiguo desaparece y el nuevo «Hito UAT sustituto» no tiene fin de garantía ni importe (se muestran «—»).",
+    "esperado": "Aparece el diálogo «¿Sustituir los hitos del 04/07/2025?» con «Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.» y el hito con su descripción, fin de garantía e importe. Con «Cancelar» no cambia nada. Con «Sustituir» aparece «Hito guardado.»: el hito antiguo desaparece y el nuevo «Hito UAT sustituto» no tiene fin de garantía ni importe (se muestran «—»). Con dos hitos, el aviso dice «Ya hay 2 hitos con esa fecha en este expediente.» y lista los dos, uno con «08/08/2027» y «1500,50 €» y otro con «—» en ambos, sin desbordar a 360 px. Al cambiar entre tanto no se guarda nada y el aviso vuelve con «Los hitos de esa fecha han cambiado mientras confirmaba.» y el hito de ahora; al confirmar queda «Hito UAT único», y el de ese día a las 10:30 sigue. Con la fecha ocupada desde otra sesión aparece el mismo aviso con ese hito, sin pedir que se recargue la pantalla, y con «Cancelar» no cambia nada.",
     "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (RegistrarHito borra solo el primero) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1796-1823 · tests/hitos.test.ts"
   },
   {
@@ -325,14 +329,14 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Un importe que no es un número, o un fin de garantía que no es fecha, se rechaza",
-    "criterio": "DADO el formulario de hitos, CUANDO el importe no es un número, ENTONCES se rechaza sin guardar el hito (el legacy lo descartaba sin avisar).",
+    "criterio": "DADO el formulario de hitos, CUANDO el importe no es un número o tiene un punto que no separa millares, ENTONCES se rechaza sin guardar el hito (el legacy descartaba sin avisar lo que no era un número).",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0040: (dirección del entorno)/expedientes/40?pestana=hitos.",
-      "Escribe Descripción «Importe erróneo», Fecha 01/05/2027 e Importe «abc». Pulsa «Añadir hito».",
-      "Comprueba la tabla de hitos."
+      "Escribe Descripción «Importe erróneo», Fecha 01/05/2027 e Importe «abc». Pulsa «Añadir hito». Repítelo con el importe «1234.56».",
+      "Recarga la página y comprueba la tabla de hitos."
     ],
-    "esperado": "Aparece «El importe no es un número válido.» y no se añade ningún hito. El control de fecha del navegador no permite escribir una fecha de fin de garantía inválida; si se envía por otra vía, el servidor lo rechaza con «La fecha de fin de garantía del hito no es válida.» (caso cubierto por las pruebas automáticas de hitos).",
+    "esperado": "Las dos veces aparece «El importe no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y no se añade ningún hito. El control de fecha del navegador no permite escribir una fecha de fin de garantía inválida; si se envía por otra vía, el servidor lo rechaza con «La fecha de fin de garantía del hito no es válida.» (caso cubierto por las pruebas automáticas de hitos).",
     "ref": "docs/defectos-legacy.md fila «Ficha › Hitos» (IsDate/IsNumeric descartan sin avisar) · 00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:1808-1813 · src/shared/hitos.ts (finGarantiaNoValida)"
   },
   {
@@ -644,15 +648,15 @@
     "audiencia": "desarrollo",
     "origen": "solicitado",
     "titulo": "El aviso a E2E se envía tras confirmar y no es fatal",
-    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y, si el expediente no está enlazado a E2E, el aviso no exporta nada; un fallo del aviso no deshace lo guardado y una escritura rechazada no avisa.",
+    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES se avisa una vez a E2E por el puerto y, si el expediente no está enlazado a E2E, el aviso no encola nada; un fallo del aviso no deshace lo guardado y una escritura rechazada no avisa.",
     "pasos": [
-      "Anota el estado de E2E: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;\" y lista la carpeta de entrada de E2E.",
+      "Anota el estado de E2E: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT (SELECT count(*) FROM expedientes_legacy.tbe2ecola) AS cola, (SELECT count(*) FROM expedientes_legacy.tbe2eenlaces WHERE idexpediente = 111) AS enlaces, (SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE hashactual IS NOT NULL) AS con_hash_actual;\".",
       "En la web, como tramitadora, registra un cambio (por ejemplo, Observaciones «UAT D05» en (dirección del entorno)/expedientes/111) y provoca un rechazo (por ejemplo, borra el título de (dirección del entorno)/expedientes/111 y pulsa «Registrar»).",
       "Comprueba que lo confirmado quedó guardado y que el rechazo no cambió el título: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones, titulo <> '' AS con_titulo FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 111;\"",
-      "Repite la consulta del paso 1 y vuelve a listar la carpeta de entrada de E2E.",
+      "Repite la consulta del paso 1.",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el aviso a E2E\" y node_modules/.bin/vitest run tests/log-avisos-no-fatales.test.ts y node_modules/.bin/vitest run tests/e2e-aviso.test.ts -t \"sin enlazar\""
     ],
-    "esperado": "Paso 3: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 4: la consulta devuelve lo mismo que en el paso 1 (enlaces = 0: el expediente 111 no está enlazado a E2E, así que el aviso no exporta nada) y la carpeta no tiene ningún fichero nuevo. Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro; y «un expediente sin enlazar (o con el enlace dado de baja) no exporta nada».",
+    "esperado": "Paso 3: observaciones «UAT D05» y con_titulo = t (el rechazo no cambió nada). Paso 4: la consulta devuelve lo mismo que en el paso 1 (enlaces = 0: el expediente 111 no está enlazado a E2E, así que el aviso no encola nada). Pruebas: pasan todas las seleccionadas, entre ellas «se avisa una vez, con los datos ya confirmados», «si el aviso falla, el guardado se mantiene, no es fatal y se registra el último cambio» y «no se avisa si no había cambios ni si se rechaza»; en tests/log-avisos-no-fatales.test.ts, que un fallo del aviso a E2E o del último cambio deja su línea de error en el registro; y «un expediente sin enlazar (o con el enlace dado de baja) no exporta nada».",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (NotifyChange, On Error Resume Next) · 00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (:61 sin vincular no hace nada) · src/server/notificar-e2e.ts · src/server/e2e-exportacion/aviso.ts · tests/registrar.test.ts «el aviso a E2E tras confirmar» · tests/e2e-aviso.test.ts"
   },
   {
@@ -661,16 +665,16 @@
     "audiencia": "desarrollo",
     "origen": "solicitado",
     "titulo": "Lo que la web escribe en las tablas legacy tiene el formato del Access",
-    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access y los tabuladores y saltos de línea se conservan.",
+    "criterio": "DADO una escritura de la ficha, CUANDO se confirma, ENTONCES las fechas se guardan a medianoche, los opcionales vacíos van a NULL, los Sí/No son texto como en Access, los tabuladores se conservan y los saltos de línea se guardan como CR+LF.",
     "pasos": [
       "En la web, como tramitadora, abre (dirección del entorno)/expedientes/108, pulsa «Editar», vacía «Objeto del contrato» y escribe en Observaciones «Línea 1», Intro, «Línea 2», Intro, un tabulador (pégalo) y «con tabulador» seguido de dos espacios. Pulsa «Registrar».",
-      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\nLínea 2\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;\"",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT objetocontrato IS NULL AS objeto_nulo, observaciones = E'Línea 1\\r\\nLínea 2\\r\\n\\tcon tabulador' AS saltos_y_tab_ok FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 108;\"",
       "Añade en (dirección del entorno)/expedientes/108?pestana=hitos un hito con Descripción «D06» y Fecha 05/05/2027, sin fin de garantía ni importe, y comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT fechahito, fechagarantiahito, importe FROM expedientes_legacy.tbexpedienteshitos WHERE idexpediente = 108 AND descripcion = 'D06';\"",
       "Comprueba las fechas de la cabecera: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT count(*) FILTER (WHERE fechainiciocontrato::time <> '00:00:00' OR fechafincontrato::time <> '00:00:00') AS con_hora FROM expedientes_legacy.tbexpedientes;\"",
       "Comprueba los Sí/No: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT DISTINCT aplicaestado, esam, eslote FROM expedientes_legacy.tbexpedientes ORDER BY 1, 2, 3;\"",
       "Ejecuta: node_modules/.bin/vitest run tests/registrar.test.ts -t \"el ordinal numérico se guarda con dos cifras\" y node_modules/.bin/vitest run tests/registrar.test.ts -t \"conserva tabuladores\""
     ],
-    "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador y los saltos se conservan). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
+    "esperado": "Paso 2: objeto_nulo = t y saltos_y_tab_ok = t (los espacios finales se recortan; el tabulador se conserva y los saltos quedan como CR+LF). Paso 3: fechahito «2027-05-05 00:00:00», fechagarantiahito y importe vacíos (NULL). Paso 4: con_hora = 0. Paso 5: solo las combinaciones «No/No/No», «Sí/No/No», «Sí/No/Sí» y «Sí/Sí/No» (texto «Sí»/«No», nunca vacío ni 0/-1). Pruebas: pasa la seleccionada por cada filtro (el resto de la suite se omite y su total no se fija), y entre las dos cubren que un ordinal «2» se guarda «02» (inalcanzable desde el combo de la web).",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:101-410 (UPDATE con vacío = NULL) y :78 (ordinal a dos cifras) · docs/contrato-postgresql.md (forma Access) · tests/registrar.test.ts «un valor vacío se guarda como NULL, no como cadena vacía»"
   },
   {
@@ -694,54 +698,54 @@
     "area": "Desarrollo",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Un cambio en un expediente enlazado se exporta a E2E y otro sin cambios en lo exportado, no",
-    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha, ENTONCES, si cambia el hash del JSON de su familia, se registra una fila «Enviado» (Auto, sin usuario) en la cola, se entrega el fichero a la carpeta de entrada de E2E con el nombre y los bytes de JSONGenerado y la raíz queda con HashUltimaExportacion y HashActual iguales al hash de la fila; y si el hash no cambia, no se registra ni se entrega nada.",
+    "titulo": "Un cambio en un expediente enlazado se encola para E2E y, ya entregado, otro sin cambios en lo exportado, no",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha, ENTONCES, si el hash del JSON de su familia difiere de HashUltimaExportacion de la raíz, se deja una fila «Pendiente» (Auto, sin usuario) en la cola y HashActual de la raíz queda con el hash de la fila; HashUltimaExportacion no cambia, porque es de la entrega de Automatización; y si el hash es el ya entregado, no se encola nada.",
     "pasos": [
-      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\". Lista la carpeta de entrada de E2E.",
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, coalesce(fechaprocesado::text, 'NULL') AS procesado, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\".",
       "Abre (dirección del entorno)/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D08» y pulsa «Registrar».",
-      "Repite las dos consultas del paso 1 y lista la carpeta.",
-      "Calcula el md5 del fichero nuevo (md5sum <carpeta>/<R>_<OrdinalE2E>_<marca>.json) y compáralo con la columna md5.",
-      "En la pestaña Hitos añade el hito «UAT D08», fecha 01/03/2027 y repite las consultas y el listado; añade el mismo hito otra vez (confirma «Sustituir») y vuelve a repetirlos.",
+      "Repite las dos consultas del paso 1 y comprueba que jsongenerado de la fila nueva contiene «UAT D08».",
+      "Simula la entrega de Automatización sobre las filas pendientes de <R> (en una transacción: Estado «Enviado» y FechaProcesado en la cola, y HashUltimaExportacion de la raíz = HashDetectado de la última). En la pestaña Hitos añade el hito «UAT D08», fecha 01/03/2027, y repite las consultas.",
+      "Simula otra vez la entrega, añade el mismo hito (confirma «Sustituir») y repite las consultas.",
       "Desvincula el expediente 104 (mismo botón) y comprueba que la cola no cambia.",
       "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso.test.ts"
     ],
-    "esperado": "Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado = Enviado, EstadoImportacion = Pendiente y usuario = NULL (el legacy pasa 0 y escribe Null), un OrdinalE2E nuevo de la secuencia y un hash de 10 dígitos distinto al del enlace; ultima = actual = HashDetectado de esa fila (antes del cambio, actual era NULL). La carpeta tiene un único fichero nuevo, <R>_<ordinal>_<marca>.json. Paso 4: el md5 del fichero es el de JSONGenerado, sin BOM, y contiene «UAT D08». Paso 5: el hito añadido registra otra fila y otro fichero (hash nuevo en ultima y actual); añadir el mismo hito otra vez no cambia la cola, los hashes ni la carpeta. Paso 6: sin filas ni ficheros nuevos y 0 enlaces vivos. Pruebas: pasan todas, entre ellas «un cambio en un expediente enlazado exporta la familia», «otra escritura que no cambia lo exportado no vuelve a exportar» y «dos avisos simultáneos de la misma familia exportan una sola vez».",
-    "ref": "00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (NotifyChange: vinculado, hash, HashUltimaExportacion, encolar, HashActual) y :186-248 (NotificarCambioE2EPorFamilia) · 00_EXPEDIENTES src/modules/ManualE2EExport.bas:130-136 (IDUsuarioOrigen Null si <= 0) · odd/tasks/e2e-exportador.md L4, L13, L16 · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts"
+    "esperado": "Paso 1: una fila «Pendiente» y los hashes de la raíz sin tocar (NULL). Paso 3: una fila más, con TipoOrigen = Auto, Estado y EstadoImportacion = Pendiente, procesado y usuario = NULL (el legacy pasa 0 y escribe Null) y un hash de 10 dígitos distinto al del enlace; actual = HashDetectado de esa fila y ultima sigue en NULL. Paso 4: otra fila Pendiente con hash nuevo en actual; ultima es el hash entregado. Paso 5: la cola y los hashes no cambian tras repetir el hito. Paso 6: sin filas nuevas y 0 enlaces vivos. Pruebas: pasan todas, entre ellas «un cambio en un expediente enlazado encola la familia», «entregada la fila por Automatización, un aviso sin cambios no encola nada» y «dos cambios antes de la entrega dejan dos filas pendientes».",
+    "ref": "00_EXPEDIENTES src/modules/modNotifyChangeE2E.bas:50-135 (NotifyChange: vinculado, hash, HashUltimaExportacion, encolar, HashActual) y :186-248 (NotificarCambioE2EPorFamilia) · 00_EXPEDIENTES src/modules/ManualE2EExport.bas:201 (IDUsuarioOrigen Null si <= 0) · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts"
   },
   {
     "id": "D09",
     "area": "Desarrollo",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Si falla la entrega del aviso, lo guardado se mantiene y no queda rastro de la exportación",
-    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la carpeta de entrada de E2E no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, no se entrega ningún fichero, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR.",
+    "titulo": "Si no se puede encolar el aviso, lo guardado se mantiene y no queda rastro en la cola ni en los hashes",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO se confirma una escritura de la ficha y la tabla de la cola no está disponible, ENTONCES la escritura se mantiene, no se registra fila en la cola, HashUltimaExportacion y HashActual no cambian y el registro de la aplicación deja un ERROR.",
     "pasos": [
-      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". Enlaza el expediente 104 a E2E y anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\". Lista la carpeta de entrada de E2E.",
-      "Deja la carpeta de entrada de E2E no disponible (por ejemplo, renómbrala).",
-      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D09» y pulsa «Registrar»; después devuelve la carpeta a su sitio.",
-      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104;\", repite las dos consultas del paso 1 y lista la carpeta.",
-      "Revisa el registro de la aplicación: docker compose logs app | grep \"No se pudo exportar a E2E el cambio del expediente\" y cuenta las líneas antes y después del cambio (compara con las que había antes del paso 3).",
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". Enlaza el expediente 104 a E2E y anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, coalesce(fechaprocesado::text, 'NULL') AS procesado, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y docker compose exec db psql -U expedientes -d expedientes -c \"SELECT coalesce(hashultimaexportacion, 'NULL') AS ultima, coalesce(hashactual, 'NULL') AS actual FROM expedientes_legacy.tbexpedientes WHERE idexpediente = <R>;\".",
+      "Aparta la tabla de la cola: ALTER TABLE expedientes_legacy.tbe2ecola RENAME TO tbe2ecola_apartada;",
+      "En la web, como tramitadora, abre (dirección del entorno)/expedientes/104, pulsa «Editar», escribe en Observaciones «UAT D09» y pulsa «Registrar»; después devuelve la tabla a su nombre.",
+      "Comprueba: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT observaciones FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104;\", y repite las dos consultas del paso 1.",
+      "Revisa el registro de la aplicación: docker compose logs app | grep \"No se pudo encolar para E2E el cambio del expediente\" y cuenta las líneas antes y después del cambio (compara con las que había antes del paso 3).",
       "Desvincula el expediente 104."
     ],
-    "esperado": "Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola, los hashes y la carpeta son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo exportar a E2E el cambio del expediente: lo guardado se mantiene y no se ha entregado nada». Paso 6: 0 enlaces vivos.",
-    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (el aviso no es fatal) · odd/tasks/e2e-exportador.md L16 (entrega al final; si falla, se deshace) · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts «si la entrega falla»"
+    "esperado": "Paso 3: la web muestra «Expediente registrado.». Paso 4: observaciones = «UAT D09»; la cola y los hashes son idénticos a los del paso 1. Paso 5: hay una línea JSON nueva, de esta prueba, (ECS) con nivel ERROR y el mensaje «No se pudo encolar para E2E el cambio del expediente: lo guardado se mantiene». Paso 6: 0 enlaces vivos.",
+    "ref": "00_EXPEDIENTES src/classes/ExpedienteOperaciones.cls:577-583 (el aviso no es fatal) · src/server/e2e-exportacion/aviso.ts · tests/e2e-aviso.test.ts «si no se puede encolar»"
   },
   {
     "id": "D10",
     "area": "Desarrollo",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "titulo": "Colocar o quitar una empresa en un expediente enlazado a E2E se exporta a E2E con el usuario de quien lo hace",
-    "criterio": "DADO un expediente enlazado a E2E, CUANDO la persona tramitadora coloca o quita una empresa en la pestaña Suministradores, ENTONCES, una vez confirmada la escritura, se registra una fila «Enviado» (Auto, sin usuario de origen) en la cola con el hash nuevo, se entrega el fichero a la carpeta de entrada de E2E con los bytes de JSONGenerado (que incluye o deja de incluir la empresa), la raíz queda con HashUltimaExportacion y HashActual iguales al hash de la fila, y el meta.user del JSON es el usuario de red de quien escribe.",
+    "titulo": "Colocar o quitar una empresa en un expediente enlazado a E2E se encola para E2E con el usuario de quien lo hace",
+    "criterio": "DADO un expediente enlazado a E2E, CUANDO la persona tramitadora coloca o quita una empresa en la pestaña Suministradores, ENTONCES, una vez confirmada la escritura, se deja una fila «Pendiente» (Auto, sin usuario de origen) en la cola con el hash nuevo y el JSON con la empresa o sin ella, HashActual de la raíz queda con el hash de la fila (HashUltimaExportacion no cambia), y el meta.user del JSON es el usuario de red de quien escribe.",
     "pasos": [
-      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, to_char(fechadeteccion, 'YYYYMMDDHH24MISS') AS marca, md5(jsongenerado) AS md5, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\" y lista la carpeta de entrada de E2E. Anota el usuario de red de la tramitadora: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT usuario_red FROM expedientes.usuarios WHERE email = '(usuario de prueba)';\".",
+      "Averigua la raíz <R> de la familia del expediente 104: docker compose exec db psql -U expedientes -d expedientes -c \"WITH RECURSIVE s(id, padre) AS (SELECT idexpediente, idexpedientepadre FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 104 UNION ALL SELECT e.idexpediente, e.idexpedientepadre FROM expedientes_legacy.tbexpedientes e JOIN s ON e.idexpediente = s.padre) SELECT id FROM s WHERE padre IS NULL;\". En la web, como tramitadora, enlaza el expediente 104 a E2E (botón «Enlazar a E2E» del buscador, o POST /api/expedientes/104/e2e). Anota la cola y los hashes: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT idcola, ordinale2e, tipoorigen, estado, estadoimportacion, coalesce(idusuarioorigen::text, 'NULL') AS usuario, coalesce(fechaprocesado::text, 'NULL') AS procesado, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE idexpediente = <R> ORDER BY idcola;\". Anota el usuario de red de la tramitadora: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT usuario_red FROM expedientes.usuarios WHERE email = '(usuario de prueba)';\".",
       "Abre (dirección del entorno)/expedientes/104, pestaña Suministradores, busca «Duero» y arrastra «Comunicaciones Tácticas del Duero, S.L.» al Órgano de contratación.",
-      "Repite la consulta de la cola y lista la carpeta. Calcula el md5 del fichero nuevo (md5sum <carpeta>/<R>_<OrdinalE2E>_<marca>.json), compáralo con la columna md5 y busca en él «Comunicaciones Tácticas del Duero» y «\"user\"».",
-      "Selecciona la tarjeta CTD, pulsa «Quitar de expediente» y confirma. Repite la consulta de la cola, los hashes y el listado.",
+      "Repite la consulta de la cola y los hashes, y busca en jsongenerado de la fila nueva «Comunicaciones Tácticas del Duero» y «\"user\"».",
+      "Selecciona la tarjeta CTD, pulsa «Quitar de expediente» y confirma. Repite la consulta de la cola y los hashes.",
       "Desvincula el expediente 104 (mismo botón del paso 1) y comprueba que la cola no cambia.",
       "Ejecuta: node_modules/.bin/vitest run tests/e2e-aviso-escrituras.test.ts"
     ],
-    "esperado": "Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado = Enviado, EstadoImportacion = Pendiente y usuario = NULL, y un hash de 10 dígitos distinto al del enlace; la carpeta tiene un único fichero nuevo, <R>_<ordinal>_<marca>.json, con el md5 de la fila, sin BOM, que contiene «Comunicaciones Tácticas del Duero»; su meta.user es el usuario de red de la tramitadora (no «expedientes-web»); ultima = actual = HashDetectado de esa fila. Paso 4: otra fila y otro fichero (hash distinto), y ultima = actual = el hash de la fila nueva. Paso 5: 0 enlaces vivos y la cola sin cambios. Pruebas: pasan todas, entre ellas «colocar, mover y quitar en una familia enlazada exportan una vez cada uno».",
+    "esperado": "Paso 3: la cola tiene una fila más que en el paso 1, con TipoOrigen = Auto, Estado y EstadoImportacion = Pendiente, procesado y usuario = NULL, y un hash de 10 dígitos distinto al del enlace; su JSON contiene «Comunicaciones Tácticas del Duero» y su meta.user es el usuario de red de la tramitadora (no «expedientes-web»); actual = HashDetectado de esa fila y ultima no cambia. Paso 4: otra fila (hash distinto), actual = el hash de la fila nueva y ultima sin cambios. Paso 5: 0 enlaces vivos y la cola sin cambios. Pruebas: pasan todas, entre ellas «colocar, mover y quitar en una familia enlazada encolan una vez cada uno».",
     "ref": "00_EXPEDIENTES src/classes/ExpedienteSuministradorServicio.cls:77, :136 y :270 (NotificarCambioE2E tras confirmar colocar, mover y quitar) · src/modules/modNotifyChangeE2E.bas:50-135 y :140-170 · NotifyChange: meta.user = Environ(\"USERNAME\") · odd/tasks/e2e-exportador.md L25-L27 · src/server/suministradores.ts · tests/e2e-aviso-escrituras.test.ts"
   },
   {
@@ -858,7 +862,7 @@
       "Cierra la sesión, entra como administradora ((usuario de prueba)), abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y empieza.",
       "Abre otra vez la ficha del expediente 126, pestaña Entidades, e intenta la misma escritura."
     ],
-    "esperado": "Paso 2: «Tramitadora 09» con Preventa, Jefe de proyecto y Avisos por correo como «No» en texto; no hay selector «Persona», ni «Añadir responsable», ni casillas, ni «Quitar». Paso 3: 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.». Paso 5: se ve el aviso «Suplantación activa: solo lectura», el grupo de responsables igual que en el paso 2 y la escritura responde 403 «Solo lectura: estás viendo como otra persona». La lista no cambia en ningún momento.",
+    "esperado": "Paso 2: «Tramitadora 09» con Preventa, Jefe de proyecto y Avisos por correo como «No» en texto; no hay selector «Persona», ni «Añadir responsable», ni casillas, ni «Quitar». Paso 3: 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.». Paso 5: se ve el aviso «Suplantación activa: solo lectura», el grupo de responsables igual que en el paso 2 y la escritura responde 403 «Solo lectura: está viendo como otra persona». La lista no cambia en ningún momento.",
     "ref": "docs/estado-mvp.md (permisos: Tramitador = EsAdministrador; Técnico, solo lectura) · 00_EXPEDIENTES src/forms/Form_FormExpedientesResponsables.cls:93 (ComandoRegistrar solo con EsAdministrador) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (quién puede)"
   },
   {
@@ -875,7 +879,7 @@
       "En «Responsables», elige a «Tramitadora 10», marca Jefe de proyecto y pulsa «Añadir responsable».",
       "Pulsa «Salir» del aviso de suplantación."
     ],
-    "esperado": "Paso 3: aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» y el formulario de responsables disponible. Paso 4: «Responsable añadido.» y la lista muestra a «Tramitadora 09» (sin casillas) y a «Tramitadora 10» con solo Jefe de proyecto marcado. El último cambio queda a nombre de Tramitadora 01 (véase `D12`).",
+    "esperado": "Paso 3: aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» y el formulario de responsables disponible. Paso 4: «Responsable añadido.» y la lista muestra a «Tramitadora 09» (sin casillas) y a «Tramitadora 10» con solo Jefe de proyecto marcado. El último cambio queda a nombre de Tramitadora 01 (véase `D12`).",
     "ref": "docs/estado-mvp.md (suplantación) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» («Actuar como» 428 y atribución) · skill identidad-suplantacion"
   },
   {
@@ -1044,7 +1048,7 @@
     "audiencia": "desarrollo",
     "origen": "solicitado",
     "titulo": "El alta de un técnico nuevo escribe el usuario y su permiso como el Access, con la IP en la auditoría",
-    "criterio": "DADO un técnico nuevo, CUANDO la tramitadora lo da de alta por la API, ENTONCES `tbusuariosaplicaciones` recibe una fila con el correo en minúsculas, el nombre y la matrícula recortados, el usuario de red igual a la matrícula, la fecha de alta en hora de Madrid, `activado` = -1, `esadministrador` = «No», los demás booleanos a 0 y las observaciones «Usuario dado de alta desde Expedientes por <nombre>»; `tbusuariosaplicacionespermisos` recibe la fila de la aplicación 19 con todas las banderas «No» salvo `esusuariotecnico` = «Sí»; la auditoría de la web lleva la IP; y repetir el alta no duplica nada.",
+    "criterio": "DADO un técnico nuevo, CUANDO la tramitadora lo da de alta por la API, ENTONCES `tbusuariosaplicaciones` recibe una fila con el correo en minúsculas, el nombre y la matrícula recortados, el usuario de red igual a la matrícula, la fecha de alta en hora de Madrid, `activado` = -1, `esadministrador` = «No», `tienequecambiarlacontrasenia` = -1, los demás booleanos a 0 y las observaciones «Usuario dado de alta desde Expedientes por <nombre>»; `tbusuariosaplicacionespermisos` recibe la fila de la aplicación 19 con todas las banderas «No» salvo `esusuariotecnico` = «Sí»; la auditoría de la web lleva la IP; y repetir el alta no duplica nada.",
     "pasos": [
       "Anota la hora de Madrid: docker compose exec db psql -U expedientes -d expedientes -c \"SELECT to_char(now() AT TIME ZONE 'Europe/Madrid', 'YYYY-MM-DD HH24:MI');\".",
       "Como tramitadora ((usuario de prueba)), lanza POST /api/usuarios-tecnicos con {\"nombre\": \"  Uat D13 Técnico  \", \"correo\": \"  (correo de prueba) \", \"matricula\": \" UAT-D13 \"}.",
@@ -1052,7 +1056,7 @@
       "Consulta la auditoría: \"SELECT metodo, ruta, ip, resultado, detalle FROM expedientes.auditoria WHERE detalle ? 'operacion' ORDER BY id DESC LIMIT 1;\".",
       "Repite el POST del paso 2 y cuenta las filas de ese correo en las dos tablas."
     ],
-    "esperado": "Paso 2: 201 con {id, creado: true, matriculaAsignada: null}. Paso 3: correousuario «(correo de prueba)», nombre «Uat D13 Técnico», usuariored y matricula «UAT-D13», fechaalta con la hora de Madrid del paso 1 (sin zona), activado -1, esadministrador «No», usuarioimborrable, passwordnuncacaduca, mantenerlanzaderaabierta, tienequecambiarlacontrasenia, permisosasignados y paratareasprogramadas a 0, observaciones «Usuario dado de alta desde Expedientes por Tramitadora 01», password, telefono, movil y fechabaja vacíos; el id lo da la secuencia de la tabla. Permiso: idaplicacion 19 y solo esusuariotecnico «Sí». Paso 4: POST, /api/usuarios-tecnicos, una IP, resultado 201 y detalle con operacion alta_usuario_tecnico y el id del usuario. Paso 5: 200 con creado false y una sola fila en cada tabla.",
+    "esperado": "Paso 2: 201 con {id, creado: true, matriculaAsignada: null}. Paso 3: correousuario «(correo de prueba)», nombre «Uat D13 Técnico», usuariored y matricula «UAT-D13», fechaalta con la hora de Madrid del paso 1 (sin zona), activado -1, esadministrador «No», tienequecambiarlacontrasenia -1, usuarioimborrable, passwordnuncacaduca, mantenerlanzaderaabierta, permisosasignados y paratareasprogramadas a 0, observaciones «Usuario dado de alta desde Expedientes por Tramitadora 01», password, telefono, movil y fechabaja vacíos; el id lo da la secuencia de la tabla. Permiso: idaplicacion 19 y solo esusuariotecnico «Sí». Paso 4: POST, /api/usuarios-tecnicos, una IP, resultado 201 y detalle con operacion alta_usuario_tecnico y el id del usuario. Paso 5: 200 con creado false y una sola fila en cada tabla.",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · odd/tasks/exp-104.md L3 (SANEAMIENTO corr. b0c5548e) · tests/usuario-tecnico.test.ts"
   },
   {
@@ -1085,7 +1089,7 @@
       "Como tramitadora, lanza los POST con: nombre vacío, correo vacío, correo «alguien@otro.example», nombre «Uat Técnica Repetida», matrícula «UAT-REP», matrícula «uat.red.rep» y el correo (correo de prueba).",
       "Repite la huella del paso 1."
     ],
-    "esperado": "Paso 2: 401 «Sesión no iniciada.» en los dos. Paso 3: 403 «Solo las personas tramitadoras pueden dar de alta usuarios técnicos.» en los dos. Paso 4: 403 «Solo lectura: estás viendo como otra persona». Paso 5, por orden: 400 «Ha de indicar el nombre»; 400 «Ha de indicar el correo»; 400 «Ha de indicar el correo con formato válido»; 409 «Ya existe en la base de datos un nombre idéntico»; 409 «Ya existe en la base de datos una Matricula idéntica»; 409 «Ya existe en la base de datos un Usuario de Red idéntico»; 409 «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 6: los md5 y el recuento son idénticos a los del paso 1.",
+    "esperado": "Paso 2: 401 «Sesión no iniciada.» en los dos. Paso 3: 403 «Solo las personas tramitadoras pueden dar de alta usuarios técnicos.» en los dos. Paso 4: 403 «Solo lectura: está viendo como otra persona». Paso 5, por orden: 400 «Ha de indicar el nombre»; 400 «Ha de indicar el correo»; 400 «Ha de indicar el correo con formato válido»; 409 «Ya existe en la base de datos un nombre idéntico»; 409 «Ya existe en la base de datos una Matricula idéntica»; 409 «Ya existe en la base de datos un Usuario de Red idéntico»; 409 «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 6: los md5 y el recuento son idénticos a los del paso 1.",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/server/identidad/provisional/suplantacion.ts (403 de solo lectura) · tests/usuario-tecnico.test.ts"
   },
   {
@@ -1259,13 +1263,13 @@
       "Abre la ficha del expediente EXP-2024-0132: (dirección del entorno)/expedientes/132?pestana=entidades. En Anualidades pone «Ninguna».",
       "Escribe BI IVA «1000», deja el año vacío y pulsa «Añadir anualidad».",
       "Escribe solo el año «2026» y pulsa «Añadir anualidad».",
-      "Escribe año «2026» y BI IVA «mil»; después año «abc» y BI IVA «1000» (pulsando «Añadir anualidad» cada vez).",
+      "Escribe año «2026» y BI IVA «mil»; repítelo con BI IVA «1234.56»; después año «abc» y BI IVA «1000» (pulsando «Añadir anualidad» cada vez).",
       "Escribe año «2026», BI IVA «1000,50», BI IPSI «0» y BI exenta «200» y pulsa «Añadir anualidad».",
       "Escribe año «2026» y solo BI IGIC «300» y pulsa «Añadir anualidad».",
-      "Escribe año «26» y BI IVA «1000» y pulsa «Añadir anualidad».",
+      "Escribe año «26» y BI IVA «1.234» y pulsa «Añadir anualidad».",
       "Recarga la página."
     ],
-    "esperado": "Paso 3: el error «Se ha de incluir el año». Paso 4: «Se ha de incluir alguno de los cuatro importes». Paso 5: «Alguno de los importes no es un número válido.» y, con el año «abc», «Se ha de incluir el año» (el mismo mensaje que el Access para un año que no es numérico); la tabla sigue sin filas. Paso 6: aparece «Anualidad guardada.» y una fila 2026 con BI IVA «1000,50 €», BI IPSI «0,00 €» (el 0 cuenta como importe), BI IGIC vacío, BI exenta «200,00 €» y Presupuesto «1200,50 €». Paso 7: «Anualidad guardada.» y sigue habiendo una sola fila 2026, ahora con BI IGIC «300,00 €» y Presupuesto «300,00 €» (el resto vacío: la fila se sustituye entera, como el Access). Paso 8: «Anualidad guardada.» y aparece una fila con el año «26» (sin completarlo a cuatro cifras, como lo guarda el Access) y Presupuesto «1000,00 €»; la fila 2026 sigue ahí. Paso 9: las dos filas, 26 y 2026, siguen ahí.",
+    "esperado": "Paso 3: el error «Se ha de incluir el año». Paso 4: «Se ha de incluir alguno de los cuatro importes». Paso 5: con «mil» y con «1234.56», «Alguno de los importes no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y, con el año «abc», «Se ha de incluir el año» (el mismo mensaje que el Access para un año que no es numérico); la tabla sigue sin filas. Paso 6: aparece «Anualidad guardada.» y una fila 2026 con BI IVA «1000,50 €», BI IPSI «0,00 €» (el 0 cuenta como importe), BI IGIC vacío, BI exenta «200,00 €» y Presupuesto «1200,50 €». Paso 7: «Anualidad guardada.» y sigue habiendo una sola fila 2026, ahora con BI IGIC «300,00 €» y Presupuesto «300,00 €» (el resto vacío: la fila se sustituye entera, como el Access). Paso 8: «Anualidad guardada.» y aparece una fila con el año «26» (sin completarlo a cuatro cifras, como lo guarda el Access) y Presupuesto «1234,00 €» (el punto es de millares); la fila 2026 sigue ahí. Paso 9: las dos filas, 26 y 2026, siguen ahí.",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:41-44 (ComandoAltaAnualidad_Click: IsNumeric(año) → «Se ha de incluir el año») y :17-107 («Se ha de incluir alguno de los cuatro importes») · src/classes/ExpedienteOperaciones.cls:1275-1321 (RegistrarAnualidad: el año se escribe tal cual; si existe, borra la fila y la vuelve a insertar) · odd/tasks/ultimo-cambio-lectura.md S2 (L2) · src/shared/entidades-ficha.ts (anioNumerico) · src/server/entidades-ficha.ts · src/web/FichaEntidades.tsx · tests/entidades-ficha.test.ts «Anualidades» · uat/datos/preparacion-ficha.sql (P5)"
   },
   {
@@ -1292,7 +1296,7 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Responsables múltiples de calidad y de seguridad: primero principal automático, elección explícita del segundo, cambio de principal con confirmación y baja con promoción",
-    "criterio": "DADO un expediente sin responsables de calidad ni de seguridad, CUANDO la persona tramitadora añade el primero, añade el segundo eligiendo principal o secundario, promociona uno con «Hacer principal» y quita al principal, ENTONCES el primero pasa a principal automáticamente, el segundo exige elección explícita sin valor preseleccionado, cambiar el principal pide confirmación con el nombre del principal actual, y quitar al principal promociona al siguiente y actualiza la pestaña General.",
+    "criterio": "DADO un expediente sin responsables de calidad ni de seguridad, CUANDO la persona tramitadora añade el primero, añade el segundo eligiendo principal o secundario, promociona uno con «Hacer principal» y quita al principal, ENTONCES el primero pasa a principal automáticamente, el segundo exige elección explícita sin valor preseleccionado, cambiar el principal pide confirmación con el nombre del principal actual, y quitar al principal promociona al siguiente y actualiza la pestaña General; registrar la cabecera desde General no cambia ninguno.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre la ficha del expediente EXP-2024-0133: (dirección del entorno)/expedientes/133?pestana=entidades. En «Responsables de calidad» y «Responsables de seguridad» pone «Ninguno».",
@@ -1302,9 +1306,10 @@
       "Pulsa «Hacer principal» en la fila de «Tramitadora 02», cancela el diálogo y vuelve a pulsarlo confirmando con «Confirmar».",
       "Elige a «Tramitadora 03», marca «Principal», pulsa «Añadir responsable de calidad» y confirma el cambio de principal.",
       "Pulsa «Quitar» en la fila de «Tramitadora 03» (principal actual) y confirma con «Quitar». Abre la pestaña «General» para comprobar el responsable de calidad.",
-      "Vuelve a «Entidades» y repite en «Responsables de seguridad» con «Tramitadora 05» (primero automático), «Tramitadora 06» (secundario, luego «Hacer principal» con confirmación) y baja del principal «Tramitadora 06»."
+      "Vuelve a «Entidades» y repite en «Responsables de seguridad» con «Tramitadora 05» (primero automático), «Tramitadora 06» (secundario, luego «Hacer principal» con confirmación) y baja del principal «Tramitadora 06».",
+      "En la pestaña «General» pulsa «Editar», cambia «Observaciones», pulsa «Registrar» y vuelve a «Entidades»."
     ],
-    "esperado": "Paso 3: «Tramitadora 01» aparece con la marca «Principal» y desaparece del selector de candidatos. Paso 4: aparece el aviso del servidor «Hay que indicar si el nuevo responsable de calidad es principal o no.» y sigue solo 1 fila. Paso 5: «Tramitadora 02» se añade sin marca «Principal». Paso 6: al pulsar «Hacer principal» se abre el diálogo con «Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?»; al cancelar no cambia nada y al confirmar «Tramitadora 02» pasa a «Principal». Paso 7: pide confirmación con «Tramitadora 02» y al confirmar «Tramitadora 03» pasa a «Principal». Paso 8: al quitar «Tramitadora 03», «Tramitadora 01» (la primera fila restante) promociona automáticamente a «Principal» y en «General» aparece «Tramitadora 01». Paso 9: en «Responsables de seguridad» ocurre lo mismo: «Tramitadora 05» queda principal automáticamente, «Tramitadora 06» se añade como secundario y promociona tras confirmar, y al quitar «Tramitadora 06» vuelve a promocionar «Tramitadora 05».",
+    "esperado": "Paso 3: «Tramitadora 01» aparece con la marca «Principal» y desaparece del selector de candidatos. Paso 4: aparece el aviso del servidor «Hay que indicar si el nuevo responsable de calidad es principal o no.» y sigue solo 1 fila. Paso 5: «Tramitadora 02» se añade sin marca «Principal». Paso 6: al pulsar «Hacer principal» se abre el diálogo con «Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?»; al cancelar no cambia nada y al confirmar «Tramitadora 02» pasa a «Principal». Paso 7: pide confirmación con «Tramitadora 02» y al confirmar «Tramitadora 03» pasa a «Principal». Paso 8: al quitar «Tramitadora 03», «Tramitadora 01» (la primera fila restante) promociona automáticamente a «Principal» y en «General» aparece «Tramitadora 01». Paso 9: en «Responsables de seguridad» ocurre lo mismo: «Tramitadora 05» queda principal automáticamente, «Tramitadora 06» se añade como secundario y promociona tras confirmar, y al quitar «Tramitadora 06» vuelve a promocionar «Tramitadora 05». Paso 10: en edición, «General» no tiene los campos de responsable de calidad ni de seguridad; aparece «Expediente registrado.» y «Entidades» muestra los mismos responsables y los mismos principales.",
     "ref": "src/server/entidades-ficha.ts (rutas /entidades/calidad y /entidades/seguridad) · src/web/FichaEntidades.tsx (BloqueRespCalidadSeguridad) · uat/datos/preparacion-ficha.sql (P6)"
   },
   {
@@ -1393,14 +1398,16 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Editar los importes de licitación y contratación los valida, guarda y formatea en euros",
-    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora introduce importes de licitación y contratación válidos y pulsa «Registrar», ENTONCES se guardan y se muestran formateados en euros tras recargar; un importe no numérico se rechaza.",
+    "criterio": "DADO un expediente en modo edición, CUANDO la tramitadora introduce importes de licitación y contratación válidos y pulsa «Registrar», ENTONCES se guardan y se muestran formateados en euros tras recargar; un importe no numérico o con un punto que no separa millares se rechaza, y registrar sin tocar nada no cambia los importes.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
       "Abre la ficha del expediente EXP-2026-0146: (dirección del entorno)/expedientes/146 y pulsa «Editar».",
-      "Escribe «abc» en «Importe de licitación (€)» y pulsa «Registrar».",
-      "Escribe «125.000,50» en «Importe de licitación (€)» y «98.500,25» en «Importe de contratación (€)», pulsa «Registrar» y recarga la página."
+      "Escribe «abc» en «Importe de licitación (€)» y pulsa «Registrar». Repítelo con «1234.56».",
+      "Escribe «125.000,50» en «Importe de licitación (€)» y «98.500,25» en «Importe de contratación (€)», pulsa «Registrar» y recarga la página.",
+      "Pulsa «Editar» y, sin tocar nada, «Registrar».",
+      "Escribe «1.234» en «Importe de licitación (€)» y pulsa «Registrar»."
     ],
-    "esperado": "El importe no numérico se rechaza con «El importe de licitación no es un número válido.». Con los importes válidos aparece «Expediente registrado.» y, tras recargar, General muestra «125.000,50 €» y «98.500,25 €».",
+    "esperado": "Paso 3: las dos veces se rechaza con «El importe de licitación no es válido. Use el punto solo para los millares y la coma para los decimales, como en 1.234,56.» y no se guarda nada. Paso 4: aparece «Expediente registrado.» y, tras recargar, General muestra «125.000,50 €» y «98.500,25 €». Paso 5: los campos muestran «125.000,5» y «98.500,25», y el aviso «Ningún cambio que guardar» confirma que los importes no cambian. Paso 6: «Expediente registrado.» y el importe de licitación guardado es 1234.",
     "ref": "EXP-086 · src/web/ficha-edicion.ts (parseImporte) · src/web/FichaEdicion.tsx · src/web/etiquetas.ts"
   },
   {

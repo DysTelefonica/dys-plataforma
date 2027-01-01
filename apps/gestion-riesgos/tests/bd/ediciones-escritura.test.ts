@@ -4,30 +4,33 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
-import { createDb, type Database } from "../../src/server/db.js";
 import { sembrar } from "../../src/server/seed-datos.js";
 import { REPARTO_PROPIO } from "../../src/server/seed-personas.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
-import { type BdTemporal, crearBd } from "./pg.js";
+import { conectarConRolRestringido } from "./permisos-rol.js";
+import { type BdTemporal, bloqueando, crearBd } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
 let bd: BdTemporal;
 let claves: Claves;
 let app: FastifyInstance;
+let restringida: Awaited<ReturnType<typeof conectarConRolRestringido>>;
 
 beforeEach(async () => {
   bd = await crearBd(true);
   await sembrar(bd.db, "2026-12-29", REPARTO_PROPIO);
   claves = await crearClaves();
+  restringida = await conectarConRolRestringido(bd);
   app = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
     logger,
-    db: createDb<Database>(bd.url, logger),
+    db: restringida.db,
   });
 });
 
 afterEach(async () => {
   await app.close();
+  await restringida.retirarRol();
   await bd.cerrar();
 });
 
@@ -57,6 +60,15 @@ const cabecerasTecnicoAjeno = async () => ({
   ),
   "sec-fetch-site": "same-origin",
 });
+
+const FIRMAS = {
+  elaborado: REPARTO_PROPIO.tecnico1.nombre,
+  revisado: REPARTO_PROPIO.calidad1.nombre,
+  aprobado: REPARTO_PROPIO.calidad2.nombre,
+};
+/** Only a Técnico may mark the last publication; the rest is done as Calidad. */
+const cabecerasTecnicoOCalidad = (ruta: string) =>
+  ruta.endsWith("ultima-publicacion") ? cabecerasTecnicoAutorizado() : cabecerasCalidad();
 
 describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", () => {
   it("actualiza metadatos de la edición activa y valida firmas y autorización", async () => {
@@ -217,6 +229,31 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     expect(filaNo.rows[0]?.propuestaesultimaedicion).toBe(0);
   });
 
+  it.each([
+    ["editar la edición", "PATCH", "/2", FIRMAS],
+    ["marcar la última", "PATCH", "/2/ultima-publicacion", { propuestaEsUltimaEdicion: true }],
+    ["eliminar la edición", "DELETE", "/2", undefined],
+  ] as const)(
+    "%s espera su turno: 409 sin cambios si otra sesión publica mientras tanto",
+    async (_caso, method, ruta, payload) => {
+      const headers = await cabecerasTecnicoOCalidad(ruta);
+      const [res] = await bloqueando(
+        bd,
+        (trx) =>
+          sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`.execute(
+            trx,
+          ),
+        () => [app.inject({ method, url: `/api/gestiones/1/ediciones${ruta}`, headers, payload })],
+      );
+      expect(res?.statusCode).toBe(409);
+      const { rows } = await sql<{ publicada: boolean }>`
+      SELECT fechapublicacion IS NOT NULL AS publicada
+      FROM gestion_riesgos_legacy.tbproyectosediciones WHERE idedicion = 2
+    `.execute(bd.db);
+      expect(rows).toEqual([{ publicada: true }]);
+    },
+  );
+
   it("GR-062: reabre la última edición publicada, restaura fechafinreal, elimina reversas y NO toca agedo20_legacy", async () => {
     // Prepare agedo20_legacy document + closed published edition 3 (idEdicion = 2) + PM/PC actions & reverse rows.
     await sql`
@@ -364,6 +401,21 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
       SELECT iddocumento FROM agedo20_legacy.tbdocumentos WHERE iddocumento = 777
     `.execute(bd.db);
     expect(agedoRow.rows).toHaveLength(1);
+  });
+
+  it("dos reaperturas simultáneas: la segunda ve la edición ya abierta y responde 409", async () => {
+    await sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`.execute(
+      bd.db,
+    );
+    const headers = await cabecerasCalidad();
+    const reabrir = () =>
+      app.inject({ method: "POST", url: "/api/gestiones/1/ediciones/2/reabrir", headers });
+    const respuestas = await bloqueando(
+      bd,
+      () => Promise.resolve(),
+      () => [reabrir(), reabrir()],
+    );
+    expect(respuestas.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   });
 
   it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy", async () => {

@@ -214,7 +214,7 @@ describe("alta de un usuario nuevo", () => {
       usuarioimborrable: 0,
       passwordnuncacaduca: 0,
       mantenerlanzaderaabierta: 0,
-      tienequecambiarlacontrasenia: 0,
+      tienequecambiarlacontrasenia: -1,
       permisosasignados: 0,
       paratareasprogramadas: 0,
       observaciones: `Usuario dado de alta desde Expedientes por ${tramitadoraNombre}`,
@@ -680,7 +680,7 @@ describe("quién puede", () => {
 
   it("«Ver como» una tramitadora: 403 de solo lectura y no se escribe nada", async () => {
     const admin = await suplantar("ver");
-    await rechazado(cuerpo, 403, "Solo lectura: estás viendo como otra persona", admin);
+    await rechazado(cuerpo, 403, "Solo lectura: está viendo como otra persona", admin);
   });
 
   it("«Actuar como», tampoco: no se dan permisos en nombre de otra persona", async () => {

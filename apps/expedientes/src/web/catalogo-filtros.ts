@@ -1,4 +1,10 @@
-import type { Decision, Funcion, Respuesta, ResultadoFuncion } from "../shared/catalogo";
+import {
+  type Decision,
+  type Funcion,
+  type Respuesta,
+  type ResultadoFuncion,
+  sePregunto,
+} from "../shared/catalogo";
 
 export type EstadoFiltro = "todas" | "pend" | "resp" | Decision;
 export type FiltroFunciones = { estado: EstadoFiltro; area: string; texto: string };
@@ -23,7 +29,8 @@ export function filtrarFunciones(
   return funciones.filter((f) => {
     const d = decisionDe(respuestas, f.id);
     const cumpleEstado =
-      estado === "todas" || (estado === "pend" ? !d : estado === "resp" ? !!d : d === estado);
+      estado === "todas" ||
+      (estado === "pend" ? !d && sePregunto(f) : estado === "resp" ? !!d : d === estado);
     if (!cumpleEstado) return false;
     if (area && f.area !== area) return false;
     return (
@@ -36,8 +43,9 @@ export type Avance = { respondidas: number; total: number };
 
 /** Respondida = con decisión; un comentario solo no cuenta. */
 export function progreso(funciones: Funcion[], respuestas: Record<string, Respuesta>) {
-  const respondidas = funciones.filter((f) => decisionDe(respuestas, f.id)).length;
-  const total = funciones.length;
+  const preguntadas = funciones.filter(sePregunto);
+  const respondidas = preguntadas.filter((f) => decisionDe(respuestas, f.id)).length;
+  const total = preguntadas.length;
   return { respondidas, total, porcentaje: total ? Math.round((100 * respondidas) / total) : 0 };
 }
 
@@ -46,7 +54,7 @@ export function progresoPorArea(
   respuestas: Record<string, Respuesta>,
 ): Record<string, Avance> {
   const porArea: Record<string, Avance> = {};
-  for (const f of funciones) {
+  for (const f of funciones.filter(sePregunto)) {
     const previo = porArea[f.area] ?? { respondidas: 0, total: 0 };
     porArea[f.area] = {
       respondidas: previo.respondidas + (decisionDe(respuestas, f.id) ? 1 : 0),

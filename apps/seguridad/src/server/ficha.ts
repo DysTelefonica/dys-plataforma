@@ -1,6 +1,7 @@
 import type { PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql } from "kysely";
+import type { RegistroEditable } from "../shared/escritura.js";
 import {
   type AdjuntoFicha,
   type CampoEspecifico,
@@ -21,15 +22,18 @@ function tablaLegacy(tipo: DefinicionTipo): RawBuilder<unknown> {
   return sql.table(`seguridad_legacy.${tipo.tabla}`);
 }
 
-export async function cargarFichaRegistro(
+const marcada = (juridica: string) =>
+  sql`(lower(coalesce(${sql.ref(`r.juridica${juridica}`)}, '')) <> 'no') AS ${sql.ref(`j_${juridica}`)}`;
+
+/** The row as the edit form shows it: texts untouched, and an empty flag checked, as in the legacy form. */
+async function leerFila(
   db: Kysely<Database>,
   tipo: DefinicionTipo,
   id: number,
-  almacen?: PuertoAlmacenAnexos,
-): Promise<FichaRegistro | null> {
+): Promise<Record<string, unknown> | undefined> {
   const selectCamposExtra = tipo.campos.map((campo, idx) => {
     const col = refColumna("r", campo.columna);
-    const expr = campo.tipo === "fecha" ? dia(col) : sql`nullif(btrim(${col}::text), '')`;
+    const expr = campo.tipo === "fecha" ? dia(col) : sql`nullif(${col}::text, '')`;
     return sql`${expr} AS ${sql.ref(`extra_${idx}`)}`;
   });
 
@@ -39,11 +43,11 @@ export async function cargarFichaRegistro(
     sql`${dia(refColumna("r", tipo.fecha))} AS fecha`,
     sql`${dia(sql`r.fecharegistro`)} AS fecha_registro`,
     sql`nullif(btrim(r.usuarioregistra), '') AS usuario_registra`,
-    sql`nullif(btrim(${refColumna("r", tipo.notas)}::text), '') AS notas`,
-    sql`(lower(coalesce(r.juridicatde, '')) = 'sí') AS j_tde`,
-    sql`(lower(coalesce(r.juridicatme, '')) = 'sí') AS j_tme`,
-    sql`(lower(coalesce(r.juridicatsol, '')) = 'sí') AS j_tsol`,
-    sql`(lower(coalesce(r.juridicatis, '')) = 'sí') AS j_tis`,
+    sql`nullif(${refColumna("r", tipo.notas)}::text, '') AS notas`,
+    marcada("tde"),
+    marcada("tme"),
+    marcada("tsol"),
+    marcada("tis"),
     ...selectCamposExtra,
   ];
 
@@ -53,7 +57,46 @@ export async function cargarFichaRegistro(
     WHERE ${refColumna("r", tipo.pk)} = ${id}
     LIMIT 1`.execute(db);
 
-  const registro = rows[0];
+  return rows[0];
+}
+
+const camposDe = (tipo: DefinicionTipo, registro: Record<string, unknown>): CampoEspecifico[] =>
+  tipo.campos.map((campo, idx) => ({
+    columna: campo.columna,
+    etiqueta: campo.etiqueta,
+    tipo: campo.tipo,
+    valor: (registro[`extra_${idx}`] as string | null | undefined) ?? null,
+  }));
+
+const datosDe = (registro: Record<string, unknown>) => ({
+  asunto: String(registro.asunto ?? ""),
+  fecha: (registro.fecha as string | null | undefined) ?? null,
+  notas: (registro.notas as string | null | undefined) ?? null,
+  juridicas: {
+    tde: Boolean(registro.j_tde),
+    tme: Boolean(registro.j_tme),
+    tsol: Boolean(registro.j_tsol),
+    tis: Boolean(registro.j_tis),
+  },
+});
+
+/** What an edit starts from. Lock the row first. */
+export async function leerRegistroEditable(
+  db: Kysely<Database>,
+  tipo: DefinicionTipo,
+  id: number,
+): Promise<RegistroEditable | null> {
+  const registro = await leerFila(db, tipo, id);
+  return registro ? { ...datosDe(registro), camposEspecificos: camposDe(tipo, registro) } : null;
+}
+
+export async function cargarFichaRegistro(
+  db: Kysely<Database>,
+  tipo: DefinicionTipo,
+  id: number,
+  almacen?: PuertoAlmacenAnexos,
+): Promise<FichaRegistro | null> {
+  const registro = await leerFila(db, tipo, id);
   if (!registro) return null;
 
   const [tipoBdRes, adjuntosRes, relacionesRes] = await Promise.all([
@@ -196,31 +239,16 @@ export async function cargarFichaRegistro(
     documentosAyuda.push({ formulario: doc.formulario, archivo: doc.archivo });
   }
 
-  const camposEspecificos: CampoEspecifico[] = tipo.campos.map((campo, idx) => ({
-    columna: campo.columna,
-    etiqueta: campo.etiqueta,
-    tipo: campo.tipo,
-    valor: (registro[`extra_${idx}`] as string | null | undefined) ?? null,
-  }));
-
   return {
     id: Number(registro.id),
     idTipo: tipo.id,
     tipoNombre: tipoBd?.tiporegistro ?? tipo.nombre,
     tipoAlias: tipoBd?.aliastiporegistro ?? tipo.alias,
-    asunto: String(registro.asunto ?? ""),
-    fecha: (registro.fecha as string | null | undefined) ?? null,
+    ...datosDe(registro),
     etiquetaFecha: tipo.etiquetaFecha,
     fechaRegistro: (registro.fecha_registro as string | null | undefined) ?? null,
     usuarioRegistra: (registro.usuario_registra as string | null | undefined) ?? null,
-    notas: (registro.notas as string | null | undefined) ?? null,
-    juridicas: {
-      tde: Boolean(registro.j_tde),
-      tme: Boolean(registro.j_tme),
-      tsol: Boolean(registro.j_tsol),
-      tis: Boolean(registro.j_tis),
-    },
-    camposEspecificos,
+    camposEspecificos: camposDe(tipo, registro),
     adjuntos,
     relaciones,
     documentosAyuda,

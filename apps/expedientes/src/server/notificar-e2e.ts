@@ -3,23 +3,16 @@ import type { Database } from "./db.js";
 import { familiaDe } from "./e2e.js";
 
 /**
- * PUERTO «aviso de cambio a E2E» — REQUISITO PREVIO DE LA CONVIVENCIA.
+ * PUERTO «aviso de cambio a E2E».
  *
  * Tras confirmar `ExpedienteOperaciones.Registrar` (`classes/ExpedienteOperaciones.cls:569-583`), el
  * legacy llama a `modNotifyChangeE2E.NotifyChange(db, IDExpediente, 0)`
  * (`modules/modNotifyChangeE2E.bas:50-135`). Si el expediente está enlazado a E2E
  * (`E2EEnlacesService.EstaVinculado`), construye el JSON canónico de su familia, calcula su hash
- * FNV-1a32 y lo compara con `TbExpedientes.HashUltimaExportacion`; si difiere o falta, encola una
- * instantánea (`TipoOrigen = 'Auto'`, `IDUsuarioOrigen = 0`) en `TbE2ECola` y escribe
- * `TbExpedientes.HashActual`. El lote nocturno de E2E lee `HashActual` para detectar los cambios.
- *
- * Hay dos adaptadores. El real (`crearAdaptadorAvisoE2E`, `src/server/e2e-exportacion/aviso.ts`) hace lo
- * mismo con el contrato de entrega acordado con SANEAMIENTO: en una transacción propia y serializado con
- * el bloqueo de E2E, registra la fila ya «Enviado», entrega el JSON a la carpeta de entrada de E2E y
- * escribe `HashUltimaExportacion` y `HashActual` de la raíz; se activa con `E2E_CARPETA_ENTRADA`. El del
- * MVP (`adaptadorAvisoMvp`) NO escribe nada: no encola, no calcula el hash y no escribe `HashActual`;
- * contra datos reales, un cambio hecho desde la web no sería detectado por el lote nocturno. Se elige en
- * `buildApp`.
+ * FNV-1a32 y lo compara con `TbExpedientes.HashUltimaExportacion` de la raíz; si difiere o falta, encola
+ * una instantánea (`TipoOrigen = 'Auto'`, `Estado = 'Pendiente'`) en `TbE2ECola` y escribe
+ * `TbExpedientes.HashActual`. El adaptador real (`crearAdaptadorAvisoE2E`,
+ * `src/server/e2e-exportacion/aviso.ts`) hace lo mismo; las pruebas ponen otro.
  *
  * Los avisos de varios expedientes a la vez (Cambiar Tipo) pasan por `avisarPorFamilia`, que calca
  * `NotificarCambioE2EPorFamilia` (`modNotifyChangeE2E.bas:186-248`).
@@ -45,16 +38,6 @@ export type SolicitudAvisoE2E = {
 export interface PuertoAvisoCambioE2E {
   avisar(solicitud: SolicitudAvisoE2E): Promise<void>;
 }
-
-/** Adaptador del MVP: solo deja una traza. NO vale contra datos reales. */
-export const adaptadorAvisoMvp: PuertoAvisoCambioE2E = {
-  async avisar(solicitud) {
-    solicitud.log.info(
-      { expediente: solicitud.expediente },
-      "Aviso a E2E sin enviar: adaptador del MVP, HashActual no se escribe (requisito previo de la convivencia)",
-    );
-  },
-};
 
 /**
  * El `meta.user` del JSON: el usuario de red del sujeto o, si no consta, su nombre (como el usuario de

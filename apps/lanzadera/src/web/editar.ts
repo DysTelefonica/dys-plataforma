@@ -1,9 +1,11 @@
 import {
   type AltaPersona,
+  type BajaVista,
   type DatosEditables,
   normalizarDatos,
   type PermisosMarcados,
 } from "../shared/personas";
+import { fechaLegible } from "./ficha";
 
 /** Lo que se escribe en el formulario de datos: los textos tal cual, sin `null`. */
 export type Formulario = {
@@ -41,6 +43,9 @@ export const hayCambios = (anterior: DatosEditables, f: Formulario): boolean => 
   );
 };
 
+export const preguntaReactivar = (nombre: string) =>
+  `¿Reactivar a ${nombre}? Podrá volver a entrar en la Lanzadera y usar las aplicaciones en las que tenga permisos.`;
+
 /**
  * Lo que se avisa antes de guardar: que otras aplicaciones no cambian el nombre ya guardado y lo que la persona
  * podrá hacer o dejará de poder hacer por los cambios de administración y de activación. Vacío si no cambia
@@ -63,12 +68,22 @@ export function confirmaciones(nombre: string, anterior: DatosEditables, f: Form
   if (f.activado !== anterior.activado) {
     frases.push(
       f.activado
-        ? `¿Reactivar a ${nombre}? Podrá volver a entrar en la Lanzadera y usar las aplicaciones en las que tenga permisos.`
+        ? preguntaReactivar(nombre)
         : `¿Desactivar a ${nombre}? Se cerrarán sus sesiones abiertas y no podrá entrar en la Lanzadera hasta que se la reactive. Mientras se siga usando la Lanzadera de Access, esta persona podría seguir entrando en ella desde algunos equipos.`,
     );
   }
   return frases;
 }
+
+/** Lo que se avisa, además, al reactivar a quien tiene fecha de baja; la fecha se enseña aparte. */
+export const avisosDeBaja = ({ fechaBloqueo }: BajaVista): string[] => [
+  ...(fechaBloqueo
+    ? [
+        `También está bloqueada desde el ${fechaLegible(fechaBloqueo)}: el bloqueo se quita a la vez.`,
+      ]
+    : []),
+  "Al reactivarla, la fecha de baja se quita: volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones.",
+];
 
 /** El formulario de datos vacío: el punto de partida de un alta, sin nada guardado con lo que compararlo. */
 export const formularioVacio: Formulario = {

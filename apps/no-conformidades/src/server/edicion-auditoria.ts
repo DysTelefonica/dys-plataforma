@@ -40,6 +40,7 @@ import {
   ficheroDe,
   partesDe,
   textoDe,
+  titulosDeAuditoria,
 } from "./fichero-proyecto.js";
 import { esDeCalidad } from "./identidad.js";
 import { dia } from "./nc-proyecto.js";
@@ -243,8 +244,7 @@ const anadirDocumento = (
 ) =>
   almacenando(carpeta, db, log, elegido, TABLA_DOCUMENTOS, (almacenar) =>
     conAuditoria(db, id, async (trx, { nombre }) => {
-      const dueno = { de: "auditoria", id } as const;
-      const campos = await comprobarDocumento(trx, dueno, titulo, elegido, 0, TABLA_DOCUMENTOS);
+      const campos = await comprobarDocumento(trx, titulosDeAuditoria(id), titulo, elegido);
       if (!elegido) campos.fichero = MENSAJES_DOCUMENTO.sinFichero;
       if (!elegido || Object.keys(campos).length > 0) return noValida(campos);
       const { rows } = await sql<{ id: number }>`
@@ -371,15 +371,8 @@ export function registrarEdicionAuditoria(
             if (nuevo.toLowerCase() === titulo.trim().toLowerCase()) {
               return noValida({ titulo: MENSAJES_DOCUMENTO.igual });
             }
-            const dueno = { de: "auditoria", id: ids.data.id } as const;
-            const campos = await comprobarDocumento(
-              trx,
-              dueno,
-              nuevo,
-              undefined,
-              id,
-              TABLA_DOCUMENTOS,
-            );
+            const otros = titulosDeAuditoria(ids.data.id);
+            const campos = await comprobarDocumento(trx, otros, nuevo, undefined, id);
             if (campos.titulo) return noValida({ titulo: campos.titulo });
             await sql`UPDATE noconformidades_legacy.tbdocumentosauditorias
               SET documento = ${nuevo} WHERE iddocumento = ${id}`.execute(trx);

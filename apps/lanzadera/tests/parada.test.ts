@@ -12,6 +12,7 @@ const LIMITE = { timeout: 40_000 };
 
 let proceso: ChildProcess;
 let base: string;
+let registro: string;
 
 const puertoLibre = () =>
   new Promise<number>((bien) => {
@@ -21,13 +22,17 @@ const puertoLibre = () =>
     });
   });
 
-beforeEach(async () => {
-  await conBd((db) => sembrar(db, CREDENCIALES));
+/** Arranca el servidor y espera a que conteste. */
+async function arrancar() {
   const puerto = await puertoLibre();
   base = `http://127.0.0.1:${puerto}`;
   proceso = spawn(process.execPath, ["--import", "tsx", "src/server/index.ts"], {
     env: { ...process.env, PORT: String(puerto), SESSION_SECRET, PASE_CLAVES: "" },
-    stdio: "ignore",
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  registro = "";
+  proceso.stdout?.on("data", (trozo) => {
+    registro += trozo;
   });
   await expect
     .poll(
@@ -39,6 +44,11 @@ beforeEach(async () => {
       { timeout: 25_000 },
     )
     .toBe(200);
+}
+
+beforeEach(async () => {
+  await conBd((db) => sembrar(db, CREDENCIALES));
+  await arrancar();
 }, 30_000);
 afterEach(() => {
   proceso.kill("SIGKILL");
@@ -90,6 +100,50 @@ async function peticionEnCurso() {
     },
   };
 }
+
+const linea = (codigo: string) => registro.split("\n").find((l) => l.includes(codigo));
+
+it("al arrancar sin DOMINIO_CORREO se avisa en el registro", LIMITE, async () => {
+  await expect.poll(() => linea("dominio_correo.sin_definir")).toContain('"level":"WARN"');
+});
+
+describe("aplicaciones sin fila en tbaplicaciones, al arrancar", () => {
+  it("si no falta ninguna, no se avisa", LIMITE, async () => {
+    await esperar(1000);
+    expect(registro).not.toContain("aplicaciones.");
+  });
+
+  it("si faltan, se avisa con sus identificadores", LIMITE, async () => {
+    proceso.kill("SIGKILL");
+    await conBd((db) =>
+      sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (5, 6)`.execute(db),
+    );
+    await arrancar();
+    await expect.poll(() => linea("aplicaciones.sin_fila")).toContain('"level":"WARN"');
+    expect(linea("aplicaciones.sin_fila")).toContain("5, 6");
+  });
+
+  it("arranca sin esperar a la consulta y aunque falle, y queda registrado", LIMITE, async () => {
+    proceso.kill("SIGKILL");
+    const renombrar = (de: string, a: string) =>
+      sql`ALTER TABLE ${sql.table(`lanzadera_legacy.${de}`)} RENAME TO ${sql.ref(a)}`;
+    try {
+      await conBd((db) =>
+        db.transaction().execute(async (trx) => {
+          // Con la tabla bloqueada la consulta no termina: el servidor ya contesta. Al soltarla, no existe.
+          await renombrar("tbaplicaciones", "apartada").execute(trx);
+          await arrancar();
+        }),
+      );
+      await expect
+        .poll(() => linea("aplicaciones.sin_comprobar"), { timeout: 5_000 })
+        .toContain('"level":"WARN"');
+      expect((await fetch(`${base}/api/healthz`)).status).toBe(200);
+    } finally {
+      await conBd((db) => renombrar("apartada", "tbaplicaciones").execute(db));
+    }
+  });
+});
 
 // Windows no tiene señales: allí `kill` corta el proceso sin avisarle.
 describe.skipIf(process.platform === "win32")("parada del servidor", () => {

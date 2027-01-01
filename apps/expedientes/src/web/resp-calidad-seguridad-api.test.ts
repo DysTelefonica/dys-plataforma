@@ -61,7 +61,7 @@ describe("anadirResponsableCalidadSeguridad", () => {
         new Response(
           JSON.stringify({
             error:
-              "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+              "Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?",
             requiereConfirmacion: true,
             nombrePrincipalActual: "Tramitadora 01",
           }),
@@ -83,7 +83,7 @@ describe("anadirResponsableCalidadSeguridad", () => {
     expect(confirmacionCambioPrincipal(capturado)).toEqual({
       requiereConfirmacion: true,
       error:
-        "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+        "Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?",
       nombrePrincipalActual: "Tramitadora 01",
     });
   });

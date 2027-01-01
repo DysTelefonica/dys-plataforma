@@ -10,8 +10,8 @@ import { limpiarEstado, SESSION_SECRET, sesionDe, TRAMITADORA } from "./helpers.
 import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
- * Los avisos `request.log.*` de los fallos no fatales (aviso a E2E, último cambio) y la
- * traza del adaptador del MVP deben salir por el logger estructurado, no perderse con `logger: false`.
+ * Los avisos `request.log.*` de los fallos no fatales (aviso a E2E, último cambio)
+ * deben salir por el logger estructurado, no perderse con `logger: false`.
  */
 
 let bd: BdTemporal;
@@ -38,7 +38,7 @@ const alta = () =>
     payload: HITO,
   });
 
-async function crearApp(aviso?: PuertoAvisoCambioE2E) {
+async function crearApp(aviso: PuertoAvisoCambioE2E) {
   return buildApp({
     commit: "test",
     db: bd.db,
@@ -131,19 +131,6 @@ describe("avisos no fatales por el logger estructurado", () => {
       );
       await sql`DROP FUNCTION IF EXISTS expedientes_legacy.uc_fallo()`.execute(bd.db);
     }
-  });
-
-  it("la traza del adaptador del MVP sale por stdout como INFO", async () => {
-    await app.close();
-    app = await crearApp();
-    cookie = await sesionDe(app, TRAMITADORA);
-    stdout.length = 0;
-    const res = await alta();
-    expect(res.statusCode, res.body).toBeLessThan(300);
-    const trazas = eventos(stdout).filter((e) => e.message.startsWith("Aviso a E2E sin enviar"));
-    expect(trazas).toHaveLength(1);
-    expect(trazas[0]?.log.level).toBe("INFO");
-    expect(trazas[0]?.details).toEqual({ expediente: EXP });
   });
 
   it("request.start y request.end salen una sola vez (sin el registro propio de Fastify)", async () => {

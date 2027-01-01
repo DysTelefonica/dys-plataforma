@@ -24,6 +24,8 @@ services:
       # TRUST_PROXY queda sin definir en local (ver README).
       ENTORNO_PRUEBAS: "1"
       APLICACIONES_WEB: ${APLICACIONES_WEB:-}
+      # Dominio que se exige al correo de las personas nuevas. Obligatorio definirlo en una instalación con datos reales.
+      DOMINIO_CORREO: ${DOMINIO_CORREO:-}
       # Base desechable: migrate.js crea también la réplica de lanzadera_legacy (nunca en el PostgreSQL común).
       MIGRAR_REPLICA: "1"
     ports:

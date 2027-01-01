@@ -66,6 +66,8 @@ export const suplantacionHistorialSchema = z.object({
   finalizadaPor: z.enum(["actor", "caducada", "revocada"]).nullable(),
   enCurso: z.boolean(),
   aplicacionesAbiertas: z.array(aplicacionAbiertaSchema),
+  /** Peticiones de escritura que empezaron y de las que no consta la respuesta. */
+  escriturasSinResultado: z.number().int(),
 });
 export type SuplantacionHistorial = z.infer<typeof suplantacionHistorialSchema>;
 

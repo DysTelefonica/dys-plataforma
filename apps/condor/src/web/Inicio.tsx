@@ -28,7 +28,7 @@ function Tarjeta({ entrada }: { entrada: Entrada }) {
   );
 }
 
-/** Home screen: orientation banner and role-filtered cards for the upcoming Condor sections. */
+/** Home screen: orientation banner and role-filtered cards for the Condor sections. */
 export function Inicio({ me }: { me: Me }) {
   const secciones = seccionesParaRol(me.rol);
 
@@ -36,8 +36,8 @@ export function Inicio({ me }: { me: Me }) {
     <>
       <h1>Inicio</h1>
       <p className="intro">
-        Bienvenido a Condor, {me.nombre}. Desde aquí podrá consultar solicitudes, peticiones a
-        subcontratistas y consultas de seguimiento a medida que se activen las pantallas de trabajo.
+        Bienvenido a Condor, {me.nombre}. Ya puede consultar las solicitudes y las peticiones de
+        sub-suministradores. Las demás secciones se activarán de forma progresiva.
       </p>
       <section className="area" aria-labelledby="area-gestion">
         <h2 id="area-gestion">Gestión de Condor</h2>
