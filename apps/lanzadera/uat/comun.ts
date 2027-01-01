@@ -248,11 +248,11 @@ export const guardados = (...cuales: Permiso[]) => ({
   EsUsuarioCalidadAvisos: cuales.includes("EsUsuarioCalidadAvisos") ? "Sí" : "No",
 });
 
-/** La lista «Tus aplicaciones» del menú lateral: la que sigue a su título. */
+/** La lista «Sus aplicaciones» del menú lateral: la que sigue a su título. */
 export const aplicacionesAbiertas = (p: Page) =>
   menu(p)
     .locator("p.eyebrow")
-    .filter({ hasText: /^Tus aplicaciones$/ })
+    .filter({ hasText: /^Sus aplicaciones$/ })
     .locator("xpath=following-sibling::ul[1]");
 /** La lista «Otras aplicaciones»: las que la persona no puede abrir. */
 export const aplicacionesCerradas = (p: Page) =>

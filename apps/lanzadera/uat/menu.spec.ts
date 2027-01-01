@@ -187,7 +187,7 @@ caso("UAT-08", async ({ browser }) => {
   const elementos = panel(pagina).locator(".apps-item");
   await expect(elementos.first()).toContainText("Inicio de la Lanzadera");
   await expect(elementos.first()).toHaveAttribute("href", "/");
-  await expect(panel(pagina).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  await expect(panel(pagina).getByText("Sus aplicaciones", { exact: true })).toBeVisible();
   // Primero las que tienen web, como enlaces; después las de Access, como texto con su nota y sin enlace.
   const enlaces = panel(pagina).locator("ul a.apps-item");
   await expect(enlaces).toHaveCount(2);
@@ -211,7 +211,7 @@ caso("UAT-08", async ({ browser }) => {
 
   // El menú lateral no cambia: sus secciones siguen siendo las aplicaciones.
   await pagina.goBack();
-  await expect(menu(pagina).getByText("Tus aplicaciones")).toBeVisible();
+  await expect(menu(pagina).getByText("Sus aplicaciones")).toBeVisible();
   await expect(menu(pagina).getByRole("link", { name: /Expedientes/ })).toBeVisible();
   await expect(menu(pagina).locator(".apps-item")).toHaveCount(0);
 });
@@ -298,7 +298,7 @@ caso("UAT-10", async ({ browser }) => {
 caso("UAT-11", async ({ browser }) => {
   const { pagina } = await entrar(browser, "ADMIN", tramita);
   await cambio(pagina).click();
-  await expect(panel(pagina).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  await expect(panel(pagina).getByText("Sus aplicaciones", { exact: true })).toBeVisible();
   await pagina.keyboard.press("Escape");
 
   const inicio = { sujetoId: persona("PERSONA").id, motivo: "Comprobar su botón", minutos: 15 };
@@ -310,7 +310,7 @@ caso("UAT-11", async ({ browser }) => {
   await pagina.reload();
   await cambio(pagina).click();
   await expect(panel(pagina).getByRole("link", { name: "Inicio de la Lanzadera" })).toBeVisible();
-  await expect(panel(pagina).getByText("Tus aplicaciones")).toHaveCount(0);
+  await expect(panel(pagina).getByText("Sus aplicaciones")).toHaveCount(0);
   await expect(panel(pagina).locator("ul")).toHaveCount(0);
   await captura(pagina, "UAT-11");
 
@@ -322,5 +322,5 @@ caso("UAT-11", async ({ browser }) => {
   await pagina.keyboard.press("Escape");
   await expect(pagina.getByRole("dialog")).toHaveCount(0);
   await cambio(pagina).click();
-  await expect(panel(pagina).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  await expect(panel(pagina).getByText("Sus aplicaciones", { exact: true })).toBeVisible();
 });

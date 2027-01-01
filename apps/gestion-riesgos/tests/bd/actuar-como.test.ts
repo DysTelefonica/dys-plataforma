@@ -78,6 +78,19 @@ const RIESGO = {
   fechaDetectado: "2026-12-20",
 };
 
+const FICHA_RIESGO = {
+  ...RIESGO,
+  entidadDetecta: "Persona",
+  detectadoPor: tecnico1.nombre,
+  origen: "Ejecución",
+  codRiesgoBiblioteca: "BIB-002",
+  plazo: "Medio",
+  coste: "Medio",
+  calidad: "Medio",
+  vulnerabilidad: "Medio",
+  mitigacion: "Reducir",
+};
+
 it.each([
   [
     "la edición de un proyecto",
@@ -107,24 +120,8 @@ it.each([
     201,
     { ...RIESGO, trasladar: "Sí", codRiesgoBiblioteca: "BIB-001" },
   ],
-  [
-    "el alta de un riesgo",
-    "POST",
-    "/api/gestiones/1/riesgos",
-    201,
-    {
-      ...RIESGO,
-      entidadDetecta: "Persona",
-      detectadoPor: tecnico1.nombre,
-      origen: "Ejecución",
-      codRiesgoBiblioteca: "BIB-002",
-      plazo: "Medio",
-      coste: "Medio",
-      calidad: "Medio",
-      vulnerabilidad: "Medio",
-      mitigacion: "Reducir",
-    },
-  ],
+  ["el alta de un riesgo", "POST", "/api/gestiones/1/riesgos", 201, FICHA_RIESGO],
+  ["la edición de un riesgo", "PUT", "/api/gestiones/1/riesgos/5", 200, FICHA_RIESGO],
 ] as const)(
   "%s: actuando y confirmada se guarda y se audita; sin confirmar o viendo, no cambia nada",
   async (_caso, method, url, estado, payload) => {

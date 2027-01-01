@@ -90,7 +90,7 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
     <Dialogo
       icono="eye"
       titulo={`Ver como ${persona.nombre}`}
-      descripcion="Verás Lanzadera exactamente como la ve esa persona, para reproducir lo que te cuenta."
+      descripcion="Verá la Lanzadera exactamente como la ve esa persona, para reproducir lo que le cuenta."
       onCerrar={onCerrar}
     >
       <FormularioMotivo
@@ -129,15 +129,15 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
               </label>
             ))}
           </div>
-          <p className="hint">La sesión termina sola al agotarse el tiempo. Puedes salir antes.</p>
+          <p className="hint">La sesión termina sola al agotarse el tiempo. Puede salir antes.</p>
         </fieldset>
         <div className="note" style={{ marginTop: 14 }}>
           <Icon nombre="lock" />
           <div>
-            <b>Solo lectura · quedará registrado con tu usuario</b>
+            <b>Solo lectura · quedará registrado con su usuario</b>
             <br />
-            No podrás modificar nada ni aprobar solicitudes. Un aviso fijo te recordará en todo
-            momento que estás en esta vista.
+            No podrá modificar nada ni aprobar solicitudes. Un aviso fijo le recordará en todo
+            momento que está en esta vista.
           </div>
         </div>
       </FormularioMotivo>

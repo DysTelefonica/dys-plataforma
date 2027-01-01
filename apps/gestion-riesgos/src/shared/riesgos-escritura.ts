@@ -203,6 +203,15 @@ const idRiesgoPrincipalInputSchema = z.preprocess((val) => {
   .positive("El identificador del riesgo principal no es válido.")
   .nullable());
 
+/** The legacy compares text ignoring case (`Option Compare Database`): keeps the listed form. */
+const valorDeLista = <T extends z.ZodType>(valores: readonly string[], esquema: T) =>
+  z.preprocess((dato) => {
+    if (typeof dato !== "string") return dato;
+    const texto = dato.trim().toLowerCase();
+    return valores.find((v) => v.toLowerCase() === texto) ?? dato;
+  }, esquema);
+const nivelRecibidoSchema = valorDeLista(NIVELES_IMPACTO, nivelImpactoSchema);
+
 export const crearRiesgoBodySchema = z.object({
   descripcion: z.string().trim().max(4000).optional().default(""),
   causaRaiz: z.string().trim().max(4000).nullable().optional(),
@@ -210,16 +219,19 @@ export const crearRiesgoBodySchema = z.object({
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "La fecha de detección debe tener formato AAAA-MM-DD."),
-  entidadDetecta: entidadDetectaSchema,
+  entidadDetecta: valorDeLista(ENTIDADES_DETECTA, entidadDetectaSchema),
   detectadoPor: z.string().trim().min(1, "Debe indicar quién detecta el riesgo.").max(255),
-  origen: origenRiesgoSchema,
+  origen: valorDeLista(ORIGENES_RIESGO, origenRiesgoSchema),
   codRiesgoBiblioteca: z.string().trim().max(255).nullable().optional(),
   idRiesgoPrincipal: idRiesgoPrincipalInputSchema.optional().default(null),
-  plazo: nivelImpactoSchema,
-  coste: nivelImpactoSchema,
-  calidad: nivelImpactoSchema,
-  vulnerabilidad: nivelImpactoSchema,
-  mitigacion: z.string().trim().min(1, "La estrategia de mitigación es obligatoria.").max(15),
+  plazo: nivelRecibidoSchema,
+  coste: nivelRecibidoSchema,
+  calidad: nivelRecibidoSchema,
+  vulnerabilidad: nivelRecibidoSchema,
+  mitigacion: valorDeLista(
+    ESTRATEGIAS_MITIGACION.map((e) => e.valor),
+    z.string().trim().min(1, "La estrategia de mitigación es obligatoria.").max(15),
+  ),
   priorizacion: priorizacionInputSchema.optional().default(null),
 });
 export type CrearRiesgoBody = z.infer<typeof crearRiesgoBodySchema>;

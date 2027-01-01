@@ -1,9 +1,28 @@
 import { type Kysely, sql } from "kysely";
-import type { FichaPersona, PermisosLectura, PersonaSinCuenta } from "../shared/personas.js";
+import {
+  type FichaPersona,
+  obligatoriosQueFaltan,
+  type PermisosLectura,
+  type PersonaSinCuenta,
+} from "../shared/personas.js";
 import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import type { Database } from "./db.js";
+import {
+  actualizarFila,
+  bloquearEdiciones,
+  CAMBIADOS,
+  cambiosAlReactivar,
+  datosDeFila,
+  filaDe,
+  rechazoDeCampos,
+} from "./edicion-personas.js";
 import { type Cuenta, fichaDe, perfilDe } from "./ficha.js";
 import { esSi, filaActiva } from "./permisos-legacy.js";
+import { Rechazo } from "./permisos-personas.js";
+
+const YA_TIENE_CUENTA =
+  "Esa persona ya tiene cuenta en la web: búsquela de nuevo en la lista y reactívela desde su ficha.";
+const YA_ACTIVA = "Esa persona ya está activa: no hay nada que reactivar.";
 
 /** Sin cuenta en la web: ningún correo de `lanzadera.usuarios` coincide, sin contar mayúsculas ni espacios. */
 const SIN_CUENTA = sql`NOT EXISTS (
@@ -68,6 +87,45 @@ export async function fichaSinCuenta(
 ): Promise<FichaPersona | null> {
   const cuenta = await cuentaDeAccess(db, id);
   return cuenta && fichaDe(db, cuenta);
+}
+
+/**
+ * Reactiva en el Access a una persona sin cuenta en la web, con las reglas de `editarPersona`: los mismos bloqueos en el
+ * mismo orden y los mismos cambios. Si algo de la ficha que se mostró (`vista`) ya no es así, no escribe nada. Va dentro
+ * de la transacción de quien llama y anota en ella lo que había.
+ */
+export async function reactivarSinCuenta(
+  trx: Kysely<Database>,
+  p: { momento: Date; actorId: number; actorCorreo: string; id: number; vista: FichaPersona },
+): Promise<void> {
+  await bloquearEdiciones(trx);
+  const { rows } = await sql<{ correousuario: string }>`
+    SELECT correousuario FROM lanzadera_legacy.tbusuariosaplicaciones WHERE id = ${p.id}`.execute(
+    trx,
+  );
+  if (!rows[0]) throw new Rechazo(404, "La persona no existe.");
+  const fila = await filaDe(trx, rows[0].correousuario, true);
+  // Con la fila ya bloqueada: el registro de una persona espera al mismo bloqueo.
+  if (!(await cuentaDeAccess(trx, p.id))) throw new Rechazo(409, YA_TIENE_CUENTA);
+  if (filaActiva(fila)) throw new Rechazo(409, YA_ACTIVA);
+  const actual = await fichaDe(trx, { email: fila.correousuario, nombre: "" });
+  if ((Object.keys(actual) as (keyof FichaPersona)[]).some((c) => actual[c] !== p.vista[c])) {
+    throw new Rechazo(409, CAMBIADOS);
+  }
+  const faltan = obligatoriosQueFaltan(datosDeFila(fila));
+  if (Object.keys(faltan).length > 0) throw rechazoDeCampos(400, faltan);
+
+  await actualizarFila(trx, fila, cambiosAlReactivar(fila), p.actorCorreo);
+  await trx
+    .insertInto("auditoria_personas_access")
+    .values({
+      momento: p.momento,
+      actor_id: p.actorId,
+      accion: "persona_activada",
+      id_access: p.id,
+      detalle: { anterior: fila.acceso },
+    })
+    .execute();
 }
 
 /**

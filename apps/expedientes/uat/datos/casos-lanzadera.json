@@ -52,7 +52,7 @@
     "pasos": [
       "Entra en la Lanzadera de prueba como una persona sin permisos de Expedientes y ábrelo."
     ],
-    "esperado": "Se lee «No has podido entrar en Expedientes» y «No tienes acceso a Expedientes.», con un enlace para volver a la Lanzadera.",
+    "esperado": "Se lee «No ha podido entrar en Expedientes» y «No tiene acceso a Expedientes.», con un enlace para volver a la Lanzadera.",
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
@@ -82,7 +82,7 @@
       "Termina la suplantación en la Lanzadera y vuelve a la página pasado un minuto.",
       "Pulsa «Recargar» en el aviso."
     ],
-    "esperado": "Aparece el aviso «Ahora estás en Expedientes como…» y el título sigue escrito; la página solo se recarga al pulsar el botón, y entonces muestra a la administradora.",
+    "esperado": "Aparece el aviso «Ahora está en Expedientes como…» y el título sigue escrito; la página solo se recarga al pulsar el botón, y entonces muestra a la administradora.",
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
@@ -97,7 +97,7 @@
       "Cierra la sesión en la Lanzadera desde otra pestaña.",
       "Pulsa «Registrar»."
     ],
-    "esperado": "Aparece «La sesión ha caducado. Copia lo que no hayas guardado y recarga la página.» y el título sigue escrito.",
+    "esperado": "Aparece «La sesión ha caducado. Copie lo que no haya guardado y recargue la página.» y el título sigue escrito.",
     "ref": "Plan de la entrada por la Lanzadera (T9) · src/server/identidad/lanzadera/index.ts · src/web/AvisoSesion.tsx"
   },
   {
@@ -179,13 +179,13 @@
     "titulo": "El botón de aplicaciones enseña las aplicaciones y lleva a ellas",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO abre Expedientes y pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y «Tus aplicaciones» con Expedientes marcada como abierta, y al elegir otra va a esa aplicación.",
+    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO abre Expedientes y pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y «Sus aplicaciones» con Expedientes marcada como abierta, y al elegir otra va a esa aplicación.",
     "pasos": [
       "Entra en la Lanzadera de prueba como técnico y abre Expedientes.",
       "Pulsa el botón de la cabecera.",
       "Elige «No Conformidades»."
     ],
-    "esperado": "Antes de pulsar no hay «Volver a la Lanzadera» ni marca enlazada, y el botón dice «Expedientes». El panel muestra «Inicio de la Lanzadera», «Tus aplicaciones», «Expedientes» con «Abierta», «No Conformidades» como enlace y «Riesgos» con «En Access» y sin enlace. El menú lateral no cambia. Elegir «No Conformidades» abre otra página, no cambia la pantalla por dentro.",
+    "esperado": "Antes de pulsar no hay «Volver a la Lanzadera» ni marca enlazada, y el botón dice «Expedientes». El panel muestra «Inicio de la Lanzadera», «Sus aplicaciones», «Expedientes» con «Abierta», «No Conformidades» como enlace y «Riesgos» con «En Access» y sin enlace. El menú lateral no cambia. Elegir «No Conformidades» abre otra página, no cambia la pantalla por dentro.",
     "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
   },
   {
