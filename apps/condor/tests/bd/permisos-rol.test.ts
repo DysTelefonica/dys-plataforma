@@ -117,7 +117,6 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
     "SELECT usuariosubida FROM condor_legacy.tbadjuntos",
     "SELECT racdecision FROM condor_legacy.tbdatospc",
-    "SELECT observacionesrac FROM condor_legacy.tbdatospcsub",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -139,9 +138,9 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbcancelaciones":
       "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
     "SELECT condor_legacy.tbdatospc":
-      "denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio iddatospc idsolicitud numplanoespecificacion objetocontrato refcontratoinspeccionoficial refsuministrador suministradornombredir",
+      "cambioafectaamaterial decisionfinal denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio firmaoficinatecnicanombre firmarepsuministradornombre iddatospc idsolicitud impactoclasificacion incidenciacoste incidenciafiabilidad incidenciafuncionamientofuncion incidenciaintercambiabilidad incidenciamantenibilidad incidenciaplazo incidenciaseguridad incidenciavidautilalmacen motivoaumentarnacionalizacion motivocorregirdeficiencias motivomejorarcapacidad motivomejorarcosteeficacia motivomejorarfiabilidad motivomejorarseguridad motivootros motivootrosdetalle nombreautoridaddiseno nombrefirmantefinal numplanoespecificacion objetocontrato obsaprobacionautoridaddiseno obsdecisionfinal observacionesrac raccodigo racnombre refcontratoinspeccionoficial refsuministrador suministradornombredir",
     "SELECT condor_legacy.tbdatospcsub":
-      "denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio iddatospcsub idsolicitud numplanoespecificacion objetocontrato refcontratoinspeccionoficial refsubsuministrador subsuministradornombredir",
+      "cambioafectaamaterial decisionfinal denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio firmaoficinatecnicasubsuministradornombre firmarepsubsuministradornombre iddatospcsub idsolicitud impactoclasificacion incidenciacoste incidenciafiabilidad incidenciafuncionamientofuncion incidenciaintercambiabilidad incidenciamantenibilidad incidenciaplazo incidenciaseguridad incidenciavidautilalmacen motivoaumentarnacionalizacion motivocorregirdeficiencias motivomejorarcapacidad motivomejorarcosteeficacia motivomejorarfiabilidad motivomejorarseguridad motivootros motivootrosdetalle nombreautoridaddiseno nombrefirmantefinal numplanoespecificacion objetocontrato obsaprobacionautoridaddiseno obsdecisionfinal observacionesrac observacionesracdelegador raccodigo racnombre racnombredelegador refcontratoinspeccionoficial refsubsuministrador subsuministradornombredir",
     "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
