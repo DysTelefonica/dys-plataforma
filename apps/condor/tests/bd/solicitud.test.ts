@@ -251,7 +251,12 @@ it("ni los textos del rechazo ni un registro de cambios ilegible llegan al regis
   app = await buildApp(config(), { logger: registro, db: createDb<Database>(bd.url, registro) });
   await poner(3, "RECHAZADO", "centinela-1");
   await rechazar(-1, "2026-12-30", "centinela-2", '{"centinela-3');
-  expect((await resumen(1003)).motivoRechazo).toBe("centinela-2");
+  // The Access does not offer it here; the web does, to say that it cannot be read.
+  expect(await resumen(1003)).toMatchObject({
+    motivoRechazo: "centinela-2",
+    verCambiosRechazo: true,
+  });
+  expect(await cambios()).toEqual({ ilegible: true, nuevos: [] });
   await poner(4, "RECHAZADO", "centinela-1");
   expect(await cambios()).toEqual({ ilegible: true, nuevos: [] });
   await rechazar(-1, "2026-12-31", null, conCambio("centinela-4"));
