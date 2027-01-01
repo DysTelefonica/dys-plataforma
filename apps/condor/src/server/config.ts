@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { z } from "zod";
 
 const parseJson = (value: string, ctx: z.RefinementCtx): unknown => {
@@ -80,8 +81,8 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Optional: without it, the server starts normally but impersonation is rejected. */
   databaseUrl: string | undefined;
-  /** Optional: without it, documents cannot be downloaded. */
-  anexosRaiz: string | undefined;
+  /** Folder of the documents. Optional: without it, they cannot be downloaded. */
+  anexosCarpeta: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -93,7 +94,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
-    anexosRaiz: e.ANEXOS_FS_RAIZ,
+    anexosCarpeta: e.ANEXOS_FS_RAIZ && join(e.ANEXOS_FS_RAIZ, "ANEXOS"),
   };
 }
 

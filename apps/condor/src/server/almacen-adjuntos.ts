@@ -19,14 +19,14 @@ const RESERVADO = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\..*)?$/i;
 /** The port refuses any other name that is not a plain file name, and does not follow links. */
 async function leer(almacen: AlmacenAdjuntos, fichero: string) {
   if (RESERVADO.test(fichero)) throw new ErrorAlmacenAnexos("clave-invalida", "Reserved name.");
-  return almacen.leer(`ANEXOS/${fichero}`);
+  return almacen.leer(fichero);
 }
 
 /** RFC 5987: everything outside `attr-char` is encoded, so no name can break the header. */
 const codificar = (nombre: string) =>
   encodeURIComponent(nombre).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 
-/** Sends a document of the only folder of Condor, `ANEXOS` (`Entorno.cls:316` at 26be0a2), always as a download. */
+/** Sends a document of the only folder of Condor (`Entorno.cls:316` at 26be0a2), always as a download. */
 export async function descargar(
   reply: FastifyReply,
   almacen: AlmacenAdjuntos | undefined,

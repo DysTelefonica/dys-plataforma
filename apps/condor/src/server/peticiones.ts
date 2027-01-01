@@ -154,7 +154,7 @@ async function leerDocumento(
   if (!rows[0]) return { error: NO_ENCONTRADA };
   const { conExpediente, nombre } = rows[0];
   if (!conExpediente) return { error: SIN_EXPEDIENTE };
-  return nombre === null ? { error: SIN_DOCUMENTO } : { nombre };
+  return nombre ? { nombre } : { error: SIN_DOCUMENTO };
 }
 
 /** `GET /api/peticiones`, its filter options, one record and its document: every Condor role sees all of them, also a Técnico. */
