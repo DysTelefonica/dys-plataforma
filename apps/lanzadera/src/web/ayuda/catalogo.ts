@@ -38,7 +38,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     pasos: [
       "Inicie sesión con su correo electrónico y su contraseña. Si es la primera vez, elija antes su contraseña con el enlace de acceso que le haya hecho llegar quien administra la Lanzadera.",
       "En «Inicio» verá una tarjeta por cada una de sus aplicaciones. Pulse el nombre de una para abrirla; las que no tienen enlace todavía no se abren desde la Lanzadera.",
-      "Para moverse, use el menú lateral: «Tus aplicaciones», «Mi cuenta» y, si administra la Lanzadera, «Administración».",
+      "Para moverse, use el menú lateral: «Sus aplicaciones», «Mi cuenta» y, si administra la Lanzadera, «Administración».",
       "Pulse el botón de la interrogación de la cabecera, o la tecla «?», para ver la ayuda de la pantalla abierta. «Abrir Centro de Ayuda completo» o la entrada «Ayuda» del menú muestran todos los artículos.",
       "Al terminar, pulse «Cerrar sesión» en la cabecera, junto a su nombre.",
     ],
@@ -50,7 +50,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/App.tsx": "a1cd86909588",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/web/Layout.tsx": "9c04ef4649af",
-      "src/web/Lateral.tsx": "beb44f48baf5",
+      "src/web/Lateral.tsx": "d9be38226a11",
     },
   },
   {
@@ -68,7 +68,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Perfil.tsx": "bf25a45f1558",
-      "src/web/SinAcceso.tsx": "39ed1ba63aa7",
+      "src/web/SinAcceso.tsx": "2d9e0d015a91",
       "src/web/ficha.ts": "3f688420aefc",
       "src/server/menu.ts": "0401423402a1",
     },
@@ -229,12 +229,12 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para cerrar el panel sin elegir, pulse la tecla Escape o haga clic fuera.",
     ],
     contenido: [
-      "El menú lateral tiene «Tus aplicaciones» (con «Inicio» y una entrada por aplicación), «Otras aplicaciones» (las que no puede abrir, con «Sin acceso»), «Mi cuenta» y, solo para el administrador global, «Administración». Debajo, una leyenda explica los símbolos: rojo, tareas urgentes; «Ej.», número de ejemplo; reloj, datos en caché; aviso, sin contadores pero se puede abrir; candado, sin acceso.",
+      "El menú lateral tiene «Sus aplicaciones» (con «Inicio» y una entrada por aplicación), «Otras aplicaciones» (las que no puede abrir, con «Sin acceso»), «Mi cuenta» y, solo para el administrador global, «Administración». Debajo, una leyenda explica los símbolos: rojo, tareas urgentes; «Ej.», número de ejemplo; reloj, datos en caché; aviso, sin contadores pero se puede abrir; candado, sin acceso.",
       "El número junto a una aplicación son sus pendientes. Con «Ej.» es de demostración y no suma en «Inicio». Con un guion, los contadores no están disponibles, y la aplicación se puede abrir igualmente.",
       "Una aplicación que esta instalación todavía no tiene dada de alta no aparece en el menú, tampoco para el administrador global.",
     ],
     revisado: {
-      "src/web/Lateral.tsx": "beb44f48baf5",
+      "src/web/Lateral.tsx": "d9be38226a11",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/menu.ts": "0401423402a1",
     },
@@ -361,7 +361,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
+      "src/web/Personas.tsx": "775d54be78de",
       "src/web/PersonasSinCuenta.tsx": "f5630c72f45a",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
@@ -389,7 +389,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
+      "src/web/Personas.tsx": "775d54be78de",
       "src/web/editar.ts": "919484ad4d1a",
       "src/shared/personas.ts": "4a19a210dd40",
     },
@@ -426,7 +426,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
+      "src/web/Personas.tsx": "775d54be78de",
       "src/web/ReactivarConBaja.tsx": "c07ff1b0668d",
       "src/web/editar.ts": "919484ad4d1a",
       "src/web/ficha.ts": "3f688420aefc",
@@ -462,7 +462,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
+      "src/web/Personas.tsx": "775d54be78de",
       "src/web/PermisosLectura.tsx": "6f35868b00d4",
       "src/web/personas-lista.ts": "285200551a89",
       "src/server/rutas-personas.ts": "500df6e8661d",
@@ -489,7 +489,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
+      "src/web/Personas.tsx": "775d54be78de",
       "src/server/enlaces.ts": "c290bf98fdcc",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -516,7 +516,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Escriba el motivo (al menos 10 caracteres) y elija la «Duración máxima»: 15, 30 o 60 minutos. Puede partir de uno de los motivos frecuentes.",
       "Pulse «Empezar a ver como …». Verá la Lanzadera tal como la ve esa persona, con una franja fija que indica a quién está viendo, el motivo, «Solo lectura» y el tiempo que queda.",
       "Para actuar en su nombre, pulse «Actuar como …» en la franja, escriba el segundo motivo, también de al menos 10 caracteres, y pulse «Empezar a actuar como …».",
-      "Para terminar, pulse «Salir». El resumen «Has salido de la vista de …» tiene «Volver a las personas» y «Ver el historial».",
+      "Para terminar, pulse «Salir». El resumen «Ha salido de la vista de …» tiene «Volver a las personas» y «Ver el historial».",
     ],
     contenido: [
       "«Ver como» es de solo lectura: no se puede modificar nada y la franja no se puede cerrar. En «Actuar como», cada cambio queda registrado como hecho por usted actuando como esa persona, y ella recibe un aviso.",
@@ -524,12 +524,12 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "0df5f7af91cd",
-      "src/web/Banner.tsx": "fd53d111880f",
-      "src/web/DialogoSalida.tsx": "0e162e5d3469",
-      "src/web/FormularioMotivo.tsx": "d55eb716980a",
-      "src/web/SoloLectura.tsx": "a496373bf5fd",
-      "src/server/rutas-suplantacion.ts": "bbc6dc33ccf5",
+      "src/web/Personas.tsx": "775d54be78de",
+      "src/web/Banner.tsx": "cf15324a657b",
+      "src/web/DialogoSalida.tsx": "286995a8fc18",
+      "src/web/FormularioMotivo.tsx": "031f78af4a0e",
+      "src/web/SoloLectura.tsx": "3ebfd6ce3fc6",
+      "src/server/rutas-suplantacion.ts": "f9a9bb947a0d",
     },
   },
   {
@@ -558,7 +558,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Historial.tsx": "467f03be517a",
-      "src/server/rutas-suplantacion.ts": "bbc6dc33ccf5",
+      "src/server/rutas-suplantacion.ts": "f9a9bb947a0d",
     },
   },
   {
