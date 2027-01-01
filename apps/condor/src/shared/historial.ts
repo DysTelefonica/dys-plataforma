@@ -1,3 +1,5 @@
+import type { CambiosRechazo } from "./rechazo.js";
+
 export type DetalleEstado = {
   /** Last time it entered and left the state. Null without a record, as in the first state. */
   inicio: string | null;
@@ -10,6 +12,8 @@ export type DetalleEstado = {
 export type EstadoHistorial = {
   id: number;
   nombre: string;
+  /** The one in the catalog; null if it has none. For the current state, show the one of the summary. */
+  descripcion: string | null;
   /** Total of every visit; 0 if never visited. */
   minutos: number;
   /** Only for the states before the current one. */
@@ -22,6 +26,11 @@ export type RechazoCalidad = {
   autor: string | null;
   motivo: string | null;
   comentarios: string | null;
+  /**
+   * Its own changes; the Access only shows those of the last rejection (D-CON-48). Null if none was recorded.
+   * With `ilegible`, there is a record that cannot be read. Without fields, they all went back to their value.
+   */
+  cambios: CambiosRechazo | null;
 };
 
 export type EnvioRac = {

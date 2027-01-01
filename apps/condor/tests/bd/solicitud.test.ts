@@ -221,7 +221,7 @@ it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rech
   await rechazar(-1, null, null, conCambio("Sin fecha"));
   for (const pase of [admin, calidad, tecnico])
     expect(await cambios(pase())).toEqual({ ilegible: false, nuevos: ["P-2"] });
-  // If the last one has none, the ones of the previous rejection are not shown.
+  // If the last one has none it is empty, as in the Access; the previous ones are in the history (D-CON-48).
   await rechazar(0, "2026-12-21", null);
   expect((await cambios()).nuevos).toEqual([]);
   expect((await resumen(1003)).verCambiosRechazo).toBe(true);
@@ -310,16 +310,22 @@ it("[CON-009/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es
   await comprobar();
 });
 
-it("[CON-009/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, y nula si no la hay", async () => {
+it("[CON-009/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, nula si no la hay, y solo Aprobada y Rechazada llevan aviso", async () => {
   await poner(2, "PENDIENTE");
   expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });
   await describir();
   // What counts is the review of the solicitud, not the active rejection.
   await rechazar(-1, "2026-12-30", null, conCambio("P-2"));
+  const avisos = new Map([
+    [8, { titulo: null, texto: "Solicitud cerrada." }],
+    [9, { titulo: null, texto: "CONDOR RECHAZADO." }],
+  ]);
   for (const estado of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
     await poner(estado, estado === 3 || estado === 4 ? "PENDIENTE" : "RECHAZADO");
-    const delCatalogo = { descripcionEstado: `<b>Catálogo</b> ${estado}`, avisoEstado: null };
-    expect(await descripcion()).toEqual(delCatalogo);
+    expect(await descripcion()).toEqual({
+      descripcionEstado: `<b>Catálogo</b> ${estado}`,
+      avisoEstado: avisos.get(estado) ?? null,
+    });
   }
   await poner(99, "RECHAZADO");
   expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });

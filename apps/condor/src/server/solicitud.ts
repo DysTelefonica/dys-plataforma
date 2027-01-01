@@ -4,7 +4,7 @@ import type { ResumenSolicitud } from "../shared/solicitud.js";
 import { NOMBRE_TIPO, numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
 import { leerCambios } from "./rechazo.js";
-import { RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
+import { APROBADA, RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
 
 export const ID_NO_VALIDO = "El número de solicitud no es válido.";
 export const NO_ENCONTRADA = "No se ha encontrado la solicitud.";
@@ -74,15 +74,22 @@ function ofrecerCambios(datos: DatosRechazo) {
 }
 
 type EstadoActual = {
+  idEstado: number;
   descripcion: string | null;
   /** Rejected by Calidad, in Desarrollo Técnico or already back in Modificación. */
   enCorreccion: boolean;
   enSubsanacion: boolean;
 };
 
+/** `WorkflowServicio.cls:265` and `:268` at 26be0a2. */
+const AVISOS_FINALES = new Map([
+  [RECHAZADA, "CONDOR RECHAZADO."],
+  [APROBADA, "Solicitud cerrada."],
+]);
+
 /** Texts of `WorkflowServicio.cls:161-229` at 26be0a2, without its HTML. */
 function describirEstado(
-  { descripcion, enCorreccion, enSubsanacion }: EstadoActual,
+  { idEstado, descripcion, enCorreccion, enSubsanacion }: EstadoActual,
   hayCambios: boolean,
   esTecnico: boolean,
 ): Pick<ResumenSolicitud, "descripcionEstado" | "avisoEstado"> {
@@ -95,11 +102,14 @@ function describirEstado(
       },
     };
   }
-  if (!enCorreccion) return { descripcionEstado: descripcion, avisoEstado: null };
-  const conAviso = (titulo: string, texto: string) => ({
+  const conAviso = (titulo: string | null, texto: string) => ({
     descripcionEstado: descripcion,
     avisoEstado: { titulo, texto },
   });
+  if (!enCorreccion) {
+    const final = AVISOS_FINALES.get(idEstado);
+    return final ? conAviso(null, final) : { descripcionEstado: descripcion, avisoEstado: null };
+  }
   if (hayCambios) {
     return conAviso(
       "Cambios detectados:",
@@ -129,7 +139,7 @@ async function leerResumen(
       to_char(s.fechacreacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "fechaCreacion",
       s.usuariocreacion AS "creadaPor",
       ${DECISION_CALIDAD} AS "decisionCalidad", ${MOTIVO_RECHAZO} AS "motivoRechazo",
-      ${DATOS_RECHAZO}, est.descripcion,
+      ${DATOS_RECHAZO}, est.descripcion, s.idestadointerno AS "idEstado",
       (s.idestadointerno = ${MODIFICACION} AND ${CON_RECHAZO}) AS "enSubsanacion",
       CASE WHEN s.idncasociada > 0 THEN json_build_object('id', s.idncasociada, 'codigo',
         (SELECT nc.codigonoconformidad FROM noconformidades_legacy.tbnoconformidades nc
@@ -151,14 +161,14 @@ async function leerResumen(
         WHERE p.idsolicitud = s.idsolicitud) AS "idPeticion"
     ${desdeSolicitud(id)}`.execute(db);
   if (!rows[0]) return undefined;
-  const { descripcion, enSubsanacion, ...resto } = rows[0];
+  const { idEstado, descripcion, enSubsanacion, ...resto } = rows[0];
   const { enCorreccion, trasDesarrollo, cambiosTecnico, ...fila } = resto;
   const { ofrecidos } = ofrecerCambios({ enCorreccion, trasDesarrollo, cambiosTecnico });
   const tipoNombre = NOMBRE_TIPO[fila.tipo] ?? fila.tipo;
   // A record that cannot be read counts here as no changes, as in the Access (`WorkflowServicio.cls:3750`).
   const { hayCambios } = leerCambios(cambiosTecnico);
   const estado = describirEstado(
-    { descripcion, enCorreccion, enSubsanacion },
+    { idEstado, descripcion, enCorreccion, enSubsanacion },
     hayCambios,
     esTecnico,
   );
