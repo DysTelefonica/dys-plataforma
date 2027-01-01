@@ -19,6 +19,7 @@ import {
   fechaIso,
   tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
+import { nombrarAutores } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -267,6 +268,10 @@ async function listarGestiones(
     }
   }
 
+  const nombreAutor = await nombrarAutores(
+    db,
+    [...edicionesPorProyecto.values()].map((eds) => eds[0]?.usuarioultimocambio),
+  );
   const gestiones: GestionResumen[] = visibles.map((p) => {
     const eds = edicionesPorProyecto.get(p.idproyecto) ?? [];
     const ultima = eds[0];
@@ -296,7 +301,7 @@ async function listarGestiones(
       totalEdiciones: eds.length,
       riesgosActivos: ultima ? (riesgosPorEdicion.get(ultima.idedicion) ?? 0) : 0,
       fechaUltimoCambio: fechaHoraIso(ultima?.fechaultimocambio),
-      usuarioUltimoCambio: ultima?.usuarioultimocambio ?? null,
+      usuarioUltimoCambio: nombreAutor(ultima?.usuarioultimocambio),
     };
   });
 

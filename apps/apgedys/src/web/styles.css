@@ -50,6 +50,11 @@ a {
   border-color: var(--red-b);
   color: var(--red);
 }
+.note.grn {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+}
 .note.blu {
   background: var(--blu-t);
   border-color: var(--blu-b);
@@ -71,10 +76,29 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
+a.btn {
+  text-decoration: none;
+}
 .btn:hover {
   background: var(--blu-t);
   border-color: var(--pri-hover);
   color: var(--pri-hover);
+}
+.btn.pri {
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
+  color: #fff;
+}
+.btn.pri:hover {
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
+  color: #fff;
+}
+.btn:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: default;
 }
 .top a {
   color: inherit;
@@ -212,6 +236,16 @@ a {
   font-weight: 600;
   white-space: nowrap;
 }
+.area {
+  display: grid;
+  gap: 12px;
+}
+.area + .area {
+  margin-top: 12px;
+}
+.area h2 {
+  font-size: 17px;
+}
 .tarjetas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -333,6 +367,7 @@ a.tarjeta:hover {
     outline-offset: -3px;
   }
 }
+
 /* On narrow screens the application name wins over the fallback link, whose accessible name stays whole. */
 @media (max-width: 480px) {
   .top .brand {

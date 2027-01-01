@@ -31,6 +31,7 @@ import {
   resumirPublicabilidad,
   tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
+import { nombrarAutores } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -456,6 +457,7 @@ async function cargarArbol(
   const riesgos = ordenarRiesgos(riesgosSinOrden, false);
   const publicabilidad = resumirPublicabilidad(pubEdicion.incompleto, riesgos);
 
+  const nombreAutor = await nombrarAutores(db, [edicionActiva.usuarioultimocambio]);
   return {
     estado: 200,
     datos: {
@@ -514,7 +516,7 @@ async function cargarArbol(
         anexos: anexosEdicion,
         suministradores: suministradoresEdicion.length,
         fechaUltimoCambio: fechaHoraIso(edicionActiva.fechaultimocambio),
-        usuarioUltimoCambio: edicionActiva.usuarioultimocambio,
+        usuarioUltimoCambio: nombreAutor(edicionActiva.usuarioultimocambio),
       },
       riesgos,
       publicabilidad,
