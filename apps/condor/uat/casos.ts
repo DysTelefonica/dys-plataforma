@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, secciones Próximamente según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, y Tareas pendientes) y las próximas según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -128,5 +128,86 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA02",
+    titulo: "Captura de ayuda de la lista de solicitudes",
+    criterio: "Genera la captura solicitudes.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "SO01",
+    titulo: "Columnas del listado y nombre de cada tipo",
+    criterio:
+      "Calidad ve las seis solicitudes, de la más reciente a la más antigua, con sus columnas, el nombre de cada tipo y «N/A» en lo que falta. Las filas no llevan enlaces ni botones.",
+  },
+  {
+    id: "SO02",
+    titulo: "Cada filtro por separado",
+    criterio:
+      "Texto, solo mis solicitudes, tipo, varios estados, suministrador, responsable técnico y responsable de calidad dejan solo las suyas, y la dirección lleva solo ese filtro.",
+  },
+  {
+    id: "SO03",
+    titulo: "Filtros combinados y quitar filtros",
+    criterio:
+      "Los filtros se suman. «Quitar filtros» deja la lista completa, los controles vacíos y la dirección sin parámetros.",
+  },
+  {
+    id: "SO04",
+    titulo: "Solo pendientes quita el estado",
+    criterio:
+      "Al marcar «Solo tareas pendientes» se quitan los estados y no se pueden elegir. Al desmarcarlo vuelven a estar disponibles.",
+  },
+  {
+    id: "SO05",
+    titulo: "Páginas y total",
+    criterio:
+      "Con 31 solicitudes hay dos páginas de 25 y 6. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "SO06",
+    titulo: "Atrás, recargar y compartir conservan los filtros",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña.",
+  },
+  {
+    id: "SO07",
+    titulo: "Entradas del menú y del inicio para Administrador y Calidad",
+    criterio:
+      "«Solicitudes» abre la lista completa y «Tareas pendientes» la abre con solo las pendientes. El menú marca una sola entrada.",
+  },
+  {
+    id: "SO08",
+    titulo: "Mis solicitudes y tareas pendientes del Técnico",
+    criterio:
+      "Solo ve las suyas, sin filtros avanzados, también si abre una dirección que los trae. Sus pendientes son las de desarrollo técnico.",
+  },
+  {
+    id: "SO09",
+    titulo: "Sin resultados",
+    criterio: "Dice que no hay solicitudes con esos filtros, sin tabla ni páginas.",
+  },
+  {
+    id: "SO10",
+    titulo: "Fallo del servidor y sesión caducada en la lista",
+    criterio:
+      "Avisa del fallo y «Reintentar» recupera la lista. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "SO13",
+    titulo: "Servidor sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "SO11",
+    titulo: "Manejo solo con teclado",
+    criterio:
+      "Intro busca sin perder el foco, Espacio marca dos estados seguidos y el recuento recibe el foco al cambiar de página.",
+  },
+  {
+    id: "SO12",
+    titulo: "Tema oscuro y anchos de 1366, 1000, 390 y 360",
+    criterio:
+      "La lista se lee en los dos temas y no hay desplazamiento horizontal. En estrecho cada fila es una ficha con el nombre de cada dato.",
   },
 ];

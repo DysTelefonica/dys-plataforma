@@ -16,8 +16,23 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
   {
     nombre: "Solicitudes",
     descripcion:
-      "Consulte y tramite solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB según su estado y perfil.",
+      "Busque solicitudes por código, expediente, tipo, estado, suministrador o persona responsable.",
     icono: "file",
+    ruta: "/solicitudes",
+    roles: ["administrador", "calidad"],
+  },
+  {
+    nombre: "Mis solicitudes",
+    descripcion: "Consulte las solicitudes de los expedientes de los que usted es responsable.",
+    icono: "file",
+    ruta: "/solicitudes",
+    roles: ["tecnico"],
+  },
+  {
+    nombre: "Tareas pendientes",
+    descripcion: "Consulte solo las solicitudes pendientes para su perfil.",
+    icono: "clock",
+    ruta: "/solicitudes?soloPendientes=true",
   },
   {
     nombre: "Peticiones a subcontratistas",
@@ -27,11 +42,6 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     roles: ["administrador", "calidad"],
   },
   {
-    nombre: "Consultas",
-    descripcion: "Busque solicitudes por expediente, código, tipo, estado o persona responsable.",
-    icono: "search",
-  },
-  {
     nombre: "Administración",
     descripcion:
       "Consulte registros operativos y opciones de mantenimiento reservadas al perfil Administrador.",
@@ -39,6 +49,13 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     roles: ["administrador"],
   },
 ];
+
+/** Two entries open the list: «Tareas pendientes» is the current one only while that filter is on. */
+export function esActual(ruta: string, pathname: string, search: string): boolean {
+  const [camino, propia] = ruta.split("?");
+  const pendientes = (consulta?: string) => new URLSearchParams(consulta).get("soloPendientes");
+  return camino === pathname && pendientes(propia) === pendientes(search);
+}
 
 /** Returns the Condor sections visible for the given role. */
 export function seccionesParaRol(rol: Me["rol"]): readonly Entrada[] {
