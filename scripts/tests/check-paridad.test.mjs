@@ -213,7 +213,7 @@ test("R2: ni comportamientos vacíos, ni estado escrito a mano, ni campos descon
   falla(escrito(texto.replace('"uno":', '"uno":{"legacy":"x"},"\\u0075no":')), /\[R2\].*repetida.*uno/);
 });
 
-test("cada tipo de prueba declarado necesita su etiqueta en un fichero de pruebas de ese tipo", (t) => {
+test("R3 estático: cada tipo de prueba declarado necesita su etiqueta en un fichero de pruebas de ese tipo", (t) => {
   const SERVIDOR = "apps/demo/tests/base.test.ts";
   const NAVEGADOR = "apps/demo/uat/base.spec.ts";
   const raiz = repositorio(t);
@@ -410,4 +410,128 @@ test("modo: en aviso informa y sale con 0; un modo o un argumento desconocido es
   const { codigo, salida } = ejecutar(raiz, { entorno: { PARIDAD_MODO: "Exigente" } });
   assert.equal(codigo, 2);
   assert.match(salida, /PARIDAD_MODO/);
+});
+
+// --- Evidencia: informes con la forma real de Vitest 5.1.2 y Playwright 1.64.0 ---
+
+const VITEST = "apps/demo/tests/a.test.ts";
+const NAVEGADOR = "apps/demo/uat/a.spec.ts";
+const PROBADAS = { [FICHERO]: BASE, [VITEST]: "", [NAVEGADOR]: "" };
+
+const caso = (title, status = "passed", extra = {}) => ({ ancestorTitles: [], title, status, failureMessages: [], ...extra });
+const vitest = (casos, extra = {}) => (raiz) => ({
+  success: true,
+  testResults: [{ name: join(raiz, VITEST), status: "passed", assertionResults: casos }],
+  ...extra,
+});
+const intento = (status = "passed", expectedStatus = "passed", estado = "expected") => ({
+  expectedStatus,
+  status: estado,
+  results: [{ status, retry: 0 }],
+});
+const playwright = (specs, extra = {}) => (raiz) => ({
+  config: { rootDir: join(raiz, "apps/demo/uat") },
+  suites: [{ title: "a.spec.ts", file: "a.spec.ts", specs: specs.map((s) => ({ file: "a.spec.ts", ...s })) }],
+  errors: [],
+  stats: { unexpected: 0, flaky: 0 },
+  ...extra,
+});
+const BUENO = { servidor: vitest([caso(`[${UNO}] x`)]), navegador: playwright([{ title: `[${UNO}] x`, tests: [intento()] }]) };
+
+function evidencia(raiz, tipo, informe) {
+  const ruta = join(raiz, "informe.json");
+  const contenido = typeof informe === "function" ? informe(raiz) : informe;
+  writeFileSync(ruta, typeof contenido === "string" ? contenido : JSON.stringify(contenido));
+  return { args: ["--app", "demo", "--tipo", tipo, "--informe", "informe.json"] };
+}
+
+test("R3: pasa si cada etiqueta se ejecutó y pasó, también en el describe y en rutas de Windows", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  for (const tipo of ["servidor", "navegador"]) pasa(raiz, evidencia(raiz, tipo, BUENO[tipo]));
+  pasa(raiz, evidencia(raiz, "servidor", vitest([caso("x", "passed", { ancestorTitles: [`[${UNO}] grupo`] })])));
+  const spec = { title: "x", file: "a.spec.ts", tests: [intento()] };
+  const anidada = [{ title: "a.spec.ts", specs: [], suites: [{ title: `[${UNO}]`, specs: [spec] }] }];
+  pasa(raiz, evidencia(raiz, "navegador", playwright([], { suites: anidada })));
+  const windows = { name: "C:\\otro\\apps\\demo\\tests\\a.test.ts", assertionResults: [caso(`[${UNO}] x`)] };
+  pasa(raiz, evidencia(raiz, "servidor", { success: true, testResults: [windows] }));
+});
+
+test("R3: ausente, omitida, por hacer, fallida, intermitente o que se espera que falle no sirve", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  const uno = `[${UNO}] x`;
+  const bien = { title: uno, tests: [intento()] };
+  const casos = [
+    ["servidor", vitest([caso("sin etiqueta")])],
+    ["servidor", vitest([caso(uno, "skipped")])],
+    ["servidor", vitest([caso(uno, "todo")])],
+    ["servidor", vitest([caso(uno, "failed")])],
+    ["servidor", vitest([caso(uno, "passed", { failureMessages: ["primer intento"] })])],
+    ["servidor", vitest([caso(uno), caso(uno, "failed")])],
+    ["servidor", vitest([caso(uno), caso(uno, "skipped")])],
+    ["navegador", playwright([{ title: "sin etiqueta", tests: [intento()] }])],
+    ["navegador", playwright([{ title: uno, tests: [] }])],
+    ["navegador", playwright([{ title: uno, tests: [intento("skipped", "skipped", "skipped")] }])],
+    ["navegador", playwright([{ title: uno, tests: [intento("failed", "failed")] }])],
+    ["navegador", playwright([{ title: uno, tests: [intento("passed", "passed", "flaky")] }])],
+    ["navegador", playwright([{ title: uno, tests: [intento("failed", "passed", "unexpected")] }])],
+    ["navegador", playwright([bien, { title: uno, tests: [intento(), intento("skipped", "skipped", "skipped")] }])],
+  ];
+  for (const [tipo, informe] of casos) falla(raiz, /\[R3\] ABC-001\/uno/, evidencia(raiz, tipo, informe));
+});
+
+test("R3: informe vacío, ilegible, ausente, de otro tipo, con la ejecución en rojo o versionado", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  const casos = [
+    ["servidor", ""],
+    ["servidor", "{}"],
+    ["servidor", vitest([])],
+    ["servidor", vitest([caso(`[${UNO}] x`)], { success: false })],
+    ["servidor", BUENO.navegador],
+    ["navegador", BUENO.servidor],
+    ["navegador", playwright([])],
+    ["navegador", playwright([{ title: `[${UNO}] x`, tests: [intento()] }], { errors: [{ message: "x" }] })],
+    ["navegador", playwright([{ title: `[${UNO}] x`, tests: [intento()] }], { stats: { unexpected: 1 } })],
+  ];
+  for (const [tipo, informe] of casos) falla(raiz, /\[R3\]/, evidencia(raiz, tipo, informe));
+  falla(raiz, /\[R3\].*no se puede leer/, { args: ["--app", "demo", "--tipo", "servidor", "--informe", "nada.json"] });
+  const opciones = evidencia(raiz, "servidor", BUENO.servidor);
+  git(raiz, "add", "informe.json");
+  falla(raiz, /\[R3\].*versionado/, opciones);
+});
+
+test("R3: informe de otra aplicación o de un fichero que no existe", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  const de = (name) => ({ success: true, testResults: [{ name, assertionResults: [caso(`[${UNO}] x`)] }] });
+  falla(raiz, /\[R3\].*no es de apps\/demo/, evidencia(raiz, "servidor", de("/r/apps/otra/tests/a.test.ts")));
+  falla(raiz, /\[R3\].*no existe/, evidencia(raiz, "servidor", de("/r/apps/demo/tests/borrado.test.ts")));
+});
+
+test("R3: test.fails de Vitest sale como «passed» en el informe y se busca en el fichero", (t) => {
+  for (const codigo of ["test.fails('x', f)", "test('x', { fails: true }, f)"]) {
+    const raiz = repositorio(t, {}, { ...PROBADAS, [VITEST]: codigo });
+    falla(raiz, /\[R3\] ABC-001\/uno: .*fails/, evidencia(raiz, "servidor", BUENO.servidor));
+  }
+});
+
+test("R3: una etiqueta en un comentario no cuenta como ejecutada", (t) => {
+  const raiz = repositorio(t, {}, { ...PROBADAS, [VITEST]: `// [${UNO}]\ntest("x", f);` });
+  falla(raiz, /\[R3\] ABC-001\/uno/, evidencia(raiz, "servidor", vitest([caso("x")])));
+});
+
+test("R4 y R7 también se comprueban sobre lo ejecutado", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  const informe = vitest([caso(`[${UNO}] x`), caso("[ABC-001/otro] compuesta al ejecutar")]);
+  falla(raiz, /\[R4\].*ABC-001\/otro/, evidencia(raiz, "servidor", informe));
+  // La etiqueta se compone al ejecutar: el análisis estático no la ve, el informe sí.
+  const simula = repositorio(t, {}, { ...PROBADAS, [NAVEGADOR]: "page.route(RUTA, f)" });
+  falla(simula, /\[R7\] ABC-001\/uno/, evidencia(simula, "navegador", BUENO.navegador));
+});
+
+test("la evidencia en modo aviso sale con 0 y los argumentos incorrectos son un error", (t) => {
+  const raiz = repositorio(t, {}, PROBADAS);
+  const opciones = evidencia(raiz, "servidor", vitest([]));
+  assert.match(pasa(raiz, { ...opciones, entorno: { PARIDAD_MODO: "" } }), /::warning.*\[R3\]/);
+  errorInterno(raiz, /--app/, { args: ["--app", "demo"] });
+  errorInterno(raiz, /--tipo/, { args: ["--app", "demo", "--tipo", "manual", "--informe", "informe.json"] });
+  errorInterno(raiz, /otra/, { args: ["--app", "otra", "--tipo", "servidor", "--informe", "informe.json"] });
 });
