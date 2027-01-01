@@ -467,7 +467,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/Personas.tsx": "e43f0ad0b6e1",
       "src/web/PermisosLectura.tsx": "6f35868b00d4",
       "src/web/personas-lista.ts": "285200551a89",
-      "src/server/rutas-personas.ts": "aeae0355fe09",
+      "src/server/rutas-personas.ts": "5c8443e065c9",
       "src/server/permisos-personas.ts": "a4d171ef61c4",
     },
   },

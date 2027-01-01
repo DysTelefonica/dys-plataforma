@@ -438,7 +438,8 @@ export function registrarPersonas(
     const esquema = token ? cambioDatosSchema : cambioDatosEnSesionSchema;
     const cuerpo = esquema.safeParse(request.body);
     if (!cuerpo.success) {
-      const vieja = cuerpo.error.issues.some((i) => i.message === PANTALLA_DESACTUALIZADA);
+      const vieja =
+        !token && cuerpo.error.issues.some((i) => i.message === PANTALLA_DESACTUALIZADA);
       return reply
         .code(400)
         .send({ error: vieja ? PANTALLA_DESACTUALIZADA : "Los datos no son válidos." });
