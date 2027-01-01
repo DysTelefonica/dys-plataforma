@@ -240,6 +240,15 @@ test(titulo("CO05"), async ({ page: p, abrir }) => {
   ] as const) {
     await p.setViewportSize({ width, height });
     expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // Words are never split: a DNI takes one line, and the table scrolls inside its own box.
+    const lineasDni = await p.getByRole("cell", { name: FILA_ESTADO.DNI }).evaluate((celda) => {
+      const texto = document.createRange();
+      texto.selectNodeContents(celda);
+      return texto.getClientRects().length;
+    });
+    expect(lineasDni).toBe(1);
+    const panel = p.getByRole("region", { name: "Resultados de consulta" });
+    expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
     await captura(p.locator("main"), "CO05", nombre);
   }
 
