@@ -320,8 +320,9 @@ it("aplica cada filtro y los combina con Y", async () => {
     ["dni=dni-1", [1]],
     ["dni=DNI", []],
     ["idexpediente=201", [1]],
-    ["idempresausuario=10", [1]],
-    ["idempresahps=10", [3]],
+    ["empresausuario=empresa prueba 10", [1]],
+    ["empresatramitadora=Empresa Prueba 10", [3]],
+    ["empresatramitadora=Empresa Prueba", []],
     ["cadenacontratistas=cadena a", [1]],
     ["cadenacontratistas=cadena", []],
     ["motivo=motivo a", [1]],
@@ -336,8 +337,8 @@ it("aplica cada filtro y los combina con Y", async () => {
     ["nacional=Secreto&especialidad=Sistemas&operador=O", [1, 2, 3]],
     ["nacional=Secreto&especialidad=Sistemas&operador=Y", [1]],
     ["nacional=Secreto&especialidad=Sistemas&dni=DNI-3", [3]],
-    ["nacional=Secreto&idempresausuario=11&estado=No Posee", [2]],
-    ["idempresausuario=11&estado=Activo", []],
+    ["nacional=Secreto&empresausuario=Empresa Prueba 11&estado=No Posee", [2]],
+    ["empresausuario=Empresa Prueba 11&estado=Activo", []],
   ];
   const obtenidos: typeof casos = [];
   for (const [consulta] of casos)
@@ -362,7 +363,7 @@ it("Administrador y Calidad consultan igual; sin pase, 401; Técnico, 403", asyn
 });
 
 it.each([
-  ...["estado=Otro", "operador=X", "idexpediente=abc", "idempresausuario=2147483648", "nombre="],
+  ...["estado=Otro", "operador=X", "idexpediente=abc", "idexpediente=2147483648", "nombre="],
   ...["dni=%00", "dni=A&dni=B", "desconocido=1"],
 ])("rechaza con 400 en castellano: %s", async (consulta) => {
   expect(await pedir(`?${consulta}`, { EsUsuarioCalidad: true })).toMatchObject({

@@ -30,7 +30,7 @@ const PARAMETROS_INICIALES: Parametros = {
   estado: "todos",
   nombre: "",
   dni: "",
-  idempresausuario: "",
+  empresausuario: "",
   especialidad: "",
   operador: "",
 };
@@ -47,7 +47,7 @@ const CAMPOS_POR_PRESET: Record<PresetId, readonly string[]> = {
   global: ["q"],
   indicadores: [],
   estado: [
-    ...["estado", "nombre", "dni", "idexpediente", "idempresausuario"],
+    ...["estado", "nombre", "dni", "idexpediente", "empresausuario"],
     ...["nacional", "otan", "ue", "esa", "especialidad", "operador"],
   ],
 };
@@ -74,7 +74,7 @@ const CAMPOS_ESTADO = [
   { id: "nombre", etiqueta: "Nombre y apellidos", tipo: "text" },
   { id: "dni", etiqueta: "DNI exacto", tipo: "text" },
   { id: "idexpediente", etiqueta: "Número de expediente", tipo: "number" },
-  { id: "idempresausuario", etiqueta: "Número de empresa del usuario", tipo: "number" },
+  { id: "empresausuario", etiqueta: "Nombre exacto de la empresa del usuario", tipo: "text" },
   { id: "especialidad", etiqueta: "Especialidad", tipo: "text" },
 ] as const;
 
