@@ -29,3 +29,11 @@ testConBase(titulo("CA03"), async ({ page: p, abrir }) => {
   await expect(p.getByText("Revisión del alcance (Manual)")).toBeVisible();
   await p.screenshot({ path: join(EVIDENCIAS, "ficha.webp"), animations: "disabled" });
 });
+
+testConBase(titulo("CA04"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(CALIDAD);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/condor/peticiones`);
+  await expect(p.getByText("3 peticiones", { exact: true })).toBeVisible();
+  await p.screenshot({ path: join(EVIDENCIAS, "peticiones.webp"), animations: "disabled" });
+});

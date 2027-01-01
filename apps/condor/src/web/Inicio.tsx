@@ -36,8 +36,8 @@ export function Inicio({ me }: { me: Me }) {
     <>
       <h1>Inicio</h1>
       <p className="intro">
-        Bienvenido a Condor, {me.nombre}. Ya puede consultar las solicitudes. Las demás secciones se
-        activarán de forma progresiva.
+        Bienvenido a Condor, {me.nombre}. Ya puede consultar las solicitudes y las peticiones de
+        sub-suministradores. Las demás secciones se activarán de forma progresiva.
       </p>
       <section className="area" aria-labelledby="area-gestion">
         <h2 id="area-gestion">Gestión de Condor</h2>

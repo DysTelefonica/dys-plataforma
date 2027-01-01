@@ -488,6 +488,33 @@ fieldset:disabled {
   }
 }
 
+/* Peticiones: what they add to the list of solicitudes */
+.pet-fechas {
+  display: grid;
+  gap: 12px;
+}
+.pet-fechas [aria-invalid="true"] {
+  border-color: var(--red);
+}
+/* Eight columns fit from 641px: only the free texts break anywhere, never a date or a name. */
+.pet-tabla {
+  overflow-wrap: break-word;
+}
+.pet-tabla tbody :is(th, td:nth-child(-n + 3)) {
+  overflow-wrap: anywhere;
+}
+@container (min-width: 641px) {
+  .pet-tabla :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 640px) {
+  .pet-tabla th[data-l]::before {
+    content: attr(data-l) ": ";
+    color: var(--muted);
+  }
+}
+
 /* Record of a solicitud: a pane beside the list or, where the three columns do not fit, the whole page */
 .sol-columnas.con-ficha {
   grid-template-columns: 240px minmax(0, 1fr) 370px;

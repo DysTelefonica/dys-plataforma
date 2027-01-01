@@ -1,5 +1,6 @@
 import { tiempoCicloSchema } from "../shared/historial";
 import { type Me, meSchema } from "../shared/me";
+import { opcionesPeticionesSchema, respuestaPeticionesSchema } from "../shared/peticiones";
 import { requisitosSolicitudSchema } from "../shared/requisitos";
 import { resumenSolicitudSchema } from "../shared/solicitud";
 import { opcionesFiltrosSchema, respuestaSolicitudesSchema } from "../shared/solicitudes";
@@ -44,6 +45,12 @@ export const fetchSolicitudes = (ruta: string, signal?: AbortSignal) =>
 
 export const fetchOpcionesSolicitudes = (signal?: AbortSignal) =>
   pedir("/api/solicitudes/opciones", opcionesFiltrosSchema, signal);
+
+export const fetchPeticiones = (ruta: string, signal?: AbortSignal) =>
+  pedir(ruta, respuestaPeticionesSchema, signal);
+
+export const fetchOpcionesPeticiones = (signal?: AbortSignal) =>
+  pedir("/api/peticiones/opciones", opcionesPeticionesSchema, signal);
 
 const rutaSolicitud = (id: string) => `/api/solicitudes/${encodeURIComponent(id)}`;
 

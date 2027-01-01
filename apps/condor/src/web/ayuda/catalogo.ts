@@ -43,11 +43,11 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes y las tareas pendientes.",
+      "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
       "Las secciones marcadas como «Próximamente» todavía no se pueden abrir. Se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "3054674b0e1f",
+      "src/web/Inicio.tsx": "713e6cfde963",
       "src/web/Menu.tsx": "b2b22a9ad3e5",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
     },
@@ -93,7 +93,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     revisado: {
       "src/web/solicitudes/PaginaSolicitudes.tsx": "c68a55cea840",
-      "src/web/solicitudes/FiltrosSolicitudes.tsx": "48b77f09ff9b",
+      "src/web/solicitudes/FiltrosSolicitudes.tsx": "243d886d6953",
       "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
     },
   },
@@ -141,6 +141,53 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     },
   },
   {
+    id: "buscar-peticiones",
+    titulo: "Buscar peticiones de sub-suministradores",
+    resumen: "Cómo usar la lista de peticiones y sus filtros.",
+    categoria: "como-hacer",
+    rutas: ["/peticiones"],
+    palabrasClave: [
+      "peticiones",
+      "sub-suministrador",
+      "subcontratista",
+      "expediente",
+      "fecha de alta",
+      "aprobada",
+      "rechazada",
+      "vinculada",
+      "pendiente",
+      "responsable",
+    ],
+    capturas: [
+      captura(
+        "peticiones.webp",
+        "Lista de peticiones de sub-suministradores con los filtros a la izquierda y la tabla de resultados",
+        "La lista de peticiones, con los filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "Abra «Peticiones de sub-suministradores» en el menú lateral.",
+      "Elija el sub-suministrador, el expediente u otro filtro: se aplican al momento y se suman. En una pantalla estrecha, pulse «Más filtros» para ver los demás.",
+      "Para buscar por fecha de alta, escriba una fecha o las dos y pulse «Buscar». También se aplican al salir del campo. Los dos días cuentan.",
+      "Pulse «Quitar filtros» para volver a la lista completa.",
+      "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+    ],
+    contenido: [
+      "Con cualquier perfil aparecen todas las peticiones, también las de expedientes de los que usted no es responsable. La lista empieza por las más recientes. «N/A» indica que falta el dato.",
+      "«Resultado» es el de la evaluación interna: «Aprobada» o «Rechazada».",
+      "«ID Solicitud» es el número interno de la solicitud de Condor vinculada a la petición. «Pendiente» indica que todavía no tiene ninguna. Con el filtro «Vinculación a Condor» puede ver solo las vinculadas o solo las pendientes.",
+      "«Sub-suministrador» y «Expediente» solo ofrecen los que tienen alguna petición.",
+      "Si la fecha desde es posterior a la fecha hasta, un aviso lo dice junto a las fechas y la lista no sale hasta que las corrija.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "La lista es solo de consulta. Todavía no se puede abrir la ficha de una petición, ni su documento o su solicitud desde aquí, ni registrar una petición nueva.",
+    ],
+    revisado: {
+      "src/web/peticiones/PaginaPeticiones.tsx": "d90e2fe232fc",
+      "src/web/peticiones/FiltrosPeticiones.tsx": "d4a37658a2f6",
+      "src/web/peticiones/TablaPeticiones.tsx": "d1fa0002ae10",
+    },
+  },
+  {
     id: "perfiles-y-acceso",
     titulo: "Perfiles y acceso en Condor",
     resumen: "Qué perfiles acceden a la aplicación: Administrador, Calidad y Técnico.",
@@ -157,12 +204,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes y «Peticiones a subcontratistas») y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable).",
+      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "b6b1ad69ee22",
+      "src/web/App.tsx": "495da12a3806",
     },
   },
   {
@@ -195,6 +242,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Peticiones de sub-suministradores",
+    resumen: "Ya puede buscar y filtrar todas las peticiones, con cualquier perfil.",
+  },
   {
     fecha: "2027-01",
     titulo: "Ficha de la solicitud",
@@ -234,6 +286,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/solicitudes", "Solicitudes"],
   ["/solicitudes/:id", "Ficha de la solicitud"],
+  ["/peticiones", "Peticiones de sub-suministradores"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

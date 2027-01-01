@@ -11,7 +11,7 @@ const SIN_OPCIONES: OpcionesFiltros = {
   suministradores: [],
 };
 
-function Selector({
+export function Selector({
   etiqueta,
   valor = "",
   opciones,
