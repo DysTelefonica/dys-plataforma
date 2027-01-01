@@ -33,9 +33,8 @@ let bd: BdTemporal;
 let claves: Claves;
 let app: FastifyInstance;
 let lineas: string[];
-/** `raiz` is the folder of Condor and `carpeta`, its documents; `base`, what is outside it. */
+/** `carpeta` is the one of the documents; `base`, what is outside it. */
 let base: string;
-let raiz: string;
 let carpeta: string;
 
 async function crearApp(almacen?: Almacen, conBd = true) {
@@ -54,14 +53,13 @@ async function otraApp(almacen?: Almacen, conBd = true) {
 beforeEach(async () => {
   lineas = [];
   base = await mkdtemp(join(tmpdir(), "condor-descargas-"));
-  raiz = join(base, "condor");
-  carpeta = join(raiz, "ANEXOS");
-  await mkdir(carpeta, { recursive: true });
+  carpeta = join(base, "ANEXOS");
+  await mkdir(carpeta);
   bd = await crearBd();
   expect((await migrarReplica(bd.db)).error).toBeUndefined();
   expect(ejecutar(bd, "seed.ts").status).toBe(0);
   claves = await crearClaves();
-  app = await crearApp(adaptadorAnexosFs(raiz));
+  app = await crearApp(adaptadorAnexosFs(carpeta));
 });
 afterEach(async () => {
   await app.close();
@@ -150,10 +148,40 @@ it("[CON-015/abrir-documento] cualquier perfil descarga el de esa petición, y c
   }
   const sinDocumento = "La petición no tiene documento original registrado.";
   await esperarError("peticiones/2/documento", 404, sinDocumento);
+  await sql`UPDATE condor_legacy.tbpeticionessubadjuntos SET nombrearchivo = ''`.execute(bd.db);
+  await esperarError("peticiones/1/documento", 404, sinDocumento);
   await esperarError("peticiones/9999/documento", 404, "No se ha encontrado la petición.");
   await sql`UPDATE condor_legacy.tbpeticionessub SET idexpediente = 999`.execute(bd.db);
   const sinExpediente = "No se ha encontrado el expediente de la petición.";
   await esperarError("peticiones/1/documento", 404, sinExpediente);
+});
+
+it("si falla la primera lectura responde como si no se pudiera leer, sin cabecera de descarga", async () => {
+  const flujo = new Readable({
+    read() {
+      this.destroy(Object.assign(new Error("EBUSY, read 'centinela'"), { code: "EBUSY" }));
+    },
+  });
+  const otra = await otraApp({ leer: async () => ({ flujo, bytes: 10 }) });
+  await esperarError(await insertar("centinela.pdf"), 502, NO_LEIDO, otra);
+  expect(flujo.destroyed).toBe(true);
+  expect(lineas.join("")).toContain("EBUSY");
+  expect(lineas.join("")).not.toContain("centinela");
+});
+
+it("no pide al almacén los nombres de dispositivo, pero sí los que se les parecen", async () => {
+  const pedidos: string[] = [];
+  const leer = async (nombre: string) => {
+    pedidos.push(nombre);
+    return { flujo: Readable.from(["x"]), bytes: 1 };
+  };
+  const otra = await otraApp({ leer });
+  for (const nombre of ["NUL", "con.pdf", "Prn", "AUX .txt", "x\\com1.log", "lpt9", "a/nul.a.b"])
+    await esperarError(await insertar(nombre), 404, SIN_FICHERO, otra);
+  const parecidos = ["console.txt", "com10.pdf"];
+  for (const nombre of parecidos)
+    expect((await pedir(await insertar(nombre), TECNICO, otra)).statusCode).toBe(200);
+  expect(pedidos).toEqual(parecidos);
 });
 
 it("el adjunto de otra solicitud responde igual que uno que no existe", async () => {
@@ -263,7 +291,7 @@ it("viendo como otra persona queda anotado antes de servirlo, y el nombre no lle
 });
 
 it("responde 400, 401, 403 y 503 sin base de datos, como la ficha", async () => {
-  const sinBd = await otraApp(adaptadorAnexosFs(raiz), false);
+  const sinBd = await otraApp(adaptadorAnexosFs(carpeta), false);
   for (const ruta of ["solicitudes/1001/adjuntos/1", "peticiones/1/documento"]) {
     expect((await app.inject({ url: `/api/${ruta}` })).statusCode).toBe(401);
     expect((await pedir(ruta, {})).statusCode).toBe(403);
