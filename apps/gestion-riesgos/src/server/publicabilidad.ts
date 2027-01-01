@@ -1,4 +1,4 @@
-/** Pure domain logic for risk tree publicability (2026-11-02 rule), ordering, search escaping, and authorization. */
+/** Pure domain logic for edition and plan publicability (2026-11-02 rule), ordering, search escaping, and authorization. */
 
 /** Escapes PostgreSQL LIKE/ILIKE wildcards (`\`, `%`, `_`) for use with `ESCAPE '\'`. */
 export function escaparLike(valor: string): string {
@@ -93,40 +93,6 @@ export function evaluarPublicabilidadEdicion(entrada: EntradaPublicabilidadEdici
     );
   }
   return { incompleto: motivos.length > 0, motivos };
-}
-
-export type EntradaPublicabilidadRiesgo = {
-  publicada: boolean;
-  retirado: boolean;
-  hayErrorEnRiesgo: boolean;
-  impactoGlobal: string | null;
-  valoracion: string | null;
-};
-
-/**
- * 2026-11-02 risk publicability rule:
- * - Published edition or retired risk is NEVER incomplete.
- * - Active non-retired risk is incomplete iff `hayerrorenriesgo === "Sí"` or missing `impactoglobal` / `valoracion`.
- */
-export function evaluarPublicabilidadRiesgo(entrada: EntradaPublicabilidadRiesgo): {
-  incompleto: boolean;
-  motivo: string | null;
-} {
-  if (entrada.publicada || entrada.retirado) return { incompleto: false, motivo: null };
-  if (entrada.hayErrorEnRiesgo) {
-    return {
-      incompleto: true,
-      motivo: "El riesgo presenta errores pendientes de corrección para publicar la edición.",
-    };
-  }
-  if (!entrada.impactoGlobal?.trim() || !entrada.valoracion?.trim()) {
-    return {
-      incompleto: true,
-      motivo:
-        "Faltan campos obligatorios de valoración (impacto global o valoración) para publicar la edición.",
-    };
-  }
-  return { incompleto: false, motivo: null };
 }
 
 export type EntradaPublicabilidadPlan = {
