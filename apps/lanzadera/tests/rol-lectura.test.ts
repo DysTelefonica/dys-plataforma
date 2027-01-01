@@ -13,6 +13,7 @@ import {
 } from "../src/server/permisos-legacy.js";
 import { personasSinCuenta } from "../src/server/personas-access.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { CAMPOS_APLICACION } from "../src/shared/aplicaciones.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   CREDENCIALES,
@@ -626,6 +627,34 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       });
       expect(ficha.statusCode, ficha.body).toBe(200);
       expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
+      // Modificarla le basta con esos permisos y con INSERT y SELECT en su auditoría.
+      await sql
+        .raw(`REVOKE UPDATE, DELETE, TRUNCATE ON lanzadera.auditoria_aplicaciones FROM ${ROL}`)
+        .execute(dueno);
+      const anterior = Object.fromEntries(CAMPOS_APLICACION.map((c) => [c, ficha.json()[c]]));
+      const nuevo = Object.fromEntries(
+        CAMPOS_APLICACION.map((c) => [c, typeof anterior[c] === "boolean" ? false : `${c} ${id}`]),
+      );
+      Object.assign(nuevo, { enOficina: true, conIconoEnLanzadera: true });
+      const cambio = await app.inject({
+        method: "PUT",
+        url: `/api/admin/aplicaciones/${id}`,
+        headers,
+        payload: { anterior, nuevo },
+      });
+      expect(cambio.statusCode, cambio.body).toBe(200);
+      const { rows } = await sql<{ detalle: object }>`
+        SELECT detalle FROM lanzadera.auditoria_aplicaciones WHERE idaplicacion = ${id}`.execute(
+        lector,
+      );
+      expect(rows.map((r) => Object.keys(r.detalle).sort())).toEqual([
+        [...EDITABLES_APLICACION].sort(),
+      ]);
+      for (const orden of [
+        "UPDATE lanzadera.auditoria_aplicaciones SET accion = 'x'",
+        "DELETE FROM lanzadera.auditoria_aplicaciones",
+      ])
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
     } finally {
       await app.close();

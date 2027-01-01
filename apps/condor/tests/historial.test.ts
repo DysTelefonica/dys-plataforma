@@ -23,6 +23,7 @@ const calcular = (cambios: Partial<DatosHistorial>, ahora = "2026-12-31T09:00:00
       ultimaVueltaRac: null,
       rechazos: [],
       enviosRac: [],
+      adjuntos: [],
       ...cambios,
     },
     ahora,

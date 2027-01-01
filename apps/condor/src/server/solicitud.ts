@@ -57,7 +57,7 @@ const DATOS_RECHAZO = sql`
     WHERE r.idsolicitud = s.idsolicitud ${ULTIMO}) AS "cambiosTecnico"`;
 
 /** As in the Access, it does not open without its expediente, but it does with an unknown state. */
-const desdeSolicitud = (id: number) => sql`FROM condor_legacy.tbsolicitudes s
+export const desdeSolicitud = (id: number) => sql`FROM condor_legacy.tbsolicitudes s
   JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
   LEFT JOIN condor_legacy.tbestados est ON est.idestado = s.idestadointerno
   WHERE s.idsolicitud = ${id}`;
