@@ -250,6 +250,7 @@ describe("textoDeConfirmacion", () => {
       responsable: null,
       administrador: false,
       activado: true,
+      nuncaCaduca: false,
     };
     const textoEdicion = textoDeConfirmacion(
       "Asistente de pruebas",

@@ -98,6 +98,7 @@ describe("reactivar a quien no tiene cuenta en la web", () => {
     ["solo bloqueada", { activado: -1, fechabloqueo: BLOQUEO, fechabaja: null }],
     ["solo desactivada", { fechabaja: null }],
     ["administradora global", { esadministrador: "Sí" }],
+    ["con la contraseña que nunca caduca", { passwordnuncacaduca: -1 }],
   ])("%s: queda activa en el Access, y nada más cambia", async (_caso, cambios) => {
     await poner(cambios);
     const antes = await foto();
@@ -144,6 +145,7 @@ describe("reactivar a quien no tiene cuenta en la web", () => {
     ["si la fecha de baja es otra", { fechabaja: "2029-04-01" }, 409, CAMBIADOS],
     ["si hay un bloqueo que no se vio", { fechabloqueo: BLOQUEO }, 409, CAMBIADOS],
     ["si ahora es administradora global", { esadministrador: "Sí" }, 409, CAMBIADOS],
+    ["si la contraseña ahora nunca caduca", { passwordnuncacaduca: -1 }, 409, CAMBIADOS],
     ["si ya está activa", { activado: -1, fechabaja: null }, 409, YA_ACTIVA],
   ])("%s, no se escribe nada", async (_caso, cambios, estado, error) => {
     const vista = await ficha();
@@ -176,6 +178,9 @@ describe("reactivar a quien no tiene cuenta en la web", () => {
     await rechazado(() => enviar(vista, { cual: -3 }), 404, "La persona no existe.");
     await rechazado(() => enviar(vista, { cual: "abc" }), 400, "Identificador no válido.");
     await rechazado(() => enviar({ fechaBaja: 1 }), 400, "Los datos no son válidos.");
+    // La ficha de una pantalla anterior, sin el último dato añadido.
+    const { nuncaCaduca: _sin, ...vieja } = vista;
+    await rechazado(() => enviar(vieja), 400, "Los datos no son válidos.");
     await conBd((db) =>
       sql`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones (correousuario, activado)
         VALUES (${CORREO.toUpperCase()}, 0)`.execute(db),

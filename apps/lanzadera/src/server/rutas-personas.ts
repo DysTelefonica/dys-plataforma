@@ -16,6 +16,7 @@ import {
   MENSAJE_SIN_MARCAR,
   normalizarDatos,
   type OpcionesAlta,
+  PANTALLA_DESACTUALIZADA,
   type PermisosPersona,
   type PersonaRegistrada,
   quitarPermisosSchema,
@@ -94,6 +95,8 @@ const accesoSchema = z.object({ token: z.string().min(1).max(512), password: z.u
 const FICHA_OCUPADA =
   "La ficha está ocupada en este momento. No se ha guardado ningún cambio; vuelva a intentarlo.";
 const SIN_CAMBIOS = "No hay ningún cambio que guardar.";
+const NUNCA_CADUCA_CON_TOKEN =
+  "«Contraseña: nunca caduca» solo se cambia desde la ficha de la persona, en la Lanzadera.";
 const CAMPOS_PERFIL = [
   "nombre",
   "matricula",
@@ -434,11 +437,19 @@ export function registrarPersonas(
     if (!ids.success) return reply.code(400).send({ error: "Identificador no válido." });
     const esquema = token ? cambioDatosSchema : cambioDatosEnSesionSchema;
     const cuerpo = esquema.safeParse(request.body);
-    if (!cuerpo.success) return reply.code(400).send({ error: "Los datos no son válidos." });
+    if (!cuerpo.success) {
+      const vieja = cuerpo.error.issues.some((i) => i.message === PANTALLA_DESACTUALIZADA);
+      return reply
+        .code(400)
+        .send({ error: vieja ? PANTALLA_DESACTUALIZADA : "Los datos no son válidos." });
+    }
 
     if (token) {
       const anterior = normalizarDatos(cuerpo.data.anterior);
       const nuevo = normalizarDatos(cuerpo.data.nuevo);
+      if (nuevo.nuncaCaduca !== undefined && nuevo.nuncaCaduca !== anterior.nuncaCaduca) {
+        return reply.code(400).send({ error: NUNCA_CADUCA_CON_TOKEN });
+      }
       const cambiaDatos = CAMPOS_PERFIL.some((c) => nuevo[c] !== anterior[c]);
       const cambiaActivado = nuevo.activado !== anterior.activado;
       const cambiaAdministrador = nuevo.administrador !== anterior.administrador;

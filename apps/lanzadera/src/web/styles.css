@@ -678,6 +678,10 @@ button.nv {
 .ficha {
   margin: 0;
 }
+/* El aviso de encima, si lo hay: «Datos guardados.» o un error. */
+.db > :is([role="status"], [role="alert"]):not(:empty) + .ficha {
+  margin-top: 12px;
+}
 .ficha-fila {
   display: contents;
 }

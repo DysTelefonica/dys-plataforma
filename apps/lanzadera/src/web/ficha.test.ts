@@ -11,6 +11,7 @@ const ficha: FichaPersona = {
   usuarioRed: "uprueba25",
   administrador: false,
   activado: true,
+  nuncaCaduca: false,
   fechaAlta: "2029-05-03",
   fechaBaja: null,
   fechaBloqueo: null,
@@ -25,7 +26,7 @@ describe("fechaLegible", () => {
 });
 
 describe("filasDeFicha", () => {
-  it("lleva los doce datos pedidos, en orden, y ninguna mecánica propia de Access", () => {
+  it("lleva los trece datos pedidos, en orden, y ninguna mecánica propia de Access", () => {
     expect(filasDeFicha(ficha).map((f) => f.etiqueta)).toEqual([
       "Nombre",
       "Correo electrónico",
@@ -35,6 +36,7 @@ describe("filasDeFicha", () => {
       "Usuario de red",
       "Administrador global",
       "Activado",
+      "Contraseña: nunca caduca",
       "Fecha de alta",
       "Fecha de baja",
       "Fecha de bloqueo",
@@ -58,17 +60,23 @@ describe("filasDeFicha", () => {
       "Usuario de red": "uprueba25",
       "Administrador global": "No",
       Activado: "Sí",
+      "Contraseña: nunca caduca": "No",
       "Fecha de alta": "03/05/2029",
       Responsable: "Persona Prueba01",
     });
     const baja = Object.fromEntries(
-      filasDeFicha({ ...ficha, activado: false, administrador: true, fechaBaja: "2029-06-01" }).map(
-        (f) => [f.etiqueta, f.valor],
-      ),
+      filasDeFicha({
+        ...ficha,
+        activado: false,
+        nuncaCaduca: true,
+        administrador: true,
+        fechaBaja: "2029-06-01",
+      }).map((f) => [f.etiqueta, f.valor]),
     );
     expect(baja).toMatchObject({
       "Administrador global": "Sí",
       Activado: "No",
+      "Contraseña: nunca caduca": "Sí",
       "Fecha de baja": "01/06/2029",
     });
   });

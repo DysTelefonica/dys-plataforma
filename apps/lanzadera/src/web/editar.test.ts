@@ -27,6 +27,7 @@ const guardados: DatosEditables = {
   responsable: "uprueba01",
   administrador: false,
   activado: true,
+  nuncaCaduca: false,
 };
 
 describe("formularioDe y datosDe", () => {
@@ -69,6 +70,7 @@ describe("hayCambios", () => {
       { responsable: "" },
       { administrador: true },
       { activado: false },
+      { nuncaCaduca: true },
     ]) {
       expect(hayCambios(guardados, { ...f, ...cambio }), JSON.stringify(cambio)).toBe(true);
     }

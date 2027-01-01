@@ -3,6 +3,7 @@ import {
   type BajaVista,
   type CampoDatos,
   type DatosEditables,
+  type DatosPedidos,
   type ErroresDatos,
   MENSAJE_RESPONSABLE_PROPIO,
   MENSAJES_DATOS,
@@ -41,6 +42,7 @@ type Fila = {
   jefedelusuario: string | null;
   esadministrador: string | null;
   activado: number;
+  passwordnuncacaduca: number;
   fechabaja: Date | null;
   fechabloqueo: Date | null;
   /** La fecha de baja como «año-mes-día», para enseñarla. */
@@ -51,7 +53,8 @@ type Fila = {
   acceso: { activado: number; fechabloqueo: string | null; fechabaja: string | null };
 };
 const COLUMNAS = sql`correousuario, nombre, matricula, usuariored, telefono, movil, jefedelusuario,
-  esadministrador, activado, fechabaja, fechabloqueo, to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto,
+  esadministrador, activado, passwordnuncacaduca, fechabaja, fechabloqueo,
+  to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto,
   to_char(fechabloqueo, 'YYYY-MM-DD') AS fechabloqueo_texto,
   json_build_object('activado', activado, 'fechabloqueo', fechabloqueo, 'fechabaja', fechabaja) AS acceso`;
 
@@ -66,6 +69,7 @@ export const datosDeFila = (f: Fila): DatosEditables => ({
   administrador: esSi(f.esadministrador),
   // Access bloquea escribiendo `fechabloqueo` y puede dejar `activado` en -1: quien no puede entrar no está activada.
   activado: filaActiva(f),
+  nuncaCaduca: f.passwordnuncacaduca !== 0,
 });
 
 /**
@@ -178,6 +182,7 @@ export type EdicionPreparada = {
   datosCambiados: (typeof CAMPOS_DE_DATOS)[number][];
   cambiaAdministrador: boolean;
   cambiaActivado: boolean;
+  cambiaNuncaCaduca: boolean;
   sinCambios: boolean;
 };
 
@@ -190,8 +195,8 @@ export async function comprobarPrecondicionesEdicion(
   p: {
     actorId: number;
     sujetoId: number;
-    anterior: DatosEditables;
-    nuevo: DatosEditables;
+    anterior: DatosPedidos;
+    nuevo: DatosPedidos;
     /** Lo que vio quien confirma reactivar a quien tiene fecha de baja. */
     bajaVista?: BajaVista;
     asistenteId?: number;
@@ -207,12 +212,14 @@ export async function comprobarPrecondicionesEdicion(
   await bloquearEdiciones(trx);
   const fila = await filaDe(trx, cuenta.email, true);
   const antes = datosDeFila(fila);
-  const anterior = normalizarDatos(p.anterior);
+  // Solo falta `nuncaCaduca` en lo pedido con un token: sin él, ni se compara ni se cambia.
+  const { nuncaCaduca } = antes;
+  const anterior: DatosEditables = { nuncaCaduca, ...normalizarDatos(p.anterior) };
   if ((Object.keys(antes) as CampoDatos[]).some((campo) => anterior[campo] !== antes[campo])) {
     throw new Rechazo(409, CAMBIADOS, { actual: antes });
   }
 
-  const nuevo = normalizarDatos(p.nuevo);
+  const nuevo: DatosEditables = { nuncaCaduca, ...normalizarDatos(p.nuevo) };
   const errores: ErroresDatos = validarDatos(nuevo, antes);
   if (Object.keys(errores).length > 0) throw rechazoDeCampos(400, errores);
 
@@ -222,7 +229,13 @@ export async function comprobarPrecondicionesEdicion(
   const datosCambiados = CAMPOS_DE_DATOS.filter(cambia);
   const cambiaAdministrador = nuevo.administrador !== antes.administrador;
   const cambiaActivado = nuevo.activado !== antes.activado;
-  if (datosCambiados.length === 0 && !cambiaAdministrador && !cambiaActivado) {
+  const cambiaNuncaCaduca = nuevo.nuncaCaduca !== antes.nuncaCaduca;
+  if (
+    datosCambiados.length === 0 &&
+    !cambiaAdministrador &&
+    !cambiaActivado &&
+    !cambiaNuncaCaduca
+  ) {
     return {
       fila,
       antes,
@@ -230,6 +243,7 @@ export async function comprobarPrecondicionesEdicion(
       datosCambiados,
       cambiaAdministrador,
       cambiaActivado,
+      cambiaNuncaCaduca,
       sinCambios: true,
     };
   }
@@ -271,6 +285,7 @@ export async function comprobarPrecondicionesEdicion(
     datosCambiados,
     cambiaAdministrador,
     cambiaActivado,
+    cambiaNuncaCaduca,
     sinCambios: false,
   };
 }
@@ -302,7 +317,7 @@ export async function actualizarFila(
  * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
  * llama. Un bloqueo único serializa todas las ediciones, porque la tabla no tiene índice de unicidad y porque
  * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
- * administración y la activación, además, con su valor nuevo. Como en el Access, las observaciones de la fila dicen quién
+ * administración y la activación, además, con su valor nuevo, y si la contraseña nunca caduca, con el anterior y el nuevo. Como en el Access, las observaciones de la fila dicen quién
  * la ha actualizado y desactivar anota siempre el momento de esa desactivación:
  * es lo único que mira el Access para no dejar entrar a la persona. Reactivar quita todo lo que se lo impedía: el
  * bloqueo, la fecha de baja y el bloqueo de su cuenta de la web; lo que había en el legacy queda en la auditoría.
@@ -315,21 +330,31 @@ export async function editarPersona(
     /** El de la persona conectada. */
     actorCorreo: string;
     sujetoId: number;
-    anterior: DatosEditables;
-    nuevo: DatosEditables;
+    anterior: DatosPedidos;
+    nuevo: DatosPedidos;
     /** Lo que vio quien confirma reactivar a quien tiene fecha de baja. */
     bajaVista?: BajaVista;
     asistenteId?: number;
   },
 ): Promise<DatosEditables> {
-  const { fila, antes, nuevo, datosCambiados, cambiaAdministrador, cambiaActivado, sinCambios } =
-    await comprobarPrecondicionesEdicion(trx, p);
+  const {
+    fila,
+    antes,
+    nuevo,
+    datosCambiados,
+    cambiaAdministrador,
+    cambiaActivado,
+    cambiaNuncaCaduca,
+    sinCambios,
+  } = await comprobarPrecondicionesEdicion(trx, p);
   // Guardar lo que ya había no es un cambio: ni se escribe ni se anota.
   if (sinCambios) return antes;
 
+  const marca = nuevo.nuncaCaduca ? -1 : 0;
   const cambios = [
     ...datosCambiados.map((c) => sql`${sql.ref(COLUMNA[c])} = ${nuevo[c]}`),
     ...(cambiaAdministrador ? [sql`esadministrador = ${nuevo.administrador ? "Sí" : "No"}`] : []),
+    ...(cambiaNuncaCaduca ? [sql`passwordnuncacaduca = ${marca}`] : []),
     ...(cambiaActivado
       ? nuevo.activado
         ? cambiosAlReactivar(fila)
@@ -352,8 +377,14 @@ export async function editarPersona(
         ...(p.asistenteId !== undefined ? { asistenteId: p.asistenteId } : {}),
       },
     });
-  if (datosCambiados.length > 0)
-    await anotar("persona_datos_cambiados", { campos: datosCambiados });
+  if (datosCambiados.length > 0 || cambiaNuncaCaduca) {
+    await anotar("persona_datos_cambiados", {
+      campos: [...datosCambiados, ...(cambiaNuncaCaduca ? ["nuncaCaduca"] : [])],
+      ...(cambiaNuncaCaduca && {
+        nuncaCaduca: { anterior: fila.passwordnuncacaduca, nuevo: marca },
+      }),
+    });
+  }
   if (cambiaAdministrador) {
     await anotar(nuevo.administrador ? "administrador_concedido" : "administrador_retirado", {
       administrador: nuevo.administrador,

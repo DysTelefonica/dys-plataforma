@@ -36,8 +36,8 @@ export async function responsableDe(
 }
 
 /**
- * Los datos de una persona en `tbusuariosaplicaciones`. Solo lee y pide cada columna por su nombre: nunca las de
- * contraseña. Con el correo repetido (solo se diferencia en mayúsculas) lanza el mismo rechazo que los permisos; sin
+ * Los datos de una persona en `tbusuariosaplicaciones`. Solo lee y pide cada columna por su nombre: de las de
+ * contraseña, solo si nunca caduca. Con el correo repetido (solo se diferencia en mayúsculas) lanza el mismo rechazo que los permisos; sin
  * fila, devuelve lo de la cuenta y la persona como no activada.
  */
 export async function fichaDe(db: Kysely<Database>, cuenta: Cuenta): Promise<FichaPersona> {
@@ -50,13 +50,14 @@ export async function fichaDe(db: Kysely<Database>, cuenta: Cuenta): Promise<Fic
     usuariored: string | null;
     esadministrador: string | null;
     activado: number;
+    passwordnuncacaduca: number;
     jefedelusuario: string | null;
     fechaalta: string | null;
     fechabaja: string | null;
     fechabloqueo: string | null;
   }>`
     SELECT correousuario, nombre, matricula, telefono, movil, usuariored, esadministrador, activado,
-           jefedelusuario,
+           jefedelusuario, passwordnuncacaduca,
            to_char(fechaalta, 'YYYY-MM-DD') AS fechaalta,
            to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja,
            to_char(fechabloqueo, 'YYYY-MM-DD') AS fechabloqueo
@@ -74,6 +75,7 @@ export async function fichaDe(db: Kysely<Database>, cuenta: Cuenta): Promise<Fic
       usuarioRed: null,
       administrador: false,
       activado: false,
+      nuncaCaduca: false,
       fechaAlta: null,
       fechaBaja: null,
       fechaBloqueo: null,
@@ -90,6 +92,7 @@ export async function fichaDe(db: Kysely<Database>, cuenta: Cuenta): Promise<Fic
     administrador: esSi(fila.esadministrador),
     // La misma regla que la lista: con baja o con bloqueo (también el que escribe Access) no está activada.
     activado: filaActiva(fila),
+    nuncaCaduca: fila.passwordnuncacaduca !== 0,
     fechaAlta: fila.fechaalta,
     fechaBaja: fila.fechabaja,
     fechaBloqueo: fila.fechabloqueo,

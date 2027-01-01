@@ -66,6 +66,9 @@ export const permisosGuardadosSchema = z.object({ permisos: valoresLegacySchema.
 /** Cuerpo del 409 por cambio concurrente: los valores reales de ahora. */
 export const conflictoPermisosSchema = z.object({ actual: valoresLegacySchema.nullable() });
 
+export const PANTALLA_DESACTUALIZADA =
+  "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.";
+
 /** Un texto opcional que llega tal cual: el recorte, la longitud y los caracteres se revisan con `validarCambios`. */
 const textoEditable = z.string().max(1000).nullable();
 
@@ -132,7 +135,8 @@ export type PersonaSinCuenta = PersonasSinCuenta["personas"][number];
 const textoOpcional = z.string().nullable();
 /**
  * Lo que se muestra de una persona, de solo lectura. Las fechas son «año-mes-día»; los textos sin valor, `null`.
- * `administrador` es la persona administradora global; `activado`, la marca del legacy.
+ * `administrador` es la persona administradora global; `activado`, la marca del legacy; `nuncaCaduca`, que su
+ * contraseña está exenta de caducar en las dos Lanzaderas.
  */
 const datosDeFicha = {
   nombre: textoOpcional,
@@ -143,6 +147,7 @@ const datosDeFicha = {
   usuarioRed: textoOpcional,
   administrador: z.boolean(),
   activado: z.boolean(),
+  nuncaCaduca: z.boolean(),
   fechaAlta: textoOpcional,
   fechaBaja: textoOpcional,
   fechaBloqueo: textoOpcional,
@@ -185,14 +190,20 @@ export const datosEditablesSchema = z.strictObject({
   responsable: textoEditable,
   administrador: z.boolean(),
   activado: z.boolean(),
+  // Una pantalla abierta antes de que existiera no lo envía: se le pide que recargue.
+  nuncaCaduca: z.boolean({ error: PANTALLA_DESACTUALIZADA }),
 });
 export type DatosEditables = z.infer<typeof datosEditablesSchema>;
 export type CampoDatos = keyof DatosEditables;
 
-/** `anterior` son los datos que la pantalla mostró; `nuevo`, los que se quieren guardar. */
+/** Lo que se pide con un token: quien no conoce `nuncaCaduca` no lo envía, y entonces se queda como está. */
+const datosPedidosSchema = datosEditablesSchema.partial({ nuncaCaduca: true });
+export type DatosPedidos = z.infer<typeof datosPedidosSchema>;
+
+/** `anterior` son los datos que se mostraron; `nuevo`, los que se quieren guardar. */
 export const cambioDatosSchema = z.strictObject({
-  anterior: datosEditablesSchema,
-  nuevo: datosEditablesSchema,
+  anterior: datosPedidosSchema,
+  nuevo: datosPedidosSchema,
 });
 
 /** La fecha de baja y la de bloqueo («año-mes-día») que enseñó la confirmación de reactivar a la persona. */
@@ -203,7 +214,9 @@ const bajaVistaSchema = z.strictObject({
 export type BajaVista = z.infer<typeof bajaVistaSchema>;
 
 /** Solo desde la sesión web: con un token no hay pantalla que enseñe la fecha a quien confirma. */
-export const cambioDatosEnSesionSchema = cambioDatosSchema.extend({
+export const cambioDatosEnSesionSchema = z.strictObject({
+  anterior: datosEditablesSchema,
+  nuevo: datosEditablesSchema,
   bajaVista: bajaVistaSchema.optional(),
 });
 
@@ -240,7 +253,7 @@ const LONGITUD: Record<(typeof CAMPOS_TEXTO)[number], number> = {
 export const sinEspacios = (valor: string | null): string | null => valor?.trim() || null;
 
 /** Los textos recortados y los vacíos como `null`: así se comparan y así se guardan. */
-export const normalizarDatos = (d: DatosEditables): DatosEditables => ({
+export const normalizarDatos = <T extends DatosPedidos>(d: T): T => ({
   ...d,
   nombre: sinEspacios(d.nombre),
   matricula: sinEspacios(d.matricula),

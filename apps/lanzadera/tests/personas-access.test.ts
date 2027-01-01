@@ -187,6 +187,7 @@ describe("GET /api/admin/personas-sin-cuenta/:id/ficha", () => {
       usuarioRed: "uprueba25",
       administrador: true,
       activado: false,
+      nuncaCaduca: false,
       fechaAlta: "2029-05-03",
       fechaBaja: "2029-06-01",
       fechaBloqueo: null,

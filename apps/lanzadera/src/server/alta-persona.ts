@@ -51,6 +51,7 @@ const SIN_DATOS: DatosEditables = {
   responsable: null,
   administrador: false,
   activado: true,
+  nuncaCaduca: false,
 };
 const CAMPOS_OPCIONALES = ["matricula", "usuarioRed", "telefono", "movil", "responsable"] as const;
 
@@ -76,6 +77,7 @@ export function prepararDatosAlta(
     responsable: entrada.responsable ?? null,
     administrador: false,
     activado: true,
+    nuncaCaduca: false,
   });
   const invalidos = validarCambios(datos, SIN_DATOS);
   // El nombre ya lo ha revisado el esquema, con su mensaje de siempre.

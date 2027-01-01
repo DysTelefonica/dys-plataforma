@@ -312,7 +312,7 @@ const DECLARACIONES: readonly Declaracion[] = [
         requerido: true,
         donde: "cuerpo",
         ayuda:
-          "Bloque «datos» completo con los valores nuevos que desea solicitar (nombre, matricula, usuarioRed, telefono, movil, responsable, administrador y activado). «matricula» y «usuarioRed» no pueden quedar sin valor, aunque antes no lo tuvieran.",
+          "Bloque «datos» completo con los valores nuevos que desea solicitar (nombre, matricula, usuarioRed, telefono, movil, responsable, administrador y activado). «matricula» y «usuarioRed» no pueden quedar sin valor, aunque antes no lo tuvieran. «nuncaCaduca» se envía igual que en «anterior», o se omite en los dos: solo se cambia desde la ficha.",
         limites: {},
       },
     ],

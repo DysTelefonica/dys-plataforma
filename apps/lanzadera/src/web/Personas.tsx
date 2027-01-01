@@ -48,7 +48,7 @@ import {
   hayCambios,
 } from "./editar";
 import { FormularioMotivo } from "./FormularioMotivo";
-import { fechaLegible } from "./ficha";
+import { fechaLegible, NUNCA_CADUCA } from "./ficha";
 import { Icon } from "./Icon";
 import { BotonPermisosLectura } from "./PermisosLectura";
 import { FilasSinCuenta } from "./PersonasSinCuenta";
@@ -1094,6 +1094,21 @@ function FormularioDatos({
           }
           onCambio={(v) => cambiar("activado", v)}
         />
+        <div style={{ marginTop: 14 }}>
+          <label className="chk2">
+            <input
+              type="checkbox"
+              checked={valores.nuncaCaduca}
+              aria-describedby={`${id}-nunca-caduca-ayuda`}
+              onChange={(e) => cambiar("nuncaCaduca", e.target.checked)}
+            />
+            {NUNCA_CADUCA}
+          </label>
+          <p className="hint" id={`${id}-nunca-caduca-ayuda`}>
+            Vale para las dos Lanzaderas, la web y la de Access. Por ahora, la contraseña de la web
+            no caduca.
+          </p>
+        </div>
         {aviso && (
           <p className="err" role="alert">
             {aviso}

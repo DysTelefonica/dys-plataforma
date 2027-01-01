@@ -17,6 +17,7 @@ export type Formulario = {
   responsable: string;
   administrador: boolean;
   activado: boolean;
+  nuncaCaduca: boolean;
 };
 
 export const formularioDe = (d: DatosEditables): Formulario => ({
@@ -28,6 +29,7 @@ export const formularioDe = (d: DatosEditables): Formulario => ({
   responsable: d.responsable ?? "",
   administrador: d.administrador,
   activado: d.activado,
+  nuncaCaduca: d.nuncaCaduca,
 });
 
 /** Lo que se enviaría: recortado y con los textos vacíos como «sin valor», igual que lo guarda el servidor. */
@@ -92,6 +94,7 @@ export const formularioVacio: Formulario = {
   responsable: "",
   administrador: false,
   activado: true,
+  nuncaCaduca: false,
 };
 
 /**

@@ -132,6 +132,8 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT observaciones FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT tienequecambiarlacontrasenia FROM lanzadera_legacy.tbusuariosaplicaciones",
+    "SELECT fechaproximocambiocontrasenia FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT pass FROM lanzadera_legacy.tbaplicaciones",
     "SELECT * FROM lanzadera_legacy.tbaplicaciones",
@@ -198,6 +200,8 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET id = id + 1000",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET permisosasignados = 0",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuarioimborrable = -1",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET tienequecambiarlacontrasenia = 0",
+      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaproximocambiocontrasenia = now()",
     ]) {
       await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
     }
@@ -450,6 +454,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
                 "esadministrador",
                 "activado",
                 "fechabloqueo",
+                "passwordnuncacaduca",
                 "observaciones",
               ].includes(k),
           ),
@@ -464,6 +469,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         movil: "620 000 000",
         responsable: "uprueba01",
         administrador: true,
+        nuncaCaduca: true,
       });
       expect(todo.statusCode, todo.body).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({
@@ -474,6 +480,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         movil: "620 000 000",
         jefedelusuario: "uprueba01",
         esadministrador: "Sí",
+        passwordnuncacaduca: -1,
         observaciones: `Usuario actualizado por ${MARTA}`,
       });
       expect((await legacy(dependiente.correo)).jefedelusuario).toBe(`u${sufijo}`);

@@ -2,6 +2,7 @@ import type { PermisosAplicacion } from "../shared/permisos";
 import type { FichaPersona } from "../shared/personas";
 
 export const SIN_DATOS = "Sin datos";
+export const NUNCA_CADUCA = "Contraseña: nunca caduca";
 
 /** De «2029-05-03» a «03/05/2029», sin pasar por `Date`: no hay hora ni zona que pueda cambiar el día. */
 export function fechaLegible(fecha: string): string {
@@ -34,6 +35,7 @@ export function filasDeFicha(f: FichaPersona): { etiqueta: string; valor: string
           ? `Bloqueada desde el ${fechaLegible(f.fechaBloqueo)}`
           : siNo(f.activado),
     },
+    { etiqueta: NUNCA_CADUCA, valor: siNo(f.nuncaCaduca) },
     { etiqueta: "Fecha de alta", valor: fecha(f.fechaAlta) },
     { etiqueta: "Fecha de baja", valor: fecha(f.fechaBaja) },
     { etiqueta: "Fecha de bloqueo", valor: fecha(f.fechaBloqueo) },

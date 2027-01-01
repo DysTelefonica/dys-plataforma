@@ -29,6 +29,7 @@ const CLAVES_FICHA = [
   "matricula",
   "movil",
   "nombre",
+  "nuncaCaduca",
   "responsable",
   "telefono",
   "usuarioRed",
@@ -52,6 +53,7 @@ const MAQUETA = {
   usuariored: "uprueba25",
   fechaalta: "2029-05-03 08:15:00",
   jefedelusuario: "uprueba01",
+  passwordnuncacaduca: -1,
   password: SECRETO,
   passincialplana: SECRETO,
 };
@@ -167,6 +169,7 @@ describe("S2 · GET /api/admin/personas/:id/ficha", () => {
       usuarioRed: "uprueba25",
       administrador: false,
       activado: true,
+      nuncaCaduca: true,
       fechaAlta: "2029-05-03",
       fechaBaja: null,
       fechaBloqueo: null,
@@ -255,6 +258,7 @@ describe("S2 · GET /api/admin/personas/:id/ficha", () => {
       usuarioRed: null,
       administrador: false,
       activado: false,
+      nuncaCaduca: false,
       fechaAlta: null,
       fechaBaja: null,
       fechaBloqueo: null,
@@ -340,6 +344,7 @@ describe("S3 · GET /api/perfil", () => {
       matricula: "M-0001",
       administrador: false,
       activado: true,
+      nuncaCaduca: true,
       responsable: "Persona Prueba01",
     });
     const apps = cuerpo.aplicaciones as { clave: string; nombre: string; permisos: unknown }[];

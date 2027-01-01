@@ -636,6 +636,43 @@ describe("comprobación granular de ámbitos en escrituras", () => {
     expect((await confirmacionesEnBd()).length).toBe(antesConfs);
   });
 
+  it("con token no se cambia si la contraseña nunca caduca; quien no envía ese dato sigue como antes y la marca no se toca", async () => {
+    const { valor } = await crearToken(marta, MARTA, ["personas.datos:cambiar"]);
+    const ruta = `/api/admin/personas/${luciaId}/datos`;
+    const anterior = await datosActualesDe(luciaId);
+    const { nuncaCaduca: _sin, ...viejos } = anterior;
+    const antes = await confirmacionesEnBd();
+    for (const cuerpo of [
+      { anterior, nuevo: { ...anterior, nuncaCaduca: true } },
+      { anterior: viejos, nuevo: { ...viejos, telefono: "900 000 108", nuncaCaduca: true } },
+    ]) {
+      const res = await pedirConToken(valor, "PUT", ruta, cuerpo);
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toBe(
+        "«Contraseña: nunca caduca» solo se cambia desde la ficha de la persona, en la Lanzadera.",
+      );
+    }
+    expect(await confirmacionesEnBd()).toEqual(antes);
+    expect(await datosActualesDe(luciaId)).toEqual(anterior);
+
+    // Pedido sin el dato, como una confirmación que ya estuviera pendiente, y marcada mientras tanto en la ficha.
+    const nuevo = { ...viejos, telefono: "900 000 108" };
+    const pedida = await pedirConToken(valor, "PUT", ruta, { anterior: viejos, nuevo });
+    expect(pedida.statusCode, pedida.body).toBe(202);
+    await ponerPersona(LUCIA, { passwordnuncacaduca: -1 });
+    try {
+      const confirmada = await app.inject({
+        method: "POST",
+        url: `/api/confirmaciones/${pedida.json().confirmacionId}/confirmar`,
+        headers: marta,
+      });
+      expect(confirmada.statusCode, confirmada.body).toBe(200);
+      expect(await datosActualesDe(luciaId)).toEqual({ ...nuevo, nuncaCaduca: true });
+    } finally {
+      await ponerPersona(LUCIA, { passwordnuncacaduca: 0, telefono: anterior.telefono });
+    }
+  });
+
   it("con token no se reactiva a quien tiene fecha de baja, ni al pedirlo ni al confirmar algo anterior a la baja", async () => {
     const { valor } = await crearToken(marta, MARTA, ["personas.registro:cambiar"]);
     const ruta = `/api/admin/personas/${luciaId}/datos`;

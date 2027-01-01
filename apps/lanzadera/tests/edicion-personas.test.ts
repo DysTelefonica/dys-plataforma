@@ -35,6 +35,7 @@ type Datos = {
   responsable: string | null;
   administrador: boolean;
   activado: boolean;
+  nuncaCaduca: boolean;
 };
 
 let app: FastifyInstance;
@@ -93,7 +94,12 @@ beforeEach(async () => {
       WHERE lower(correousuario) = ${LUCIA.toLowerCase()}`.execute(db),
   );
   for (const [correo, cambios] of PARTIDA) {
-    await ponerPersona(correo, { ...cambios, fechabaja: null, fechabloqueo: null });
+    await ponerPersona(correo, {
+      ...cambios,
+      fechabaja: null,
+      fechabloqueo: null,
+      passwordnuncacaduca: 0,
+    });
   }
   marca = await conBd(
     async (db) =>
@@ -320,7 +326,7 @@ describe("S1 · quién puede", () => {
     const id = await idDe(JORGE);
     const cookie = await comoMarta();
     const { datos } = (await ver(cookie, id)).json();
-    const cuerpo = { anterior: datos, nuevo: { ...datos, telefono: "900 111 222" } };
+    const cuerpo = { anterior: datos, nuevo: { ...datos, nuncaCaduca: true } };
     const inicio = await app.inject({
       method: "POST",
       url: "/api/suplantacion",
@@ -346,7 +352,7 @@ describe("S1 · quién puede", () => {
 });
 
 describe("S2 · S6 · qué se puede cambiar", () => {
-  it("guarda los ocho datos, el nombre también en la cuenta de la web, y no toca ninguna otra columna", async () => {
+  it("guarda los nueve datos, el nombre también en la cuenta de la web, y no toca ninguna otra columna", async () => {
     const id = await idDe(LUCIA);
     await ponerPersona(LUCIA, {
       password: "secreto-1",
@@ -366,6 +372,7 @@ describe("S2 · S6 · qué se puede cambiar", () => {
         responsable: "uprueba02",
         administrador: true,
         activado: true,
+        nuncaCaduca: true,
       },
     });
     expect(res.statusCode, res.body).toBe(200);
@@ -378,6 +385,7 @@ describe("S2 · S6 · qué se puede cambiar", () => {
       responsable: "uprueba02",
       administrador: true,
       activado: true,
+      nuncaCaduca: true,
     });
     const despues = await fila(LUCIA);
     expect(despues).toMatchObject({
@@ -389,6 +397,7 @@ describe("S2 · S6 · qué se puede cambiar", () => {
       jefedelusuario: "uprueba02",
       esadministrador: "Sí",
       activado: -1,
+      passwordnuncacaduca: -1,
       observaciones: `Usuario actualizado por ${MARTA}`,
     });
     const editables = [
@@ -400,6 +409,7 @@ describe("S2 · S6 · qué se puede cambiar", () => {
       "movil",
       "jefedelusuario",
       "esadministrador",
+      "passwordnuncacaduca",
     ];
     const sinEditables = (f: Record<string, unknown>) =>
       Object.fromEntries(Object.entries(f).filter(([c]) => !editables.includes(c)));
@@ -485,6 +495,7 @@ describe("S2 · S6 · qué se puede cambiar", () => {
       responsable: "uprueba01",
       administrador: false,
       activado: true,
+      nuncaCaduca: false,
     });
     expect(res.headers["cache-control"]).toBe("no-store");
     const usuarios = cuerpo.responsables.map((r: { usuarioRed: string }) => r.usuarioRed);
@@ -1064,6 +1075,7 @@ describe("S9 · la fila del legacy", () => {
       responsable: null,
       administrador: false,
       activado: false,
+      nuncaCaduca: false,
     };
     expect((await ver(cookie, id)).statusCode).toBe(409);
     const res = await guardar(cookie, id, {
@@ -1153,6 +1165,101 @@ describe("S11 · auditoría", () => {
     for (const valor of ["Persona Auditada", "910 777 888", "uprueba02", LUCIA]) {
       expect(texto).not.toContain(valor);
     }
+  });
+});
+
+describe("contraseña que nunca caduca", () => {
+  const conFila = (antes: Awaited<ReturnType<typeof foto>>, cambios: Record<string, unknown>) =>
+    antes.legacy.map((f) => (f.correousuario === LUCIA ? { ...f, ...cambios } : f));
+  const cambiada = (actor: number, id: number, anterior: number, nuevo: number) => ({
+    actor_id: actor,
+    accion: "persona_datos_cambiados",
+    sujeto_id: id,
+    detalle: { campos: ["nuncaCaduca"], nuncaCaduca: { anterior, nuevo } },
+  });
+
+  it("se marca con -1 y se quita con 0, con el valor anterior y el nuevo en la auditoría, y nada más cambia", async () => {
+    const id = await idDe(LUCIA);
+    const marta = await idDe(MARTA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { password: "secreto-1", tienequecambiarlacontrasenia: -1 });
+    const antes = await foto();
+    const observaciones = `Usuario actualizado por ${MARTA}`;
+    for (const [nuncaCaduca, guardado] of [
+      [true, -1],
+      [false, 0],
+    ] as const) {
+      const res = await cambiar(cookie, id, { nuncaCaduca });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json().datos.nuncaCaduca).toBe(nuncaCaduca);
+      const despues = await foto();
+      expect(despues).toEqual({
+        ...antes,
+        auditoria: despues.auditoria,
+        legacy: conFila(antes, { passwordnuncacaduca: guardado, observaciones }),
+      });
+    }
+    expect(await auditoria()).toEqual([cambiada(marta, id, 0, -1), cambiada(marta, id, -1, 0)]);
+  });
+
+  it("cualquier valor distinto de 0 es una marca: no se reescribe al cambiar otro dato y se quita con 0", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    const regla = sql`tbusuariosaplicaciones_passwordnuncacaduca_ck`;
+    const tabla = sql`lanzadera_legacy.tbusuariosaplicaciones`;
+    await conBd((db) => sql`ALTER TABLE ${tabla} DROP CONSTRAINT ${regla}`.execute(db));
+    try {
+      await ponerPersona(LUCIA, { passwordnuncacaduca: 1 });
+      expect((await ver(cookie, id)).json().datos.nuncaCaduca).toBe(true);
+      expect((await cambiar(cookie, id, { telefono: "900 000 108" })).statusCode).toBe(200);
+      expect(await fila(LUCIA)).toMatchObject({ telefono: "900 000 108", passwordnuncacaduca: 1 });
+      expect((await cambiar(cookie, id, { nuncaCaduca: false })).statusCode).toBe(200);
+      expect(await fila(LUCIA)).toMatchObject({ passwordnuncacaduca: 0 });
+      expect((await auditoria())[1]).toEqual(cambiada(await idDe(MARTA), id, 1, 0));
+    } finally {
+      await ponerPersona(LUCIA, { passwordnuncacaduca: 0 });
+      await conBd((db) =>
+        sql`ALTER TABLE ${tabla} ADD CONSTRAINT ${regla} CHECK (passwordnuncacaduca IN (0, -1))`.execute(
+          db,
+        ),
+      );
+    }
+  });
+
+  it("si la marca cambió desde que se mostró, 409 con los valores actuales y sin escribir", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    const { datos } = (await ver(cookie, id)).json();
+    await ponerPersona(LUCIA, { passwordnuncacaduca: -1 });
+    const antes = await foto();
+    const res = await guardar(cookie, id, {
+      anterior: datos,
+      nuevo: { ...datos, telefono: "900 000 108" },
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().actual).toEqual({ ...datos, nuncaCaduca: true });
+    expect(await foto()).toEqual(antes);
+  });
+
+  it("una pantalla anterior, que no envía la marca, tiene que recargar: no se escribe nada", async () => {
+    const id = await idDe(LUCIA);
+    const cookie = await comoMarta();
+    await ponerPersona(LUCIA, { passwordnuncacaduca: -1 });
+    const { datos } = (await ver(cookie, id)).json();
+    const { nuncaCaduca: _sin, ...viejos } = datos;
+    const antes = await foto();
+    for (const cuerpo of [
+      { anterior: viejos, nuevo: { ...viejos, telefono: "900 000 108" } },
+      { anterior: datos, nuevo: viejos },
+    ]) {
+      const res = await guardar(cookie, id, cuerpo);
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual({
+        error:
+          "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.",
+      });
+    }
+    expect(await foto()).toEqual(antes);
   });
 });
 

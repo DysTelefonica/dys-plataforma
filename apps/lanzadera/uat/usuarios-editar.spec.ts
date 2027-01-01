@@ -1034,6 +1034,81 @@ caso("UAT-50", async ({ browser }) => {
   await quien.dispose();
 });
 
+caso("UAT-108", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const p = await conAcceso(quien, "Persona Prueba108");
+  const casilla = (f: Locator) =>
+    f.getByRole("checkbox", { name: "Contraseña: nunca caduca", exact: true });
+  const guardada = () =>
+    sql(
+      `SELECT passwordnuncacaduca FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${p.email}'`,
+    );
+  const suya = await paginaConSesion(browser, p, "/perfil");
+  const pagina = await paginaAdmin(browser);
+  for (const [ancho, alto] of [
+    [1280, 900],
+    [390, 844],
+  ] as const) {
+    await pagina.setViewportSize({ width: ancho, height: alto });
+    const foto = async (paso: string, d: Locator) => {
+      expect(await sinDesbordar(pagina), `${paso} ${ancho}`).toBe(0);
+      expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth), `${paso} ${ancho}`).toBe(0);
+      await captura(pagina, `UAT-108-${paso}-${ancho}`);
+    };
+    const ficha = await abrirFicha(pagina, p.nombre);
+    const valor = dato(ficha, "Contraseña: nunca caduca");
+    await expect(valor).toHaveText("No");
+    await valor.scrollIntoViewIfNeeded();
+    await foto("ver", ficha);
+
+    const marcar = await modificar(pagina, ficha, p.nombre);
+    await expect(casilla(marcar)).not.toBeChecked();
+    await expect(casilla(marcar)).toHaveAccessibleDescription(
+      "Vale para las dos Lanzaderas, la web y la de Access. Por ahora, la contraseña de la web no caduca.",
+    );
+    await casilla(marcar).check();
+    await foto("marcar", marcar);
+    await guardar(marcar).click();
+    await expect(marcar).toHaveCount(0);
+    await expect(valor).toHaveText("Sí");
+    expect(guardada()).toBe("-1");
+    const aviso = ficha.getByText("Datos guardados.");
+    await aviso.scrollIntoViewIfNeeded();
+    const abajo = await aviso.evaluate((e) => e.getBoundingClientRect().bottom);
+    const primera = ficha.locator("dt").first();
+    expect(await primera.evaluate((e) => e.getBoundingClientRect().top)).toBe(abajo + 12);
+    await foto("guardar", ficha);
+    await suya.pagina.reload();
+    await expect(dato(suya.pagina.getByRole("main"), "Contraseña: nunca caduca")).toHaveText("Sí");
+
+    const quitar = await modificar(pagina, ficha, p.nombre);
+    await casilla(quitar).uncheck();
+    await foto("desmarcar", quitar);
+    await guardar(quitar).click();
+    await expect(quitar).toHaveCount(0);
+    await expect(valor).toHaveText("No");
+    expect(guardada()).toBe("0");
+
+    // Otra administradora la marca con el formulario abierto: no se pisa y se enseña lo que hay ahora.
+    const f = await modificar(pagina, ficha, p.nombre);
+    expect((await guardarApi(quien, p.id, { nuncaCaduca: true })).status()).toBe(200);
+    await campo(f, "Teléfono").fill("900 000 108");
+    await guardar(f).click();
+    await expect(f.getByText(CAMBIADOS)).toBeVisible();
+    await expect(casilla(f)).toBeChecked();
+    await expect(campo(f, "Teléfono")).toHaveValue("");
+    await f.getByText(CAMBIADOS).scrollIntoViewIfNeeded();
+    await foto("conflicto", f);
+    expect(guardada()).toBe("-1");
+    await casilla(f).uncheck();
+    await guardar(f).click();
+    await expect(f).toHaveCount(0);
+    expect(guardada()).toBe("0");
+    await ficha.getByRole("button", { name: "Cerrar" }).last().click();
+  }
+  await quien.dispose();
+});
+
 const dialogoDeAlta = (p: Page) => p.getByRole("dialog", { name: "Registrar a una persona" });
 const aplicacionEnAlta = (d: Locator, nombre: string) =>
   d.locator("details.perm-app").filter({ hasText: nombre });
