@@ -43,7 +43,7 @@ const campoTexto = z
   .refine((v) => !v.includes("\0"));
 const campoId = z.coerce.number().int().positive().max(2_147_483_647);
 
-const ESQUEMA = z
+export const ESQUEMA = z
   .strictObject({
     estado: z
       .string()

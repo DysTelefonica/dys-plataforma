@@ -22,5 +22,21 @@
     "titulo": "Reapertura de última edición publicada (GR-062) y eliminación de edición activa (GR-063) con confirmación",
     "criterio": "DADA una persona de Calidad, CUANDO reabre la última edición publicada tras confirmar y cuando elimina una edición activa posterior a la primera tras confirmar, ENTONCES cada flujo solicita confirmación explícita y actualiza el estado de la edición.",
     "ref": "src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "F208",
+    "area": "Actuar como",
+    "audiencia": "usuario",
+    "titulo": "Confirmación explícita antes de guardar actuando como otra persona",
+    "criterio": "DADA una persona administradora que actúa como otra, CUANDO guarda un cambio, ENTONCES se le pide confirmación indicando en nombre de quién actúa; si cancela, no se envía nada y se conserva el formulario; si confirma, se guarda. Sin suplantación no se pide.",
+    "ref": "src/web/ConfirmarActuar.tsx"
+  },
+  {
+    "id": "F209",
+    "area": "Ver como",
+    "audiencia": "usuario",
+    "titulo": "«Ver como» no ofrece ninguna escritura sobre la edición",
+    "criterio": "DADA una persona administradora que ve la aplicación como otra, CUANDO abre la edición activa, ENTONCES no se le ofrece editarla, eliminarla ni cambiar la marca de última publicación.",
+    "ref": "src/web/ArbolRiesgos.tsx"
   }
 ]

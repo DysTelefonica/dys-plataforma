@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import type { Me } from "../shared/me";
@@ -14,6 +14,7 @@ import {
   fetchDatosExpediente,
   fetchDatosProyecto,
 } from "./api";
+import { useEscritura } from "./ConfirmarActuar";
 
 type PestanaProyecto = "generales" | "responsables" | "oferta" | "suministradores";
 
@@ -140,7 +141,7 @@ export function DatosProyecto({ me }: { me: Me }) {
     }
   }, [data, hayCambiosProyecto]);
 
-  const mutacionGuardarProyecto = useMutation({
+  const mutacionGuardarProyecto = useEscritura({
     mutationFn: (cuerpo: FormularioProyecto) =>
       actualizarGestion(idProyecto, {
         proyecto: cuerpo.proyecto.trim(),
@@ -173,7 +174,7 @@ export function DatosProyecto({ me }: { me: Me }) {
     },
   });
 
-  const mutacionGuardarOferta = useMutation({
+  const mutacionGuardarOferta = useEscritura({
     mutationFn: async () => {
       const payload = {
         descripcion: formOferta.descripcion.trim(),
@@ -212,7 +213,7 @@ export function DatosProyecto({ me }: { me: Me }) {
     },
   });
 
-  const mutacionEliminarOferta = useMutation({
+  const mutacionEliminarOferta = useEscritura({
     mutationFn: (idRiesgoExt: number) => eliminarRiesgoOferta(idProyecto, idRiesgoExt),
     onSuccess: (_res, idRiesgoExt) => {
       const cod = pendienteEliminarOferta?.codRiesgo ?? `OF-${idRiesgoExt}`;
