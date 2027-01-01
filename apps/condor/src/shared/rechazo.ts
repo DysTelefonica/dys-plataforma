@@ -9,7 +9,7 @@ export type CampoCambiado = {
   fecha: string | null;
 };
 
-/** `GET /api/solicitudes/:id/cambios-rechazo`: what the técnico changed after the last rejection by Calidad. */
+/** `GET /api/solicitudes/:id/cambios-rechazo`: what the técnico changed after the last rejection by Calidad. Those of the previous ones are in the history. */
 export type CambiosRechazo = {
   /** Person and date of the latest of the changes below. The Access gives the first one (D-CON-47). */
   modificadoPor: string | null;

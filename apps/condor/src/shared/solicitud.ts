@@ -6,6 +6,10 @@ export type ResumenSolicitud = {
   tipoNombre: string;
   /** Null if the state is not in the catalog. */
   estado: string | null;
+  /** To show as it comes. Null if the state has none or is not in the catalog. */
+  descripcionEstado: string | null;
+  /** Box under the description, already for the profile of the person. Null if there is none; `titulo` is null in Aprobada and Rechazada. */
+  avisoEstado: { titulo: string | null; texto: string } | null;
   fechaCreacion: string;
   creadaPor: string;
   /** Null when the Access shows no decision: only Desarrollo Técnico and Modificación have it. */

@@ -4,7 +4,7 @@ import type { ResumenSolicitud } from "../shared/solicitud.js";
 import { NOMBRE_TIPO, numero } from "../shared/solicitudes.js";
 import type { Database } from "./db.js";
 import { leerCambios } from "./rechazo.js";
-import { RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
+import { APROBADA, RESPONSABLE_CALIDAD, RESPONSABLE_TECNICO, SIN_BD } from "./solicitudes.js";
 
 export const ID_NO_VALIDO = "El número de solicitud no es válido.";
 export const NO_ENCONTRADA = "No se ha encontrado la solicitud.";
@@ -73,18 +73,74 @@ function ofrecerCambios(datos: DatosRechazo) {
   return { ofrecidos, cambios: ofrecidos ? cambios : leerCambios(null).cambios };
 }
 
-type FilaResumen = Omit<ResumenSolicitud, "tipoNombre" | "verCambiosRechazo"> & DatosRechazo;
+type EstadoActual = {
+  idEstado: number;
+  descripcion: string | null;
+  /** Rejected by Calidad, in Desarrollo Técnico or already back in Modificación. */
+  enCorreccion: boolean;
+  enSubsanacion: boolean;
+};
+
+/** `WorkflowServicio.cls:265` and `:268` at 26be0a2. */
+const AVISOS_FINALES = new Map([
+  [RECHAZADA, "CONDOR RECHAZADO."],
+  [APROBADA, "Solicitud cerrada."],
+]);
+
+/** Texts of `WorkflowServicio.cls:161-229` at 26be0a2, without its HTML. */
+function describirEstado(
+  { idEstado, descripcion, enCorreccion, enSubsanacion }: EstadoActual,
+  hayCambios: boolean,
+  esTecnico: boolean,
+): Pick<ResumenSolicitud, "descripcionEstado" | "avisoEstado"> {
+  if (enSubsanacion) {
+    return {
+      descripcionEstado: "El técnico ha hecho cambios a la espera de decisión de calidad",
+      avisoEstado: {
+        titulo: "Revisión de Subsanación:",
+        texto: "Esta solicitud ha sido corregida tras un rechazo.",
+      },
+    };
+  }
+  const conAviso = (titulo: string | null, texto: string) => ({
+    descripcionEstado: descripcion,
+    avisoEstado: { titulo, texto },
+  });
+  if (!enCorreccion) {
+    const final = AVISOS_FINALES.get(idEstado);
+    return final ? conAviso(null, final) : { descripcionEstado: descripcion, avisoEstado: null };
+  }
+  if (hayCambios) {
+    return conAviso(
+      "Cambios detectados:",
+      esTecnico
+        ? "Cambios realizados a falta de avanzar la fase a Modificación."
+        : "El Técnico ha realizado cambios pero aún no ha promocionado el estado a Modificación.",
+    );
+  }
+  return esTecnico
+    ? conAviso(
+        "Esperando correcciones:",
+        "Debe realizar cambios en las pestañas técnicas antes de poder avanzar.",
+      )
+    : conAviso("Estado:", "Esperando cambios del técnico");
+}
+
+type Calculados = "tipoNombre" | "verCambiosRechazo" | "descripcionEstado" | "avisoEstado";
+type FilaResumen = Omit<ResumenSolicitud, Calculados> & DatosRechazo & EstadoActual;
 
 async function leerResumen(
   db: Kysely<Database>,
   id: number,
+  esTecnico: boolean,
 ): Promise<ResumenSolicitud | undefined> {
   const { rows } = await sql<FilaResumen>`SELECT s.idsolicitud AS id,
       s.codigosolicitud AS codigo, s.tiposolicitud AS tipo, est.nombreestado AS estado,
       to_char(s.fechacreacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS "fechaCreacion",
       s.usuariocreacion AS "creadaPor",
       ${DECISION_CALIDAD} AS "decisionCalidad", ${MOTIVO_RECHAZO} AS "motivoRechazo",
-      ${DATOS_RECHAZO},
+      ${DATOS_RECHAZO}, est.descripcion, s.idestadointerno AS "idEstado",
+      (s.idestadointerno = ${MODIFICACION} AND ${CON_RECHAZO}) AS "enSubsanacion",
       CASE WHEN s.idncasociada > 0 THEN json_build_object('id', s.idncasociada, 'codigo',
         (SELECT nc.codigonoconformidad FROM noconformidades_legacy.tbnoconformidades nc
           WHERE nc.idnoconformidad = s.idncasociada)) END AS "ncAsociada",
@@ -105,21 +161,32 @@ async function leerResumen(
         WHERE p.idsolicitud = s.idsolicitud) AS "idPeticion"
     ${desdeSolicitud(id)}`.execute(db);
   if (!rows[0]) return undefined;
-  const { enCorreccion, trasDesarrollo, cambiosTecnico, ...fila } = rows[0];
+  const { idEstado, descripcion, enSubsanacion, ...resto } = rows[0];
+  const { enCorreccion, trasDesarrollo, cambiosTecnico, ...fila } = resto;
   const { ofrecidos } = ofrecerCambios({ enCorreccion, trasDesarrollo, cambiosTecnico });
   const tipoNombre = NOMBRE_TIPO[fila.tipo] ?? fila.tipo;
-  return { ...fila, tipoNombre, verCambiosRechazo: ofrecidos };
+  // A record that cannot be read counts here as no changes, as in the Access (`WorkflowServicio.cls:3750`).
+  const { hayCambios } = leerCambios(cambiosTecnico);
+  const estado = describirEstado(
+    { idEstado, descripcion, enCorreccion, enSubsanacion },
+    hayCambios,
+    esTecnico,
+  );
+  return { ...fila, ...estado, tipoNombre, verCambiosRechazo: ofrecidos };
 }
 
 /** `GET /api/solicitudes/:id` and its `/cambios-rechazo`: every Condor role reads any solicitud; only the listing is limited for a Técnico. */
 export function registrarSolicitud(app: FastifyInstance, db?: Kysely<Database>): void {
-  app.get<{ Params: { id: string } }>("/api/solicitudes/:id", async ({ params }, reply) => {
-    const id = numero.safeParse(params.id);
-    if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
-    if (!db) return reply.code(503).send({ error: SIN_BD });
-    const resumen = await leerResumen(db, id.data);
-    return resumen ?? reply.code(404).send({ error: NO_ENCONTRADA });
-  });
+  app.get<{ Params: { id: string } }>(
+    "/api/solicitudes/:id",
+    async ({ params, identidad }, reply) => {
+      const id = numero.safeParse(params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      if (!db) return reply.code(503).send({ error: SIN_BD });
+      const resumen = await leerResumen(db, id.data, identidad?.rol === "tecnico");
+      return resumen ?? reply.code(404).send({ error: NO_ENCONTRADA });
+    },
+  );
   app.get<{ Params: { id: string } }>(
     "/api/solicitudes/:id/cambios-rechazo",
     async ({ params }, reply) => {
