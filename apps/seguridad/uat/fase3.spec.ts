@@ -896,12 +896,15 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     });
     // The server is busy once for one of the files, and does not answer the first one until it is released.
     const enviados: string[] = [];
-    let retenido = true;
+    let soltar = () => {};
+    const retenido = new Promise<void>((listo) => {
+      soltar = listo;
+    });
     await p.route(`**/api/registros/18/${id}/adjuntos`, async (ruta) => {
       const nombre = ruta.request().headers()["x-nombre-archivo"] ?? "";
       const ocupado = nombre === "dos.pdf" && !enviados.includes(nombre);
       enviados.push(nombre);
-      if (nombre === "uno.pdf") await expect.poll(() => retenido).toBe(false);
+      if (nombre === "uno.pdf") await retenido;
       if (ocupado) return ruta.fulfill({ status: 503, json: { error: "Ocupado de prueba." } });
       return ruta.continue();
     });
@@ -1008,7 +1011,7 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await expect(modal).toBeVisible();
 
     // One is refused: the rest go on, and it stays open with what has happened to each one.
-    retenido = false;
+    soltar();
     await expect(filas).toHaveText([
       /^uno\.pdf.*Subido$/,
       /^dos\.pdf.*No consta como subidoOcupado de prueba\.$/,
