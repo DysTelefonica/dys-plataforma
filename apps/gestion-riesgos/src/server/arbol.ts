@@ -201,7 +201,7 @@ async function cargarArbol(
   const idsPc = planesPc.map((p) => p.idcontingencia);
 
   // Batch 4: PM and PC actions for those plans.
-  const [accionesPm, accionesPc, nombreAutor] = await Promise.all([
+  const [accionesPm, accionesPc] = await Promise.all([
     idsPm.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
@@ -220,7 +220,6 @@ async function cargarArbol(
           .orderBy("idaccioncontingencia", "asc")
           .execute()
       : Promise.resolve([]),
-    nombrarAutores(db, [edicionActiva.usuarioultimocambio]),
   ]);
 
   // Index anexos and edition evidence flags.
@@ -458,6 +457,7 @@ async function cargarArbol(
   const riesgos = ordenarRiesgos(riesgosSinOrden, false);
   const publicabilidad = resumirPublicabilidad(pubEdicion.incompleto, riesgos);
 
+  const nombreAutor = await nombrarAutores(db, [edicionActiva.usuarioultimocambio]);
   return {
     estado: 200,
     datos: {
