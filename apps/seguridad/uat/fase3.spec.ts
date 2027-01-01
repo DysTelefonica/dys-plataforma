@@ -1005,6 +1005,8 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
     await expect(modal.getByRole("button", { name: "Subiendo…", exact: true })).toBeDisabled();
     await expect(filas.first()).toContainText("Subiendo…");
+    // The router holds it just after painting: nobody clicks that fast, but this test does.
+    await p.evaluate(() => new Promise((listo) => requestIdleCallback(listo)));
     await p.getByRole("link", { name: "Inicio", exact: true }).dispatchEvent("click");
     p.once("dialog", (aviso) => aviso.dismiss());
     await p.evaluate(() => window.location.reload());
