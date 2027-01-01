@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import type { Database } from "./db.js";
+import { contarHabilitacionesActivas, patronLiteral } from "./personal.js";
 
 /** One table result: the rail shows filters, the results panel renders columns and rows. */
 export type Resultado = {
@@ -352,7 +353,7 @@ async function consultaPersona(
   db: Kysely<Database>,
   p: z.infer<typeof ESQUEMAS.persona>,
 ): Promise<Resultado> {
-  const like = patronDe(p.q);
+  const like = patronLiteral(p.q);
   const columnas = [...COLUMNAS_PERSONA, { id: "poblacion", etiqueta: "Población" }];
   const filas: Record<string, unknown>[] = [];
   const poblaciones: Poblacion[] = p.poblacion ? [p.poblacion] : [...POBLACIONES];
@@ -610,7 +611,7 @@ async function consultaObservaciones(
       "hpst_legacy.tbobservaciones.id",
     )
     .select(["nombre", "apellido_1", "apellido_2", "dni", "fecha", "tipo", "observacion"])
-    .where("hpst_legacy.tbobservaciones.observacion", "ilike", patronDe(p.q))
+    .where("hpst_legacy.tbobservaciones.observacion", "ilike", patronLiteral(p.q))
     .orderBy("hpst_legacy.tbobservaciones.fecha")
     .execute())
     filas.push({
@@ -753,7 +754,7 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
     },
     {
       indicador: "Habilitaciones vigentes",
-      valor: await cuenta(sql`SELECT count(*) AS n FROM hpst_legacy.tbhps WHERE f_baja IS NULL`),
+      valor: await contarHabilitacionesActivas(db, hoy),
     },
     {
       indicador: `Personas con HPS a punto de caducar (${MESES_RENOVACION} meses)`,

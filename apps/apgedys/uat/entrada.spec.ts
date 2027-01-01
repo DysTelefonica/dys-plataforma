@@ -8,8 +8,11 @@ const inicio = (p: Page) => p.getByRole("heading", { name: "Inicio", level: 1 })
 const entrado = (p: Page, nombre = NOMBRE) =>
   p.locator(".me-datos").getByText(nombre, { exact: true });
 const lanzadera = (p: Page) => p.getByRole("link", { name: "Volver a la Lanzadera" });
+const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de APGEDYS" });
+
 async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<void> {
   expect(Object.keys(JSON.parse(cuerpo))).toEqual(campos);
+  await expect(menu(p)).toHaveCount(0);
   await expect(p.locator(".me")).toHaveCount(0);
   await expect(p.locator("body")).not.toContainText(NOMBRE);
 }
@@ -24,6 +27,7 @@ test(titulo("EU01"), async ({ page: p, abrir }) => {
   await expect(inicio(p)).toBeVisible();
   await expect(entrado(p)).toBeVisible();
   await expect(p.locator(".me-datos")).toContainText("Técnico");
+  await expect(menu(p)).toBeVisible();
   await expect(p.getByRole("alert")).toHaveCount(0);
   for (const [tema, esquema] of [
     ["claro", "light"],

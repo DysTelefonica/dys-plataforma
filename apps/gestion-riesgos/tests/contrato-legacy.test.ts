@@ -4,7 +4,7 @@ import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { type BdTemporal, crearBd } from "./bd/pg.js";
 
-/** Certified shape of the 8 `*_legacy` schemas (42 GR + 16 external tables) from the literal DDL. */
+/** Certified shape of the 8 `*_legacy` schemas (42 GR + 19 external tables) from the literal DDL. */
 const ESPERADO = JSON.parse(
   readFileSync(join(import.meta.dirname, "fixtures", "esquema-legacy.json"), "utf8"),
 );
@@ -44,7 +44,7 @@ beforeAll(async () => {
 });
 afterAll(() => bd.cerrar());
 
-it("la réplica crea exactamente las 58 tablas del DDL certificado", async () => {
+it("la réplica crea exactamente las 61 tablas del DDL certificado", async () => {
   expect(await formaDe(bd.db)).toEqual(ESPERADO);
 });
 

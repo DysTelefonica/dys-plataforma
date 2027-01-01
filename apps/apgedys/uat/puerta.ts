@@ -39,6 +39,13 @@ export async function abrirPuerta(
 ): Promise<Puerta> {
   const atender = async (req: IncomingMessage, res: ServerResponse) => {
     const ruta = req.url ?? "/";
+    if (ruta.startsWith("/desarrollo/")) {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(
+        `<!doctype html><title>Servicios comunes</title><h1>Servicios comunes de prueba</h1><p>Dirección: ${encodeURI(ruta)}</p>`,
+      );
+      return;
+    }
     if (ruta === "/api/marco" && puerta.marco !== "no-esta") {
       if (puerta.marco === "lento") return;
       if (puerta.marco === "invalido") {
