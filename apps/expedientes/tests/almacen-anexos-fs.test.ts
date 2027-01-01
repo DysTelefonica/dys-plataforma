@@ -128,6 +128,15 @@ describe("adaptador de carpeta", () => {
       expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("bueno");
     });
 
+    it("si falla después, antes de que nadie lo consuma, no tira el proceso y lo sabe quien lo consuma", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      const { flujo } = await a.leer(CLAVE);
+      flujo.destroy(new Error("red caída"));
+      await new Promise((seguir) => setTimeout(seguir, 50));
+      await expect(leerTodo(flujo)).rejects.toThrow("red caída");
+    });
+
     it("si falla justo antes de poner el nombre final, no escribe ni deja el temporal", async () => {
       const reparar = await fallar("EIO", 2);
       await expect(

@@ -181,6 +181,8 @@ export function adaptadorAnexosFs(raiz: string): PuertoAlmacenAnexos {
         const flujo = fichero.createReadStream();
         // Uno bloqueado por otro se abre, pero no se lee: se espera a lo primero, cuando aún se puede responder el error.
         if (!(await siExiste(once(flujo, "readable")))) throw noExiste();
+        // Ya está leyendo: un fallo antes de que alguien lo consuma no puede quedar sin oyente, que tiraría el proceso.
+        flujo.on("error", () => undefined);
         return { flujo, bytes: info.size };
       } catch (error) {
         await fichero.close().catch(() => undefined);
