@@ -2,9 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import type { AdjuntosSolicitud } from "../shared/adjuntos.js";
 import { numero } from "../shared/solicitudes.js";
+import { type AlmacenAdjuntos, descargar, sinCarpetas } from "./almacen-adjuntos.js";
 import type { Database } from "./db.js";
 import { desdeSolicitud, ID_NO_VALIDO, NO_ENCONTRADA } from "./solicitud.js";
 import { SIN_BD } from "./solicitudes.js";
+
+const ID_ADJUNTO_NO_VALIDO = "El número de adjunto no es válido.";
+/** The same whether it is missing or from another solicitud. */
+const ADJUNTO_NO_ENCONTRADO = "No se ha encontrado el adjunto en esta solicitud.";
 
 /** Newest first. The Access leaves ties undefined; here the last one recorded goes first. */
 export const MAS_RECIENTES = sql`ORDER BY a.fechasubida DESC, a.idadjunto DESC`;
@@ -25,11 +30,12 @@ async function leerAdjuntos(
   return rows[0];
 }
 
-/** The Access only stores file names (`AdjuntosServicio.cls:65`), but an old row could have a path. */
-const sinCarpetas = (nombre: string) => nombre.replace(/^.*[\\/]/s, "");
-
-/** `GET /api/solicitudes/:id/adjuntos`: same access and errors as the summary. */
-export function registrarAdjuntos(app: FastifyInstance, db?: Kysely<Database>): void {
+/** `GET /api/solicitudes/:id/adjuntos` and the download of each one: same access and errors as the summary. */
+export function registrarAdjuntos(
+  app: FastifyInstance,
+  db?: Kysely<Database>,
+  almacen?: AlmacenAdjuntos,
+): void {
   app.get<{ Params: { id: string } }>(
     "/api/solicitudes/:id/adjuntos",
     async ({ params }, reply): Promise<AdjuntosSolicitud> => {
@@ -41,6 +47,24 @@ export function registrarAdjuntos(app: FastifyInstance, db?: Kysely<Database>): 
       return {
         adjuntos: datos.adjuntos.map((a) => ({ ...a, nombre: sinCarpetas(a.nombre) })),
       };
+    },
+  );
+  app.get<{ Params: { id: string; idAdjunto: string } }>(
+    "/api/solicitudes/:id/adjuntos/:idAdjunto",
+    async ({ params }, reply) => {
+      const id = numero.safeParse(params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      const idAdjunto = numero.safeParse(params.idAdjunto);
+      if (!idAdjunto.success) return reply.code(400).send({ error: ID_ADJUNTO_NO_VALIDO });
+      if (!db) return reply.code(503).send({ error: SIN_BD });
+      const { rows } = await sql<{ nombre: string }>`SELECT a.nombrearchivo AS nombre
+        FROM condor_legacy.tbadjuntos a WHERE a.idadjunto = ${idAdjunto.data}
+          AND a.idsolicitud = (SELECT s.idsolicitud ${desdeSolicitud(id.data)})`.execute(db);
+      return descargar(app, reply, almacen, {
+        recurso: { type: "adjunto", id: idAdjunto.data },
+        origen: { solicitud: id.data },
+        documento: rows[0] ?? { error: ADJUNTO_NO_ENCONTRADO },
+      });
     },
   );
 }

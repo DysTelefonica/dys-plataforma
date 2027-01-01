@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { adaptadorAnexosFs } from "@dys/almacen-ficheros";
 import { createLogger, prepararCierre } from "@dys/registro";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
@@ -14,7 +15,8 @@ const logger = createLogger({
 /** Compiled web directory; during `pnpm dev` it may not exist and Vite serves the SPA. */
 const webRoot = join(import.meta.dirname, "..", "web");
 const db = config.databaseUrl ? createDb<Database>(config.databaseUrl, logger) : undefined;
-const app = await buildApp(config, { logger, webRoot, db });
+const almacen = config.anexosRaiz ? adaptadorAnexosFs(config.anexosRaiz) : undefined;
+const app = await buildApp(config, { logger, webRoot, db, almacen });
 
 /** Shorter than Docker's 10 s stop grace period. */
 const PLAZO_PARADA_MS = 8_000;

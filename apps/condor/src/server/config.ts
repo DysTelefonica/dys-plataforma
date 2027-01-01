@@ -36,6 +36,16 @@ const envSchema = z
       .string()
       .optional()
       .transform((value) => value?.trim() || undefined),
+    ANEXOS_ALMACEN: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined)
+      .pipe(z.enum(["fs"]).optional()),
+    /** Folder of the application, as in Expedientes: the documents are in its `ANEXOS`, without subfolders. */
+    ANEXOS_FS_RAIZ: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -43,6 +53,20 @@ const envSchema = z
         code: "custom",
         path: ["LANZADERA_JWKS"],
         message: "obligatoria fuera de development y test: solo se entra con el pase",
+      });
+    }
+    if (env.ANEXOS_ALMACEN && !env.ANEXOS_FS_RAIZ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ANEXOS_FS_RAIZ"],
+        message: "ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ (la carpeta que contiene ANEXOS)",
+      });
+    }
+    if (env.ANEXOS_FS_RAIZ && !env.ANEXOS_ALMACEN) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ANEXOS_ALMACEN"],
+        message: "ANEXOS_FS_RAIZ sin ANEXOS_ALMACEN=fs: defina el almacén o quite la raíz",
       });
     }
   });
@@ -56,6 +80,8 @@ export type Config = {
   jwks: { keys: Record<string, unknown>[] } | undefined;
   /** Optional: without it, the server starts normally but impersonation is rejected. */
   databaseUrl: string | undefined;
+  /** Optional: without it, documents cannot be downloaded. */
+  anexosRaiz: string | undefined;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,6 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     despliegue: e.APP_DESPLIEGUE,
     jwks: e.LANZADERA_JWKS,
     databaseUrl: e.DATABASE_URL,
+    anexosRaiz: e.ANEXOS_FS_RAIZ,
   };
 }
 

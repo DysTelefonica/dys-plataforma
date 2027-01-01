@@ -10,6 +10,7 @@ import {
   type RespuestaPeticiones,
 } from "../shared/peticiones.js";
 import { numero, type Opcion } from "../shared/solicitudes.js";
+import { type AlmacenAdjuntos, descargar, sinCarpetas } from "./almacen-adjuntos.js";
 import type { Database } from "./db.js";
 import {
   conCalidad,
@@ -22,6 +23,8 @@ const SIN_BD = "Ahora no se pueden consultar las peticiones porque no hay base d
 const ID_NO_VALIDO = "El número de petición no es válido.";
 const NO_ENCONTRADA = "No se ha encontrado la petición.";
 const SIN_EXPEDIENTE = "No se ha encontrado el expediente de la petición.";
+/** `PeticionSubAdjuntoServicio.cls:377` at 26be0a2. */
+const SIN_DOCUMENTO = "La petición no tiene documento original registrado.";
 
 /** If only the dates are wrong, the notice of the Access; otherwise, the names of the parameters. */
 function errorDePeticiones(error: ZodError): string {
@@ -138,8 +141,28 @@ async function leerFicha(db: Kysely<Database>, id: number): Promise<FilaFicha | 
   return rows[0];
 }
 
-/** `GET /api/peticiones`, its filter options and one record: every Condor role sees all of them, also a Técnico. */
-export function registrarPeticiones(app: FastifyInstance, db?: Kysely<Database>): void {
+/** Found or not under the same rules as the record. */
+async function leerDocumento(
+  db: Kysely<Database>,
+  id: number,
+): Promise<{ nombre: string } | { error: string }> {
+  const { rows } = await sql<{ conExpediente: boolean; nombre: string | null }>`SELECT
+      e.idexpediente IS NOT NULL AS "conExpediente", a.nombrearchivo AS nombre
+    ${PETICIONES}
+    LEFT JOIN condor_legacy.tbpeticionessubadjuntos a ON a.idpeticionsub = p.idpeticionsub
+    WHERE p.idpeticionsub = ${id}`.execute(db);
+  if (!rows[0]) return { error: NO_ENCONTRADA };
+  const { conExpediente, nombre } = rows[0];
+  if (!conExpediente) return { error: SIN_EXPEDIENTE };
+  return nombre === null ? { error: SIN_DOCUMENTO } : { nombre };
+}
+
+/** `GET /api/peticiones`, its filter options, one record and its document: every Condor role sees all of them, also a Técnico. */
+export function registrarPeticiones(
+  app: FastifyInstance,
+  db?: Kysely<Database>,
+  almacen?: AlmacenAdjuntos,
+): void {
   app.get("/api/peticiones", async ({ query }, reply) => {
     const consulta = consultaPeticionesSchema.safeParse(query);
     if (!consulta.success)
@@ -156,9 +179,26 @@ export function registrarPeticiones(app: FastifyInstance, db?: Kysely<Database>)
     if (!db) return reply.code(503).send({ error: SIN_BD });
     const fila = await leerFicha(db, id.data);
     if (!fila) return reply.code(404).send({ error: NO_ENCONTRADA });
-    const { conExpediente, eslabones, ...ficha } = fila;
+    const { conExpediente, eslabones, documento, ...ficha } = fila;
     // As in the Access, it does not open without its expediente, although the listing shows it.
     if (!conExpediente) return reply.code(404).send({ error: SIN_EXPEDIENTE });
-    return { ...ficha, cadenaContratacion: cadenaContratacion(eslabones) };
+    return {
+      ...ficha,
+      documento: documento && { ...documento, nombre: sinCarpetas(documento.nombre) },
+      cadenaContratacion: cadenaContratacion(eslabones),
+    };
   });
+  app.get<{ Params: { id: string } }>(
+    "/api/peticiones/:id/documento",
+    async ({ params }, reply) => {
+      const id = numero.safeParse(params.id);
+      if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
+      if (!db) return reply.code(503).send({ error: SIN_BD });
+      const documento = await leerDocumento(db, id.data);
+      return descargar(app, reply, almacen, {
+        recurso: { type: "peticion", id: id.data },
+        documento,
+      });
+    },
+  );
 }

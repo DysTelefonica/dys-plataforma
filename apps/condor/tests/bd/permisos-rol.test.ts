@@ -48,6 +48,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     const leida = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
     expect(leida.statusCode, leida.body).toBe(200);
   }
+  // 503: without a folder, but after reading the name from the database.
+  for (const url of ["/api/solicitudes/1001/adjuntos/1", "/api/peticiones/1/documento"]) {
+    const leida = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
+    expect(leida.statusCode, leida.body).toBe(503);
+  }
   const calidad = await firmarPase(claves, { EsUsuarioCalidad: true }, { sub: "900002" });
   const deCalidad = { [CABECERA_PASE]: calidad };
   const opciones = await app.inject({ url: "/api/solicitudes/opciones", headers: deCalidad });
