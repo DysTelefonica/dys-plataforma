@@ -124,7 +124,7 @@ test(titulo("U03"), async ({ page }) => {
   await empezarVerComo(page, "U03");
   const aviso = page.getByLabel("Suplantación activa: solo lectura");
   await expect(aviso).toContainText(
-    "Estás viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan",
+    "Está viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan",
   );
   await foto(page, "U03", "aviso-ver-como");
   await abrirFicha(page, 31);
@@ -145,7 +145,7 @@ test(titulo("U03"), async ({ page }) => {
   }
   const respuesta = await page.request.put("/api/expedientes/31", { data: {} });
   expect(respuesta.status()).toBe(403);
-  expect(await respuesta.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await respuesta.text()).toContain("Solo lectura: está viendo como otra persona");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toHaveCount(0);
   await foto(page, "U03", "sesion-terminada");
@@ -164,7 +164,7 @@ test(titulo("U04"), async ({ page }) => {
   await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   const aviso = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(aviso).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await abrirFicha(page, 50);
   await page.getByRole("button", { name: "Editar", exact: true }).click();
