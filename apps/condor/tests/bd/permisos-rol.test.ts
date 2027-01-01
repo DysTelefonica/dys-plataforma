@@ -89,6 +89,16 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   const adjuntos = await app.inject({ url: "/api/solicitudes/1001/adjuntos", headers });
   expect(adjuntos.statusCode, adjuntos.body).toBe(200);
   expect(adjuntos.json().adjuntos).toHaveLength(2);
+  const leerDatos = async (id: number) => {
+    const url = `/api/solicitudes/${id}/datos`;
+    const res = await app.inject({ url, headers: { [CABECERA_PASE]: pase } });
+    expect(res.statusCode, res.body).toBe(200);
+  };
+  await leerDatos(1001);
+  await leerDatos(1003);
+  // Without stored data, they are calculated from the expediente.
+  await sql`DELETE FROM condor_legacy.tbdatospcsub`.execute(bd.db);
+  await leerDatos(1003);
   const anotado = await sql`SELECT actor_id, sujeto_id FROM condor.auditoria`.execute(bd.db);
   expect(anotado.rows).toEqual(Array(4).fill({ actor_id: 900001, sujeto_id: 900003 }));
   for (const orden of [
@@ -106,6 +116,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
     "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
     "SELECT usuariosubida FROM condor_legacy.tbadjuntos",
+    "SELECT racdecision FROM condor_legacy.tbdatospc",
+    "SELECT observacionesrac FROM condor_legacy.tbdatospcsub",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -126,6 +138,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
       "descripcion etapawf fechasubida idadjunto idsolicitud nombrearchivo tipoaccion",
     "SELECT condor_legacy.tbcancelaciones":
       "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
+    "SELECT condor_legacy.tbdatospc":
+      "denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio iddatospc idsolicitud numplanoespecificacion objetocontrato refcontratoinspeccionoficial refsuministrador suministradornombredir",
+    "SELECT condor_legacy.tbdatospcsub":
+      "denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio iddatospcsub idsolicitud numplanoespecificacion objetocontrato refcontratoinspeccionoficial refsubsuministrador subsuministradornombredir",
     "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
@@ -140,7 +156,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbvalidacionrevision":
       "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp codexplargo codigoactividad fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico pecal titulo",
+      "codexp codexplargo codigoactividad fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico objetocontrato pecal titulo",
     "SELECT expedientes_legacy.tbexpedientesracs": "idexpediente idrac",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":
