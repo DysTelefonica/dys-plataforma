@@ -71,6 +71,8 @@ const SIN_FICHERO =
   "Estos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos";
 const NO_QUITADO =
   "El fichero de estos documentos se ha copiado a la carpeta de la no conformidad, pero no se ha podido quitar de la de su tarea";
+const NO_QUITADO_DEL_ANTERIOR =
+  "El fichero de estos documentos se ha copiado a la carpeta del número nuevo, pero no se ha podido quitar de la del anterior";
 
 /**
  * Copia el fichero del documento `id` a `carpetas`, con el nombre que tendría allí si se añadiera ahora, y comprueba que
@@ -130,15 +132,17 @@ type Mover = (
 
 /**
  * Una escritura que cambia de carpeta documentos: primero se copia cada fichero; si algo falla, también al confirmar, se
- * quitan las copias y nunca los originales. Estos se quitan ya confirmado, si no los usa nadie más.
+ * quitan las copias y nunca los originales. Estos se quitan ya confirmado, si no los usa nadie más. El 200 lleva en
+ * `aviso` los que no tenían fichero y los originales que no se han podido quitar.
  */
 async function moviendo(
   carpeta: Carpeta | undefined,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
   noCopiado: string,
+  noQuitado: string,
   escritura: (mover: Mover) => Promise<Respuesta>,
-): Promise<{ respuesta: Respuesta; sinFichero: string[]; sinQuitar: string[] }> {
+): Promise<Respuesta> {
   const copias: Copia[] = [];
   const sinFichero: string[] = [];
   const sinQuitar: string[] = [];
@@ -164,9 +168,9 @@ async function moviendo(
     if (carpeta) {
       for (const copia of copias) await deshacer(carpeta, db, log, "tbdocumentosauditorias", copia);
     }
-    return { respuesta: falloDelAlmacen(error, log, noCopiado), sinFichero, sinQuitar };
+    return falloDelAlmacen(error, log, noCopiado);
   }
-  if (respuesta.estado !== 200) return { respuesta, sinFichero, sinQuitar };
+  if (respuesta.estado !== 200) return respuesta;
 
   for (const { id, titulo, origen } of copias) {
     try {
@@ -181,34 +185,26 @@ async function moviendo(
       log.error({ err: error, documento: id }, "Moved document file could not be removed");
     }
   }
-  return { respuesta, sinFichero, sinQuitar };
+  const avisos = [
+    ...(sinFichero.length > 0 ? [`${SIN_FICHERO}: ${sinFichero.join(", ")}.`] : []),
+    ...(sinQuitar.length > 0 ? [`${noQuitado}: ${sinQuitar.join(", ")}.`] : []),
+  ];
+  return { estado: 200, cuerpo: { ...respuesta.cuerpo, aviso: avisos.join(" ") || null } };
 }
 
 /** Cada documento pasa a ser solo de la NC (D-61): la clave ajena borraría el que siguiera nombrando a su tarea. */
-const trasladando: ClaseDocumentos["trasladando"] = async (carpeta, db, log, escritura) => {
-  const { respuesta, sinFichero, sinQuitar } = await moviendo(
-    carpeta,
-    db,
-    log,
-    NO_COPIADO,
-    (mover) =>
-      escritura(async (trx, nc, { id, titulo }) => {
-        const deTarea = await leerCarpetas(trx, id);
-        const { rows } = await sql<{ nombre: string }>`
-          UPDATE noconformidades_legacy.tbdocumentosauditorias
-          SET idnoconformidad = ${nc}, idaccionrealizada = NULL, documento = ${titulo}
-          WHERE iddocumento = ${id} RETURNING coalesce(nombreanexo, '') AS nombre`.execute(trx);
-        const nombre = rows[0]?.nombre ?? "";
-        await mover(trx, { id, titulo }, { nombre, subcarpeta: deTarea });
-      }),
+const trasladando: ClaseDocumentos["trasladando"] = (carpeta, db, log, escritura) =>
+  moviendo(carpeta, db, log, NO_COPIADO, NO_QUITADO, (mover) =>
+    escritura(async (trx, nc, { id, titulo }) => {
+      const deTarea = await leerCarpetas(trx, id);
+      const { rows } = await sql<{ nombre: string }>`
+        UPDATE noconformidades_legacy.tbdocumentosauditorias
+        SET idnoconformidad = ${nc}, idaccionrealizada = NULL, documento = ${titulo}
+        WHERE iddocumento = ${id} RETURNING coalesce(nombreanexo, '') AS nombre`.execute(trx);
+      const nombre = rows[0]?.nombre ?? "";
+      await mover(trx, { id, titulo }, { nombre, subcarpeta: deTarea });
+    }),
   );
-  if (respuesta.estado !== 200) return respuesta;
-  const avisos = [
-    ...(sinFichero.length > 0 ? [`${SIN_FICHERO}: ${sinFichero.join(", ")}.`] : []),
-    ...(sinQuitar.length > 0 ? [`${NO_QUITADO}: ${sinQuitar.join(", ")}.`] : []),
-  ];
-  return { estado: 200, cuerpo: { ...respuesta.cuerpo, aviso: avisos.join(" ") || null } };
-};
 
 /** Hace `cambio`, que da otro número a la NC, y pasa a su carpeta nueva sus ficheros y los de sus tareas. */
 export type CambiarCarpeta = <T>(
@@ -217,14 +213,14 @@ export type CambiarCarpeta = <T>(
   cambio: () => Promise<T>,
 ) => Promise<T>;
 
-/** El que no tenía fichero sigue igual, y el original que no se puede quitar solo queda en el registro. */
-export const cambiandoCarpeta = async (
+/** El que no tenía fichero sigue igual. */
+export const cambiandoCarpeta = (
   carpeta: Carpeta | undefined,
   db: Kysely<Database>,
   log: FastifyBaseLogger,
   escritura: (cambiarCarpeta: CambiarCarpeta) => Promise<Respuesta>,
-): Promise<Respuesta> => {
-  const { respuesta } = await moviendo(carpeta, db, log, NO_MOVIDO, (mover) =>
+): Promise<Respuesta> =>
+  moviendo(carpeta, db, log, NO_MOVIDO, NO_QUITADO_DEL_ANTERIOR, (mover) =>
     escritura(async (trx, nc, cambio) => {
       const { rows } = await sql<{ id: number; titulo: string } & Origen>`
         SELECT d.iddocumento AS id, coalesce(d.documento, '') AS titulo,
@@ -235,8 +231,6 @@ export const cambiandoCarpeta = async (
       return hecho;
     }),
   );
-  return respuesta;
-};
 
 export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
   tabla: "tbdocumentosauditorias",
