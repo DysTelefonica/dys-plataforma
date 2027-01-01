@@ -55,7 +55,6 @@ export function useTraerCambios<C extends string, P extends { puesto: Record<C, 
   });
   const traer = useMutation({
     mutationFn: pedir,
-    networkMode: "always",
     onSuccess: ({ partida: nueva, texto, alPoner }) => {
       const mio = escrito.current;
       const fusion = fusionar(partida, mio, nueva);

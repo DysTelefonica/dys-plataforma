@@ -78,5 +78,13 @@
     "titulo": "El servidor no la acepta, no responde o es solo lectura",
     "criterio": "DADA una edición con cambios, CUANDO quien graba no tiene usuario de red o se cae la red, ENTONCES lee el motivo y no pierde nada; y viendo como otra persona no puede grabar y se le dice por qué.",
     "ref": "src/web/NuevaMarco.tsx"
+  },
+  {
+    "id": "EA11",
+    "area": "Errores",
+    "audiencia": "usuario",
+    "titulo": "Sin conexión no se guarda, y al volver no se envía solo",
+    "criterio": "DADA una edición con cambios, CUANDO se pulsa «Grabar» sin conexión, ENTONCES se dice que no se ha guardado y lo escrito sigue en pantalla; al volver la conexión no se envía nada hasta que se pulsa «Grabar» de nuevo. Una descarga pedida sin conexión también se dice y tampoco empieza sola.",
+    "ref": "src/web/main.tsx y src/web/api.ts"
   }
 ]

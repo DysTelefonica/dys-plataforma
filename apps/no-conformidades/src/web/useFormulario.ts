@@ -56,8 +56,6 @@ export function useFormulario<V extends Record<string, string>, E, R>({
   const enviado = useRef(false);
   const { mutate, isPending, isSuccess } = useMutation({
     mutationFn: enviar,
-    // Sin red, que falle y se diga, en vez de enviarlo solo cuando vuelva.
-    networkMode: "always",
     onSuccess: () => {
       for (const clave of LISTAS) void cliente.invalidateQueries({ queryKey: [clave] });
     },

@@ -139,7 +139,7 @@ test(titulo("CO02"), async ({ page: p, abrirConBase, enLaBase }) => {
   await expect(dialogo(p)).toHaveCount(0);
 });
 
-test(titulo("CO03"), async ({ page: p, abrirConBase, enLaBase }) => {
+test(titulo("CO03"), async ({ page: p, context, abrirConBase, enLaBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const enCola = async () => (await enLaBase(COLA)).length;
   const conAccion = await darDeAlta(p, url, "Con una acción.");
@@ -163,6 +163,19 @@ test(titulo("CO03"), async ({ page: p, abrirConBase, enLaBase }) => {
   await abrirFicha(p, url, 4);
   await lista(p).click();
   await expect(p.getByRole("heading", { level: 1 })).toHaveText("No conformidades de proyecto");
+  expect(await enCola()).toBe(antes + 2);
+
+  // Sin conexión el aviso no se envía: se dice que la no conformidad sí está grabada, y al volver la conexión no se
+  // envía solo.
+  await darDeAlta(p, url, "Se sale sin conexión.");
+  await context.setOffline(true);
+  await lista(p).click();
+  await expect(dialogo(p)).toContainText(
+    "La no conformidad está grabada. No hay conexión y el aviso a Calidad no se ha enviado.",
+  );
+  expect(await enCola()).toBe(antes + 2);
+  await context.setOffline(false);
+  await p.waitForTimeout(2_000);
   expect(await enCola()).toBe(antes + 2);
 });
 

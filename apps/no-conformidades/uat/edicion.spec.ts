@@ -434,3 +434,39 @@ test(titulo("EA10"), async ({ page: p, abrirConBase }) => {
   await expect(boton(p, "Grabar")).toHaveAccessibleDescription(/en solo lectura: no puede grabar/);
   await captura(p, "EA10", "-c-viendo");
 });
+
+test(titulo("EA11"), async ({ page: p, context, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  await abrir(p, url, 11);
+  const enviadas: string[] = [];
+  p.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().includes("informe.docx")) enviadas.push(r.url());
+  });
+  await campo(p, "Descripción").fill("Escrita sin conexión.");
+  await context.setOffline(true);
+  await boton(p, "Grabar").click();
+  // `soft`: si no lo dice, interesa ver también si se envía solo.
+  await expect
+    .soft(p.getByRole("alert"))
+    .toHaveText("No hay conexión. No se ha guardado ni enviado nada en este intento.");
+  await captura(p, "EA11", "-a-sin-conexion");
+  enviadas.length = 0;
+  await context.setOffline(false);
+  await p.waitForTimeout(2_000);
+  expect.soft(enviadas).toEqual([]);
+  await expect(campo(p, "Descripción")).toHaveValue("Escrita sin conexión.");
+  await captura(p, "EA11", "-b-vuelve-la-conexion");
+  await boton(p, "Grabar").click();
+  await guardada(p, 11, "NC0011");
+  expect(enviadas).toHaveLength(1);
+
+  await context.setOffline(true);
+  await boton(p, "Informe Word").click();
+  await expect
+    .soft(p.getByRole("alert"))
+    .toHaveText("No se ha podido preparar el informe. Vuelva a intentarlo.");
+  enviadas.length = 0;
+  await context.setOffline(false);
+  await p.waitForTimeout(2_000);
+  expect(enviadas).toEqual([]);
+});

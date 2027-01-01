@@ -41,8 +41,6 @@ function Tarjeta({ clave, total, periodo }: { clave: Indicador; total: number; p
   const { titulo, cuenta, excel } = TEXTOS[clave];
   const { mutate, isPending, error, data } = useMutation({
     mutationFn: () => fetchExcelIndicador(clave, periodo),
-    // Sin red, que falle y se diga, en vez de descargarlo solo cuando vuelva.
-    networkMode: "always",
     onSuccess: ({ blob, nombre }) => descargar(blob, nombre),
   });
   const { estado, texto } = error instanceof ErrorApi ? error : {};

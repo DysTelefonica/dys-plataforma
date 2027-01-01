@@ -39,8 +39,6 @@ export function useEscritura<V, T>(peticion: (valor: V) => Promise<T>) {
   const enviando = useRef(false);
   const { mutate, isPending } = useMutation({
     mutationFn: peticion,
-    // Sin red, que falle y se diga, en vez de enviarlo solo cuando vuelva.
-    networkMode: "always",
     onSuccess: () => {
       for (const clave of LISTAS) {
         void cliente.invalidateQueries({ queryKey: [clave] });

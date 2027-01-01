@@ -39,8 +39,11 @@ export function AvisoDeAlta({ me }: { me: Me }) {
         ({ aviso }) => setMensaje(aviso ?? undefined),
         (error) =>
           setMensaje(
-            (error instanceof ErrorApi && error.texto) ||
-              "La no conformidad está grabada, pero no se sabe si el aviso a Calidad ha quedado en la cola de correo.",
+            // Sin red antes de enviarlo se sabe que no ha salido; la no conformidad sí está grabada.
+            error instanceof ErrorApi && error.estado === 0
+              ? "La no conformidad está grabada. No hay conexión y el aviso a Calidad no se ha enviado."
+              : (error instanceof ErrorApi && error.texto) ||
+                  "La no conformidad está grabada, pero no se sabe si el aviso a Calidad ha quedado en la cola de correo.",
           ),
       );
     }

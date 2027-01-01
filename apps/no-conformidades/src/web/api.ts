@@ -113,6 +113,11 @@ export async function escribir<T>(
   esquema: { parse: (dato: unknown) => T },
   confirmado: unknown[] = [],
 ): Promise<T> {
+  // Sin red antes de enviar se sabe que no se ha guardado; si falla después, no.
+  if (navigator.onLine === false) {
+    const texto = "No hay conexión. No se ha guardado ni enviado nada en este intento.";
+    throw new ErrorApi(0, undefined, texto);
+  }
   const formulario = cuerpo instanceof FormData;
   const headers = new Headers(
     formulario || cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
