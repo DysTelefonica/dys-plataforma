@@ -11,6 +11,7 @@ import { ipDe } from "../src/server/suplantacion.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   abrirAplicacion,
+  auditoriaCompleta,
   crearApp,
   darAcceso,
   ELENA,
@@ -88,7 +89,7 @@ const cargoDe = async (email: string) =>
   ).cargo;
 const filas = async () => ({
   suplantaciones: await db.selectFrom("suplantaciones").selectAll().orderBy("id").execute(),
-  auditoria: await db.selectFrom("auditoria").selectAll().orderBy("id").execute(),
+  auditoria: await auditoriaCompleta(db),
   avisos: await db.selectFrom("avisos_usuario").selectAll().orderBy("id").execute(),
 });
 const avanzar = (minutos: number) => {

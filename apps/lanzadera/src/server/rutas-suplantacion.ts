@@ -63,13 +63,23 @@ async function aplicacionesAbiertas(
   return porSuplantacion;
 }
 
+/** El resultado está en `auditoria_resultados` o, si la anotó una versión anterior, en la propia fila. */
+const RESULTADO = sql<number | null>`coalesce(r.resultado, a.resultado)`;
+
+/** Las escrituras anotadas, una fila por petición, con su respuesta si consta. */
+const escrituras = (db: Kysely<Database>) =>
+  db
+    .selectFrom("auditoria as a")
+    .leftJoin("auditoria_resultados as r", (j) =>
+      j.onRef("r.auditoria_id", "=", "a.id").on("r.resultado", "is not", null),
+    )
+    .where(sql<boolean>`a.detalle @> '{"escritura": true}'::jsonb`);
+
 async function escriturasHechas(db: Kysely<Database>, id: number): Promise<number> {
-  const { total } = await db
-    .selectFrom("auditoria")
+  const { total } = await escrituras(db)
     .select((eb) => eb.fn.countAll<string>().as("total"))
-    .where("suplantacion_id", "=", id)
-    .where("resultado", "<", 400)
-    .where(sql<boolean>`detalle @> '{"escritura": true}'::jsonb`)
+    .where("a.suplantacion_id", "=", id)
+    .where(RESULTADO, "<", 400)
     .executeTakeFirstOrThrow();
   return Number(total);
 }
@@ -180,16 +190,17 @@ export function registrarSuplantacion(
     }
     const evento = { evento: "actuar", motivo: entrada.data.motivo };
     // El evento se anota en la misma transacción: si la auditoría falla, no se pasa a «actuar».
+    const momento = ahora();
     const actuando = await db.transaction().execute(async (trx) => {
       const { numUpdatedRows } = await trx
         .updateTable("suplantaciones")
-        .set({ modo_actuar_desde: ahora(), motivo_actuar: entrada.data.motivo })
+        .set({ modo_actuar_desde: momento, motivo_actuar: entrada.data.motivo })
         .where("id", "=", actual.id)
         .where("modo_actuar_desde", "is", null)
         .where("fin_real", "is", null)
         .executeTakeFirst();
       if (numUpdatedRows === 0n) return false;
-      await anotarEvento(trx, request.auditoria?.filaId, evento);
+      await anotarEvento(trx, request.auditoria?.filaId, momento, evento);
       return true;
     });
     if (!actuando) {
@@ -223,7 +234,7 @@ export function registrarSuplantacion(
         return undefined;
       }
       nota(request, EVENTO_SALIR);
-      const [abiertas, escrituras] = await Promise.all([
+      const [abiertas, hechas] = await Promise.all([
         aplicacionesAbiertas(db, [actual.id]),
         escriturasHechas(db, actual.id),
       ]);
@@ -236,7 +247,7 @@ export function registrarSuplantacion(
         fin: fin.toISOString(),
         duracionSegundos: segundosEntre(actual.inicio, fin),
         aplicacionesAbiertas: abiertas.get(actual.id) ?? [],
-        escrituras,
+        escrituras: hechas,
       };
     },
   );
