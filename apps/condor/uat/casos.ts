@@ -145,6 +145,16 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Genera la captura peticiones.webp para el catálogo de ayuda.",
   },
   {
+    id: "CA05",
+    titulo: "Captura de ayuda de la ficha de una petición",
+    criterio: "Genera la captura peticion.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA06",
+    titulo: "Captura de ayuda de la ficha de un expediente",
+    criterio: "Genera la captura expediente.webp para el catálogo de ayuda.",
+  },
+  {
     id: "SO01",
     titulo: "Columnas del listado y nombre de cada tipo",
     criterio:
@@ -375,7 +385,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "PE01",
     titulo: "Columnas de las peticiones",
     criterio:
-      "Calidad ve todas las peticiones, de la más reciente a la más antigua, con las ocho columnas del Access y sus nombres. Resultado y vínculo van con palabras, sin solicitud dice «Pendiente» y lo que falta, «N/A». Ninguna fila tiene enlace.",
+      "Calidad ve todas las peticiones, de la más reciente a la más antigua, con las ocho columnas del Access y sus nombres. Resultado y vínculo van con palabras, sin solicitud dice «Pendiente» y lo que falta, «N/A». El expediente de cada fila enlaza con su ficha.",
   },
   {
     id: "PE02",
@@ -446,5 +456,75 @@ export const CASOS: readonly CasoUat[] = [
     id: "PE13",
     titulo: "Peticiones sin base de datos",
     criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "FP01",
+    titulo: "Abrir y cerrar una petición con el ratón",
+    criterio:
+      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Los filtros se recogen. Al cerrarla o ir atrás, el foco vuelve a la fila.",
+  },
+  {
+    id: "FP02",
+    titulo: "Abrir y cerrar una petición con el teclado",
+    criterio: "Intro abre la ficha y el foco pasa a su título. Al cerrarla vuelve a la fila.",
+  },
+  {
+    id: "FP03",
+    titulo: "Enlace directo a una petición con cada perfil",
+    criterio:
+      "Los tres perfiles abren la misma ficha con su enlace, también el Técnico la de un expediente ajeno. La fila se abre en otra pestaña. Si la petición no está en la lista, al cerrarla el foco va al recuento.",
+  },
+  {
+    id: "FP04",
+    titulo: "Campos de la petición",
+    criterio:
+      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento sin enlace, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
+  },
+  {
+    id: "FP05",
+    titulo: "Solicitud vinculada a la petición",
+    criterio:
+      "El número lleva a la ficha de la solicitud, con cualquier perfil, y atrás vuelve a la petición. Sin solicitud dice «Pendiente» y no hay enlace.",
+  },
+  {
+    id: "FP06",
+    titulo: "Expediente de la petición",
+    criterio:
+      "«Ver expediente» lo abre con cada perfil, con todos los campos del Access y «N/A» en lo que falta. «Volver a la petición» y atrás vuelven a la misma ficha, con sus filtros.",
+  },
+  {
+    id: "FP07",
+    titulo: "Expediente sin permiso, que no existe o con enlace directo",
+    criterio:
+      "El Técnico no abre uno sin peticiones, y el aviso es el mismo que si no existiera; Administrador y Calidad sí. Con un enlace directo se ofrece ir a las peticiones.",
+  },
+  {
+    id: "FP08",
+    titulo: "Fallo de la petición, de la lista o del expediente",
+    criterio:
+      "Cada parte falla por su cuenta, lo dice una vez y «Reintentar» la recupera. El resto sigue.",
+  },
+  {
+    id: "FP09",
+    titulo: "Petición que no se encuentra, carga y sesión caducada",
+    criterio:
+      "Explica que no existe, que el número no vale o que falta su expediente, avisa mientras carga y, con la sesión caducada, lo dice una sola vez.",
+  },
+  {
+    id: "FP10",
+    titulo: "Petición y expediente sin base de datos",
+    criterio: "Cada ficha explica que no hay base de datos.",
+  },
+  {
+    id: "FP11",
+    titulo: "Petición y expediente en los dos temas y de 1366 a 390",
+    criterio:
+      "Desde 1280 la petición sale junto a la lista; por debajo ocupa la página. Con varias cadenas y textos largos no hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "FP12",
+    titulo: "Filtros de las peticiones recogidos junto a la ficha",
+    criterio:
+      "Con una ficha abierta, el botón «Filtros» dice cuántos hay puestos. Escape los recoge y devuelve el foco. Siguen filtrando sin cerrar la ficha.",
   },
 ];

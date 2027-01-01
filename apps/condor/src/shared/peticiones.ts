@@ -65,19 +65,20 @@ export const opcionesPeticionesSchema = z.object({
 export type OpcionesPeticiones = z.infer<typeof opcionesPeticionesSchema>;
 
 /** `GET /api/peticiones/:id`: what the record of the Access shows. Values as stored. */
-export type FichaPeticion = {
-  id: number;
-  idExpediente: number;
-  codigoExpediente: string | null;
-  nemotecnico: string | null;
+export const fichaPeticionSchema = z.object({
+  id: z.number(),
+  idExpediente: z.number(),
+  codigoExpediente: z.string().nullable(),
+  nemotecnico: z.string().nullable(),
   /** One route for each top company of the group, from the root to it. The Access joins them with «-->» and «; ». */
-  cadenaContratacion: string[][];
-  idSubsuministrador: number;
+  cadenaContratacion: z.array(z.array(z.string())),
+  idSubsuministrador: z.number(),
   /** Null if it is not found. */
-  subsuministrador: string | null;
-  tipo: string;
-  resultado: string;
+  subsuministrador: z.string().nullable(),
+  tipo: z.string(),
+  resultado: z.string(),
   /** Null if there is none or it has no name: then there is nothing to download. */
-  documento: { id: number; nombre: string } | null;
-  idSolicitud: number | null;
-};
+  documento: z.object({ id: z.number(), nombre: z.string() }).nullable(),
+  idSolicitud: z.number().nullable(),
+});
+export type FichaPeticion = z.infer<typeof fichaPeticionSchema>;

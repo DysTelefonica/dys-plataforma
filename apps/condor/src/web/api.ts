@@ -1,7 +1,12 @@
 import { datosSolicitudSchema } from "../shared/datos-solicitud";
+import { fichaExpedienteSchema } from "../shared/expedientes";
 import { historialSolicitudSchema } from "../shared/historial";
 import { type Me, meSchema } from "../shared/me";
-import { opcionesPeticionesSchema, respuestaPeticionesSchema } from "../shared/peticiones";
+import {
+  fichaPeticionSchema,
+  opcionesPeticionesSchema,
+  respuestaPeticionesSchema,
+} from "../shared/peticiones";
 import { requisitosSolicitudSchema } from "../shared/requisitos";
 import { resumenSolicitudSchema } from "../shared/solicitud";
 import { opcionesFiltrosSchema, respuestaSolicitudesSchema } from "../shared/solicitudes";
@@ -52,6 +57,12 @@ export const fetchPeticiones = (ruta: string, signal?: AbortSignal) =>
 
 export const fetchOpcionesPeticiones = (signal?: AbortSignal) =>
   pedir("/api/peticiones/opciones", opcionesPeticionesSchema, signal);
+
+export const fetchPeticion = (id: string, signal?: AbortSignal) =>
+  pedir(`/api/peticiones/${encodeURIComponent(id)}`, fichaPeticionSchema, signal);
+
+export const fetchExpediente = (id: string, signal?: AbortSignal) =>
+  pedir(`/api/expedientes/${encodeURIComponent(id)}`, fichaExpedienteSchema, signal);
 
 const rutaSolicitud = (id: string) => `/api/solicitudes/${encodeURIComponent(id)}`;
 

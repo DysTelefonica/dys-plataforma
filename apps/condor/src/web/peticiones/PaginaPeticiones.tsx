@@ -1,27 +1,32 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import { ErrorApi, fetchOpcionesPeticiones, fetchPeticiones } from "../api";
 import { SesionCaducada } from "../SesionCaducada";
 import { numeroDePaginas } from "../solicitudes/filtros";
+import { FichaPeticion } from "./FichaPeticion";
 import { FiltrosPeticiones } from "./FiltrosPeticiones";
 import {
   avisoDeFechas,
   escribirFiltros,
   type Filtros,
-  hayFiltros,
   leerFiltros,
+  numeroDeFiltros,
   rutaPeticiones,
 } from "./filtros";
-import { TablaPeticiones } from "./TablaPeticiones";
+import { idEnlace, TablaPeticiones } from "./TablaPeticiones";
 
-/** List of peticiones de sub-suministradores. The URL has the filters. Every role sees all of them. */
+/** List of peticiones de sub-suministradores and, beside it or in its place, the open one. The URL has the filters and
+ * its number. Every role sees all of them. */
 export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
+  const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const recuento = useRef<HTMLParagraphElement>(null);
+  const abierta = useRef<string>(undefined);
   const [fechasLegibles, setFechasLegibles] = useState(true);
   const filtros = leerFiltros(params);
   const aviso = avisoDeFechas(filtros, fechasLegibles);
+  const consulta = escribirFiltros(filtros).toString();
   const ruta = rutaPeticiones(filtros);
   const lista = useQuery({
     queryKey: ["peticiones", ruta],
@@ -33,6 +38,14 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
     queryKey: ["peticiones-opciones"],
     queryFn: ({ signal }) => fetchOpcionesPeticiones(signal),
   });
+
+  useEffect(() => {
+    const anterior = abierta.current;
+    abierta.current = id;
+    // Opening turns the table into cards, which moves the row; closing gives it back the focus.
+    if (id) document.getElementById(idEnlace(id))?.scrollIntoView({ block: "nearest" });
+    else if (anterior) (document.getElementById(idEnlace(anterior)) ?? recuento.current)?.focus();
+  }, [id]);
 
   const aplicar = (nuevos: Filtros) => {
     if (rutaPeticiones(nuevos) !== ruta) {
@@ -67,7 +80,9 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
     if (lista.isPending || anterior) return "Buscando peticiones…";
     if (!data) return "";
     if (data.total === 0) {
-      return hayFiltros(filtros) ? "No hay peticiones con estos filtros." : "No hay peticiones.";
+      return numeroDeFiltros(filtros) > 0
+        ? "No hay peticiones con estos filtros."
+        : "No hay peticiones.";
     }
     const total = data.total.toLocaleString("es-ES");
     const cuantas = `${total} ${data.total === 1 ? "petición" : "peticiones"}`;
@@ -90,11 +105,12 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
               </button>
             </p>
           )}
-      <div className="sol-columnas">
+      <div className={id ? "sol-columnas con-ficha" : "sol-columnas"}>
         <FiltrosPeticiones
           filtros={filtros}
           opciones={opciones.data}
           aviso={aviso}
+          plegables={id !== undefined}
           alLeerFechas={setFechasLegibles}
           cambiar={cambiar}
           quitar={() => aplicar(leerFiltros(new URLSearchParams()))}
@@ -103,7 +119,14 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
           <p ref={recuento} className="sub" role="status" tabIndex={-1}>
             {textoRecuento()}
           </p>
-          {data && data.total > 0 && <TablaPeticiones filas={data.filas} ocupada={anterior} />}
+          {data && data.total > 0 && (
+            <TablaPeticiones
+              filas={data.filas}
+              ocupada={anterior}
+              consulta={consulta}
+              abierta={id}
+            />
+          )}
           {data && paginas > 1 && (
             <nav className="sol-paginas" aria-label="Páginas">
               <button
@@ -125,6 +148,13 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
             </nav>
           )}
         </section>
+        {id && (
+          <FichaPeticion
+            id={id}
+            lista={{ pathname: "/peticiones", search: consulta }}
+            caducada={caducada || estado === 401}
+          />
+        )}
       </div>
     </>
   );

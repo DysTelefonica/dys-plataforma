@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { OpcionesPeticiones } from "../../shared/peticiones";
+import { PanelFiltros } from "../PanelFiltros";
 import { Selector } from "../solicitudes/FiltrosSolicitudes";
-import { type Filtros, RESULTADOS, VINCULACIONES } from "./filtros";
+import { type Filtros, numeroDeFiltros, RESULTADOS, VINCULACIONES } from "./filtros";
 
 const SIN_OPCIONES: OpcionesPeticiones = {
   subsuministradores: [],
@@ -15,6 +16,8 @@ type Props = {
   opciones: OpcionesPeticiones | undefined;
   /** What is wrong with the dates. */
   aviso: string | undefined;
+  /** Beside an open record they fold into a button, to leave it their width. */
+  plegables: boolean;
   alLeerFechas: (legibles: boolean) => void;
   cambiar: (cambios: Partial<Filtros>) => void;
   quitar: () => void;
@@ -22,7 +25,8 @@ type Props = {
 
 /** Search of `frmPeticionesSub` at 26be0a2, the same for every role. */
 export function FiltrosPeticiones(props: Props) {
-  const { filtros, opciones = SIN_OPCIONES, aviso, alLeerFechas, cambiar, quitar } = props;
+  const { filtros, opciones = SIN_OPCIONES, aviso, plegables } = props;
+  const { alLeerFechas, cambiar, quitar } = props;
   const { fechaDesde, fechaHasta } = filtros;
   const fechas = useRef<HTMLFormElement>(null);
   const id = useId();
@@ -72,8 +76,11 @@ export function FiltrosPeticiones(props: Props) {
   );
 
   return (
-    <search className="sol-filtros" aria-label="Filtros de peticiones">
-      <h2>Filtros</h2>
+    <PanelFiltros
+      etiqueta="Filtros de peticiones"
+      plegables={plegables}
+      puestos={numeroDeFiltros(filtros)}
+    >
       <Selector
         etiqueta="Sub-suministrador"
         valor={filtros.subsuministrador}
@@ -138,6 +145,6 @@ export function FiltrosPeticiones(props: Props) {
       >
         Quitar filtros
       </button>
-    </search>
+    </PanelFiltros>
   );
 }
