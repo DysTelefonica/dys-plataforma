@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import type { EdicionAccion, ValoresAccion } from "../shared/acciones-proyecto";
 import type { PersonaElegible } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
@@ -17,6 +18,7 @@ import {
 import { CampoFichero } from "./CampoFichero";
 import { Dialogo } from "./Dialogo";
 import { fecha } from "./definir-busqueda";
+import { AnadirDocumento } from "./EdicionDocumentos";
 import {
   avisoSigueCerrada,
   comprobarFichero,
@@ -26,6 +28,7 @@ import {
   fraseEstado,
   impedimento,
   opcionesResponsable,
+  originalAbierta,
   pideTarea,
   preguntaAccion,
   preguntaTarea,
@@ -45,7 +48,7 @@ import {
 } from "./Formulario";
 import { useOpcionesAltaNc } from "./NcAuditoriaSecciones";
 import { useOpcionesAlta } from "./Nueva";
-import { Campo } from "./NuevaCampos";
+import { Campo, ListaOTexto } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
 
 type Accion = FichaNc["acciones"][number];
@@ -56,7 +59,8 @@ type Abierta =
   | { que: "accion"; accion?: Accion }
   | { que: "tarea"; accion: Accion; tarea?: Tarea }
   | { que: "borrar-accion"; accion: Accion }
-  | { que: "borrar-tarea"; accion: Accion; tarea: Tarea };
+  | { que: "borrar-tarea"; accion: Accion; tarea: Tarea }
+  | { que: "documento"; original: { id: number; codigo: string }; accion: Accion; tarea: Tarea };
 
 const ACCION_VACIA: ValoresAccion = { accion: "", responsable: "", notas: "" };
 const TAREA_VACIA: ValoresTarea = {
@@ -117,6 +121,39 @@ const leer = (jefes: PersonaElegible[]) => (campo: string, valor: string) => {
   return jefes.find((j) => j.valor === valor)?.nombre ?? valor;
 };
 
+/** El responsable: se elige o, en auditoría, también se escribe. */
+function Responsable({
+  jefes,
+  guardado,
+  nombre,
+  ...props
+}: Omit<ComponentProps<typeof Campo<"responsable">>, "campo" | "etiqueta" | "opciones"> & {
+  jefes: PersonaElegible[];
+  /** El que tenía al abrir, y su nombre. */
+  guardado: string;
+  nombre: string;
+  /** Lo guardado ahora: otra persona puede haber escrito otro. */
+  base: { responsable: string };
+}) {
+  const { nc } = useFicha();
+  const ahora = props.base.responsable;
+  const comunes = {
+    ...props,
+    campo: "responsable" as const,
+    etiqueta: "Responsable",
+    opciones: opcionesResponsable(jefes, ahora, ahora === guardado ? nombre : ""),
+  };
+  return nc.base === "nc-auditoria" ? (
+    <ListaOTexto
+      {...comunes}
+      otro="Otra persona: escribir su nombre"
+      etiquetaOtro="Nombre del responsable"
+    />
+  ) : (
+    <Campo {...comunes} />
+  );
+}
+
 function FormularioAccion({
   accion,
   valores,
@@ -150,7 +187,7 @@ function FormularioAccion({
               hecho: "Acción grabada.",
               ...(accion
                 ? { ademas: fraseEstado(guardada, nc.base) }
-                : { atencion: avisoSigueCerrada(guardada, nc.sinAccion) }),
+                : { atencion: avisoSigueCerrada(guardada) }),
             });
           },
           f.rechazar,
@@ -160,14 +197,14 @@ function FormularioAccion({
     >
       <NoGrabado de={f} etiquetas={ETIQUETAS} mostrar={leer(jefes)} />
       <Campo {...f} campo="accion" etiqueta="Acción correctiva" tipo="lineas" obligatorio />
-      <Campo
+      <Responsable
         {...f}
-        campo="responsable"
-        etiqueta="Responsable"
         obligatorio={
           (nc.base === "nc-auditoria" && (!accion || f.base.responsable !== "")) || undefined
         }
-        opciones={opcionesResponsable(jefes, f.base.responsable, accion?.responsable ?? "")}
+        jefes={jefes}
+        guardado={valores.responsable}
+        nombre={accion?.responsable ?? ""}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
     </Ventana>
@@ -284,12 +321,12 @@ export function FormularioTarea({
           <Campo {...f} campo="tituloEvidencia" etiqueta="Título de la evidencia" />
         </>
       )}
-      <Campo
+      <Responsable
         {...f}
-        campo="responsable"
-        etiqueta="Responsable"
         ayuda="Si lo deja vacío, el de la acción."
-        opciones={opcionesResponsable(jefes, inicial.responsable, nombreResponsable)}
+        jefes={jefes}
+        guardado={inicial.responsable}
+        nombre={nombreResponsable}
       />
       <Campo {...f} campo="notas" etiqueta="Notas" tipo="lineas" />
     </Ventana>
@@ -495,6 +532,7 @@ export function EdicionAcciones() {
   const [abierta, setAbierta] = useState<Abierta>();
   const anadir = useRef<HTMLButtonElement>(null);
   const motivo = impedimento(nc, me.rol, "acciones");
+  const borrada = nc.estado === "BORRADA";
   const incompleta = nc.porCompletar.includes("general");
   const cerrar = () => setAbierta(undefined);
 
@@ -505,14 +543,30 @@ export function EdicionAcciones() {
     setAbierta({ que: "accion" });
   }, [planificando]);
 
+  const original = originalAbierta(nc, me.rol);
+  const soloDocumentos: Mandos | undefined = original && {
+    accion: () => null,
+    tarea: (accion, tarea) => (
+      <button
+        type="button"
+        className="btn mini"
+        aria-label={`Añadir un documento a la tarea ${accion.numero}.${tarea.numero}`}
+        onClick={() => setAbierta({ que: "documento", original, accion, tarea })}
+      >
+        Añadir documento
+      </button>
+    ),
+    pie: () => null,
+  };
   const mandos: Mandos | undefined = motivo
-    ? undefined
+    ? soloDocumentos
     : {
         accion: (accion) => (
           <div className="acciones">
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la acción ${accion.numero}`}
               onClick={() => setAbierta({ que: "accion", accion })}
             >
@@ -533,6 +587,7 @@ export function EdicionAcciones() {
             <button
               type="button"
               className="btn mini"
+              disabled={borrada}
               aria-label={`Editar la tarea ${accion.numero}.${tarea.numero}`}
               onClick={() => setAbierta({ que: "tarea", accion, tarea })}
             >
@@ -564,8 +619,16 @@ export function EdicionAcciones() {
       };
   return (
     <>
+      {nc.original && (
+        <p className="note">
+          Está vinculada a <Link to={`/proyecto/${nc.original.id}`}>{nc.original.codigo}</Link>: las
+          acciones y tareas son las de la original y se cambian allí.
+          {original && " Desde aquí solo se pueden añadir documentos a sus tareas."}
+        </p>
+      )}
       {motivo ? (
-        <p className="note">{motivo}</p>
+        // En una vinculada ya está dicho; a un técnico, además, que él no las cambia.
+        (!nc.original || me.rol === "tecnico") && <p className="note">{motivo}</p>
       ) : incompleta ? (
         <p className="note">Faltan datos en «General». Complételos para poder añadir acciones.</p>
       ) : (
@@ -581,10 +644,10 @@ export function EdicionAcciones() {
           </button>
         </div>
       )}
-      {!motivo && nc.sinAccion && (
-        <p className="note blu">
-          En «General» dice que no requiere acciones correctivas, y por eso está cerrada. Aun así se
-          pueden añadir.
+      {!motivo && borrada && (
+        <p className="note">
+          Está borrada. Puede añadir y eliminar acciones y tareas, confirmándolo; para editarlas,
+          primero hay que habilitarla.
         </p>
       )}
       <Acciones base={nc.base} acciones={nc.acciones} mandos={mandos} />
@@ -597,6 +660,16 @@ export function EdicionAcciones() {
       )}
       {abierta?.que === "borrar-tarea" && (
         <EliminarTarea accion={abierta.accion} tarea={abierta.tarea} cerrar={cerrar} />
+      )}
+      {abierta?.que === "documento" && (
+        <AnadirDocumento
+          dueno={{ ...abierta.original, base: nc.base, tareas: [] }}
+          tarea={{
+            id: abierta.tarea.id,
+            nombre: `la tarea ${abierta.accion.numero}.${abierta.tarea.numero} de ${abierta.original.codigo}`,
+          }}
+          cerrar={cerrar}
+        />
       )}
     </>
   );

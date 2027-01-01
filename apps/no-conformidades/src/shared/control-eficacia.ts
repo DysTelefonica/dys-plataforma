@@ -23,6 +23,20 @@ export const controlEficaciaSchema = z.object({
   valores: valoresControlSchema,
 });
 
+export const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
+/**
+ * Lo que se guarda al pedir `valores`. Vaciar la previsión entera no la borra: se conserva y se quita el resultado. Con
+ * otro resultado escrito se queda lo pedido, para que se diga que falta la previsión en vez de perderlo.
+ */
+export function conservarPrevision(base: ValoresControl, valores: ValoresControl): ValoresControl {
+  const { fechaPrevista, control } = base;
+  const vaciada = (fechaPrevista || control) && !valores.fechaPrevista && !valores.control.trim();
+  const escrito = (["fecha", "resultado", "conforme"] as const).some(
+    (c) => valores[c] && valores[c] !== base[c],
+  );
+  return vaciada && !escrito ? { fechaPrevista, control, ...SIN_RESULTADO } : valores;
+}
+
 /** Lo que se dice de cada campo que falta o no vale. */
 export const MENSAJES_CONTROL: Record<CampoControl, string> = {
   fechaPrevista: "Ponga la fecha prevista",

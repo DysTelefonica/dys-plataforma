@@ -31,6 +31,7 @@ const suplantacion = (inicio: string, abiertas: string[] = []): SuplantacionHist
   finalizadaPor: "actor",
   enCurso: false,
   aplicacionesAbiertas: abiertas.map((clave) => ({ clave, nombre: clave })),
+  escriturasSinResultado: 0,
 });
 
 const pintar = (datos: DatosHistorial) => {
@@ -40,6 +41,22 @@ const pintar = (datos: DatosHistorial) => {
     createElement(QueryClientProvider, { client: cliente }, createElement(Historial, { me })),
   );
 };
+
+describe("historial: escrituras que empezaron y no tienen resultado", () => {
+  const con = (escriturasSinResultado: number) =>
+    pintar({
+      suplantaciones: [{ ...suplantacion("2030-06-12T10:00:00.000Z"), escriturasSinResultado }],
+      aplicacionesDesde: null,
+    }).replaceAll("<!-- -->", "");
+
+  it("si las hay, la fila dice cuántas", () => {
+    expect(con(2)).toContain("Escrituras sin resultado: 2<");
+  });
+
+  it("con cero no se enseña nada", () => {
+    expect(con(0)).not.toContain("sin resultado");
+  });
+});
 
 describe("historial: desde cuándo constan las aplicaciones abiertas", () => {
   it("con fecha, la línea la dice encima de la lista", () => {

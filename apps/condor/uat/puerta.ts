@@ -24,6 +24,10 @@ export type Puerta = {
   pase: () => Promise<string | undefined>;
   sesionCerrada: boolean;
   apiCaida: boolean;
+  /** End of the only address of the API that fails. */
+  rutaCaida: string | undefined;
+  /** The API does not answer until it ends. */
+  espera: Promise<void> | undefined;
   enviado: string | undefined;
   cerrar: () => void;
 };
@@ -89,10 +93,14 @@ export async function abrirPuerta(
     const propio = esSalud ? undefined : await puerta.pase();
     if (!esSalud) puerta.enviado = propio;
     if (propio) cabeceras["x-lanzadera-pase"] = propio;
+    const esApi = rutaApp.startsWith("/api/");
+    if (esApi) await puerta.espera;
+    const caida =
+      puerta.apiCaida || (puerta.rutaCaida !== undefined && rutaApp.endsWith(puerta.rutaCaida));
     const destino = pedir(
       {
         host: "127.0.0.1",
-        port: puerta.apiCaida && rutaApp.startsWith("/api/") ? PUERTO_CERRADO : puertoApp,
+        port: caida && esApi ? PUERTO_CERRADO : puertoApp,
         method: req.method,
         path: rutaApp,
         headers: cabeceras,
@@ -117,6 +125,8 @@ export async function abrirPuerta(
     pase,
     sesionCerrada: false,
     apiCaida: false,
+    rutaCaida: undefined,
+    espera: undefined,
     enviado: undefined,
     cerrar: () => {
       servidor.close();

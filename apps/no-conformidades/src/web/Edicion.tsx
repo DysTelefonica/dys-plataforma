@@ -338,11 +338,9 @@ function FormularioEdicion({
         fijos={fijos}
         ajenos={ajenos}
         conservaPlan
-        calidadPropuesta={
-          !base.responsableCalidad &&
-          puesto.responsableCalidad !== "" &&
-          valores.responsableCalidad === puesto.responsableCalidad
-        }
+        propuestos={(["responsableCalidad", "jefeProyecto"] as const).filter(
+          (c) => !base[c] && puesto[c] !== "" && valores[c] === puesto[c],
+        )}
       />
       <Barra
         formulario={formulario}

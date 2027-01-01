@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES, type TipoCambio } from "../src/shared/cambiar-tipo.js";
+import { tipoInformeCalculado } from "../src/shared/expediente-dominio.js";
 import { ADMIN1, CONSULTA, crearApp, limpiarEstado, sesionDe, TRAMITADORA } from "./helpers.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
@@ -42,9 +43,9 @@ async function crear(
 ) {
   await sql`INSERT INTO expedientes_legacy.tbexpedientes
     (idexpediente, idexpedientepadre, titulo, codexp, nemotecnico, ordinal,
-     esam, eslote, esbasado, esexpediente, tipo)
+     esam, eslote, esbasado, esexpediente, tipo, tipoinforme)
     VALUES (${id}, ${padre}, ${`Título ${id}`}, ${`CT/${id}`}, ${`NEM${id}`}, ${ordinal},
-            ${flags.esam}, ${flags.eslote}, ${flags.esbasado}, ${flags.esexpediente}, ${tipo})`.execute(
+            ${flags.esam}, ${flags.eslote}, ${flags.esbasado}, ${flags.esexpediente}, ${tipo}, ${tipoInformeCalculado(flags)})`.execute(
     bd.db,
   );
 }
@@ -89,11 +90,12 @@ async function fila(id: number) {
     esbasado: string;
     esexpediente: string;
     tipo: string;
+    tipoinforme: string | null;
     ordinal: string | null;
     nemotecnico: string;
     titulo: string;
   }>`SELECT e.idexpedientepadre AS padre, e.esam, e.eslote, e.esbasado, e.esexpediente, e.tipo,
-            e.ordinal, e.nemotecnico, e.titulo
+            e.tipoinforme, e.ordinal, e.nemotecnico, e.titulo
      FROM expedientes_legacy.tbexpedientes e
      WHERE e.idexpediente = ${id}`.execute(bd.db);
   return rows[0];
@@ -248,7 +250,7 @@ describe("conversiones permitidas", () => {
   ];
 
   it.each(casos)(
-    "%s escribe banderas, TIpo y padre; no toca ordinal, nemotécnico ni título",
+    "%s escribe banderas, TIpo, TipoInforme y padre; no toca ordinal, nemotécnico ni título",
     async (_n, id, tipo, idpadre, flags, texto, padre) => {
       const antes = await fila(id);
       const res = await cambiar(id, { tipo, idpadre });
@@ -256,6 +258,7 @@ describe("conversiones permitidas", () => {
       expect(await fila(id)).toEqual({
         ...flags,
         tipo: texto,
+        tipoinforme: tipoInformeCalculado(flags),
         padre,
         ordinal: antes?.ordinal,
         nemotecnico: antes?.nemotecnico,
@@ -355,6 +358,7 @@ describe("conversiones no permitidas y mensajes del legacy", () => {
         ...F_LOTE,
         padre: null,
         tipo: "Lote",
+        tipoinforme: "Lote",
       });
     }
     const { rows } = await sql`SELECT 1 FROM expedientes_legacy.tbultimocambio
@@ -599,7 +603,9 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
     });
 
   it("busca por Nº Exp., título o nemotécnico, sin distinguir mayúsculas ni tildes, con el tipo de cada uno", async () => {
-    await sql`UPDATE expedientes_legacy.tbexpedientes SET titulo = 'Acuerdo de Cañones y Tácticas'
+    await sql`UPDATE expedientes_legacy.tbexpedientes SET titulo = 'Acuerdo de Cañones y Tácticas',
+        codexplargo = 'CT/9201-LARGO', fechainiciocontrato = '2026-02-01', fechafincontrato = '2027-01-31',
+        fechafingarantia = '2028-12-31'
       WHERE idexpediente = ${AM_DESTINO}`.execute(bd.db);
     const porTitulo = await buscar("CAÑONES y TÁCTICAS");
     expect(porTitulo.statusCode, porTitulo.body).toBe(200);
@@ -608,13 +614,30 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
         {
           id: AM_DESTINO,
           tipo: "AM",
-          codigo: `CT/${AM_DESTINO}`,
+          codigo: "CT/9201-LARGO",
+          codexp: `CT/${AM_DESTINO}`,
           titulo: "Acuerdo de Cañones y Tácticas",
           nemotecnico: `NEM${AM_DESTINO}`,
+          inicio: "2026-02-01",
+          fin: "2027-01-31",
+          finGarantia: "2028-12-31",
         },
       ],
-      truncada: false,
     });
+    // Sin fechas ni código largo: nulos y el Nº Exp.
+    expect((await buscar(`nem${IND}`)).json().padres).toEqual([
+      {
+        id: IND,
+        tipo: "C",
+        codigo: `CT/${IND}`,
+        codexp: `CT/${IND}`,
+        titulo: `Título ${IND}`,
+        nemotecnico: `NEM${IND}`,
+        inicio: null,
+        fin: null,
+        finGarantia: null,
+      },
+    ]);
     const porCodigo = (await buscar("ct/920")).json();
     expect(porCodigo.padres.map((p: { id: number; tipo: string }) => [p.id, p.tipo])).toEqual([
       [AM_DESTINO, "AM"],
@@ -626,9 +649,21 @@ describe("buscar el padre (getColBusquedaParaCambio)", () => {
       [IND, "C"],
       [AM_LIBRE, "AM"],
     ]);
-    expect((await buscar(`nem${IND}`)).json().padres.map((p: { id: number }) => p.id)).toEqual([
-      IND,
-    ]);
+  });
+
+  it("devuelve todos los que coinciden, sin tope", async () => {
+    await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, titulo, codexp, esam)
+      SELECT 93000 + g, 'Muchos padres', 'MUCHOS/' || lpad(g::text, 3, '0'), 'Sí'
+      FROM generate_series(1, 120) g`.execute(bd.db);
+    try {
+      const { padres } = (await buscar("muchos padres")).json();
+      expect(padres.map((p: { id: number }) => p.id)).toEqual(
+        Array.from({ length: 120 }, (_, i) => 93001 + i),
+      );
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente BETWEEN 93001 AND 93120`.execute(bd.db);
+    }
   });
 
   it("sin palabra clave: 400 (el legacy no lista nada)", async () => {

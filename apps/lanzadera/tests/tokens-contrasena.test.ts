@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { retirarTokensDe } from "../src/server/tokens.js";
 import {
+  completarObligatorios,
   conBd,
   contrasenaNueva,
   JORGE,
@@ -185,6 +186,7 @@ it("un enlace que no vale no retira nada", async () => {
 });
 
 describe("al desactivarla desde la web", () => {
+  beforeEach(completarObligatorios);
   const luciaId = () => cuenta(LUCIA).then((u) => u.id);
   const guardarActivacion = async (headers: Cabeceras, id: number, activado: boolean) => {
     const url = `/api/admin/personas/${id}/datos`;

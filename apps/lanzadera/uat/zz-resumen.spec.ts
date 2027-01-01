@@ -53,7 +53,7 @@ test.beforeAll(async () => {
   const condor = { idAplicacion: APLICACION.condor, permisos: marcar("EsUsuarioCalidad") };
   conAmbas = await conAcceso(quien, "Persona Prueba71", [exp, nc, condor]);
   soloNc = await conAcceso(quien, "Persona Prueba72", [nc, condor]);
-  sinNada = await conAcceso(quien, "Persona Prueba73");
+  sinNada = await conAcceso(quien, "Persona Prueba90");
   calidad = await conAcceso(quien, "Persona Prueba87", [
     exp,
     { idAplicacion: APLICACION.noConformidades, permisos: marcar("EsUsuarioCalidad") },
@@ -761,9 +761,14 @@ caso("UAT-96", async ({ browser }) => {
   await caducada.getByLabel("Contraseña", { exact: true }).fill(calidad.password);
   await caducada.getByRole("button", { name: "Entrar" }).click();
   await expect.poll(sigueLaPagina).toBe(false);
+  // El menú ya ha leído; el inicio lee otra vez al abrirse, con el número a la vista. Hasta que esa lectura acaba,
+  // volver a la página no lanza otra.
+  await expect(entrada(pagina, /No Conformidades/)).toContainText("14");
+  const leidaPorElInicio = pagina.waitForResponse((r) => new URL(r.url()).pathname === RUTA_NC);
   await menu(pagina)
     .getByRole("link", { name: /^Inicio/ })
     .click();
+  await (await leidaPorElInicio).finished();
   await expect(numero()).toHaveText("14");
   await expect(tarjeta(pagina, "No Conformidades")).not.toContainText(NC_ADMIN.detalle);
   await vigilarNc(pagina);

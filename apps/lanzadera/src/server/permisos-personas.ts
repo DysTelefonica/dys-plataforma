@@ -1,8 +1,10 @@
 import { type Kysely, sql } from "kysely";
 import type { PermisosMarcados, ValoresLegacy } from "../shared/personas.js";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
 import { esSi, filaActiva } from "./permisos-legacy.js";
+import { APLICACIONES } from "./seed-datos.js";
 
 /** Un rechazo con su código; `extra` se añade al cuerpo de la respuesta. */
 export class Rechazo extends Error {
@@ -82,6 +84,24 @@ export async function correoParaPermisos(db: Kysely<Database>, correo: string): 
 }
 
 /**
+ * Rechaza dar, cambiar o quitar permisos en una aplicación del fichero sin fila en `tbaplicaciones`: la clave ajena no
+ * los admite y la web no crea esa fila. Se llama dentro de la transacción y antes de escribir.
+ */
+export async function exigirAplicacionesConFila(
+  trx: Kysely<Database>,
+  ids: readonly number[],
+): Promise<void> {
+  const faltan = (await aplicacionesSinFila(trx)).filter((a) => ids.includes(a.idaplicacion));
+  if (faltan.length === 0) return;
+  const nombreDe = new Map<string, string>(APLICACIONES.map(([clave, nombre]) => [clave, nombre]));
+  const lista = faltan.map((a) => `«${nombreDe.get(a.clave) ?? a.clave}» (${a.idaplicacion})`);
+  throw new Rechazo(
+    409,
+    `Falta en los datos trasladados del Access: ${lista.join(", ")}. No se ha guardado ningún cambio; hasta que se complete el traslado no se pueden dar, cambiar ni quitar permisos ahí.`,
+  );
+}
+
+/**
  * Comprueba las precondiciones de un cambio o retirada de permisos dentro de la transacción de quien llama, bloqueando
  * la fila de la aplicación para esa persona. Devuelve los valores anteriores y los nuevos ya convertidos al formato
  * legacy (`null` al quitar).
@@ -95,6 +115,7 @@ export async function comprobarPrecondicionesPermisos(
     anterior: ValoresLegacy | null;
   },
 ): Promise<{ antes: ValoresLegacy | null; despues: ValoresLegacy | null }> {
+  await exigirAplicacionesConFila(trx, [p.idAplicacion]);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`permisos:${p.correo}:${p.idAplicacion}`}))`.execute(
     trx,
   );

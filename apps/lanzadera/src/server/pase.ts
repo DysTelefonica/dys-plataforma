@@ -11,6 +11,7 @@ import { NINGUN_PERMISO, PERMISOS, tieneAcceso } from "@dys/identidad/permisos";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { SignJWT } from "jose";
 import type { Kysely } from "kysely";
+import { aplicacionesSinFila } from "./aplicaciones-admin.js";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import { anotarEntrada } from "./auditoria-entrada.js";
 import type { AuthDeps } from "./auth.js";
@@ -36,6 +37,7 @@ type MarcaDeToken = PaseV2["token"];
 /**
  * Datos del pase de una persona para una aplicación, leídos en este momento, o `null` si no puede entrar.
  * Entra la administradora general y quien cumple `tieneAcceso`; en servicios comunes, en alguna aplicación.
+ * En una aplicación sin fila en `tbaplicaciones` no entra nadie, tampoco la administradora general: como en el menú.
  * Durante una suplantación todo es de la persona vista; quien suplanta solo consta en `suplantacion`.
  * Con `token` es el pase de un token (`v: 2`); sin él, el de la web (`v: 1`), que no cambia.
  */
@@ -50,12 +52,14 @@ async function datosDelPase(
   ahora: Date,
   token?: MarcaDeToken,
 ): Promise<PaseV1 | PaseV2 | null> {
-  const [ficha, filas, actor] = await Promise.all([
+  const [ficha, filas, actor, sinFila] = await Promise.all([
     fichaLegacyDe(db, correo),
     permisosLegacyDe(db, correo),
     suplantacion ? fichaLegacyDe(db, actorCorreo) : null,
+    // Con token ya se ha mirado: `catalogoDe` no deja ámbitos de una aplicación sin fila. Así es una consulta por pase.
+    token || aud === AUD_SERVICIOS_COMUNES ? [] : aplicacionesSinFila(db),
   ]);
-  if (!ficha) return null;
+  if (!ficha || sinFila.some((a) => a.clave === aud)) return null;
   // Nunca se suplanta a otra persona administradora general, aunque haya empezado a serlo ahora mismo.
   if (suplantacion && (!actor?.esAdministrador || ficha.esAdministrador)) return null;
   const permisosDe = new Map(filas.map((f) => [f.idAplicacion, f.permisos]));

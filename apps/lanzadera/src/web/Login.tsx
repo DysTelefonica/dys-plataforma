@@ -28,6 +28,7 @@ export function FormularioAcceso({
   alOlvidar,
 }: PropsAcceso) {
   const id = useId();
+  const formulario = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
   const entrar = useMutation({
@@ -35,13 +36,23 @@ export function FormularioAcceso({
     onSuccess: alEntrar,
   });
 
+  // Se empieza por lo que falta: la contraseña si el correo ya está escrito, y si no, el correo.
+  useEffect(() => {
+    const campos = formulario.current?.querySelectorAll("input") ?? [];
+    const vacio = [...campos].find((campo) => !campo.value);
+    if (!vacio) return;
+    // Dentro del diálogo de la sesión caducada, que se abre después, el foco va al campo con `autofocus`.
+    vacio.autofocus = true;
+    vacio.focus();
+  }, []);
+
   function enviar(e: FormEvent) {
     e.preventDefault();
     entrar.mutate();
   }
 
   return (
-    <form className="card login-card" onSubmit={enviar}>
+    <form className="card login-card" onSubmit={enviar} ref={formulario}>
       <div className="brand login-brand">
         <span className="logo">
           <Icon nombre="grid" />
@@ -56,6 +67,7 @@ export function FormularioAcceso({
         <label htmlFor={`${id}-email`}>Correo electrónico</label>
         <input
           id={`${id}-email`}
+          name="email"
           type="email"
           autoComplete="username"
           required
@@ -67,6 +79,7 @@ export function FormularioAcceso({
         <label htmlFor={`${id}-password`}>Contraseña</label>
         <input
           id={`${id}-password`}
+          name="password"
           type="password"
           autoComplete="current-password"
           required

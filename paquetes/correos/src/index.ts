@@ -45,8 +45,8 @@ export const ahoraEnMadrid = (): string => HORA_EN_MADRID.format(new Date());
 /** Varias direcciones van separadas por punto y coma. */
 export type Correo = {
   aplicacion: string;
-  /** El usuario de red de quien lo provoca. */
-  originador: string;
+  /** El usuario de red de quien lo provoca; `null` si no lo hay. */
+  originador: string | null;
   para: string;
   copia: string;
   oculta: string;
@@ -63,7 +63,7 @@ export type Correo = {
 type Cola = {
   "correos_legacy.tbcorreosenviados": {
     aplicacion: string;
-    originador: string;
+    originador: string | null;
     destinatarios: string | null;
     destinatariosconcopia: string | null;
     destinatariosconcopiaoculta: string | null;

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import { z } from "zod";
-import { TIPOS_NC, TITULOS_TIPO } from "../shared/auditorias.js";
+import { TIPOS_NC, TITULOS_TIPO, type TipoNcAuditoria } from "../shared/auditorias.js";
 import {
   altaNcAuditoriaSchema,
   type CampoNcAuditoria,
@@ -9,6 +9,7 @@ import {
   edicionNcAuditoriaSchema,
   MENSAJES_NC_AUDITORIA,
   type NcAuditoriaCreada,
+  type NumeroRepetido,
   type OpcionesAltaNcAuditoria,
   type RechazoNcAuditoria,
   type ValoresNcAuditoria,
@@ -28,7 +29,6 @@ import {
   planVaciado,
 } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
-import { DE_AUDITORIA } from "./documentos.js";
 import { rutasDocumentos } from "./documentos-proyecto.js";
 import {
   APERTURA_TARDIA,
@@ -48,9 +48,11 @@ import { calculoAuditoria } from "./estado.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { AUDITORIA } from "./ficha-auditoria.js";
 import { ID_NO_VALIDO, NO_EXISTE, NOMBRE, texto } from "./ficha-comun.js";
+import { type CambiarCarpeta, cambiandoCarpeta } from "./fichero-auditoria.js";
 import type { Carpeta } from "./fichero-proyecto.js";
 import {
   anotarHistorial,
+  type FilaNcAuditoria,
   leerNcAuditoriaBloqueada,
   textoHistorialNcAuditoria,
 } from "./historial.js";
@@ -71,10 +73,14 @@ const RUTA_OPCIONES = `${RAIZ}/alta/opciones`;
 const RUTA_EDICION = `${RAIZ}/:id/edicion`;
 const TABLA = "noconformidades_legacy.tbnoconformidadesauditoria";
 const MUY_LARGO = "No puede pasar de 255 caracteres";
-const CON_DOCUMENTOS =
-  "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.";
+/** `mostrado`, el que se había ofrecido antes, si ya no es el siguiente. */
+const repetida = (cual: string, numero: string, mostrado?: string): NumeroRepetido => ({
+  error: `Ya existe la ${cual} en esta auditoría${mostrado ? ` y el siguiente número libre ya no es el ${mostrado}` : ""}. No se ha guardado nada.`,
+  codigo: "numero-repetido",
+  numero,
+});
 
-/** Otro cambio a la vez ha usado el mismo número en esa auditoría y ese tipo: se calcula de nuevo. */
+/** Otra tiene ya el mismo número en esa auditoría y ese tipo: se empieza de nuevo. */
 const NUMERACION = ["tbnoconformidadesauditoria_numeracion"];
 const CAMPOS = altaNcAuditoriaSchema.keyof().options;
 const DEL_CONTROL: CampoNcAuditoria[] = [
@@ -152,7 +158,8 @@ const columnasDe = (v: ValoresNcAuditoria, plan: ColumnasNc): ColumnasNc => ({
 
 /**
  * El siguiente al mayor de esa auditoría y ese tipo, también entre las borradas (Auditoria.cls:28-58). Con la auditoría
- * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno.
+ * ya bloqueada: quien da de alta y quien cambia de tipo pasan de uno en uno. En el Access, después del alta no cambia
+ * (OP:125-130); aquí, solo si al cambiar de tipo el suyo ya lo tiene otra y se confirma.
  */
 async function siguienteNumero(
   trx: Transaction<Database>,
@@ -168,9 +175,15 @@ async function siguienteNumero(
   return rows[0].numero;
 }
 
-/** Tiene algún documento, suyo o de una de sus tareas: el número de la NC está en el nombre de su carpeta. */
-async function tieneDocumentos(trx: Transaction<Database>, id: number): Promise<boolean> {
-  const { rows } = await sql`SELECT 1 ${DE_AUDITORIA} WHERE n.id = ${id} LIMIT 1`.execute(trx);
+/** Otra de ese tipo, aunque esté borrada, tiene ya el número de `nc` en su auditoría. El Access deja las dos. */
+async function numeroRepetido(
+  trx: Transaction<Database>,
+  nc: FilaNcAuditoria,
+  tipo: string,
+): Promise<boolean> {
+  const { rows } = await sql`SELECT 1 FROM noconformidades_legacy.tbnoconformidadesauditoria
+    WHERE idauditoria = ${nc.idauditoria} AND lower(tipo) = lower(${tipo}::text)
+      AND numero = ${nc.numero} AND id <> ${nc.id}`.execute(trx);
   return rows.length > 0;
 }
 
@@ -270,7 +283,10 @@ const editar = (
   id: number,
   peticionBase: Record<string, unknown>,
   peticion: Record<string, unknown>,
+  /** El número que se ha confirmado. */
+  confirmado: string | undefined,
   persona: number,
+  cambiarCarpeta: CambiarCarpeta,
 ): Promise<Respuesta> =>
   enTransaccion(db, NUMERACION, async (trx) => {
     const [base, valores] = [leer(peticionBase), leer(peticion)];
@@ -303,16 +319,23 @@ const editar = (
     }
     if (Object.keys(campos).length > 0) return noValida(campos);
 
+    // Si ya no choca, conserva el suyo aunque se hubiera confirmado otro.
+    let nuevo: string | undefined;
+    if (cambia("tipo") && (await numeroRepetido(trx, antes, valores.tipo))) {
+      nuevo = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
+      if (nuevo !== confirmado) {
+        const titulo = TITULOS_TIPO[valores.tipo as TipoNcAuditoria].toLowerCase();
+        return { estado: 409, cuerpo: repetida(`${titulo} ${nc.numero}`, nuevo, confirmado) };
+      }
+    }
+
     // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
     const guardados = { ...valores };
     for (const c of CAMPOS) if (!cambia(c)) guardados[c] = nc.valores[c];
     const plan = columnasDelPlanEditado(guardados, cambia("requiereControlEficacia"));
-    const fila = columnasDe(guardados, plan);
-    if (cambia("tipo")) {
-      if (await tieneDocumentos(trx, id)) return rechazo(409, CON_DOCUMENTOS);
-      fila.numero = await siguienteNumero(trx, Number(antes.idauditoria), valores.tipo);
-    }
-    const despues = await cambiarNc(trx, NC_AUDITORIA, id, fila);
+    const fila = { ...columnasDe(guardados, plan), ...(nuevo !== undefined && { numero: nuevo }) };
+    const guardar = () => cambiarNc(trx, NC_AUDITORIA, id, fila);
+    const despues = await (nuevo === undefined ? guardar() : cambiarCarpeta(trx, id, guardar));
     const entrada = { persona, de: "idnc", id, log } as const;
     const linea = NC_AUDITORIA.textoHistorial(antes, despues);
     await anotarHistorial(trx, { ...entrada, titulo: "Edición de NC de Auditoría", linea });
@@ -372,15 +395,18 @@ export function registrarEscrituraNcAuditoria(
       return { auditoria, numero, valores };
     });
 
-    rutas.put(`${RAIZ}/:id`, async ({ identidad, params, body }, reply) => {
+    rutas.put(`${RAIZ}/:id`, async ({ identidad, params, body, log }, reply) => {
       if (!db) return reply.code(503).send({ error: SIN_BASE });
       if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
       const id = idSchema.safeParse((params as { id: string }).id);
       if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       const peticion = edicionNcAuditoriaSchema.safeParse(body);
       if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
-      const { base, valores } = peticion.data;
-      const { estado, cuerpo } = await editar(db, id.data, base, valores, firmante(identidad));
+      const { base, valores, numero } = peticion.data;
+      const persona = firmante(identidad);
+      const { estado, cuerpo } = await cambiandoCarpeta(carpeta, db, log, (cambiarCarpeta) =>
+        editar(db, id.data, base, valores, numero, persona, cambiarCarpeta),
+      );
       return reply.code(estado).send(cuerpo);
     });
   });

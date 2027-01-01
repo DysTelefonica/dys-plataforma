@@ -52,7 +52,7 @@ function parsearFechaLocal(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Rejects "Ver como" on write routes BEFORE touching DB. */
+/** Rejects "Ver como" sessions on write routes BEFORE touching DB. */
 function obtenerIdentidadEscritura(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
   if (request.identidad.suplantacion?.modo === "ver") {
@@ -585,8 +585,6 @@ async function crearRiesgoDb(
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): not yet.
-  const contingenciaFinal = body.contingencia?.trim() || "No";
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -607,7 +605,8 @@ async function crearRiesgoDb(
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
       ...datosRiesgo,
-      contingencia: contingenciaFinal,
+      // Whether it has a contingency plan (`Riesgo.cls:2592`): a new risk has none yet.
+      contingencia: "No",
       requiereplancontingencia: requierePlanContingencia,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,

@@ -3,6 +3,7 @@ import { type Kysely, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type CampoControl,
+  conservarPrevision,
   controlEficaciaSchema,
   MENSAJES_CONTROL,
   type RechazoControl,
@@ -11,10 +12,10 @@ import {
 import { idSchema } from "../shared/nc-proyecto.js";
 import { textoEscrito } from "../shared/texto.js";
 import { type ClaseNc, cambiarNc, type FilaComun, guardada, NC_PROYECTO } from "./clase-nc.js";
+import { confirmadoEn, impedida } from "./confirmar.js";
 import { type ColumnasNc, DATOS_NO_VALIDOS } from "./datos-proyecto.js";
 import type { Database } from "./db.js";
 import {
-  BORRADA,
   conflicto,
   PETICION_NO_VALIDA,
   type Respuesta,
@@ -38,6 +39,7 @@ const SIN_BASE =
   "El control de eficacia no está disponible: esta instalación no tiene base de datos.";
 const NO_REQUIERE = "Tiene marcado que no requiere control de eficacia. Se cambia en «General».";
 const SIN_INDICAR = "No tiene indicado si requiere control de eficacia. Se cambia en «General».";
+const SE_CONSERVA = "La previsión se conserva.";
 const FUTURA = "No puede ser posterior a hoy";
 const CON_TAREAS = "No puede ser conforme mientras queden tareas sin terminar";
 
@@ -61,9 +63,9 @@ const columnasDe = (v: ValoresControl): ColumnasNc => ({
   conformecontroleficacia: v.conforme || null,
 });
 
-/** Por qué no se puede cambiar, sea lo que sea lo que se pida. */
+/** Por qué no se puede cambiar, sea lo que sea lo que se pida, además de por estar borrada. */
 function impedimento(nc: FilaComun, { sinControl }: ClaseNc): string | undefined {
-  const motivo = nc.borrado !== 0 ? BORRADA : sinControl(nc);
+  const motivo = sinControl(nc);
   if (motivo) return motivo;
   // El Access lo pasa a «Sí» sin decirlo (OP:1060).
   const requiere = String(nc.requierecontroleficacia ?? "").toLowerCase();
@@ -119,15 +121,16 @@ async function guardar(
   clase: ClaseNc,
   id: number,
   base: ValoresControl,
-  valores: ValoresControl,
+  pedidos: ValoresControl,
   persona: number,
+  confirmado: string,
 ): Promise<Respuesta> {
   return enTransaccion(db, [], async (trx) => {
     const { origen } = clase;
     const antes = await clase.leer(trx, id);
     if (!antes) return rechazo(404, NO_EXISTE);
-    const motivo = impedimento(antes, clase);
-    if (motivo) return rechazo(409, motivo);
+    const rechazada = impedida(clase, antes, "control", impedimento(antes, clase), confirmado);
+    if (rechazada) return rechazada;
 
     const actuales = valoresDe(antes);
     if (CAMPOS.some((c) => base[c] !== textoEscrito.parse(actuales[c]))) {
@@ -135,8 +138,12 @@ async function guardar(
       const cuerpo = await conflicto(trx, id, ahora, "idnc", undefined, origen.log);
       return { estado: 409, cuerpo };
     }
+    // CE:123-131 y 171-179.
+    const valores = conservarPrevision(base, pedidos);
     const cambia = (campo: CampoControl) => valores[campo] !== base[campo];
-    if (!CAMPOS.some(cambia)) return rechazo(409, SIN_CAMBIOS);
+    if (!CAMPOS.some(cambia)) {
+      return rechazo(409, valores === pedidos ? SIN_CAMBIOS : `${SIN_CAMBIOS} ${SE_CONSERVA}`);
+    }
 
     const terminadas = await tareasTerminadas(trx, origen, id);
     const campos = comprobar(valores, cambia, hoyEnMadrid(), terminadas);
@@ -178,7 +185,7 @@ export function rutaControlEficacia(
   raiz: string,
   clase: ClaseNc,
 ): void {
-  rutas.put(`${raiz}/:id/control-eficacia`, async ({ identidad, params, body }, reply) => {
+  rutas.put(`${raiz}/:id/control-eficacia`, async ({ identidad, params, body, headers }, reply) => {
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
     const id = idSchema.safeParse((params as { id: string }).id);
@@ -187,7 +194,8 @@ export function rutaControlEficacia(
     if (!peticion.success) return reply.code(400).send({ error: PETICION_NO_VALIDA, campos: {} });
     const { base, valores } = peticion.data;
     const persona = firmante(identidad);
-    const { estado, cuerpo } = await guardar(db, clase, id.data, base, valores, persona);
+    const si = confirmadoEn(headers);
+    const { estado, cuerpo } = await guardar(db, clase, id.data, base, valores, persona, si);
     return reply.code(estado).send(cuerpo);
   });
 }

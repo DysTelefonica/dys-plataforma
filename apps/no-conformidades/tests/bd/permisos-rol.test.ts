@@ -32,6 +32,11 @@ it("en la cola de correo se añade", async () => {
   expect(rows).toEqual([{ asunto: "x" }]);
 });
 
+it("de los proyectos y las ediciones de Riesgos se leen las cuatro columnas que hacen falta", async () => {
+  await como("SELECT idproyecto, idexpediente FROM gestion_riesgos_legacy.tbproyectos");
+  await como("SELECT idedicion, idproyecto FROM gestion_riesgos_legacy.tbproyectosediciones");
+});
+
 it.each([
   `SELECT 1 FROM ${COLA}`,
   `UPDATE ${COLA} SET asunto = 'y'`,
@@ -43,6 +48,15 @@ it.each([
   "DELETE FROM noconformidades_legacy.tblog",
   "DELETE FROM noconformidades_legacy.tblogauditoria",
   "INSERT INTO gestion_riesgos_legacy.tbriesgosnc DEFAULT VALUES",
+  "SELECT proyecto FROM gestion_riesgos_legacy.tbproyectos",
+  "SELECT edicion FROM gestion_riesgos_legacy.tbproyectosediciones",
+  ...["tbriesgosnc.idnc", "tbproyectos.idexpediente", "tbproyectosediciones.idproyecto"]
+    .map((c) => c.split("."))
+    .flatMap(([tabla, columna]) => [
+      `INSERT INTO gestion_riesgos_legacy.${tabla} (${columna}) VALUES (1)`,
+      `UPDATE gestion_riesgos_legacy.${tabla} SET ${columna} = 1`,
+      `DELETE FROM gestion_riesgos_legacy.${tabla}`,
+    ]),
   "DELETE FROM expedientes_legacy.tbexpedientes",
   "SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones",
   "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET nombre = 'x'",

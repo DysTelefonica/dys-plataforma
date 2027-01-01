@@ -5,9 +5,11 @@ import {
   MENSAJE_USUARIO_RED_FIJO,
   MENSAJES_DATOS,
   normalizarDatos,
+  validarCambios,
   validarDatos,
 } from "../shared/personas";
 import {
+  avisosDeBaja,
   confirmaciones,
   cuerpoDeAlta,
   datosDe,
@@ -121,6 +123,19 @@ describe("confirmaciones", () => {
   });
 });
 
+describe("avisosDeBaja", () => {
+  const CONSECUENCIAS =
+    "Al reactivarla, la fecha de baja se quita: volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones.";
+
+  it("avisa de los correos y de las listas de responsables; si además está bloqueada, dice desde cuándo", () => {
+    expect(avisosDeBaja({ fechaBaja: "2029-03-15", fechaBloqueo: null })).toEqual([CONSECUENCIAS]);
+    expect(avisosDeBaja({ fechaBaja: "2029-03-15", fechaBloqueo: "2029-05-03" })).toEqual([
+      "También está bloqueada desde el 03/05/2029: el bloqueo se quita a la vez.",
+      CONSECUENCIAS,
+    ]);
+  });
+});
+
 describe("validarDatos", () => {
   const sinValor: DatosEditables = { ...guardados, matricula: null, usuarioRed: null };
 
@@ -128,11 +143,41 @@ describe("validarDatos", () => {
     expect(
       validarDatos(normalizarDatos({ ...guardados, telefono: "  ", movil: "" }), guardados),
     ).toEqual({});
-    // Sin matrícula ni usuario de red guardados se puede guardar el resto sin rellenarlos.
-    expect(validarDatos(sinValor, sinValor)).toEqual({});
     expect(validarDatos({ ...sinValor, usuarioRed: "unuevo", matricula: "M-9" }, sinValor)).toEqual(
       {},
     );
+  });
+
+  it("el usuario de red y la matrícula son obligatorios, también si ya estaban sin valor", () => {
+    expect(validarDatos({ ...sinValor, telefono: "900" }, sinValor)).toEqual({
+      usuarioRed: "El usuario de red es obligatorio.",
+      matricula: "La matrícula es obligatoria.",
+    });
+    expect(validarDatos({ ...sinValor, matricula: "M-9" }, sinValor)).toEqual({
+      usuarioRed: "El usuario de red es obligatorio.",
+    });
+    expect(validarDatos({ ...sinValor, usuarioRed: "unuevo" }, sinValor)).toEqual({
+      matricula: "La matrícula es obligatoria.",
+    });
+  });
+
+  it("no se exigen si lo único que cambia es desactivar; reactivar o cambiar algo más, sí", () => {
+    const faltan = {
+      usuarioRed: "El usuario de red es obligatorio.",
+      matricula: "La matrícula es obligatoria.",
+    };
+    const inactiva = { ...sinValor, activado: false };
+    expect(validarDatos(inactiva, sinValor)).toEqual({});
+    expect(validarDatos({ ...inactiva, telefono: "900" }, sinValor)).toEqual(faltan);
+    expect(validarDatos({ ...inactiva, administrador: true }, sinValor)).toEqual(faltan);
+    expect(validarDatos(sinValor, inactiva)).toEqual(faltan);
+  });
+
+  it("en el alta no se exigen antes de enviar: el servidor sabe si la persona ya está en el legacy", () => {
+    expect(validarCambios(sinValor, sinValor)).toEqual({});
+    expect(validarCambios({ ...sinValor, movil: "6\u0007" }, sinValor)).toEqual({
+      movil: MENSAJES_DATOS.movil,
+    });
   });
 
   it("el nombre es obligatorio y se nombra el campo en cada rechazo", () => {
@@ -145,7 +190,7 @@ describe("validarDatos", () => {
     expect(validarDatos({ ...guardados, movil: "x".repeat(256) }, guardados)).toEqual({
       movil: MENSAJES_DATOS.movil,
     });
-    expect(validarDatos({ ...sinValor, usuarioRed: "u".repeat(51) }, sinValor)).toEqual({
+    expect(validarDatos({ ...guardados, usuarioRed: "u".repeat(51) }, sinValor)).toEqual({
       usuarioRed: MENSAJES_DATOS.usuarioRed,
     });
   });

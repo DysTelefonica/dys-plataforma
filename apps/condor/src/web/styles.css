@@ -308,3 +308,497 @@ a.tarjeta:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Solicitudes: filters and list */
+.sol-columnas {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.sol-filtros,
+.sol-controles {
+  display: grid;
+  gap: 12px;
+}
+.sol-controles[hidden] {
+  display: none;
+}
+.sol-filtros {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg-alt);
+}
+.sol-filtros h2 {
+  font-size: 15px;
+}
+.sol-filtros fieldset {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+fieldset:disabled {
+  color: var(--muted);
+}
+.sol-filtros summary,
+.sol-filtros legend,
+.sol-campo label {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sol-filtros summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.sol-campo {
+  display: grid;
+  gap: 6px;
+}
+.sol-campo input,
+.sol-campo select {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line-alta);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.sol-campo select:disabled {
+  color: var(--muted);
+}
+.sol-casilla {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13px;
+}
+.sol-casilla input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--pri-btn);
+}
+.sol-filtros details .sol-campo,
+.sol-filtros details fieldset {
+  margin-top: 12px;
+}
+.sol-lista {
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+}
+.sol-tabla {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: 13px;
+}
+.sol-tabla[aria-busy="true"] {
+  opacity: 0.6;
+}
+.sol-tabla th,
+.sol-tabla td {
+  padding: 9px 10px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.sol-tabla thead th {
+  border-top: 0;
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-size: 12px;
+}
+.sol-tabla tbody th {
+  font-variant-numeric: tabular-nums;
+}
+.sol-tabla .badge {
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.sol-tabla tbody tr {
+  position: relative;
+}
+/* The link covers the whole row. */
+.sol-tabla th a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.sol-tabla tr:has([aria-current]) {
+  background: var(--bg-alt);
+  box-shadow: inset 4px 0 0 var(--pri);
+}
+.sol-tabla tbody tr:hover {
+  background: var(--bg-alt);
+}
+.sol-paginas {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+/* Where six columns do not fit, each row is a card with the name of each value. */
+@container (max-width: 640px) {
+  .sol-tabla,
+  .sol-tabla tbody,
+  .sol-tabla tr {
+    display: block;
+  }
+  .sol-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sol-tabla tr {
+    padding: 10px 12px;
+  }
+  .sol-tabla tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .sol-tabla tbody th,
+  .sol-tabla td {
+    display: block;
+    padding: 2px 0;
+    border: 0;
+  }
+  .sol-tabla td::before {
+    content: attr(data-l) ": ";
+    color: var(--muted);
+  }
+}
+@media (max-width: 900px) {
+  .sol-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sol-casilla,
+  .sol-campo input,
+  .sol-campo select,
+  .sol-filtros summary {
+    min-height: 44px;
+  }
+  .sol-filtros summary {
+    align-content: center;
+  }
+}
+
+/* Peticiones: what they add to the list of solicitudes */
+.pet-fechas {
+  display: grid;
+  gap: 12px;
+}
+.pet-fechas [aria-invalid="true"] {
+  border-color: var(--red);
+}
+/* Eight columns fit from 641px: only the free texts break anywhere, never a date or a name. */
+.pet-tabla {
+  overflow-wrap: break-word;
+}
+.pet-tabla tbody :is(th, td:nth-child(-n + 3)) {
+  overflow-wrap: anywhere;
+}
+@container (min-width: 641px) {
+  .pet-tabla :is(th, td) {
+    padding-inline: 5px;
+  }
+}
+@container (max-width: 640px) {
+  .pet-tabla th[data-l]::before {
+    content: attr(data-l) ": ";
+    color: var(--muted);
+  }
+}
+
+/* Record: beside its list or, where both do not fit, the whole page */
+.sol-columnas.con-ficha {
+  grid-template-columns: 350px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 12px 20px;
+}
+.con-ficha .sol-filtros {
+  padding: 8px;
+}
+.sol-filtros [aria-expanded] {
+  width: 100%;
+}
+.sol-filtros [aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+/* It scrolls by itself, so that the list stays in sight. */
+.con-ficha .sol-controles {
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 6px;
+}
+.sol-ficha {
+  container-type: inline-size;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+.con-ficha .sol-ficha {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+.sol-ficha-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sol-ficha-cabecera .btn {
+  margin-left: auto;
+}
+.sol-ficha h2 {
+  font-size: 18px;
+}
+.sol-ficha h3 {
+  font-size: 15px;
+}
+.sol-ficha .badge {
+  white-space: normal;
+}
+.sol-kv {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.sol-kv dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sol-kv dd {
+  margin: 0;
+}
+.sol-kv ol {
+  margin: 0;
+  padding-left: 18px;
+  list-style: decimal;
+}
+.sol-texto {
+  white-space: pre-wrap;
+}
+.sol-requisitos {
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
+}
+.sol-requisitos li {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 10px;
+}
+.sol-requisitos .badge {
+  flex: none;
+}
+.sol-ficha p {
+  max-width: 80ch;
+}
+.sol-ficha summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+.sol-parte h3 {
+  display: inline;
+}
+.sol-parte > :not(summary) {
+  margin-top: 10px;
+}
+/* Specific data: the tabs wrap, so that none is hidden */
+.sol-especificos {
+  display: grid;
+  gap: 12px;
+}
+.sol-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-alta);
+}
+.sol-pestanas button {
+  min-height: 36px;
+  padding: 0 5px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sol-pestanas button:hover {
+  color: var(--link-bg);
+}
+.sol-pestanas [aria-selected="true"] {
+  border-bottom-color: var(--pri);
+  color: var(--ink);
+}
+.sol-campos,
+.sol-casillas {
+  display: grid;
+  gap: 12px 20px;
+  margin: 0;
+  font-size: 13px;
+}
+.sol-campos dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sol-campos dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* A group of fields */
+.sol-campos dd > dl {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.sol-casillas {
+  gap: 4px 20px;
+}
+.sol-casillas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 340px;
+}
+.sol-casillas dt {
+  color: inherit;
+  font-weight: 400;
+}
+/* Tables of the record */
+.sol-datos {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sol-datos caption {
+  padding: 8px 0 4px;
+  font-weight: 700;
+  text-align: left;
+}
+.sol-datos :is(th, td) {
+  padding: 7px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+.sol-datos .sol-libre {
+  overflow-wrap: anywhere;
+}
+.sol-datos thead th {
+  background: var(--bg-alt);
+  color: var(--muted);
+  font-size: 12px;
+}
+.sol-datos td {
+  white-space: pre-wrap;
+}
+.sol-datos [colspan] {
+  padding-top: 0;
+  white-space: normal;
+}
+.sol-datos p {
+  font-weight: 400;
+}
+.sol-datos tbody {
+  border-top: 1px solid var(--line);
+}
+.sol-datos tbody:has(> [aria-current]) {
+  background: var(--bg-alt);
+  box-shadow: inset 4px 0 0 var(--amb-b);
+}
+@container (min-width: 540px) {
+  .sol-libre {
+    display: inline-block;
+    min-width: 9ch;
+  }
+  .sol-kv {
+    grid-template-columns: 130px minmax(0, 1fr) 130px minmax(0, 1fr);
+  }
+  .sol-campos,
+  .sol-casillas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sol-campos > :not(.mitad) {
+    grid-column: 1 / -1;
+  }
+}
+/* Where the columns do not fit, each row is a card with the name of each value. */
+@container (max-width: 539px) {
+  .sol-datos,
+  .sol-datos tbody,
+  .sol-datos tr,
+  .sol-datos caption,
+  .sol-datos tbody th,
+  .sol-datos td {
+    display: block;
+  }
+  .sol-datos thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sol-datos tbody {
+    padding: 8px;
+  }
+  .sol-datos tbody th,
+  .sol-datos td {
+    padding: 2px 0;
+  }
+  .sol-datos td:empty {
+    display: none;
+  }
+  .sol-datos td[data-l]::before {
+    content: attr(data-l) ": ";
+    color: var(--muted);
+  }
+}
+@media (max-width: 1279px) {
+  .sol-columnas.con-ficha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .con-ficha > :not(.sol-ficha) {
+    display: none;
+  }
+  .con-ficha .sol-ficha {
+    grid-column: 1;
+    position: static;
+    max-height: none;
+  }
+}
+@media (max-width: 900px) {
+  .sol-ficha summary,
+  .sol-pestanas button {
+    min-height: 44px;
+    align-content: center;
+  }
+}
