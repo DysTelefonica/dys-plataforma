@@ -193,7 +193,7 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
   });
 
   /** Código 1, un solo mensaje por el registro, sin datos de la conexión, y los permisos como estaban. */
-  async function rechazado(rol: string, message: string, error?: object) {
+  async function rechazado(rol: string, message: unknown, error?: object) {
     await darDeMas();
     const antes = await estado();
     const { status, stderr } = migrar(rol);
@@ -236,18 +236,52 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
     }
   });
 
-  it("con una tabla de otro dueño no deja los permisos a medias", async () => {
-    await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO postgres;
-      GRANT ALL ON lanzadera.auditoria TO ${MIGRA}`);
+  it("no puede pertenecer a ningún otro rol, del que heredaría permisos: dice a cuáles", async () => {
+    await ejecutar(`GRANT pg_write_all_data, pg_read_all_data TO ${ATIENDE}`);
     try {
       await rechazado(
         ATIENDE,
-        "The role that migrates does not own every table of its schema: the permissions of ROL_SERVICIO cannot be set",
+        "ROL_SERVICIO must not be a member of any other role, because it would inherit its permissions. Member of: pg_read_all_data, pg_write_all_data",
       );
     } finally {
-      await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO ${MIGRA}`);
+      await ejecutar(`REVOKE pg_write_all_data, pg_read_all_data FROM ${ATIENDE}`);
     }
   });
+
+  it("si PUBLIC tiene permisos, dice cuáles sobran y no se los quita", async () => {
+    await ejecutar(`GRANT CREATE ON SCHEMA lanzadera TO PUBLIC;
+      GRANT UPDATE, DELETE ON lanzadera.auditoria TO PUBLIC;
+      GRANT UPDATE (leido) ON lanzadera.avisos_usuario TO PUBLIC`);
+    try {
+      await rechazado(
+        ATIENDE,
+        "PUBLIC has permissions on the schema, and every role gets them. Ask the database administrator to revoke: CREATE on schema lanzadera, DELETE on auditoria, UPDATE on auditoria, UPDATE on avisos_usuario.leido",
+      );
+    } finally {
+      await ejecutar(`REVOKE ALL ON SCHEMA lanzadera FROM PUBLIC;
+        REVOKE ALL ON ALL TABLES IN SCHEMA lanzadera FROM PUBLIC`);
+    }
+  });
+
+  it.each([
+    ["una tabla", "TABLE lanzadera.auditoria", "auditoria"],
+    ["el esquema", "SCHEMA lanzadera", "schema lanzadera"],
+  ])(
+    "con %s de otro dueño, lo dice y no deja los permisos a medias",
+    async (_caso, objeto, que) => {
+      await ejecutar(`ALTER ${objeto} OWNER TO postgres; GRANT ALL ON ${objeto} TO ${MIGRA}`);
+      try {
+        await rechazado(
+          ATIENDE,
+          expect.stringMatching(
+            new RegExp(`^The role that migrates does not own .* Owned by another role: .*${que}`),
+          ),
+        );
+      } finally {
+        await ejecutar(`ALTER ${objeto} OWNER TO ${MIGRA}`);
+      }
+    },
+  );
 
   it("si falla al conceder, deshace también lo que había retirado", async () => {
     await ejecutar("ALTER TABLE lanzadera.usuarios RENAME TO apartada");
