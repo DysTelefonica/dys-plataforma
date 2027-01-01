@@ -62,10 +62,14 @@ const desdeSolicitud = (id: number) => sql`FROM condor_legacy.tbsolicitudes s
   LEFT JOIN condor_legacy.tbestados est ON est.idestado = s.idestadointerno
   WHERE s.idsolicitud = ${id}`;
 
-/** When the Access opens the window (`WorkflowServicio.cls:205`, `:231` and `:478`), whatever the profile. */
+/**
+ * When the Access opens the window (`WorkflowServicio.cls:205`, `:231` and `:478`), whatever the profile. Also with
+ * an unreadable record in Desarrollo Técnico, which the Access hides, so that somebody finds out.
+ */
 function ofrecerCambios(datos: DatosRechazo) {
   const { hayCambios, cambios } = leerCambios(datos.cambiosTecnico);
-  const ofrecidos = datos.trasDesarrollo || (datos.enCorreccion && hayCambios);
+  const ofrecidos =
+    datos.trasDesarrollo || (datos.enCorreccion && (hayCambios || cambios.ilegible));
   return { ofrecidos, cambios: ofrecidos ? cambios : leerCambios(null).cambios };
 }
 

@@ -205,6 +205,7 @@ const seGuarda = async (id: number, cambios: object, cambiadas: Fila, respuesta:
       tipo: "NC",
       estadoAntes: suya.estado,
       estado: cambiadas.estado ?? suya.estado,
+      aviso: null,
       ...respuesta,
     },
   });

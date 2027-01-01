@@ -304,7 +304,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
-      "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme.",
+      "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme. Sus ficheros pasan a la carpeta del número nuevo; si falta alguno o no se puede quitar de la de antes, se le dice al grabar.",
       "Si dice que no requiere acciones correctivas, no se le pueden añadir ni cambiar; las que ya tuviera se siguen viendo.",
       "En una borrada se pueden cambiar la nota, el control de eficacia y los documentos de sus tareas, añadir o eliminar acciones y tareas, y añadirle documentos; la aplicación pide que lo confirme y sigue borrada. Para lo demás, habilítela.",
       "El único documento de una tarea terminada se puede eliminar: la aplicación pregunta otra vez y queda en el historial de la tarea.",
@@ -319,7 +319,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "src/web/BuscarNcAuditoria.tsx": "2060a99ad6f0",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
       "src/web/FichaNcAuditoria.tsx": "d38944f381f8",
-      "src/web/EdicionNcAuditoria.tsx": "2e60fde6912c",
+      "src/web/EdicionNcAuditoria.tsx": "a31dabfd8143",
       "src/web/NcAuditoriaSecciones.tsx": "dc8b52b6731b",
     },
   },
