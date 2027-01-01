@@ -177,7 +177,6 @@ test(titulo("CO04"), async ({ page: p, abrir }) => {
   await captura(p, "CO04");
 });
 
-/** Legacy list columns with long values, to check the width of the real table. */
 const FILA_ESTADO = {
   ID: 1,
   DNI: "00000001A",

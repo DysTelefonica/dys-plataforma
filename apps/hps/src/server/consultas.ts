@@ -787,7 +787,6 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
   };
 }
 
-/** Filters of preset 10 that the title recalls, in form order. */
 const FILTROS_ESTADO = {
   estado: "Estado",
   nombre: "Nombre",
