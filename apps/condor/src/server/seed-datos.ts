@@ -89,6 +89,8 @@ const EXPEDIENTES: readonly Fila[] = [
     pecal: "Sí",
     idresponsablecalidad: 900002,
     estado: "En curso",
+    fechainiciocontrato: "2026-01-15",
+    fechafincontrato: "2027-12-31",
   },
   {
     idexpediente: 398,
@@ -199,6 +201,18 @@ const EXPEDIENTES_RESPONSABLES: readonly Fila[] = [
   },
 ];
 
+const RACS: readonly Fila[] = [
+  { idrac: 3, rac: "RAC-PRUEBA-A" },
+  { idrac: 7, rac: "RAC-PRUEBA-B" },
+];
+
+/** 412 has both and 305 has none. */
+const EXPEDIENTES_RACS: readonly Fila[] = [
+  { idracexpediente: 1, idexpediente: 412, idrac: 7 },
+  { idracexpediente: 2, idexpediente: 412, idrac: 3 },
+  { idracexpediente: 3, idexpediente: 398, idrac: 7 },
+];
+
 const NO_CONFORMIDADES: readonly Fila[] = [
   {
     idnoconformidad: 41,
@@ -228,6 +242,12 @@ const TABLAS: readonly TablaSemilla[] = [
     tabla: "expedientes_legacy.tbexpedientesresponsables",
     filas: EXPEDIENTES_RESPONSABLES,
     identidad: "idexpedienteresponsable",
+  },
+  { tabla: "expedientes_legacy.tbracs", filas: RACS },
+  {
+    tabla: "expedientes_legacy.tbexpedientesracs",
+    filas: EXPEDIENTES_RACS,
+    identidad: "idracexpediente",
   },
   { tabla: "noconformidades_legacy.tbnoconformidades", filas: NO_CONFORMIDADES },
   ...TABLAS_SOLICITUDES,

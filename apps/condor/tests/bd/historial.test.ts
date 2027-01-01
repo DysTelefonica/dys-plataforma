@@ -102,6 +102,7 @@ it("[CON-009/rechazos-de-calidad] da todos los rechazos, activos o no, del más 
       autor: "Persona Prueba08",
       motivo: "Último",
       comentarios: ' <b>Falta</b> & "plano"\r\nHoja 2\n',
+      cambios: null,
     },
     // On the same date, the last one recorded goes first.
     {
@@ -109,23 +110,93 @@ it("[CON-009/rechazos-de-calidad] da todos los rechazos, activos o no, del más 
       autor: "Persona Prueba09",
       motivo: "Misma fecha",
       comentarios: "Otro",
+      cambios: null,
     },
     {
       fecha: "2026-12-18T09:00:00",
       autor: "Persona Prueba02",
       motivo: "Falta actualizar el plano de la placa",
       comentarios: "Se pide adjuntar el plano actualizado (datos inventados).",
+      cambios: null,
     },
     {
       fecha: "2026-12-10T09:00:00",
       autor: "Persona Prueba09",
       motivo: "Antiguo",
       comentarios: "",
+      cambios: null,
     },
-    { fecha: null, autor: null, motivo: "Sin fecha", comentarios: null },
-    { fecha: null, autor: null, motivo: null, comentarios: null },
+    { fecha: null, autor: null, motivo: "Sin fecha", comentarios: null, cambios: null },
+    { fecha: null, autor: null, motivo: null, comentarios: null, cambios: null },
   ]);
   expect((await historial(1001)).rechazos).toEqual([]);
+});
+
+it("[CON-009/cambios-tras-el-rechazo] cada rechazo lleva sus propios cambios, nulo si no se guardó ninguno y sin ocultar los que no se pueden leer", async () => {
+  const registro = (valor_final: string) =>
+    JSON.stringify({
+      CDCASUB_Propuesta: {
+        causaNC: {
+          valor_inicial: "<i>A</i>\r\n",
+          valor_final,
+          fecha_ult_mod: "2026-12-20 10:30:05",
+          usuario_mod: "Persona Prueba09",
+        },
+      },
+    });
+  const guardados = ["{", "{}", "", registro("B"), registro("<i>a</i>\r\n")];
+  for (const [i, json] of guardados.entries())
+    await sql`INSERT INTO condor_legacy.tbrechazos (idsolicitud, esactivo, fecharechazo, cambiostecnico)
+      VALUES (1004, 0, ${`2026-12-2${9 - i}`}, ${json})`.execute(bd.db);
+  const autor = { modificadoPor: "Persona Prueba09", fecha: "2026-12-20T10:30:05" };
+  const conCampos = (campos: unknown[]) => [
+    { nombre: "DETALLE Y DESCRIPCIÓN", campos },
+    { nombre: "MOTIVOS", campos: [] },
+  ];
+  const vacio = { modificadoPor: null, fecha: null, bloques: conCampos([]), ilegible: false };
+  const campo = { campo: "causaNC", antes: "<i>A</i>\r\n", despues: "B", ...autor };
+  // The last one is the rejection of the seed, without a record.
+  expect((await historial(1004)).rechazos.map((r) => r.cambios)).toEqual([
+    { ...vacio, ilegible: true },
+    null,
+    null,
+    { ...autor, bloques: conCampos([campo]), ilegible: false },
+    vacio,
+    null,
+  ]);
+});
+
+it("[CON-009/historial-de-estados] cada estado, pasado, actual o futuro, lleva su descripción del catálogo, o nulo", async () => {
+  await ejecutarSql(`UPDATE condor_legacy.tbestados SET descripcion = '<b>Catálogo</b> ' || idestado
+    WHERE idestado <> 7`);
+  const descripciones = (await historial(1004)).estados.map((e) => e.descripcion);
+  const esperadas = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) =>
+    n === 7 ? null : `<b>Catálogo</b> ${n}`,
+  );
+  expect(descripciones).toEqual(esperadas);
+});
+
+it("[CON-009/documento-de-cada-estado] cada estado anterior lleva el último documento guardado con su nombre, o nulo", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 7");
+  // A number, an old name or a name without its accent do not count, as in the Access.
+  await ejecutarSql(`INSERT INTO condor_legacy.tbadjuntos
+    (idadjunto, idsolicitud, etapawf, nombrearchivo, fechasubida, usuariosubida) VALUES
+    (101, 1003, 'PRE-REGISTRO', 'a', '2026-12-03', 'x'), (102, 1003, 'PRE-REGISTRO', 'b', '2026-12-02', 'x'),
+    (103, 1003, 'REGISTRO', 'c', '2026-12-02', 'x'), (104, 1003, 'REGISTRO', 'd', '2026-12-02', 'x'),
+    (105, 1003, 'modificación', 'e', '2026-12-02', 'x'), (106, 1003, '5', 'f', '2026-12-02', 'x'),
+    (107, 1003, 'VALIDACION', 'g', '2026-12-02', 'x'), (108, 1003, 'Cierre', 'h', '2026-12-02', 'x'),
+    (109, 1003, NULL, 'i', '2026-12-02', 'x'), (110, 1003, 'FORMALIZACIÓN', 'j', '2026-12-02', 'x'),
+    (111, 1002, 'REVISIÓN', 'k', '2026-12-02', 'x')`);
+  const { estados } = await historial(1003);
+  const documentos = estados.slice(0, 6).map((e) => e.detalle?.idAdjunto);
+  expect(documentos).toEqual([101, 104, null, 105, null, null]);
+  // The current state and the later ones have no detail.
+  expect(estados.slice(6).map((e) => e.detalle)).toEqual([null, null, null]);
+});
+
+it("[CON-009/documento-de-cada-envio-rac] conserva el número aunque el adjunto ya no exista, como el Access", async () => {
+  await ejecutarSql("DELETE FROM condor_legacy.tbadjuntos WHERE idadjunto = 5");
+  expect((await historial(1005)).enviosRac.map((e) => e.idAdjunto)).toEqual([null, 5]);
 });
 
 it("[CON-009/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, COMENTARIOS o PENDIENTE", async () => {
@@ -217,4 +288,38 @@ it("responde a los errores igual que el resumen", async () => {
   const sinBd = await buildApp(config(), { logger });
   expect((await pedir(1001, undefined, sinBd)).statusCode).toBe(503);
   await sinBd.close();
+});
+
+it("los textos libres de rechazos y envíos al RAC no llegan al registro, ni siquiera con un 500", async () => {
+  await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos
+    (idsolicitud, motivoprincipal, comentarios, usuariorechazo, esactivo, cambiostecnico)
+    VALUES (1004, 'centinela-1', 'centinela-2', 'centinela-3', -1,
+      '{"a":{"b":{"valor_final":"centinela-6"}}}'), (1004, '', '', '', 0, '{"centinela-7')`);
+  await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision
+    (idsolicitud, ordinal, comentarios, usuario) VALUES (1004, 1, 'centinela-4', 'centinela-5')`);
+  const lineas: string[] = [];
+  const sink = { write: (linea: string) => void lineas.push(linea) };
+  const registro = createLogger({
+    serviceName: "prueba",
+    environment: "test",
+    level: "DEBUG",
+    stdout: sink,
+    stderr: sink,
+  });
+  const db = createDb<Database>(bd.url, registro);
+  const conRegistro = await buildApp(config(), { logger: registro, db });
+  const bien = await pedir(1004, undefined, conRegistro);
+  expect(new Set(bien.body.match(/centinela-\d/g)).size).toBe(6);
+  // The message of PostgreSQL quotes the text that it cannot convert.
+  await ejecutarSql("ALTER TABLE condor_legacy.tbvalidacionrevision RENAME TO otra");
+  await ejecutarSql(`CREATE VIEW condor_legacy.tbvalidacionrevision AS SELECT id, idsolicitud,
+    ordinal, fechaenvio, fecharecepcion, resultado, usuario, comentarios,
+    comentarios::integer AS idadjunto FROM condor_legacy.otra WHERE idsolicitud = 1004`);
+  const leer = ejecutarSql("SELECT idadjunto FROM condor_legacy.tbvalidacionrevision");
+  await expect(leer).rejects.toThrow("centinela-4");
+  const mal = await pedir(1004, undefined, conRegistro);
+  await conRegistro.close();
+  expect([bien.statusCode, mal.statusCode]).toEqual([200, 500]);
+  expect(lineas.join("")).toContain("Unhandled error");
+  expect(lineas.join("") + mal.body).not.toContain("centinela");
 });

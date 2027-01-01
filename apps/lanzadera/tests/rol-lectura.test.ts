@@ -11,7 +11,9 @@ import {
   permisosLegacyDe,
   personaLegacyDe,
 } from "../src/server/permisos-legacy.js";
+import { personasSinCuenta } from "../src/server/personas-access.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { CAMPOS_APLICACION } from "../src/shared/aplicaciones.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   CREDENCIALES,
@@ -25,11 +27,14 @@ import {
   nombreNuevo,
   obligatorios,
   SESSION_SECRET,
+  sesionDe,
+  urlDelRol,
 } from "./helpers.js";
 
 /*
- * S8 y S11: la lectura de `lanzadera_legacy` funciona con un rol que solo tiene los GRANT de
- * config/permisos-rol.sql y no puede leer ninguna columna de contraseña: lo que se aplica es lo que se prueba.
+ * S8 y S11: la lectura de `lanzadera_legacy` funciona con el rol que atiende (`bd-por-fichero.ts`), que sobre ella solo
+ * tiene los GRANT de config/permisos-rol.sql, y no puede leer ninguna columna de contraseña: lo que se aplica es lo que se
+ * prueba. Sobre `lanzadera`, los de config/permisos-rol-propio.sql (véase permisos-rol-propio.test.ts).
  */
 const PERMISOS = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8");
 const GRANTS = PERMISOS.split("\n").filter((l) => l.startsWith("GRANT "));
@@ -59,8 +64,26 @@ const COLUMNAS_APLICACION = [
   "comando",
 ];
 
-const ROL = `lectura_${randomBytes(6).toString("hex")}`;
-const CLAVE = randomBytes(12).toString("hex");
+/** Las únicas que modifica. */
+const EDITABLES_APLICACION = [
+  "nombreaplicacion",
+  "nombrecorto",
+  "nombreejecutable",
+  "nombrearchivodatos",
+  "nombrecarpeta",
+  "nombrecarpetatemporal",
+  "nombreicono",
+  "nombreiconolanzadera",
+  "nombreiconoparaarbol",
+  "ejecucionenoficina",
+  "nombrecarpetadocumentacion",
+  "nombredirectorioiconos",
+  "nombredirectoriorecursos",
+  "enpruebas",
+  "coniconoenlanzadera",
+];
+
+const { username: ROL, password: CLAVE } = new URL(urlDelRol());
 
 let dueno: Kysely<Database>;
 let lector: Kysely<Database>;
@@ -68,22 +91,10 @@ let lector: Kysely<Database>;
 beforeAll(async () => {
   dueno = createDb(process.env.DATABASE_URL ?? "");
   await sembrar(dueno, CREDENCIALES);
-  await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD '${CLAVE}'`).execute(dueno);
-  for (const grant of GRANTS) await sql.raw(grant.replaceAll("<rol>", ROL)).execute(dueno);
-  // En la base común el rol es el dueño de su propio esquema `lanzadera`; aquí se le dan esos permisos a mano.
-  // Sobre `lanzadera_legacy` solo tiene lo que dice el fichero.
-  await sql.raw(`GRANT USAGE ON SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  await sql.raw(`GRANT ALL ON ALL TABLES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  await sql.raw(`GRANT ALL ON ALL SEQUENCES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  const url = new URL(process.env.DATABASE_URL ?? "");
-  url.username = ROL;
-  url.password = CLAVE;
-  lector = createDb(url.href);
+  lector = createDb(urlDelRol());
 });
 afterAll(async () => {
   await lector.destroy();
-  await sql.raw(`DROP OWNED BY ${ROL}`).execute(dueno);
-  await sql.raw(`DROP ROLE ${ROL}`).execute(dueno);
   await dueno.destroy();
 });
 
@@ -113,6 +124,10 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await perfilDe(lector, cuenta)).toEqual(await perfilDe(dueno, cuenta));
   });
 
+  it("las personas de Access sin cuenta en la web se leen con él", async () => {
+    await expect(personasSinCuenta(lector)).resolves.toEqual([]);
+  });
+
   it.each([
     "SELECT password FROM lanzadera_legacy.tbusuariosaplicaciones",
     "SELECT passincialplana FROM lanzadera_legacy.tbusuariosaplicaciones",
@@ -124,7 +139,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
   });
 
-  it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
+  it("puede leer las columnas del catálogo de aplicaciones salvo pass y modificar solo las quince de la ficha", async () => {
     const id = 20_000 + Math.floor(Math.random() * 800);
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
@@ -153,7 +168,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         `SELECT count(pass) FROM lanzadera_legacy.tbaplicaciones`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (${id + 1000}, 'x', 'x')`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto, pass) VALUES (${id + 1000}, 'x', 'x', 'x')`,
-        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x', pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET comando = 'x'`,
         `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
@@ -162,6 +177,13 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(await estado()).toEqual(antes);
+      const { rows } = await sql<{ columna: string }>`
+        SELECT column_name AS columna FROM information_schema.columns
+        WHERE table_schema = 'lanzadera_legacy' AND table_name = 'tbaplicaciones'
+          AND has_column_privilege(${ROL}, 'lanzadera_legacy.tbaplicaciones', column_name, 'UPDATE')`.execute(
+        dueno,
+      );
+      expect(rows.map((r) => r.columna).sort()).toEqual([...EDITABLES_APLICACION].sort());
     } finally {
       await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
         dueno,
@@ -173,7 +195,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     for (const orden of [
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid'",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now()",
-      "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now()",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET id = id + 1000",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET permisosasignados = 0",
       "UPDATE lanzadera_legacy.tbusuariosaplicaciones SET usuarioimborrable = -1",
@@ -214,7 +235,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(numUpdatedRows).toBe(1n);
   });
 
-  it("no puede borrar personas ni cambiar su clave o sus fechas de alta y de baja", async () => {
+  it("no puede borrar personas ni cambiar su clave o su fecha de alta", async () => {
     const nombre = async () =>
       (
         await sql<{ nombre: string }>`SELECT nombre FROM lanzadera_legacy.tbusuariosaplicaciones
@@ -223,7 +244,6 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     const antes = await nombre();
     for (const orden of [
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'otro@ejemplo.invalid' WHERE correousuario = '${LUCIA}'`,
-      `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${LUCIA}'`,
       `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${LUCIA}'`,
       `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${LUCIA}'`,
       "DELETE FROM lanzadera_legacy.tbusuariosaplicaciones",
@@ -396,13 +416,17 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         expect(res.statusCode, res.body).toBe(200);
         return res.json().datos as Record<string, unknown>;
       };
-      const guardar = async (id: number, cambios: Record<string, unknown>) => {
+      const guardar = async (
+        id: number,
+        cambios: Record<string, unknown>,
+        bajaVista?: { fechaBaja: string; fechaBloqueo: null },
+      ) => {
         const anterior = await datosDe(id);
         return app.inject({
           method: "PUT",
           url: ruta(id),
           headers: { cookie },
-          payload: { anterior, nuevo: { ...anterior, ...cambios } },
+          payload: { anterior, nuevo: { ...anterior, ...cambios }, bajaVista },
         });
       };
       const sufijo = randomBytes(4).toString("hex");
@@ -467,6 +491,13 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect((await datosDe(persona.id)).activado).toBe(false);
       expect((await guardar(persona.id, { activado: true })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabloqueo: null });
+      // Con fecha de baja: el rol puede vaciar esa columna.
+      await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones SET activado = 0, fechabaja = '2029-03-15'
+        WHERE correousuario = ${persona.correo}`.execute(dueno);
+      const vista = { fechaBaja: "2029-03-15", fechaBloqueo: null };
+      const reactivada = await guardar(persona.id, { activado: true }, vista);
+      expect(reactivada.statusCode, reactivada.body).toBe(200);
+      expect(await legacy(persona.correo)).toMatchObject({ activado: -1, fechabaja: null });
       expect((await guardar(persona.id, { telefono: null, movil: null })).statusCode).toBe(200);
       expect(await legacy(persona.correo)).toMatchObject({ telefono: null, movil: null });
 
@@ -486,12 +517,59 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET passincialplana = 'x' WHERE correousuario = '${persona.correo}'`,
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET correousuario = 'x@ejemplo.invalid' WHERE correousuario = '${persona.correo}'`,
         `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechaalta = now() WHERE correousuario = '${persona.correo}'`,
-        `UPDATE lanzadera_legacy.tbusuariosaplicaciones SET fechabaja = now() WHERE correousuario = '${persona.correo}'`,
         `DELETE FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = '${persona.correo}'`,
       ]) {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("«Ver como» y «Actuar como» funcionan con él", async () => {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await construirApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+      plugins: [
+        async (instancia) => {
+          instancia.put("/api/pruebas/hecha", async () => ({ ok: true }));
+          instancia.put("/api/pruebas/rechazada", async (_request, reply) =>
+            reply.code(409).send({ error: "No se puede." }),
+          );
+        },
+      ],
+    });
+    try {
+      const headers = await sesionDe(app, MARTA);
+      const { id: sujetoId } = await dueno
+        .selectFrom("usuarios")
+        .select("id")
+        .where("email", "=", LUCIA)
+        .executeTakeFirstOrThrow();
+      const pedir = async (method: "POST" | "PUT", ruta: string, payload?: object) => {
+        const confirmar = method === "PUT" ? { "x-confirmar-actuar": "1" } : {};
+        return app.inject({ method, url: ruta, headers: { ...headers, ...confirmar }, payload });
+      };
+      const motivo = "Comprobar los permisos del rol";
+      const inicio = await pedir("POST", "/api/suplantacion", { sujetoId, motivo, minutos: 15 });
+      expect(inicio.statusCode, inicio.body).toBe(201);
+      // En solo lectura se rechaza antes de llegar a la ruta; actuando, la propia ruta puede rechazarla.
+      expect((await pedir("PUT", "/api/pruebas/hecha")).statusCode).toBe(403);
+      expect((await pedir("POST", "/api/suplantacion/actuar", { motivo })).statusCode).toBe(200);
+      expect((await pedir("PUT", "/api/pruebas/hecha")).statusCode).toBe(200);
+      expect((await pedir("PUT", "/api/pruebas/rechazada")).statusCode).toBe(409);
+      const salida = await pedir("POST", "/api/suplantacion/salir");
+      expect(salida.statusCode, salida.body).toBe(200);
+      expect(salida.json()).toMatchObject({ modo: "actuar", escrituras: 1 });
+      const res = await app.inject({ method: "GET", url: "/api/suplantaciones", headers });
+      expect(res.json().suplantaciones).toEqual([
+        expect.objectContaining({ finalizadaPor: "actor", escriturasSinResultado: 0 }),
+      ]);
     } finally {
       await app.close();
     }
@@ -536,6 +614,26 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       });
       expect(ficha.statusCode, ficha.body).toBe(200);
       expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
+      // Modificarla le basta con esos permisos y con INSERT en su auditoría, que nadie lee desde la web.
+      const anterior = Object.fromEntries(CAMPOS_APLICACION.map((c) => [c, ficha.json()[c]]));
+      const nuevo = Object.fromEntries(
+        CAMPOS_APLICACION.map((c) => [c, typeof anterior[c] === "boolean" ? false : `${c} ${id}`]),
+      );
+      Object.assign(nuevo, { enOficina: true, conIconoEnLanzadera: true });
+      const cambio = await app.inject({
+        method: "PUT",
+        url: `/api/admin/aplicaciones/${id}`,
+        headers,
+        payload: { anterior, nuevo },
+      });
+      expect(cambio.statusCode, cambio.body).toBe(200);
+      const { rows } = await sql<{ detalle: object }>`
+        SELECT detalle FROM lanzadera.auditoria_aplicaciones WHERE idaplicacion = ${id}`.execute(
+        dueno,
+      );
+      expect(rows.map((r) => Object.keys(r.detalle).sort())).toEqual([
+        [...EDITABLES_APLICACION].sort(),
+      ]);
       for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
     } finally {
       await app.close();

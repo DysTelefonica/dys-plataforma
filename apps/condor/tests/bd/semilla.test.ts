@@ -44,6 +44,8 @@ it("siembra todas las tablas de prueba, y repetirla no cambia nada", async () =>
     "condor_legacy.tbdatospc": 2,
     "condor_legacy.tbdatospcsub": 1,
     "condor_legacy.tbestados": 9,
+    "condor_legacy.tblogcambios": 4,
+    "condor_legacy.tblogerrores": 3,
     "condor_legacy.tblogestados": 24,
     "condor_legacy.tbpeticionessub": 3,
     "condor_legacy.tbpeticionessubadjuntos": 1,
@@ -52,8 +54,10 @@ it("siembra todas las tablas de prueba, y repetirla no cambia nada", async () =>
     "condor_legacy.tbtransiciones": 16,
     "condor_legacy.tbvalidacionrevision": 2,
     "expedientes_legacy.tbexpedientes": 4,
+    "expedientes_legacy.tbexpedientesracs": 3,
     "expedientes_legacy.tbexpedientesresponsables": 4,
     "expedientes_legacy.tbexpedientessuministradores": 5,
+    "expedientes_legacy.tbracs": 2,
     "expedientes_legacy.tbsuministradores": 4,
     "lanzadera_legacy.tbusuariosaplicaciones": 5,
     "lanzadera_legacy.tbusuariosaplicacionespermisos": 6,
@@ -86,6 +90,43 @@ it("cada solicitud tiene sus datos en la tabla de su tipo y un expediente que ex
     { tipo: "PC", codigo: "PC-2026-0118" },
     { tipo: "CD_CA", codigo: "CDCA-2026-0074" },
   ]);
+});
+
+it("los PC y PC_SUB sembrados están como los guarda el Access, y el aprobado está completo", async () => {
+  await replica();
+  expect(sembrar().status).toBe(0);
+  const { rows } = await sql<Record<string, string | number | null>>`
+    SELECT s.codigosolicitud, d.refsuministrador AS referencia, d.suministradornombredir AS nombredir,
+      d.motivootros, d.motivootrosdetalle, d.incidenciacoste, d.incidenciaplazo,
+      d.impactoclasificacion, d.cambioafectaamaterial
+    FROM condor_legacy.tbdatospc d JOIN condor_legacy.tbsolicitudes s USING (idsolicitud)
+    UNION ALL SELECT s.codigosolicitud, d.refsubsuministrador, d.subsuministradornombredir,
+      d.motivootros, d.motivootrosdetalle, d.incidenciacoste, d.incidenciaplazo,
+      d.impactoclasificacion, d.cambioafectaamaterial
+    FROM condor_legacy.tbdatospcsub d JOIN condor_legacy.tbsolicitudes s USING (idsolicitud)
+    ORDER BY 1`.execute(bd.db);
+  expect(rows.map((r) => r.codigosolicitud)).toEqual([
+    "PC-2026-0118",
+    "PC-2026-0142",
+    "PCSUB-2026-0031",
+  ]);
+  const incidencias = ["Aumentará", "Disminuirá", "No Variará"];
+  for (const r of rows) {
+    expect(r.referencia).toBe(r.codigosolicitud);
+    expect(r.nombredir).toBeTruthy();
+    expect(Boolean(r.motivootros)).toBe(Boolean(r.motivootrosdetalle));
+    // 1001 is still in Registro: its technical part is not filled in yet.
+    if (r.codigosolicitud === "PC-2026-0142") continue;
+    expect(incidencias).toContain(r.incidenciacoste);
+    expect(incidencias).toContain(r.incidenciaplazo);
+    expect(["MAYOR", "MENOR"]).toContain(r.impactoclasificacion);
+    expect(["Material ya entregado", "Material por entregar"]).toContain(r.cambioafectaamaterial);
+  }
+  const aprobado = await sql<Record<string, string | null>>`
+    SELECT firmaoficinatecnicanombre, firmarepsuministradornombre, raccodigo, racnombre,
+      decisionfinal, nombrefirmantefinal
+    FROM condor_legacy.tbdatospc WHERE idsolicitud = 1005`.execute(bd.db);
+  expect(Object.values(aprobado.rows[0] ?? {})).toEqual(Array(6).fill(expect.stringMatching(/./)));
 });
 
 it("el historial de cada solicitud es continuo, sin huecos, y acaba en su estado actual", async () => {

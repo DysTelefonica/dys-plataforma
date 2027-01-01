@@ -31,20 +31,53 @@ export const consultaPeticionesSchema = z
 export type ConsultaPeticiones = z.infer<typeof consultaPeticionesSchema>;
 
 /** Values as stored; the screen gives them their labels. */
-export type FilaPeticion = {
-  id: number;
+const filaPeticionSchema = z.object({
+  id: z.number(),
   /** Null, like the nemotécnico and the responsable, if the expediente is not found. */
+  codigoExpediente: z.string().nullable(),
+  nemotecnico: z.string().nullable(),
+  /** Nemotécnico or, without it, name. */
+  subsuministrador: z.string().nullable(),
+  tipo: z.string(),
+  resultado: z.string(),
+  /** Null while it has no solicitud: the Access shows «Pendiente». */
+  idSolicitud: z.number().nullable(),
+  responsableCalidad: z.string().nullable(),
+  fechaCreacion: z.string(),
+});
+export type FilaPeticion = z.infer<typeof filaPeticionSchema>;
+
+/** One page of rows; `total` counts every page. */
+export const respuestaPeticionesSchema = z.object({
+  filas: z.array(filaPeticionSchema),
+  total: z.number(),
+});
+export type RespuestaPeticiones = z.infer<typeof respuestaPeticionesSchema>;
+
+const opcionesSchema = z.array(z.object({ id: z.number(), nombre: z.string() }));
+
+/** `GET /api/peticiones/opciones`: values of the filters, with the texts of the Access. */
+export const opcionesPeticionesSchema = z.object({
+  subsuministradores: opcionesSchema,
+  expedientes: opcionesSchema,
+  responsablesCalidad: opcionesSchema,
+});
+export type OpcionesPeticiones = z.infer<typeof opcionesPeticionesSchema>;
+
+/** `GET /api/peticiones/:id`: what the record of the Access shows. Values as stored. */
+export type FichaPeticion = {
+  id: number;
+  idExpediente: number;
   codigoExpediente: string | null;
   nemotecnico: string | null;
-  /** Nemotécnico or, without it, name. */
+  /** One route for each top company of the group, from the root to it. The Access joins them with «-->» and «; ». */
+  cadenaContratacion: string[][];
+  idSubsuministrador: number;
+  /** Null if it is not found. */
   subsuministrador: string | null;
   tipo: string;
   resultado: string;
-  /** Null while it has no solicitud: the Access shows «Pendiente». */
+  /** Null if there is none or it has no name: then there is nothing to download. */
+  documento: { id: number; nombre: string } | null;
   idSolicitud: number | null;
-  responsableCalidad: string | null;
-  fechaCreacion: string;
 };
-
-/** One page of rows; `total` counts every page. */
-export type RespuestaPeticiones = { filas: FilaPeticion[]; total: number };

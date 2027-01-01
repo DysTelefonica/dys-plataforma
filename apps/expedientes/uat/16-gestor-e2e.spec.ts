@@ -469,7 +469,7 @@ test(titulo("EU14"), async ({ page }) => {
   await foto(page, "EU14", "menu-tecnico");
   await page.goto("/e2e");
   await expect(page.getByRole("alert")).toContainText(
-    "Solo para personas tramitadoras Esta página no está disponible con tu perfil.",
+    "Solo para personas tramitadoras Esta página no está disponible con su perfil.",
   );
   await expect(tabla(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "COLA DE EXPORTACIÓN E2E" })).toHaveCount(0);

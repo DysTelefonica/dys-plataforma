@@ -22,6 +22,7 @@ import {
 } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
 import { CON_FUENTE, DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
+import { leerRiesgosAsociados } from "./riesgos-proyecto.js";
 
 /*
  * La ficha de una NC de proyecto, de solo lectura. Lo que el Access recalcula y guarda al abrirla, aquí se calcula al
@@ -70,6 +71,8 @@ type Cabecera = Omit<FichaNc["general"], "riesgos"> &
     fuente: number;
     codigoFuente: string;
     estadoFuente: FichaNc["estado"];
+    originalVinculada: boolean;
+    originalBorrada: boolean | null;
     faltaGeneral: boolean;
     faltaEficacia: boolean;
   };
@@ -86,6 +89,9 @@ async function leerCabecera(
     SELECT n.idnoconformidad AS id, n.codigonoconformidad AS codigo, cn.estado,
       f.idnoconformidad AS fuente, f.codigonoconformidad AS "codigoFuente",
       cf.estado AS "estadoFuente",
+      EXISTS (SELECT 1 FROM noconformidades_legacy.tbnoconformidades p
+        WHERE p.idnoconformidad = o.idncasociada) AS "originalVinculada",
+      o.borrado <> 0 AS "originalBorrada",
       ${texto(TEXTO_EXPEDIENTE)} AS expediente,
       ${texto(CADENA_JURIDICAS)} AS juridica,
       ${texto(sql`n.descripcion`)} AS descripcion,
@@ -131,22 +137,11 @@ async function leerCabecera(
       FROM noconformidades_legacy.tbnoconformidades n
       WHERE n.idnoconformidad = f.idnoconformidad) falta
     JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cn ON cn.id = n.idnoconformidad
-    JOIN (SELECT * FROM ${calculoProyecto(hoy)}) cf ON cf.id = f.idnoconformidad
+    JOIN (SELECT * FROM ${calculoProyecto(hoy, true)}) cf ON cf.id = f.idnoconformidad
     LEFT JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = n.idexpediente
     LEFT JOIN noconformidades_legacy.tbtiposncproyectos t ON t.idtipo = f.idtipo
     WHERE n.idnoconformidad = ${id}`.execute(db);
   return rows[0];
-}
-
-/** De la tabla de Riesgos, no de la columna `codigoriesgo` (constructor.bas:5816). */
-async function leerRiesgos(db: Kysely<Database>, id: number) {
-  const { rows } = await sql<FichaNc["general"]["riesgos"][number]>`
-    SELECT r.codigoriesgo AS codigo, ${texto(sql`r.descripcion`)} AS descripcion
-    FROM gestion_riesgos_legacy.tbriesgos r
-    WHERE r.codigoriesgo <> '' AND r.idriesgo IN (
-      SELECT l.idriesgo FROM gestion_riesgos_legacy.tbriesgosnc l WHERE l.idnc = ${id})
-    ORDER BY r.codigoriesgo, r.idriesgo`.execute(db);
-  return rows;
 }
 
 /** `enCorreo`: el correo de una vinculada lleva sus propias acciones y su cierre previsto (HTML.bas:157 y 606). */
@@ -161,18 +156,23 @@ export async function leerFicha(
   if (!cabecera) return undefined;
   const { codigo, estado, fuente, codigoFuente, estadoFuente, eficacia, notas, motivoBorrado } =
     cabecera;
+  const vinculada = cabecera.originalVinculada || undefined;
+  const borrada = cabecera.originalBorrada || undefined;
   // Form_FormNCProyectoAcciones.cls:640.
   const [acciones, documentos, replanificaciones, riesgos] = await Promise.all([
     leerAcciones(db, PROYECTO, enCorreo ? id : fuente, hoy),
     leerDocumentos(db, PROYECTO, fuente),
     leerReplanificaciones(db, PROYECTO, fuente),
-    leerRiesgos(db, id),
+    leerRiesgosAsociados(db, id, tecnico),
   ]);
   return {
     id,
     codigo,
     estado,
-    original: fuente === id ? null : { id: fuente, codigo: codigoFuente, estado: estadoFuente },
+    original:
+      fuente === id
+        ? null
+        : { id: fuente, codigo: codigoFuente, estado: estadoFuente, borrada, vinculada },
     general: {
       expediente: cabecera.expediente,
       juridica: cabecera.juridica,

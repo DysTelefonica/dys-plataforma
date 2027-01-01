@@ -114,8 +114,17 @@ export const fichaNcSchema = z.object({
   id,
   codigo: texto,
   estado,
-  /** Solo en una vinculada: la original, con su propio estado. */
-  original: z.object({ id, codigo: texto, estado }).nullable(),
+  /** Solo en una vinculada: la original, con su estado; si está borrada, el que tendría si no lo estuviera. */
+  original: z
+    .object({
+      id,
+      codigo: texto,
+      estado,
+      borrada: z.boolean().optional(),
+      /** Ella también lo está de otra: sus tareas no se cambian ni admiten documentos. */
+      vinculada: z.boolean().optional(),
+    })
+    .nullable(),
   general: z.object({
     expediente: texto,
     juridica: texto,
@@ -128,7 +137,16 @@ export const fichaNcSchema = z.object({
     jefeProyecto: texto,
     vehiculo: texto,
     concesion: texto,
-    riesgos: z.array(z.object({ codigo: texto, descripcion: texto })),
+    /** Los avisos no le llegan a un técnico. */
+    riesgos: z.array(
+      z.object({
+        codigo: texto,
+        descripcion: texto,
+        retirado: z.boolean().optional(),
+        /** No es de la última edición del expediente, contando todos sus proyectos. */
+        otraEdicion: z.boolean().optional(),
+      }),
+    ),
     apertura: fecha,
     cierrePrevisto: fecha,
     cierre: fecha,
@@ -142,6 +160,21 @@ export const fichaNcSchema = z.object({
   motivoBorrado: z.string().nullable(),
 });
 export type FichaNc = z.infer<typeof fichaNcSchema>;
+
+/** `GET /api/nc-proyecto/:id/riesgos`: los del expediente que se pueden asociar (`candidato`) y los ya asociados. */
+export const riesgosExpedienteSchema = z.object({
+  /** Por qué no puede haber candidatos: sin expediente, o sin proyectos con ediciones. */
+  falta: z.enum(["expediente", "ediciones"]).nullable(),
+  items: z.array(
+    z.object({
+      ...{ id, codigo: texto, descripcion: texto },
+      ...{ candidato: z.boolean(), asociado: z.boolean(), retirado: z.boolean() },
+      /** Sin expediente no se sabe: `false`. */
+      otraEdicion: z.boolean(),
+    }),
+  ),
+});
+export type RiesgosExpediente = z.infer<typeof riesgosExpedienteSchema>;
 
 /** El histórico de cambios de una NC, de una acción o de una tarea, del más antiguo al más reciente. */
 export const historialSchema = z.array(

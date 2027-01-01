@@ -39,6 +39,7 @@ import { registrarFicha } from "./rutas-ficha.js";
 import { registrarMarco } from "./rutas-marco.js";
 import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
+import { registrarPersonasAccess } from "./rutas-personas-access.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
 import { registrarTokens } from "./rutas-tokens.js";
@@ -216,6 +217,7 @@ export async function buildApp({
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo, usoTokens);
   registrarFicha(app, deps, usoTokens);
+  registrarPersonasAccess(app, deps);
   registrarAplicacionesAdmin(app, deps, entorno);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps, usoTokens);

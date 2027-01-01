@@ -20,6 +20,13 @@ export const numero = z
   .transform(Number)
   .refine((n) => n <= 2_147_483_647);
 
+/** Free text of a listing. PostgreSQL text cannot hold NUL: reject it here instead of failing in SQL. */
+export const busqueda = z
+  .string()
+  .max(120)
+  .refine((v) => !v.includes("\0"))
+  .default("");
+
 export const paginacion = {
   pagina: z.coerce.number().int().min(1).default(1),
   porPagina: z.coerce.number().int().min(1).max(100).default(10),
@@ -27,12 +34,7 @@ export const paginacion = {
 
 /** Query of `GET /api/solicitudes`. Strict: an unknown parameter is rejected, never ignored. */
 export const consultaSolicitudesSchema = z.strictObject({
-  // PostgreSQL text cannot hold NUL: reject it here instead of failing in SQL.
-  q: z
-    .string()
-    .max(120)
-    .refine((v) => !v.includes("\0"))
-    .default(""),
+  q: busqueda,
   soloPendientes: casilla,
   soloMias: casilla,
   tipo: z.enum(Object.keys(NOMBRE_TIPO)).optional(),
@@ -49,28 +51,35 @@ export const consultaSolicitudesSchema = z.strictObject({
 });
 export type ConsultaSolicitudes = z.infer<typeof consultaSolicitudesSchema>;
 
-export type FilaSolicitud = {
-  id: number;
-  idExpediente: number;
-  estado: string;
-  tipo: string;
-  tipoNombre: string;
-  codigo: string;
-  nemotecnico: string | null;
-  responsableTecnico: string | null;
-  responsableCalidad: string | null;
-};
+const filaSolicitudSchema = z.object({
+  id: z.number(),
+  idExpediente: z.number(),
+  estado: z.string(),
+  tipo: z.string(),
+  tipoNombre: z.string(),
+  codigo: z.string(),
+  nemotecnico: z.string().nullable(),
+  responsableTecnico: z.string().nullable(),
+  responsableCalidad: z.string().nullable(),
+});
+export type FilaSolicitud = z.infer<typeof filaSolicitudSchema>;
 
 export type Opcion<Id = number> = { id: Id; nombre: string };
+const opcionesSchema = z.array(z.object({ id: z.number(), nombre: z.string() }));
 
 /** `GET /api/solicitudes/opciones`: values of the advanced filters. */
-export type OpcionesFiltros = {
-  tipos: Opcion<string>[];
-  estados: Opcion[];
-  responsablesTecnicos: Opcion[];
-  responsablesCalidad: Opcion[];
-  suministradores: Opcion[];
-};
+export const opcionesFiltrosSchema = z.object({
+  tipos: z.array(z.object({ id: z.string(), nombre: z.string() })),
+  estados: opcionesSchema,
+  responsablesTecnicos: opcionesSchema,
+  responsablesCalidad: opcionesSchema,
+  suministradores: opcionesSchema,
+});
+export type OpcionesFiltros = z.infer<typeof opcionesFiltrosSchema>;
 
 /** One page of rows; `total` counts every page. */
-export type RespuestaSolicitudes = { filas: FilaSolicitud[]; total: number };
+export const respuestaSolicitudesSchema = z.object({
+  filas: z.array(filaSolicitudSchema),
+  total: z.number(),
+});
+export type RespuestaSolicitudes = z.infer<typeof respuestaSolicitudesSchema>;

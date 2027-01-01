@@ -52,7 +52,7 @@
     "area": "Permisos",
     "audiencia": "usuario",
     "titulo": "Quien no puede cambiarla",
-    "criterio": "DADA la ficha, CUANDO la abre un técnico, o está vinculada o borrada, ENTONCES cada pestaña dice por qué no se puede cambiar y no enseña ningún botón para hacerlo.",
+    "criterio": "DADA la ficha, CUANDO la abre un técnico, o está vinculada o borrada, ENTONCES cada pestaña dice por qué no se puede cambiar y no enseña ningún botón para hacerlo, salvo el de añadir documentos a las tareas en una vinculada.",
     "ref": "src/web/edicion-ficha.ts"
   },
   {

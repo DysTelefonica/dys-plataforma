@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { type Kysely, sql, type Transaction } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import type { Modo, SuplantacionActiva } from "../shared/suplantacion.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database } from "./db.js";
@@ -35,7 +35,7 @@ export type Identidad = {
   suplantacion: SuplantacionEnCurso | null;
 };
 
-/** Lo que se anota en `auditoria` al responder una petición hecha durante una suplantación. */
+/** Lo que se anota en la auditoría de una petición hecha durante una suplantación. */
 export type AuditoriaPeticion = {
   suplantacionId: number;
   actorId: number;
@@ -187,17 +187,17 @@ async function cerrar(
   return true;
 }
 
-/** Añade el evento al detalle de la fila de auditoría de la petición, dentro de la transacción de quien lo provoca. */
+/** Anota el evento de la petición, todavía sin su respuesta, dentro de la transacción de quien lo provoca. */
 export async function anotarEvento(
   trx: Transaction<Database>,
   filaId: number | undefined,
+  momento: Date,
   detalle: Record<string, unknown>,
 ): Promise<void> {
   if (filaId === undefined) return;
   await trx
-    .updateTable("auditoria")
-    .set({ detalle: sql`detalle || ${JSON.stringify(detalle)}::jsonb` })
-    .where("id", "=", filaId)
+    .insertInto("auditoria_resultados")
+    .values({ auditoria_id: filaId, momento, resultado: null, detalle })
     .execute();
 }
 
@@ -213,7 +213,7 @@ export function finalizar(
 ): Promise<boolean> {
   return db.transaction().execute(async (trx) => {
     if (!(await cerrar(trx, id, "actor", fin))) return false;
-    if (anotar) await anotarEvento(trx, anotar.filaId, anotar.detalle);
+    if (anotar) await anotarEvento(trx, anotar.filaId, fin, anotar.detalle);
     return true;
   });
 }
@@ -348,8 +348,9 @@ async function resolverIdentidad(
  *   transacción: si falla, la petición responde 500 y el manejador no llega a escribir nada.
  *   Así una escritura nunca se confirma sin su auditoría ni su aviso (diseño elegido por ser el
  *   más simple: el manejador usa su propia conexión y no puede compartir transacción);
- * - `onSend` completa el resultado de esa fila (y retira el aviso si la escritura fue rechazada
- *   con 4xx) o, si la petición se rechazó antes del manejador, inserta la fila ya completa.
+ * - `onSend` añade el resultado de esa fila en `auditoria_resultados` (y retira el aviso si la
+ *   escritura fue rechazada con 4xx) o, si la petición se rechazó antes del manejador, inserta la
+ *   fila ya completa. La auditoría solo se añade: nunca se modifica ni se borra.
  */
 export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDeps): void {
   const { db, ahora } = deps;
@@ -474,16 +475,20 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
       const rechazada = reply.statusCode >= 400 && reply.statusCode < 500;
       await db.transaction().execute(async (trx) => {
         await trx
-          .updateTable("auditoria")
-          .set({ resultado: reply.statusCode, detalle: a.detalle })
-          .where("id", "=", filaId)
+          .insertInto("auditoria_resultados")
+          .values({
+            auditoria_id: filaId,
+            momento: ahora(),
+            resultado: reply.statusCode,
+            detalle: a.detalle,
+          })
           .execute();
         if (avisoId !== undefined && rechazada) {
           await trx.deleteFrom("avisos_usuario").where("id", "=", avisoId).execute();
         }
       });
     } catch (error) {
-      // Lo ya confirmado no se puede deshacer: la fila pendiente queda como rastro de la petición.
+      // Lo ya confirmado no se puede deshacer: la fila sin resultado queda como rastro de la petición.
       request.log.error({ err: error }, "no se pudo completar la auditoría de la petición");
     }
     return payload;

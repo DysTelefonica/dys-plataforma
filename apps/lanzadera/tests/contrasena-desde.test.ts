@@ -29,14 +29,14 @@ it("las cuentas que ya existían empiezan a contar el día de la migración y no
         import: (ruta) => import(pathToFileURL(ruta).href),
       }),
     });
-    expect((await migrator.migrateTo("0011_confirmaciones_pendientes")).error).toBeUndefined();
+    expect((await migrator.migrateTo("0014_auditoria_personas_access")).error).toBeUndefined();
     await sql`INSERT INTO lanzadera.usuarios (email, nombre, cargo, password_hash) VALUES
       ('prueba01@ejemplo.invalid', 'Persona Prueba01', '', 'x'),
       ('prueba02@ejemplo.invalid', 'Persona Prueba02', '', 'y')`.execute(bd.db);
     const antes = await cuentas();
 
     const inicio = await reloj();
-    expect((await migrator.migrateTo("0012_contrasena_desde")).error).toBeUndefined();
+    expect((await migrator.migrateTo("0015_contrasena_desde")).error).toBeUndefined();
     const fin = await reloj();
 
     const despues = await cuentas();

@@ -505,7 +505,81 @@ describe("el histórico", () => {
   });
 });
 
-const RUTAS = ["4", "4/historial", "acciones/41/historial", "tareas/411/historial"];
+/** En la semilla, el expediente 1 tiene un proyecto con las ediciones 1 y 2, y el 2, ninguno. */
+describe("los riesgos", () => {
+  const ejecutar = (orden: string) => sql.raw(orden).execute(bd.db);
+  const RIESGO = `INSERT INTO gestion_riesgos_legacy.tbriesgos
+    (idriesgo, idedicion, codigoriesgo, codigounico, descripcion, fecharetirado) VALUES`;
+  const proyecto = (id: number, expediente: string) =>
+    ejecutar(`INSERT INTO gestion_riesgos_legacy.tbproyectos (idproyecto, idexpediente)
+      VALUES (${id}, ${expediente}); INSERT INTO gestion_riesgos_legacy.tbproyectosediciones
+      (idedicion, idproyecto, edicion) VALUES (${id}, ${id}, 1)`);
+  beforeAll(async () => {
+    await ejecutar(`${RIESGO} (4, 2, 'R003', 'P4', 'Cuatro', now()), (5, 2, '', 'P5', NULL, NULL),
+      (6, 1, 'R004', 'P6', 'Seis', now()), (7, 2, 'R005', 'P7', 'Siete', NULL)`);
+    // La 4 tiene además el 2 repetido y uno que no existe; la 7 es la original de la 16.
+    await ejecutar(`INSERT INTO gestion_riesgos_legacy.tbriesgosnc (id, idnc, idriesgo) VALUES
+      (11, 4, 1), (12, 4, 2), (13, 4, 4), (14, 4, 5), (15, 4, 6), (16, 4, 99), (17, 7, 2), (18, 14, 1)`);
+    // Un proyecto sin expediente tiene un 0 por defecto: no es el de una NC que tampoco lo tiene.
+    await proyecto(8, "DEFAULT");
+    await ejecutar(`${RIESGO} (8, 8, 'R008', 'P8', 'Ocho', NULL)`);
+  });
+  /** Lo que falta y, de cada riesgo, su identificador y lo que se dice de él. */
+  const delExpediente = async (id: number) => {
+    const { falta, items } = (await pedir(`${id}/riesgos`, CALIDAD)).json();
+    const marcas = ["candidato", "asociado", "retirado", "otraEdicion"] as const;
+    return [falta, ...items.map((r: Fila) => [r.id, ...marcas.filter((m) => r[m])].join(" "))];
+  };
+
+  it("la ficha lista los de siempre; los avisos, a un técnico no le llegan", async () => {
+    const lista = [
+      { codigo: "R001", descripcion: "Riesgo de prueba R001", otraEdicion: true },
+      { codigo: "R001", descripcion: "Riesgo de prueba R001" },
+      { codigo: "R002", descripcion: "Riesgo de prueba R002" },
+      { codigo: "R003", descripcion: "Cuatro", retirado: true },
+      { codigo: "R004", descripcion: "Seis", retirado: true, otraEdicion: true },
+    ];
+    expect((await ficha(4)).general.riesgos).toEqual(lista);
+    expect((await ficha(4, { EsUsuarioTecnico: true })).general.riesgos).toEqual(
+      lista.map(({ codigo, descripcion }) => ({ codigo, descripcion })),
+    );
+  });
+
+  it("los del expediente: los que se ofrecen, también sin código, y los demás asociados", async () => {
+    expect(await delExpediente(4)).toEqual([
+      null,
+      "5 candidato asociado",
+      "1 asociado otraEdicion",
+      "2 candidato asociado",
+      "3 candidato asociado",
+      "4 asociado retirado",
+      "6 asociado retirado otraEdicion",
+      "7 candidato",
+    ]);
+    const res = await pedir("4/riesgos", { EsUsuarioTecnico: true });
+    expect([res.statusCode, res.json()]).toEqual([
+      403,
+      { error: "Los riesgos del expediente solo los ven Calidad y los administradores." },
+    ]);
+  });
+
+  it("una vinculada tiene los suyos; sin expediente (nulo o 0) o sin ediciones, lo dice", async () => {
+    expect((await ficha(16)).general.riesgos).toEqual([]);
+    expect(await delExpediente(16)).toEqual(["ediciones"]);
+    for (const sin of ["NULL", "0"]) {
+      await ejecutar(`UPDATE noconformidades_legacy.tbnoconformidades SET idexpediente = ${sin}
+        WHERE idnoconformidad = 14`);
+      expect(await delExpediente(14)).toEqual(["expediente", "1 asociado"]);
+    }
+  });
+
+  it("con varios proyectos, la última edición es la mayor de todos (RiesgoRepositorio.bas:57-61)", async () => {
+    await proyecto(9, "1");
+    expect(await delExpediente(8)).toEqual([null, "2 asociado otraEdicion"]);
+  });
+});
+
+const RUTAS = ["4", "4/historial", "4/riesgos", "acciones/41/historial", "tareas/411/historial"];
 
 it.each(RUTAS)("%s: 401 sin pase, 403 sin acceso, 400 y 404 según el identificador", async (r) => {
   expect((await app.inject({ url: `/api/nc-proyecto/${r}` })).statusCode).toBe(401);

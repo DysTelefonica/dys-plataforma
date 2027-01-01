@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { textoDetectadoPor } from "../shared/alta-proyecto";
 import type { FichaNc } from "../shared/ficha-proyecto";
@@ -23,9 +24,10 @@ import {
   useHistorial,
 } from "./FichaPartes";
 import { HechoAlLlegar } from "./Hecho";
+import { Riesgo, RiesgosExpediente } from "./RiesgosExpediente";
 import { VerPagina } from "./VerPagina";
 
-function General({ general: g }: { general: FichaNc["general"] }) {
+function General({ nc: { id, general: g }, tecnico }: { nc: FichaNc; tecnico: boolean }) {
   return (
     <dl className="datos">
       <Dato rotulo="Expediente">{g.expediente}</Dato>
@@ -50,7 +52,17 @@ function General({ general: g }: { general: FichaNc["general"] }) {
         {g.causa}
       </Dato>
       <Dato rotulo="Riesgos asociados" ancho>
-        {g.riesgos.map((r) => `${r.codigo} ${r.descripcion}`.trim()).join(", ") || "Ninguno"}
+        <div>
+          {g.riesgos.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: el código se puede repetir y la lista no se reordena.
+            <Fragment key={i}>
+              {i > 0 && ", "}
+              <Riesgo {...r} />
+            </Fragment>
+          ))}
+          {g.riesgos.length === 0 && "Ninguno"}
+        </div>
+        {!tecnico && <RiesgosExpediente nc={id} />}
       </Dato>
     </dl>
   );
@@ -75,7 +87,7 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
       ) : (
         <>
           {!tecnico && borrada && <NoSeEdita />}
-          <General general={nc.general} />
+          <General nc={nc} tecnico={tecnico} />
         </>
       ),
     },
@@ -125,19 +137,15 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
             {informe.boton()}
             <VerPagina />
             {!tecnico && <EnviarCorreo />}
+            {!tecnico && (
+              <Link className="btn" to={`${ruta}/vinculada`} state={state}>
+                Alta NC vinculada
+              </Link>
+            )}
             {!tecnico && !borrada && (
-              <>
-                <Link className="btn" to={`${ruta}/vinculada`} state={state}>
-                  Alta NC vinculada
-                </Link>
-                <Link
-                  className="btn"
-                  to={`${ruta}/editar`}
-                  state={{ ...state, pestana: undefined }}
-                >
-                  Editar
-                </Link>
-              </>
+              <Link className="btn" to={`${ruta}/editar`} state={{ ...state, pestana: undefined }}>
+                Editar
+              </Link>
             )}
             <BorrarNc />
           </div>
@@ -150,9 +158,9 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           <p>
             <b>
               Vinculada a <Link to={`/proyecto/${original.id}`}>{original.codigo}</Link>
-              {borrada ? "." : ","}
+              {original.borrada ? ", que está borrada." : borrada ? "." : ","}
             </b>
-            {!borrada && (
+            {!borrada && !original.borrada && (
               <>
                 {" "}
                 cuyo estado es: <Estado estado={original.estado} />

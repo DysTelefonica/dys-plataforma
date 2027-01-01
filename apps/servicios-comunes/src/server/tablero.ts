@@ -23,7 +23,7 @@ import type { LeerVersion } from "./version.js";
 /** Un rechazo previsto: se responde con su estado y mensaje, sin cambiar nada. */
 export class Rechazo extends Error {
   constructor(
-    readonly estado: 400 | 403 | 404 | 409 | 413 | 415 | 422 | 503,
+    readonly estado: 400 | 403 | 404 | 409 | 413 | 415 | 422 | 502 | 503,
     mensaje: string,
   ) {
     super(mensaje);

@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 import {
   ErrorAlmacenAnexos,
@@ -22,7 +21,7 @@ import {
 } from "../shared/ficha.js";
 import { type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
 import { dia, errorDeConsulta, SIN_BD } from "./buscador.js";
-import type { Database } from "./db.js";
+import { type Database, ESPERA_MAXIMA, sinBloqueo } from "./db.js";
 
 export const SIN_ALMACEN = "El almacén de documentos no está disponible temporalmente.";
 const REGISTRO_NO_ENCONTRADO = "No se ha encontrado el registro.";
@@ -40,6 +39,15 @@ const ERROR_ESCRITURA = "No se ha podido guardar el archivo en el almacén.";
 const ERROR_ACCESO_ALMACEN = "No se ha podido acceder al almacén de documentos.";
 const CLAVE_CONFLICTO = "Ya existe un archivo con esa clave en el almacén.";
 const PLAZO_SIN_DATOS_MS = 30_000;
+/** Files received at once by this process: nothing else bounds them, because they arrive outside the transaction. */
+const MAX_SUBIDAS = 3;
+const DEMASIADAS_SUBIDAS =
+  "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.";
+let subidas = 0;
+const GUARDANDO_A_LA_VEZ =
+  "No se ha guardado el archivo: en este momento alguien está guardando este registro o eliminando cualquier otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.";
+/** For a commit whose answer was lost, once the person has been answered. It keeps a connection, so not for ever. */
+const ESPERA_CONFIRMACION = "1min";
 
 /** Original `Content-Type` header before normalizing to `application/octet-stream` for streaming. */
 const tipoRecibido = new WeakMap<FastifyRequest, string>();
@@ -136,7 +144,7 @@ export async function comprobarAlmacen(
   return null;
 }
 
-/** Removes the file of an attachment already deleted from the database; a failure is only logged. */
+/** Removes the file of an attachment that is not in the database; a failure is only logged. */
 export async function borrarFicheroAdjunto(
   almacen: PuertoAlmacenAnexos,
   clave: string,
@@ -153,9 +161,38 @@ export async function borrarFicheroAdjunto(
       const causa = error instanceof ErrorAlmacenAnexos ? error.causa : "error-desconocido";
       log.warn(
         { event_code: "seguridad.adjunto.fichero_huerfano", causa, ...identificadores },
-        "Failed to remove physical attachment file after DB deletion",
+        "Failed to remove physical attachment file without a DB row",
       );
     }
+  }
+}
+
+/** Rejects unless the record exists and has no attachment with that name. `bloqueo` can lock the record. */
+async function exigirSitio(
+  db: Kysely<Database>,
+  tipo: DefinicionTipo,
+  id: number,
+  nombreLocal: string,
+  bloqueo = sql``,
+): Promise<void> {
+  const { rows: registroRows } = await sql<{ id: number }>`
+    SELECT ${sql.ref(tipo.pk)}::int AS id
+    FROM ${tablaLegacy(tipo)}
+    WHERE ${sql.ref(tipo.pk)} = ${id}
+    ${bloqueo}`.execute(db);
+  if (!registroRows[0]) {
+    throw new Rechazo(404, REGISTRO_NO_ENCONTRADO);
+  }
+
+  const { rows: dupRows } = await sql<{ id: number }>`
+    SELECT idadjunto::int AS id
+    FROM seguridad_legacy.tb0adjuntos
+    WHERE idtiporegistro = ${tipo.id}
+      AND idregistro = ${id}
+      AND lower(btrim(nombreadjuntolocal)) = lower(${nombreLocal})
+    LIMIT 1`.execute(db);
+  if (dupRows[0]) {
+    throw new Rechazo(409, ADJUNTO_DUPLICADO, CODIGO_ADJUNTO_DUPLICADO);
   }
 }
 
@@ -213,33 +250,58 @@ export function registrarAdjuntosEscritura(
         }
 
         let recepcion: RecepcionAlmacenAnexos | undefined;
-        let claveConfirmada: string | undefined;
+        let ocupaSitio = false;
 
         try {
-          const creado = await db.transaction().execute(async (trx) => {
-            const { rows: registroRows } = await sql<{ id: number }>`
-              SELECT ${sql.ref(tipo.pk)}::int AS id
-              FROM ${tablaLegacy(tipo)}
-              WHERE ${sql.ref(tipo.pk)} = ${id}
-              FOR NO KEY UPDATE`.execute(trx);
-            if (!registroRows[0]) {
-              throw new Rechazo(404, REGISTRO_NO_ENCONTRADO);
-            }
+          // Checked again inside the transaction: here it only avoids receiving a file in vain.
+          await exigirSitio(db, tipo, id, nombreLocal);
+          if (subidas >= MAX_SUBIDAS) throw new Rechazo(503, DEMASIADAS_SUBIDAS);
+          subidas += 1;
+          ocupaSitio = true;
 
-            const { rows: dupRows } = await sql<{ id: number }>`
-              SELECT idadjunto::int AS id
-              FROM seguridad_legacy.tb0adjuntos
-              WHERE idtiporegistro = ${tipo.id}
-                AND idregistro = ${id}
-                AND lower(btrim(nombreadjuntolocal)) = lower(${nombreLocal})
-              LIMIT 1`.execute(trx);
-            if (dupRows[0]) {
-              throw new Rechazo(409, ADJUNTO_DUPLICADO, CODIGO_ADJUNTO_DUPLICADO);
-            }
+          // The identity names the file, so it is taken first. A failed upload leaves a gap, like a rollback does.
+          const { rows: reservas } = await sql<{ id: number }>`
+            SELECT nextval('seguridad_legacy.tb0adjuntos_idadjunto_seq')::int AS id`.execute(db);
+          const idAdjunto = reservas[0]?.id;
+          if (idAdjunto === undefined) {
+            throw new Error("The sequence of tb0adjuntos did not return an identity");
+          }
+          const claveFinal = construirClaveAdjunto(tipo.id, idAdjunto, nombreLocal);
+          if (claveFinal.length > MAX_LONGITUD_NOMBRE_ADJUNTO) {
+            throw new Rechazo(400, EXTENSION_NO_ADMITIDA);
+          }
 
-            const provisional = `tmp_${randomUUID()}`;
-            const { rows: insertRows } = await sql<{ id: number; fecha: string | null }>`
+          // Before the transaction: an open write makes every record deletion wait, and this can be slow.
+          const recibida = await almacen.recibir(claveFinal, request.body as Readable, {
+            maxBytes: MAX_BYTES_ADJUNTO,
+            sinDatosMs: PLAZO_SIN_DATOS_MS,
+          });
+          recepcion = recibida;
+          if (recibida.bytes === 0) throw new Rechazo(400, ARCHIVO_VACIO);
+
+          // D106: Audit log with opaque IDs and byte size only; never log filenames or paths.
+          const auditar = () =>
+            observability.audit({
+              action: "seguridad.adjunto.create",
+              outcome: "success",
+              resource: { type: "adjunto", id: String(idAdjunto) },
+              message: "Seguridad attachment created",
+              details: {
+                tipo_id: tipo.id,
+                registro_id: id,
+                adjunto_id: idAdjunto,
+                bytes: recibida.bytes,
+              },
+            });
+
+          let fecha: string | null = null;
+          let confirmada = false;
+          const guardar = db.transaction().execute(async (trx) => {
+            await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
+            await exigirSitio(trx, tipo, id, nombreLocal, sql`FOR NO KEY UPDATE`);
+            const { rows } = await sql<{ fecha: string | null }>`
               INSERT INTO seguridad_legacy.tb0adjuntos (
+                idadjunto,
                 idregistro,
                 idtiporegistro,
                 fechaadjunto,
@@ -248,80 +310,79 @@ export function registrarAdjuntosEscritura(
                 adjuntoencriptado
               )
               VALUES (
+                ${idAdjunto},
                 ${id},
                 ${tipo.id},
                 timezone('Europe/Madrid', now())::timestamp(0),
                 ${nombreLocal},
-                ${provisional},
+                ${claveFinal},
                 NULL
               )
-              RETURNING idadjunto::int AS id, ${dia(sql`fechaadjunto`)} AS fecha`.execute(trx);
+              RETURNING ${dia(sql`fechaadjunto`)} AS fecha`.execute(trx);
+            fecha = rows[0]?.fecha ?? null;
 
-            const fila = insertRows[0];
-            if (!fila) {
-              throw new Error("INSERT into tb0adjuntos did not return a primary key");
-            }
-
-            const claveFinal = construirClaveAdjunto(tipo.id, fila.id, nombreLocal);
-            if (claveFinal.length > MAX_LONGITUD_NOMBRE_ADJUNTO) {
-              throw new Rechazo(400, EXTENSION_NO_ADMITIDA);
-            }
-            await sql`
-              UPDATE seguridad_legacy.tb0adjuntos
-              SET nombreadjunto = ${claveFinal}
-              WHERE idadjunto = ${fila.id}`.execute(trx);
-
-            const recibida = await almacen.recibir(claveFinal, request.body as Readable, {
-              maxBytes: MAX_BYTES_ADJUNTO,
-              sinDatosMs: PLAZO_SIN_DATOS_MS,
-            });
-            recepcion = recibida;
-
-            if (recibida.bytes === 0) {
-              await recibida.descartar();
-              throw new Rechazo(400, ARCHIVO_VACIO);
-            }
-
+            // Last step before the commit: a crash in between leaves a file without a row, never the opposite.
             await recibida.confirmar();
-            claveConfirmada = claveFinal;
-
-            return {
-              id: fila.id,
-              fecha: fila.fecha,
-              claveFinal,
-              bytes: recibida.bytes,
+            confirmada = true;
+          });
+          await guardar.catch(async (error: unknown) => {
+            if (!confirmada) throw error;
+            const identificadores = { tipo_id: tipo.id, registro_id: id, adjunto_id: idAdjunto };
+            // The commit may have gone through and only its answer be lost: then the file has its row.
+            const buscarFila = async (espera: string) => {
+              let encontrada = null as boolean | null;
+              await db
+                .transaction()
+                .execute(async (trx) => {
+                  // Or still be going through: it holds the record until it ends, so wait for it, but not for ever.
+                  await sql.raw(`SET LOCAL lock_timeout = '${espera}'`).execute(trx);
+                  await sql`SELECT 1 FROM ${tablaLegacy(tipo)}
+                    WHERE ${sql.ref(tipo.pk)} = ${id} FOR NO KEY UPDATE`.execute(trx);
+                  const { rows } = await sql`
+                    SELECT 1 FROM seguridad_legacy.tb0adjuntos WHERE idadjunto = ${idAdjunto}`.execute(
+                    trx,
+                  );
+                  encontrada = rows.length > 0;
+                })
+                .catch(() => undefined);
+              return encontrada;
             };
+            const tieneFila = await buscarFila(ESPERA_MAXIMA);
+            if (tieneFila) {
+              request.log.warn(
+                { event_code: "seguridad.adjunto.confirmacion_perdida", ...identificadores },
+                "Attachment stored although its commit was reported as failed",
+              );
+              return;
+            }
+            if (tieneFila === false) {
+              await borrarFicheroAdjunto(almacen, claveFinal, request.log, identificadores);
+            } else {
+              // Nobody can tell: a file without a row does less harm than a row without a file.
+              request.log.warn(
+                { event_code: "seguridad.adjunto.fichero_huerfano", ...identificadores },
+                "Kept an attachment file without knowing if it has a DB row; if it has, its audit entry may be missing",
+              );
+              // Not awaited: the person gets the answer and the upload place is given back.
+              void buscarFila(ESPERA_CONFIRMACION).then((guardado) => {
+                if (guardado) auditar();
+              });
+            }
+            throw error;
           });
 
-          // D106: Audit log with opaque IDs and byte size only; never log filenames or paths.
-          observability.audit({
-            action: "seguridad.adjunto.create",
-            outcome: "success",
-            resource: { type: "adjunto", id: String(creado.id) },
-            message: "Seguridad attachment created",
-            details: {
-              tipo_id: tipo.id,
-              registro_id: id,
-              adjunto_id: creado.id,
-              bytes: creado.bytes,
-            },
-          });
+          auditar();
 
           const respuesta: AdjuntoFicha = {
-            id: creado.id,
+            id: idAdjunto,
             nombreLocal,
-            nombreAlmacen: creado.claveFinal,
-            fecha: creado.fecha,
+            nombreAlmacen: claveFinal,
+            fecha,
             encriptado: false,
           };
           return reply.code(201).send(respuesta);
         } catch (error) {
           await recepcion?.descartar();
-          // Compensate if storage commit succeeded right before a DB COMMIT failure.
-          if (claveConfirmada) {
-            await almacen.borrar(claveConfirmada).catch(() => undefined);
-          }
-
           if (error instanceof Rechazo) {
             return responderRechazo(reply, error);
           }
@@ -335,7 +396,10 @@ export function registrarAdjuntosEscritura(
             }
             return responderRechazo(reply, rechazo);
           }
+          if (sinBloqueo(error)) return reply.code(503).send({ error: GUARDANDO_A_LA_VEZ });
           throw error;
+        } finally {
+          if (ocupaSitio) subidas -= 1;
         }
       },
     );

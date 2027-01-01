@@ -15,7 +15,7 @@ import {
 } from "./comun.js";
 
 /*
- * Las aplicaciones del catálogo del legacy, solo lectura. El nombre del fichero lo deja el último: añade una
+ * Las aplicaciones del catálogo del legacy: la lista, la ficha y su modificación. El nombre del fichero lo deja el último: añade una
  * aplicación al catálogo de la réplica y ningún caso anterior debe contarlas.
  */
 const ID = 9001;
@@ -86,7 +86,9 @@ caso("UAT-44", async ({ browser }) => {
     pagina.getByRole("heading", { level: 1, name: "Fichas de aplicaciones" }),
   ).toBeVisible();
   await expect(
-    pagina.getByText("es de solo lectura desde aquí: estos datos los usa la versión de Access."),
+    pagina.getByText(
+      "Estos datos los usa la versión de Access. Para modificar los de una aplicación, abra su ficha.",
+    ),
   ).toBeVisible();
   await expect(filas(pagina)).toHaveCount(n);
   await expect(pagina.getByText(`${n} aplicaciones.`)).toBeVisible();
@@ -335,4 +337,247 @@ caso("UAT-100", async ({ browser }) => {
 
   expect((await suya.get("/api/admin/aplicaciones/19/uso")).status()).toBe(403);
   await suplantar("/api/suplantacion/salir", {});
+});
+
+caso("UAT-105", async ({ browser }) => {
+  // Dos aplicaciones propias de este caso, con todos sus datos; la segunda es una de las protegidas.
+  const EDITABLE = 9002;
+  const PROTEGIDA = 81;
+  const nombre = "Aplicación Editable de prueba";
+  const protegida = "No Conformidades Prueba";
+  const poner = (id: number, n: string) =>
+    sql(`INSERT INTO lanzadera_legacy.tbaplicaciones
+      (idaplicacion, nombreaplicacion, nombrecorto, nombreejecutable, nombrearchivodatos, nombrecarpeta,
+       nombrecarpetatemporal, nombredirectorioiconos, nombredirectoriorecursos, nombreiconoparaarbol, nombreicono,
+       nombreiconolanzadera, enpruebas, ejecucionenoficina, coniconoenlanzadera)
+      VALUES (${id}, '${n}', 'Corto ${id}', 'uno.accde', 'uno_datos.accdb', 'Carpeta Uno', 'Temporal Uno',
+       'iconos', 'recursos', 'arbol.ico', 'uno.ico', 'uno.bmp', 'No', 'No', 'Sí')`);
+  const cambiarFila = (cambio: string) =>
+    expect(
+      sql(`UPDATE lanzadera_legacy.tbaplicaciones SET ${cambio} WHERE idaplicacion = ${EDITABLE}`),
+    ).toBe("UPDATE 1");
+  const guardado = (columna: string) =>
+    sql(`SELECT ${columna} FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${EDITABLE}`);
+  const auditoria = () =>
+    JSON.parse(
+      sql(
+        `SELECT coalesce(jsonb_agg(detalle ORDER BY id), '[]') FROM lanzadera.auditoria_aplicaciones WHERE idaplicacion = ${EDITABLE}`,
+      ),
+    );
+
+  try {
+    expect(poner(EDITABLE, nombre)).toBe("INSERT 0 1");
+    expect(poner(PROTEGIDA, protegida)).toBe("INSERT 0 1");
+    const { contexto, pagina } = await paginaConSesion(browser, admin(), "/admin/aplicaciones");
+    await pagina.setViewportSize({ width: 1280, height: 800 });
+    let envios = 0;
+    pagina.on("request", (r) => {
+      if (r.method() === "PUT") envios++;
+    });
+    const abrir = async (n: string) => {
+      await pagina.getByRole("button", { name: `Ficha de ${n}`, exact: true }).click();
+      return pagina.getByRole("dialog", { name: `Ficha de ${n}`, exact: true });
+    };
+    const modificar = async (n: string) => {
+      const boton = pagina.getByRole("dialog", { name: `Ficha de ${n}`, exact: true });
+      await boton.getByRole("button", { name: "Modificar", exact: true }).click();
+      const form = pagina.getByRole("dialog", { name: `Modificar ${n}`, exact: true });
+      await expect(texto(form, "Nombre")).toBeFocused();
+      return form;
+    };
+    const texto = (form: Locator, etiqueta: string) =>
+      form.getByRole("textbox", { name: new RegExp(`^${etiqueta}( *\\(obligatorio\\))?$`) });
+    const grupo = (form: Locator, etiqueta: string) =>
+      form.getByRole("group", { name: etiqueta, exact: true });
+    const guardar = (form: Locator) => form.getByRole("button", { name: "Guardar", exact: true });
+    const confirmacion = pagina.getByRole("dialog", { name: "Confirmar el cambio" });
+    const no = confirmacion.getByRole("button", { name: "No", exact: true });
+    const si = confirmacion.getByRole("button", { name: "Sí, guardar" });
+    /** El diálogo cabe a los dos anchos, con su captura, y se vuelve al ancho de escritorio. */
+    const anchos = async (d: Locator, id: string) => {
+      for (const ancho of [390, 1280]) {
+        await pagina.setViewportSize({ width: ancho, height: ancho === 390 ? 844 : 800 });
+        expect(await sobra(pagina), `${id} ${ancho}`).toBe(0);
+        expect(await d.evaluate((e) => e.scrollWidth - e.clientWidth), `${id} ${ancho}`).toBe(0);
+        const cuerpo = d.locator(".db").first();
+        expect(await cuerpo.evaluate((e) => e.scrollWidth - e.clientWidth), id).toBe(0);
+        await captura(pagina, `UAT-105-${id}-${ancho}`);
+      }
+    };
+
+    // Los 15 datos, y nada que guardar todavía.
+    const ficha = await abrir(nombre);
+    let f = await modificar(nombre);
+    await expect(f.getByRole("textbox")).toHaveCount(12);
+    await expect(f.getByRole("group")).toHaveCount(3);
+    await expect(f.getByRole("note")).toContainText(
+      "Si alguien tiene abierta esta ficha en Access, al guardarla allí repondrá los datos anteriores. El cambio de un botón se ve en Access al volver a abrir la Lanzadera.",
+    );
+    await expect(guardar(f)).toBeDisabled();
+    await anchos(f, "formulario");
+
+    // Sin efecto en Access: se guarda sin preguntar, y la ficha y la lista enseñan lo nuevo.
+    await texto(f, "Nombre corto").fill("  Corto nuevo ");
+    await grupo(f, "En pruebas").getByLabel("Sí").check();
+    await guardar(f).click();
+    await expect(f).toHaveCount(0);
+    await expect(ficha.getByText("Datos guardados.")).toBeVisible();
+    await expect(dato(ficha, "Nombre corto")).toHaveText("Corto nuevo");
+    await expect(dato(ficha, "En pruebas")).toHaveText("Sí");
+    await expect(filas(pagina).filter({ hasText: nombre })).toContainText("Corto nuevo");
+    const primero = {
+      nombrecorto: { anterior: `Corto ${EDITABLE}`, nuevo: "Corto nuevo" },
+      enpruebas: { anterior: "No", nuevo: "Sí" },
+    };
+    expect(auditoria()).toEqual([primero]);
+    await captura(pagina, "UAT-105-guardada");
+
+    // Lo que falta se dice junto a su campo, con el foco en el primero, y no se envía nada.
+    cambiarFila("coniconoenlanzadera = NULL");
+    envios = 0;
+    f = await modificar(nombre);
+    await texto(f, "Ejecutable").fill(" ");
+    await guardar(f).click();
+    await expect(f.locator("p.err")).toHaveText([
+      "«Ejecutable» es obligatorio.",
+      "Elija «Sí» o «No» en «Con icono en la Lanzadera».",
+    ]);
+    await expect(texto(f, "Ejecutable")).toBeFocused();
+    await expect(texto(f, "Ejecutable")).toHaveAccessibleDescription(
+      "«Ejecutable» es obligatorio.",
+    );
+    await expect(grupo(f, "Con icono en la Lanzadera")).toHaveAccessibleDescription(
+      "Elija «Sí» o «No» en «Con icono en la Lanzadera».",
+    );
+    await captura(pagina, "UAT-105-errores");
+    await f.getByRole("button", { name: "Cancelar" }).click();
+    expect(envios).toBe(0);
+    cambiarFila("coniconoenlanzadera = 'Sí'");
+
+    // Con efecto: se pregunta. «No» no guarda y conserva lo escrito.
+    f = await modificar(nombre);
+    await texto(f, "Ejecutable").fill("dos.accde");
+    await texto(f, "Carpeta temporal").fill("Temporal Dos");
+    await texto(f, "Carpeta de documentación").fill(RUTA_LARGA);
+    await guardar(f).click();
+    await expect(no).toBeFocused();
+    const cambio = (etiqueta: string) =>
+      confirmacion.getByRole("region", { name: etiqueta, exact: true });
+    await expect(confirmacion.getByRole("region")).toHaveCount(3);
+    await expect(cambio("Ejecutable")).toContainText("Puede dejar de funcionar");
+    await expect(dato(cambio("Ejecutable"), "Valor anterior")).toHaveText("uno.accde");
+    await expect(dato(cambio("Ejecutable"), "Valor nuevo")).toHaveText("dos.accde");
+    await expect(dato(cambio("Ejecutable"), "Efecto")).toContainText("no se abre desde Access");
+    await expect(cambio("Carpeta temporal")).toContainText("Funcionará distinto");
+    await expect(dato(cambio("Carpeta de documentación"), "Valor anterior")).toHaveText(
+      "Sin datos",
+    );
+    await expect(dato(cambio("Carpeta de documentación"), "Efecto")).toHaveText(
+      "Ninguno en Access.",
+    );
+    await anchos(confirmacion, "confirmacion");
+    await no.click();
+    await expect(confirmacion).toHaveCount(0);
+    await expect(texto(f, "Ejecutable")).toHaveValue("dos.accde");
+    expect(envios).toBe(0);
+
+    // El nombre de otra aplicación, el servidor ocupado y la red caída: se dice y no se pierde lo escrito.
+    const rechazado = async (mensaje: string) => {
+      await guardar(f).click();
+      await si.click();
+      await expect(f.getByRole("alert")).toHaveText(mensaje);
+      await expect(f.getByRole("alert")).toBeInViewport();
+      await expect(texto(f, "Ejecutable")).toHaveValue("dos.accde");
+    };
+    await texto(f, "Nombre").fill(NOMBRE);
+    await rechazado("Ya hay otra aplicación con ese nombre.");
+    await expect(texto(f, "Nombre")).toBeFocused();
+    await expect(texto(f, "Nombre")).toHaveValue(NOMBRE);
+    await captura(pagina, "UAT-105-repetido");
+    await texto(f, "Nombre").fill(`${nombre} dos`);
+    const ruta = `**/api/admin/aplicaciones/${EDITABLE}`;
+    const ocupada =
+      "La ficha está ocupada en este momento. No se ha guardado ningún cambio; vuelva a intentarlo.";
+    await pagina.route(ruta, (r) => r.fulfill({ status: 503, json: { error: ocupada } }));
+    await rechazado(ocupada);
+    await pagina.unroute(ruta);
+    await contexto.setOffline(true);
+    await rechazado("No se han podido guardar los cambios. Inténtelo de nuevo.");
+    await contexto.setOffline(false);
+    expect(auditoria()).toEqual([primero]);
+
+    // Al confirmar se guarda, también el nombre: cambian la ficha y la lista, y queda la auditoría.
+    await guardar(f).click();
+    await si.click();
+    const renombrada = pagina.getByRole("dialog", { name: `Ficha de ${nombre} dos`, exact: true });
+    await expect(renombrada.getByText("Datos guardados.")).toBeVisible();
+    await expect(dato(renombrada, "Ejecutable")).toHaveText("dos.accde");
+    await expect(filas(pagina).filter({ hasText: `${nombre} dos` })).toHaveCount(1);
+    const cambios = {
+      nombreaplicacion: { anterior: nombre, nuevo: `${nombre} dos` },
+      nombreejecutable: { anterior: "uno.accde", nuevo: "dos.accde" },
+      nombrecarpetatemporal: { anterior: "Temporal Uno", nuevo: "Temporal Dos" },
+      nombrecarpetadocumentacion: { anterior: null, nuevo: RUTA_LARGA },
+    };
+    expect(auditoria()).toEqual([primero, cambios]);
+
+    // Otra persona cambia la ficha mientras tanto: no se guarda y se enseña lo que hay ahora.
+    f = await modificar(`${nombre} dos`);
+    await texto(f, "Directorio de iconos").fill("otros-iconos");
+    cambiarFila("nombredirectoriorecursos = 'recursos-de-otra'");
+    await guardar(f).click();
+    await expect(f.getByRole("alert")).toHaveText(
+      "Los datos de esta aplicación han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.",
+    );
+    await expect(f.getByRole("alert")).toBeInViewport();
+    await expect(texto(f, "Directorio de recursos")).toHaveValue("recursos-de-otra");
+    await expect(texto(f, "Directorio de iconos")).toHaveValue("iconos");
+    await expect(guardar(f)).toBeDisabled();
+    await captura(pagina, "UAT-105-conflicto");
+    expect(guardado("nombredirectorioiconos || '|' || nombredirectoriorecursos")).toBe(
+      "iconos|recursos-de-otra",
+    );
+    expect(auditoria()).toHaveLength(2);
+    await f.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dato(renombrada, "Directorio de recursos")).toHaveText("recursos-de-otra");
+    await pagina.keyboard.press("Escape");
+
+    // Una aplicación protegida: su nombre no se cambia y se dice por qué; lo demás, sí.
+    const suya = await abrir(protegida);
+    f = await modificar(protegida);
+    await expect(texto(f, "Nombre")).toHaveAttribute("readonly", "");
+    await expect(texto(f, "Nombre")).toHaveAccessibleDescription(
+      `El nombre de «${protegida}» no se puede cambiar: la Lanzadera de Access busca esta aplicación por su nombre exacto y, con otro, dejaría de reconocerla.`,
+    );
+    await anchos(f, "protegida");
+    await texto(f, "Icono para el árbol").fill("otro.ico");
+    await guardar(f).click();
+    await expect(f).toHaveCount(0);
+    await expect(dato(suya, "Icono para el árbol")).toHaveText("otro.ico");
+
+    // Al ver y al actuar como otra persona, ni pantalla ni escritura.
+    const enviar = async (url: string, data: object) =>
+      expect(
+        (
+          await pagina.request.post(url, { data, headers: { "sec-fetch-site": "same-origin" } })
+        ).ok(),
+        url,
+      ).toBe(true);
+    const motivo = "Comprobar la ficha de aplicaciones";
+    const sujetoId = quienEs("APLICACION").id;
+    for (const [url, data] of [
+      ["/api/suplantacion", { sujetoId, motivo, minutos: 15 }],
+      ["/api/suplantacion/actuar", { motivo }],
+    ] as const) {
+      await enviar(url, data);
+      await pagina.goto("/admin/aplicaciones");
+      await expect(pagina.getByText("Solo para personas administradoras")).toBeVisible();
+      await expect(lista(pagina)).toHaveCount(0);
+    }
+    await enviar("/api/suplantacion/salir", {});
+  } finally {
+    sql(
+      `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (${EDITABLE}, ${PROTEGIDA})`,
+    );
+  }
 });

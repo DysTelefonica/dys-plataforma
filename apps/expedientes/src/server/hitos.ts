@@ -13,7 +13,7 @@ import {
 } from "../shared/hitos.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
-import { errorDeConsulta } from "./expedientes.js";
+import { dia as comoDia, errorDeConsulta, PANTALLA_DESACTUALIZADA } from "./expedientes.js";
 import { type PuertoAvisoCambioE2E, usuarioDeAviso } from "./notificar-e2e.js";
 import { textoRecortado } from "./texto.js";
 import { registrarUltimoCambio } from "./ultimo-cambio.js";
@@ -38,8 +38,8 @@ import { registrarUltimoCambio } from "./ultimo-cambio.js";
  * `RegistrarHito` borra solo el primero (`rcdDatos.Delete`, :1797), vuelve a abrir el recordset y, al no estar
  * vacío, devuelve «0» sin insertar (:1796-1823): el hito antiguo se pierde y el nuevo no se guarda. La
  * web sustituye todos los de la fecha, como ya hace `EliminarHito`, pero solo si son los que la persona ha
- * confirmado (`sustituir`: id, descripción e importe de cada uno). Si no lo son, 409 con los que hay ahora
- * y no se escribe nada.
+ * confirmado (`sustituir`: id, descripción, importe y fin de garantía de cada uno). Si no lo son, 409 con los
+ * que hay ahora y no se escribe nada.
  *
  * El aviso a E2E (puerto) y el último cambio van tras confirmar y no son fatales, como en `registrar.ts`.
  * El legacy, al no usar transacción, registra el último cambio antes del aviso (:1821 y :1829): se
@@ -81,14 +81,24 @@ async function bloquear(trx: Trx, id: number): Promise<void> {
 /** `FechaHito=#d#` de Jet: la fecha exacta; un día sin hora es medianoche. */
 const dia = (fecha: string) => sql`${fecha}::timestamp`;
 
-/** Los mismos hitos, con la misma descripción y el mismo importe, sin que falte ni sobre ninguno. */
-const sonLosConfirmados = (hitos: HitoSustituido[], confirmados: HitoSustituido[]): boolean =>
+type Confirmados = NonNullable<CuerpoHito["sustituir"]>;
+
+/** Los mismos hitos, con los mismos datos, sin que falte ni sobre ninguno. */
+const sonLosConfirmados = (hitos: HitoSustituido[], confirmados: Confirmados): boolean =>
   hitos.length === confirmados.length &&
   hitos.every((h) =>
     confirmados.some(
-      (c) => c.id === h.id && c.descripcion === h.descripcion && c.importe === h.importe,
+      (c) =>
+        c.id === h.id &&
+        c.descripcion === h.descripcion &&
+        c.importe === h.importe &&
+        c.finGarantia === h.finGarantia,
     ),
   );
+
+/** Una pestaña abierta con una versión anterior: no envía los confirmados o no envía su fin de garantía. */
+const esPantallaAntigua = (confirmados: Confirmados | undefined): boolean =>
+  !confirmados || confirmados.some((c) => c.finGarantia === undefined);
 
 export function registrarHitos(
   app: FastifyInstance,
@@ -130,10 +140,15 @@ export function registrarHitos(
     const { rows: borrados } = await sql<HitoSustituido>`
       DELETE FROM expedientes_legacy.tbexpedienteshitos
       WHERE idexpediente = ${id} AND fechahito = ${dia(fecha)}
-      RETURNING idhitoexpediente AS id, descripcion, importe`.execute(trx);
+      RETURNING idhitoexpediente AS id, descripcion, importe,
+        ${comoDia(sql`fechagarantiahito`)} AS "finGarantia"`.execute(trx);
     if (!sonLosConfirmados(borrados, cuerpo.sustituir ?? [])) {
       const deAhora = borrados.sort((a, b) => a.id - b.id);
-      throw new Rechazo(409, MENSAJES_HITOS.sustituirSinConfirmar, deAhora);
+      // La versión actual vuelve a preguntar con `hitos`; las anteriores solo enseñan el mensaje.
+      const mensaje = esPantallaAntigua(cuerpo.sustituir)
+        ? PANTALLA_DESACTUALIZADA
+        : MENSAJES_HITOS.sustituirSinConfirmar;
+      throw new Rechazo(409, mensaje, deAhora);
     }
     await sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
       (idexpediente, descripcion, fechahito, fechagarantiahito, importe)

@@ -111,8 +111,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Esta ayuda solo muestra los artículos que su perfil puede abrir. Que un artículo esté oculto no concede ni retira permisos: quien decide es el servidor.",
     ],
     revisado: {
-      "src/web/SinAcceso.tsx": "087e66fdaa86",
-      "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
+      "src/web/SinAcceso.tsx": "d1910c58c5ee",
+      "src/web/AvisoSesion.tsx": "b188de287a83",
       "src/web/Login.tsx": "def9eb965c36",
     },
   },
@@ -281,7 +281,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     ],
     contenido: [
       "La cabecera muestra el código, el título, el estado, el tipo y el enlace de vuelta a la pantalla desde la que llegó («Volver a la bandeja», «Volver a la búsqueda» o «Volver a la búsqueda simplificada»).",
-      "En «Hitos», si ya hay alguno en la fecha escrita, se muestra cuáles se van a sustituir, con su descripción e importe, y se pide confirmación. Si cambian entre tanto, no se guarda nada y se vuelve a preguntar.",
+      "En «Hitos», si ya hay alguno en la fecha escrita, se muestra cuáles se van a sustituir, con su descripción, fin de garantía e importe, y se pide confirmación. Si cambian entre tanto, no se guarda nada y se vuelve a preguntar.",
       "Durante la edición de «General» y «Entidades» dispone de alta rápida para añadir valores a los catálogos sin salir de la ficha, así como el alta de usuario técnico en «Entidades».",
       "En «Entidades» también puede asignar varios responsables de calidad y de seguridad, indicar cuál es el principal o quitarlos. La pestaña «General» solo los muestra: registrar la cabecera no los cambia.",
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
@@ -294,7 +294,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/FichaEntidades.tsx": "04f5c40132fc",
       "src/web/FichaSuministradores.tsx": "1d37cff958f8",
       "src/web/FichaAnexos.tsx": "4677531642d5",
-      "src/web/FichaHitos.tsx": "002ae70cb25b",
+      "src/web/FichaHitos.tsx": "79b88cc2436b",
       "src/web/FichaModificados.tsx": "c665c087bdf5",
       "src/web/AltaRapida.tsx": "fada494e2351",
       "src/web/AltaTecnico.tsx": "0bf7e373a055",
@@ -436,7 +436,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas administradoras no se pueden suplantar. Cuando la aplicación funciona detrás de la Lanzadera, la gestión de personas y suplantaciones se realiza desde la propia Lanzadera.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "9f8d0e84c679",
+      "src/web/Personas.tsx": "aceb6d98c272",
     },
   },
 ];

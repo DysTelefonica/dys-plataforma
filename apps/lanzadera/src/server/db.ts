@@ -173,6 +173,15 @@ export type ConfirmacionesPendientesTable = {
   resuelto_en: Date | null;
 };
 
+export type AuditoriaResultadosTable = {
+  id: Generated<number>;
+  auditoria_id: number;
+  momento: Date;
+  /** Código de estado HTTP de la respuesta; `null` en un evento intermedio. */
+  resultado: number | null;
+  detalle: Record<string, unknown>;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -186,6 +195,30 @@ export type Database = {
   accesos_sesion: AccesosSesionTable;
   tokens_personales: TokensPersonalesTable;
   confirmaciones_pendientes: ConfirmacionesPendientesTable;
+  auditoria_resultados: AuditoriaResultadosTable;
+  auditoria_aplicaciones: AuditoriaAplicacionesTable;
+  auditoria_personas_access: AuditoriaPersonasAccessTable;
+};
+
+export type AuditoriaPersonasAccessTable = {
+  id: Generated<number>;
+  momento: Date;
+  actor_id: number;
+  accion: "persona_activada";
+  /** El `id` de la fila de Access, no el de una cuenta de la web. */
+  id_access: number;
+  /** Nunca correos ni nombres. */
+  detalle: Record<string, unknown>;
+};
+
+export type AuditoriaAplicacionesTable = {
+  id: Generated<number>;
+  momento: Date;
+  actor_id: number;
+  accion: "aplicacion_datos_cambiados";
+  idaplicacion: number;
+  /** Por cada columna cambiada, su valor anterior y el nuevo. */
+  detalle: Record<string, { anterior: string | null; nuevo: string | null }>;
 };
 
 export type CreateDbOptions = {
@@ -205,6 +238,19 @@ export function createDb(databaseUrl: string, options: CreateDbOptions = {}): Ky
       });
     });
   }
+  // El pool solo atiende a las conexiones libres: sin esto, perder una en uso tiraría el servidor. Lo que se estuviera
+  // haciendo con ella falla por su cuenta.
+  pool.on("connect", (cliente) => {
+    cliente.on("error", (err) => {
+      const { code } = err as { code?: string };
+      if (code === "57P01") return;
+      logger?.warn("dependency.connection_closed", "PostgreSQL connection lost", {
+        category: "dependency",
+        dependency: { type: "database", target: "postgresql", operation: "connection" },
+        details: { code },
+      });
+    });
+  });
   return new Kysely<Database>({
     dialect: new PostgresDialect({ pool }),
     ...(logger ? { log: createKyselyLogHandler(logger) } : {}),

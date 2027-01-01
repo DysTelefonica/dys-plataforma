@@ -18,6 +18,7 @@ import {
 import { CampoFichero } from "./CampoFichero";
 import { Dialogo } from "./Dialogo";
 import { fecha } from "./definir-busqueda";
+import { AnadirDocumento } from "./EdicionDocumentos";
 import {
   avisoSigueCerrada,
   comprobarFichero,
@@ -27,6 +28,7 @@ import {
   fraseEstado,
   impedimento,
   opcionesResponsable,
+  originalAbierta,
   pideTarea,
   preguntaAccion,
   preguntaTarea,
@@ -57,7 +59,8 @@ type Abierta =
   | { que: "accion"; accion?: Accion }
   | { que: "tarea"; accion: Accion; tarea?: Tarea }
   | { que: "borrar-accion"; accion: Accion }
-  | { que: "borrar-tarea"; accion: Accion; tarea: Tarea };
+  | { que: "borrar-tarea"; accion: Accion; tarea: Tarea }
+  | { que: "documento"; original: { id: number; codigo: string }; accion: Accion; tarea: Tarea };
 
 const ACCION_VACIA: ValoresAccion = { accion: "", responsable: "", notas: "" };
 const TAREA_VACIA: ValoresTarea = {
@@ -540,8 +543,23 @@ export function EdicionAcciones() {
     setAbierta({ que: "accion" });
   }, [planificando]);
 
+  const original = originalAbierta(nc, me.rol);
+  const soloDocumentos: Mandos | undefined = original && {
+    accion: () => null,
+    tarea: (accion, tarea) => (
+      <button
+        type="button"
+        className="btn mini"
+        aria-label={`Añadir un documento a la tarea ${accion.numero}.${tarea.numero}`}
+        onClick={() => setAbierta({ que: "documento", original, accion, tarea })}
+      >
+        Añadir documento
+      </button>
+    ),
+    pie: () => null,
+  };
   const mandos: Mandos | undefined = motivo
-    ? undefined
+    ? soloDocumentos
     : {
         accion: (accion) => (
           <div className="acciones">
@@ -605,6 +623,7 @@ export function EdicionAcciones() {
         <p className="note">
           Está vinculada a <Link to={`/proyecto/${nc.original.id}`}>{nc.original.codigo}</Link>: las
           acciones y tareas son las de la original y se cambian allí.
+          {original && " Desde aquí solo se pueden añadir documentos a sus tareas."}
         </p>
       )}
       {motivo ? (
@@ -641,6 +660,16 @@ export function EdicionAcciones() {
       )}
       {abierta?.que === "borrar-tarea" && (
         <EliminarTarea accion={abierta.accion} tarea={abierta.tarea} cerrar={cerrar} />
+      )}
+      {abierta?.que === "documento" && (
+        <AnadirDocumento
+          dueno={{ ...abierta.original, base: nc.base, tareas: [] }}
+          tarea={{
+            id: abierta.tarea.id,
+            nombre: `la tarea ${abierta.accion.numero}.${abierta.tarea.numero} de ${abierta.original.codigo}`,
+          }}
+          cerrar={cerrar}
+        />
       )}
     </>
   );

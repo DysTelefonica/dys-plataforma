@@ -640,6 +640,25 @@
     "ref": "EXP-028 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: tecnico)"
   },
   {
+    "id": "BU41",
+    "area": "Cambiar Tipo",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Un Acuerdo Marco y un Lote que son su propio padre se corrigen con «Cambiar Tipo»",
+    "criterio": "DADO un Acuerdo Marco (UAT-PROPIO-AM) y un Lote (UAT-PROPIO-LO) que figuran como su propio padre, CUANDO una persona tramitadora los busca y usa «Cambiar Tipo», ENTONCES el diálogo se abre y puede quitarle el padre al Acuerdo Marco, sin que deje de serlo, y poner el Lote bajo él.",
+    "pasos": [
+      "Prepara los datos con uat/datos/preparacion-busqueda-propio-padre.sql.",
+      "Con sesión de tramitadora, abre (dirección del entorno)/expedientes/9451, pulsa «Editar», escribe algo en «Observaciones» y pulsa «Registrar». Lee el mensaje y pulsa «Cancelar».",
+      "Abre (dirección del entorno)/expedientes, escribe «figura como su propio padre» en «Palabra clave» y pulsa Intro.",
+      "Selecciona UAT-PROPIO-AM, pulsa «Cambiar Tipo», elige «Convertir a Expediente Independiente» y pulsa «Registrar».",
+      "Vuelve a seleccionarlo, pulsa «Cambiar Tipo», elige «Convertir a Acuerdo Marco» y pulsa «Registrar».",
+      "Selecciona el lote en la lista de Lotes, pulsa «Cambiar Tipo», elige «Convertir a Lote de Acuerdo Marco», escribe «9451» en «ID padre» y pulsa «Registrar».",
+      "Consulta en la base el padre y el tipo de los dos expedientes."
+    ],
+    "esperado": "La ficha no se guarda y el mensaje explica cómo quitarle el padre al Acuerdo Marco con «Cambiar Tipo». El diálogo se abre las tres veces, sin decir que tengan derivados, y cada cambio se confirma. En la base, 9451 es «Acuerdo Marco» sin padre y 9452 es «Lote» con padre 9451.",
+    "ref": "00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls:84-155 · src/server/cambiar-tipo.ts · src/server/busqueda.ts (GET /api/busqueda/hijos) · src/shared/expediente-dominio.ts (AM_GUARDADO_CON_PADRE) · tests/datos-incoherentes.test.ts"
+  },
+  {
     "id": "BD01",
     "area": "Permisos y API",
     "audiencia": "desarrollo",
@@ -651,7 +670,7 @@
       "Con sesión de Administradora en modo «Ver como Tramitadora», invoca los mismos tres endpoints y PUT /api/preferencias/mostrar-estado.",
       "Ejecuta las pruebas de permisos y sin usuarioRed en tests/cambiar-tipo.test.ts, tests/e2e.test.ts, tests/eliminar.test.ts y tests/mostrar-estado.test.ts."
     ],
-    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
+    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Su usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
     "ref": "src/server/cambiar-tipo.ts · src/server/e2e.ts · src/server/eliminar.ts · src/server/mostrar-estado.ts · tests/mostrar-estado.test.ts"
   },
   {

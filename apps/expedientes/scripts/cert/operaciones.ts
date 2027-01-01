@@ -1229,7 +1229,8 @@ async function hitos(run: Run, id: number): Promise<void> {
   const cuerpoH1b = { descripcion: h1b.descripcion, fecha: h1b.fecha };
   const sustituir = await filas(
     run.db,
-    sql`SELECT idhitoexpediente AS id, descripcion, importe::float8 AS importe
+    sql`SELECT idhitoexpediente AS id, descripcion, importe::float8 AS importe,
+        to_char(fechagarantiahito, 'YYYY-MM-DD') AS "finGarantia"
       FROM expedientes_legacy.tbexpedienteshitos
       WHERE idexpediente = ${id} AND fechahito = ${h1b.fecha}::timestamp`,
   );

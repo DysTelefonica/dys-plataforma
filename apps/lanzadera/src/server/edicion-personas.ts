@@ -1,5 +1,6 @@
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import {
+  type BajaVista,
   type CampoDatos,
   type DatosEditables,
   type ErroresDatos,
@@ -16,13 +17,14 @@ import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
 import { retirarTokensDe } from "./tokens.js";
 
 const SIN_FILA = "Esa persona no figura en el legacy: no se pueden modificar sus datos desde aquí.";
-const CAMBIADOS =
+export const CAMBIADOS =
   "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
 const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administrador global.";
 const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
 const ULTIMA_ADMINISTRADORA =
   "Es la última persona administradora global activa: no se le puede quitar la administración ni desactivarla.";
-const CON_BAJA = "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.";
+const CON_BAJA =
+  "Esa persona tiene fecha de baja en el legacy: solo se reactiva desde su ficha, en la Lanzadera, confirmando esa fecha.";
 const REPETIDOS = {
   nombre: "Ya hay otra persona con ese nombre.",
   usuarioRed: "Ya hay otra persona con ese usuario de red.",
@@ -45,10 +47,13 @@ type Fila = {
   fechabaja_texto: string | null;
   /** La fecha de bloqueo como «año-mes-día», para enseñarla. */
   fechabloqueo_texto: string | null;
+  /** Lo que decide si puede entrar, con las fechas completas: lo que se anota al reactivarla. */
+  acceso: { activado: number; fechabloqueo: string | null; fechabaja: string | null };
 };
 const COLUMNAS = sql`correousuario, nombre, matricula, usuariored, telefono, movil, jefedelusuario,
   esadministrador, activado, fechabaja, fechabloqueo, to_char(fechabaja, 'YYYY-MM-DD') AS fechabaja_texto,
-  to_char(fechabloqueo, 'YYYY-MM-DD') AS fechabloqueo_texto`;
+  to_char(fechabloqueo, 'YYYY-MM-DD') AS fechabloqueo_texto,
+  json_build_object('activado', activado, 'fechabloqueo', fechabloqueo, 'fechabaja', fechabaja) AS acceso`;
 
 /** Lo que se puede editar de una fila, tal como lo guarda el legacy y como se compara y se muestra. */
 export const datosDeFila = (f: Fila): DatosEditables => ({
@@ -187,6 +192,8 @@ export async function comprobarPrecondicionesEdicion(
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
+    /** Lo que vio quien confirma reactivar a quien tiene fecha de baja. */
+    bajaVista?: BajaVista;
     asistenteId?: number;
   },
 ): Promise<EdicionPreparada> {
@@ -230,7 +237,19 @@ export async function comprobarPrecondicionesEdicion(
   const esPropia = p.sujetoId === p.actorId;
   if (cambiaAdministrador && esPropia) throw new Rechazo(409, PROPIA_ADMINISTRACION);
   if (cambiaActivado && esPropia) throw new Rechazo(409, PROPIA_ACTIVACION);
-  if (cambiaActivado && nuevo.activado && fila.fechabaja !== null) throw new Rechazo(409, CON_BAJA);
+  if (cambiaActivado && nuevo.activado) {
+    // Con baja, solo si quien confirma ha visto la que hay ahora; sin ella, no puede haber visto ninguna.
+    if (fila.fechabaja !== null && !p.bajaVista) {
+      throw new Rechazo(409, CON_BAJA, { actual: antes });
+    }
+    if (
+      p.bajaVista &&
+      (p.bajaVista.fechaBaja !== fila.fechabaja_texto ||
+        p.bajaVista.fechaBloqueo !== fila.fechabloqueo_texto)
+    ) {
+      throw new Rechazo(409, CAMBIADOS, { actual: antes });
+    }
+  }
 
   if ((cambiaAdministrador && !nuevo.administrador) || (cambiaActivado && !nuevo.activado)) {
     if (
@@ -256,6 +275,28 @@ export async function comprobarPrecondicionesEdicion(
   };
 }
 
+/** Lo que se escribe al reactivar: quita todo lo que impedía entrar en el Access. */
+export const cambiosAlReactivar = (fila: Fila) => [
+  sql`activado = -1`,
+  sql`fechabloqueo = NULL`,
+  ...(fila.fechabaja !== null ? [sql`fechabaja = NULL`] : []),
+];
+
+/** Escribe los cambios en la fila, ya bloqueada, y deja en sus observaciones quién la ha actualizado. */
+export async function actualizarFila(
+  trx: Kysely<Database>,
+  fila: Fila,
+  cambios: RawBuilder<unknown>[],
+  actorCorreo: string,
+): Promise<void> {
+  const todos = [...cambios, sql`observaciones = ${`Usuario actualizado por ${actorCorreo}`}`];
+  const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+    SET ${sql.join(todos)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
+  if (Number(actualizada.numAffectedRows) !== 1) {
+    throw new Error("La edición no ha cambiado exactamente una fila.");
+  }
+}
+
 /**
  * Guarda los datos de una persona: `nuevo` sustituye a lo guardado siempre que `anterior` (lo que vio quien
  * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
@@ -263,7 +304,8 @@ export async function comprobarPrecondicionesEdicion(
  * quitar la administración depende de las demás filas. Cada cambio se anota con los nombres de sus campos; la
  * administración y la activación, además, con su valor nuevo. Como en el Access, las observaciones de la fila dicen quién
  * la ha actualizado y desactivar anota siempre el momento de esa desactivación:
- * es lo único que mira el Access para no dejar entrar a la persona.
+ * es lo único que mira el Access para no dejar entrar a la persona. Reactivar quita todo lo que se lo impedía: el
+ * bloqueo, la fecha de baja y el bloqueo de su cuenta de la web; lo que había en el legacy queda en la auditoría.
  */
 export async function editarPersona(
   trx: Kysely<Database>,
@@ -275,6 +317,8 @@ export async function editarPersona(
     sujetoId: number;
     anterior: DatosEditables;
     nuevo: DatosEditables;
+    /** Lo que vio quien confirma reactivar a quien tiene fecha de baja. */
+    bajaVista?: BajaVista;
     asistenteId?: number;
   },
 ): Promise<DatosEditables> {
@@ -288,16 +332,11 @@ export async function editarPersona(
     ...(cambiaAdministrador ? [sql`esadministrador = ${nuevo.administrador ? "Sí" : "No"}`] : []),
     ...(cambiaActivado
       ? nuevo.activado
-        ? [sql`activado = -1`, sql`fechabloqueo = NULL`]
+        ? cambiosAlReactivar(fila)
         : [sql`activado = 0`, sql`fechabloqueo = ${horaDeMadrid(p.momento)}`]
       : []),
-    sql`observaciones = ${`Usuario actualizado por ${p.actorCorreo}`}`,
   ];
-  const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
-    SET ${sql.join(cambios)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
-  if (Number(actualizada.numAffectedRows) !== 1) {
-    throw new Error("La edición no ha cambiado exactamente una fila.");
-  }
+  await actualizarFila(trx, fila, cambios, p.actorCorreo);
 
   const anotar = (
     accion: Parameters<typeof anotarAdministracion>[1]["accion"],
@@ -322,7 +361,12 @@ export async function editarPersona(
   }
   if (cambiaActivado) {
     if (nuevo.activado) {
-      await anotar("persona_activada", { activa: true });
+      await trx
+        .updateTable("usuarios")
+        .set({ fallos_login: 0, bloqueado_hasta: null })
+        .where("id", "=", p.sujetoId)
+        .execute();
+      await anotar("persona_activada", { activa: true, anterior: fila.acceso });
     } else {
       // Su fila, antes que sus sesiones: es el orden de quien cambia su contraseña o crea un token a la vez, y así ninguno
       // de los dos espera al otro para siempre.
