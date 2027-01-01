@@ -86,10 +86,10 @@ const esLecturaDeResumen = (request: FastifyRequest) =>
 /** La piden las demás aplicaciones en cada página, solo lee y no se audita, ni siquiera durante una suplantación. */
 export const RUTA_MARCO = "/api/marco";
 const RUTA_AVISO_LEIDO = "/api/avisos/:id/leido";
-const AVISOS_SUPLANTANDO = "No puedes gestionar los avisos de otra persona mientras la ves.";
-export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+const AVISOS_SUPLANTANDO = "No puede gestionar los avisos de otra persona mientras la ve.";
+export const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 const CONFIRMACION_SIN_ACTUAR =
-  "X-Confirmar-Actuar solo vale mientras estás actuando como otra persona.";
+  "X-Confirmar-Actuar solo vale mientras está actuando como otra persona.";
 const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
 const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
 

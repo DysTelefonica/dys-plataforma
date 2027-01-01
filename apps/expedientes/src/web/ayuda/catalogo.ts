@@ -111,8 +111,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Esta ayuda solo muestra los artículos que su perfil puede abrir. Que un artículo esté oculto no concede ni retira permisos: quien decide es el servidor.",
     ],
     revisado: {
-      "src/web/SinAcceso.tsx": "087e66fdaa86",
-      "src/web/AvisoSesion.tsx": "24bd5ed3c2eb",
+      "src/web/SinAcceso.tsx": "d1910c58c5ee",
+      "src/web/AvisoSesion.tsx": "b188de287a83",
       "src/web/Login.tsx": "def9eb965c36",
     },
   },
@@ -436,7 +436,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas administradoras no se pueden suplantar. Cuando la aplicación funciona detrás de la Lanzadera, la gestión de personas y suplantaciones se realiza desde la propia Lanzadera.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "9f8d0e84c679",
+      "src/web/Personas.tsx": "aceb6d98c272",
     },
   },
 ];

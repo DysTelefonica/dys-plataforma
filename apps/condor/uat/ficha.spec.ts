@@ -372,6 +372,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   await enlace(p, "PC-2026-0142").click();
   await expect(ficha(p).getByRole("status")).toHaveText("Cargando la solicitud…");
   await expect(ficha(p)).toContainText("Cargando los requisitos…");
+  await expect(ficha(p)).toContainText("Cargando los datos específicos…");
   await expect(ficha(p)).toContainText("Cargando el historial…");
   await expect(cabecera(p)).toBeFocused();
   await captura(p, "FI09", "-cargando");
@@ -381,7 +382,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   puerta.sesionCerrada = true;
   await enlace(p, "CDCA-2026-0074").click();
   await expect(p.getByRole("alert")).toHaveText("Su sesión ha caducado. Volver a entrar");
-  await expect(ficha(p).getByText("Sin datos.")).toHaveCount(3);
+  await expect(ficha(p).getByText("Sin datos.")).toHaveCount(4);
   await expect(resultados(p).getByRole("rowheader")).toHaveCount(6);
   await captura(p, "FI09", "-sesion");
 });

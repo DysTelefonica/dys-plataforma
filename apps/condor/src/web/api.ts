@@ -1,3 +1,4 @@
+import { datosSolicitudSchema } from "../shared/datos-solicitud";
 import { historialSolicitudSchema } from "../shared/historial";
 import { type Me, meSchema } from "../shared/me";
 import { opcionesPeticionesSchema, respuestaPeticionesSchema } from "../shared/peticiones";
@@ -59,6 +60,9 @@ export const fetchResumen = (id: string, signal?: AbortSignal) =>
 
 export const fetchRequisitos = async (id: string, signal?: AbortSignal) =>
   (await pedir(`${rutaSolicitud(id)}/requisitos`, requisitosSolicitudSchema, signal)).requisitos;
+
+export const fetchDatos = (id: string, signal?: AbortSignal) =>
+  pedir(`${rutaSolicitud(id)}/datos`, datosSolicitudSchema, signal);
 
 export const fetchHistorial = (id: string, signal?: AbortSignal) =>
   pedir(`${rutaSolicitud(id)}/historial`, historialSolicitudSchema, signal);

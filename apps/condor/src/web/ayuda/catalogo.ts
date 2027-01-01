@@ -110,6 +110,9 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "rechazada",
       "motivo de rechazo",
       "tiempo de ciclo",
+      "datos especificos",
+      "motivos",
+      "suministrador",
       "historial",
       "estados",
       "cambios",
@@ -127,7 +130,8 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     pasos: [
       "En la lista de solicitudes, pulse la fila que quiera ver. Con el teclado, sitúese en su código y pulse Intro.",
       "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
-      "Pulse el título de una parte del historial para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
+      "En «Datos específicos», pulse una pestaña para ver sus datos. Con el teclado, sitúese en la pestaña elegida y use las flechas, Inicio o Fin.",
+      "Pulse el título de «Datos específicos» o de una parte del historial para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
       "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
     ],
     contenido: [
@@ -135,17 +139,23 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Resumen» enseña el tipo, las fechas, el expediente, las empresas, las personas responsables y el tiempo de ciclo, que cuenta los días (d), las horas (h) y los minutos (m) desde que se creó. «En curso» indica que sigue abierta. «N/A» indica que falta el dato.",
       "«Estado actual» explica en qué punto está. Si Calidad la ha devuelto a desarrollo técnico, enseña también el motivo de rechazo.",
       "«Requisitos» enseña lo que pide el estado actual: «Cumplido», «Pendiente» o «Manual», que es lo que la aplicación no comprueba.",
+      "«Datos específicos» enseña los datos propios de las propuestas de cambio, también las de subcontratista, en seis pestañas: «General», «Detalle y descripción», «Motivos», «Aprobación del suministrador», «RAC» y «Autoridad competente». Se abre en la que corresponde al estado actual.",
+      "En esas pestañas, «Sí» y «No» dicen si cada casilla está marcada. Si lo guardado no es una de las opciones previstas, lo dice y enseña el texto guardado.",
+      "Si todavía no hay datos específicos guardados, un aviso lo dice: los valores de «General» son entonces una propuesta que calcula la aplicación.",
+      "Si Calidad ha rechazado la propuesta de cambio y está en modificación, sus comentarios salen en «Datos específicos», encima de las pestañas.",
       "«Estados y tiempos» enseña todos los estados en orden y dice si cada uno es «Pasado», «Actual» o «Futuro», y el tiempo que ha estado en él, sumando todas las veces. «No aplica» marca el final que no le corresponde: el rechazo o la aprobación. De los pasados enseña también cuándo empezó y terminó la última vez, quién lo cerró y las vueltas: los rechazos de Calidad en desarrollo técnico y modificación, y la última vuelta con el RAC en validación y revisión.",
       "«Rechazos de Calidad» los enseña todos, del más reciente al más antiguo, con su fecha, persona, motivo y comentarios. El título dice cuántos tienen cambios: pulse «Ver cambios» debajo de cada uno para ver cada dato antes y después, quién lo cambió y cuándo.",
       "«Envíos al RAC» enseña cada vuelta, de la última a la primera, con su resultado, sus fechas, la persona y los comentarios.",
       "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
       "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
-      "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC, ni los datos específicos de cada tipo.",
+      "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC, ni los datos específicos de las concesiones y desviaciones.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "d729edbcff7b",
+      "src/web/solicitudes/FichaSolicitud.tsx": "821e2871c4c4",
       "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
       "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
+      "src/web/solicitudes/Datos.tsx": "dba9bce26dd4",
+      "src/web/solicitudes/campos.tsx": "1a883a195246",
       "src/web/solicitudes/Historial.tsx": "5c00a57b1a21",
     },
   },
@@ -251,6 +261,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Datos específicos de la solicitud",
+    resumen:
+      "La ficha ya enseña los datos propios de las propuestas de cambio, en sus seis pestañas.",
+  },
   {
     fecha: "2027-01",
     titulo: "Peticiones de sub-suministradores",
