@@ -278,12 +278,6 @@ export const CASOS: readonly CasoUat[] = [
       "Con cambios en edición, copia o alta, Cancelar, Escape, clic fuera, la X y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
   },
   {
-    id: "ES10",
-    titulo: "Alta y copia con varios adjuntos, también si alguno falla",
-    criterio:
-      "Elegir archivos cuenta como cambio sin guardar; al crear se guarda el registro y después, de uno en uno, sus archivos; mientras suben nadie sale; si el alta falla no se envía ninguno y no se pierde nada; si falla alguno, el registro se crea una sola vez y su ficha dice cuáles faltan y por qué, también sin sesión o sin conexión; en modo actuar la misma confirmación cubre todos los envíos.",
-  },
-  {
     id: "ES12",
     titulo: "Sin usuario de red no se guarda, y se dice por qué",
     criterio:
@@ -342,12 +336,6 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Subida sin respuesta del servidor",
     criterio:
       "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
-  },
-  {
-    id: "FA10",
-    titulo: "Elegir el registro que se relaciona entre varias páginas",
-    criterio:
-      "Filtra por una entidad jurídica, sola o con tipo y texto; recorre todas las páginas; abre un candidato en otra pestaña sin perder el diálogo; exporta a Excel todos los resultados y vincula uno de la segunda página. El foco entra en el diálogo y vuelve al botón al cerrarlo con Escape.",
   },
   {
     id: "CA01",

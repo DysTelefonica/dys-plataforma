@@ -34,7 +34,6 @@ import {
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
-import { type AdjuntosElegidos, ListaAdjuntosElegidos, sinRespuesta } from "./AdjuntosElegidos";
 import { PreguntaSalir } from "./PreguntaSalir";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
@@ -68,8 +67,6 @@ export type PropsFormularioRegistro = PropsComunes &
       }
     | {
         modo: "crear" | "copiar";
-        /** Files to attach once the record is created. */
-        adjuntos: AdjuntosElegidos;
         onGuardar: (
           idTipo: number,
           cuerpo: CuerpoEscrituraRegistro,
@@ -198,14 +195,8 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     : errorServidor
       ? "No se ha podido conectar con el servidor. Inténtelo de nuevo."
       : null;
-  // Saving it again could create it twice.
-  const altaIncierta = modo !== "editar" && errorServidor && sinRespuesta(errorServidor);
 
-  const alertaSuperior =
-    resumenLocal ??
-    (altaIncierta
-      ? "Se ha perdido la conexión y no se sabe si el registro se ha creado. Compruébelo en el buscador antes de volver a intentarlo."
-      : mensajeErrorServidor);
+  const alertaSuperior = resumenLocal ?? mensajeErrorServidor;
   const limiteNotas = maxLongitudNotas(tipo);
   const mostrarContadorNotas = tipo.notasMax !== undefined;
   const longitudNotas = longitudAlGuardar(notas);
@@ -252,10 +243,7 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
     notas,
     camposEspecificos,
   };
-  const hayCambios =
-    idTipo !== idTipoAlAbrir ||
-    difiere(tipo, fichaInicial, cuerpo) ||
-    (props.modo !== "editar" && props.adjuntos.elegidos.length > 0);
+  const hayCambios = idTipo !== idTipoAlAbrir || difiere(tipo, fichaInicial, cuerpo);
 
   const [preguntando, setPreguntando] = useState(false);
   const retener = hayCambios || guardando;
@@ -678,13 +666,6 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
           )}
         </div>
       </div>
-
-      {props.modo !== "editar" && (
-        <div className="formulario-seccion">
-          <h3 className="formulario-subtitulo">Documentos adjuntos</h3>
-          <ListaAdjuntosElegidos adjuntos={props.adjuntos} bloqueado={guardando} />
-        </div>
-      )}
 
       <div className={variante === "en-sitio" ? "formulario-pie fijo" : "formulario-pie"}>
         {modoActuar && (

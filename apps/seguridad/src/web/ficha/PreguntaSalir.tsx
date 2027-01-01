@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef } from "react";
 
 type Props = { onGuardar: () => void; onSalir: () => void; onSeguir: () => void };
 
-/** Asks before losing what has been changed. It starts in the answer that loses nothing, which is also Escape. */
+/** Asks before losing what has been typed. It starts in the answer that loses nothing, which is also Escape. */
 export function PreguntaSalir({ onGuardar, onSalir, onSeguir }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const seguir = useRef<HTMLButtonElement>(null);
@@ -32,7 +32,7 @@ export function PreguntaSalir({ onGuardar, onSalir, onSeguir }: Props) {
         <h2 id={`${id}-titulo`}>¿Desea guardar los cambios antes de salir?</h2>
       </div>
       <div className="db">
-        <p id={`${id}-texto`}>Si sale sin guardar, se pierden los cambios.</p>
+        <p id={`${id}-texto`}>Si sale sin guardar, se pierde lo que ha escrito.</p>
       </div>
       <div className="dfoot">
         <button type="button" className="btn" onClick={onSalir}>
