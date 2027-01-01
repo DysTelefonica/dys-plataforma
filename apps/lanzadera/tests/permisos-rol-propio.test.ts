@@ -22,6 +22,7 @@ const LISTA = {
   "auditoria SI": "actor_id detalle id ip metodo momento resultado ruta sujeto_id suplantacion_id",
   "auditoria_administracion SI": "accion actor_id detalle id momento sujeto_id",
   "auditoria_aplicaciones I": "accion actor_id detalle id idaplicacion momento",
+  "auditoria_personas_access I": "accion actor_id detalle id id_access momento",
   "auditoria_resultados SI": "auditoria_id detalle id momento resultado",
   "avisos_usuario SID": "id momento texto usuario_id",
   "avisos_usuario SIUD": "leido",
@@ -105,6 +106,7 @@ describe("el rol que atiende y la auditoría, que es de solo añadir", () => {
         "(auditoria_id, momento, detalle) SELECT min(id), now(), '{}' FROM lanzadera.auditoria",
       auditoria_administracion: `(momento, accion, sujeto_id) VALUES (now(), 'x', ${PERSONA})`,
       auditoria_aplicaciones: `(momento, actor_id, accion, idaplicacion, detalle) VALUES (now(), ${PERSONA}, 'x', 1, '{}')`,
+      auditoria_personas_access: `(momento, actor_id, accion, id_access, detalle) VALUES (now(), ${PERSONA}, 'x', -1, '{}')`,
       entradas_aplicacion: `(momento, sesion_id, aplicacion, actor_id, resultado) VALUES (now(), 'x', 'nc', ${PERSONA}, 'entrada')`,
       accesos_sesion: "(momento, evento, motivo) VALUES (now(), 'rechazo', 'desconocida')",
     }),
@@ -126,6 +128,18 @@ describe("el rol que atiende y la auditoría, que es de solo añadir", () => {
       await expect(sql.raw(orden).execute(rol), orden).rejects.toMatchObject({ code: "42501" });
     }
     expect(await filas()).toEqual(despues);
+  });
+
+  it("auditoria_personas_access: tampoco la cambia, borra ni vacía quien es dueño", async () => {
+    const tabla = "lanzadera.auditoria_personas_access";
+    const ejecutar = (orden: string) => conBd((db) => sql.raw(orden).execute(db));
+    await ejecutar(`INSERT INTO ${tabla} (momento, actor_id, accion, id_access, detalle)
+      VALUES (now(), ${PERSONA}, 'x', -1, '{}')`);
+    const antes = (await ejecutar(`SELECT * FROM ${tabla} ORDER BY id`)).rows;
+    for (const orden of ["UPDATE % SET accion = 'otra'", "DELETE FROM %", "TRUNCATE %"]) {
+      await expect(ejecutar(orden.replace("%", tabla))).rejects.toThrow("solo admite inserciones");
+    }
+    expect((await ejecutar(`SELECT * FROM ${tabla} ORDER BY id`)).rows).toEqual(antes);
   });
 
   it("fuera de su esquema tiene solo lo que autoriza el fichero de la base común", async () => {
