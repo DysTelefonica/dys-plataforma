@@ -63,15 +63,40 @@ async function aplicacionesAbiertas(
   return porSuplantacion;
 }
 
+/** El resultado está en `auditoria_resultados` o, si la anotó una versión anterior, en la propia fila. */
+const RESULTADO = sql<number | null>`coalesce(r.resultado, a.resultado)`;
+
+/** Las escrituras anotadas, una fila por petición, con su respuesta si consta. */
+const escrituras = (db: Kysely<Database>) =>
+  db
+    .selectFrom("auditoria as a")
+    .leftJoin("auditoria_resultados as r", (j) =>
+      j.onRef("r.auditoria_id", "=", "a.id").on("r.resultado", "is not", null),
+    )
+    .where(sql<boolean>`a.detalle @> '{"escritura": true}'::jsonb`);
+
 async function escriturasHechas(db: Kysely<Database>, id: number): Promise<number> {
-  const { total } = await db
-    .selectFrom("auditoria")
+  const { total } = await escrituras(db)
     .select((eb) => eb.fn.countAll<string>().as("total"))
-    .where("suplantacion_id", "=", id)
-    .where("resultado", "<", 400)
-    .where(sql<boolean>`detalle @> '{"escritura": true}'::jsonb`)
+    .where("a.suplantacion_id", "=", id)
+    .where(RESULTADO, "<", 400)
     .executeTakeFirstOrThrow();
   return Number(total);
+}
+
+/** Escrituras de cada suplantación que empezaron y de las que no consta la respuesta. */
+async function escriturasSinResultado(
+  db: Kysely<Database>,
+  ids: number[],
+): Promise<Map<number | null, number>> {
+  if (ids.length === 0) return new Map();
+  const filas = await escrituras(db)
+    .select((eb) => ["a.suplantacion_id", eb.fn.countAll<string>().as("total")])
+    .where("a.suplantacion_id", "in", ids)
+    .where(RESULTADO, "is", null)
+    .groupBy("a.suplantacion_id")
+    .execute();
+  return new Map(filas.map((f) => [f.suplantacion_id, Number(f.total)]));
 }
 
 function segundosEntre(desde: Date, hasta: Date): number {
@@ -180,16 +205,17 @@ export function registrarSuplantacion(
     }
     const evento = { evento: "actuar", motivo: entrada.data.motivo };
     // El evento se anota en la misma transacción: si la auditoría falla, no se pasa a «actuar».
+    const momento = ahora();
     const actuando = await db.transaction().execute(async (trx) => {
       const { numUpdatedRows } = await trx
         .updateTable("suplantaciones")
-        .set({ modo_actuar_desde: ahora(), motivo_actuar: entrada.data.motivo })
+        .set({ modo_actuar_desde: momento, motivo_actuar: entrada.data.motivo })
         .where("id", "=", actual.id)
         .where("modo_actuar_desde", "is", null)
         .where("fin_real", "is", null)
         .executeTakeFirst();
       if (numUpdatedRows === 0n) return false;
-      await anotarEvento(trx, request.auditoria?.filaId, evento);
+      await anotarEvento(trx, request.auditoria?.filaId, momento, evento);
       return true;
     });
     if (!actuando) {
@@ -223,7 +249,7 @@ export function registrarSuplantacion(
         return undefined;
       }
       nota(request, EVENTO_SALIR);
-      const [abiertas, escrituras] = await Promise.all([
+      const [abiertas, hechas] = await Promise.all([
         aplicacionesAbiertas(db, [actual.id]),
         escriturasHechas(db, actual.id),
       ]);
@@ -236,7 +262,7 @@ export function registrarSuplantacion(
         fin: fin.toISOString(),
         duracionSegundos: segundosEntre(actual.inicio, fin),
         aplicacionesAbiertas: abiertas.get(actual.id) ?? [],
-        escrituras,
+        escrituras: hechas,
       };
     },
   );
@@ -250,10 +276,11 @@ export function registrarSuplantacion(
       .orderBy("s.id", "desc")
       .limit(LIMITE_HISTORIAL)
       .execute();
-    const abiertas = await aplicacionesAbiertas(
-      db,
-      filas.map((f) => f.id),
-    );
+    const ids = filas.map((f) => f.id);
+    const [abiertas, sinResultado] = await Promise.all([
+      aplicacionesAbiertas(db, ids),
+      escriturasSinResultado(db, ids),
+    ]);
     const momento = ahora();
     const primera = await db
       .selectFrom("entradas_aplicacion")
@@ -275,6 +302,7 @@ export function registrarSuplantacion(
         finalizadaPor: f.finalizada_por,
         enCurso: f.fin_real === null,
         aplicacionesAbiertas: abiertas.get(f.id) ?? [],
+        escriturasSinResultado: sinResultado.get(f.id) ?? 0,
       })),
     };
   });
