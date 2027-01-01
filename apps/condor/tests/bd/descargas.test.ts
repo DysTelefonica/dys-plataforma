@@ -169,6 +169,12 @@ it("si falla la primera lectura responde como si no se pudiera leer, sin cabecer
   expect(lineas.join("")).not.toContain("centinela");
 });
 
+it("un fichero vacío también se descarga", async () => {
+  await guardar("vacio.pdf", "");
+  const res = await pedir(await insertar("vacio.pdf"));
+  expect([res.statusCode, res.headers["content-length"], res.body]).toEqual([200, "0", ""]);
+});
+
 it("no pide al almacén los nombres de dispositivo, pero sí los que se les parecen", async () => {
   const pedidos: string[] = [];
   const leer = async (nombre: string) => {
