@@ -1,18 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  type ChangeEvent,
-  type DragEvent,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { MAX_BYTES_ADJUNTO, sanearNombreLocalAdjunto } from "../../shared/fase3";
+import { type ChangeEvent, type DragEvent, useEffect, useId, useState } from "react";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
-import { ErrorApi, subirAdjunto } from "../api";
 import { Icon } from "../Icon";
+import { ESTADOS, MAX_MB, RetenerSubida, useAdjuntosElegidos } from "./AdjuntosElegidos";
 
 type Props = {
   abierto: boolean;
@@ -23,8 +14,6 @@ type Props = {
   onCerrar: () => void;
   onExito: (mensaje: string) => void;
 };
-
-const MAX_MB = Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024));
 
 function formatearTamano(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -44,28 +33,16 @@ export function ModalSubirAdjunto({
 }: Props) {
   const queryClient = useQueryClient();
   const idInput = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const [archivo, setArchivo] = useState<File | null>(null);
-  const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const { elegidos, rechazos, pendientes, anadir, quitar, vaciar, subir } =
+    useAdjuntosElegidos(adjuntosExistentes);
   const [arrastrando, setArrastrando] = useState(false);
   const [confirmarActuar, setConfirmarActuar] = useState(false);
 
   const modoActuar = me.suplantacion?.modo === "actuar";
 
-  const nombresExistentes = useMemo(() => {
-    const conjunto = new Set<string>();
-    for (const adj of adjuntosExistentes) {
-      const nombre = adj.nombreLocal?.trim().toLowerCase();
-      if (nombre) conjunto.add(nombre);
-    }
-    return conjunto;
-  }, [adjuntosExistentes]);
-
   const mutacion = useMutation({
-    mutationFn: ({ fichero, confirmado }: { fichero: File; confirmado: boolean }) =>
-      subirAdjunto(idTipo, idRegistro, fichero, confirmado),
-    onSuccess: async () => {
+    mutationFn: (confirmado: boolean) => subir(idTipo, idRegistro, confirmado),
+    onSuccess: async ({ subidos, fallidos }) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["registro-ficha", idTipo, idRegistro] }),
         queryClient.invalidateQueries({ queryKey: ["registro-resumen", idTipo, idRegistro] }),
@@ -73,8 +50,13 @@ export function ModalSubirAdjunto({
         queryClient.invalidateQueries({ queryKey: ["relaciones"] }),
         queryClient.invalidateQueries({ queryKey: ["relaciones-detalle"] }),
       ]);
+      if (fallidos > 0) return;
       onCerrar();
-      onExito("Documento adjunto subido correctamente.");
+      onExito(
+        subidos === 1
+          ? "Documento adjunto subido correctamente."
+          : `Se han subido ${subidos} documentos adjuntos.`,
+      );
     },
   });
 
@@ -83,8 +65,7 @@ export function ModalSubirAdjunto({
   useEffect(() => {
     if (!abierto) {
       reset();
-      setArchivo(null);
-      setErrorLocal(null);
+      vaciar();
       setArrastrando(false);
       setConfirmarActuar(false);
       return;
@@ -95,40 +76,12 @@ export function ModalSubirAdjunto({
     };
     window.addEventListener("keydown", alTecla);
     return () => window.removeEventListener("keydown", alTecla);
-  }, [abierto, isPending, onCerrar, reset]);
+  }, [abierto, isPending, onCerrar, reset, vaciar]);
 
   if (!abierto) return null;
 
-  const seleccionarArchivo = (candidato: File | null) => {
-    mutacion.reset();
-    if (!candidato) {
-      setArchivo(null);
-      setErrorLocal(null);
-      return;
-    }
-    if (candidato.size === 0) {
-      setArchivo(null);
-      setErrorLocal("El archivo seleccionado está vacío.");
-      return;
-    }
-    if (candidato.size > MAX_BYTES_ADJUNTO) {
-      setArchivo(null);
-      setErrorLocal(`El archivo supera el tamaño máximo permitido de ${MAX_MB} MB.`);
-      return;
-    }
-    const saneado = sanearNombreLocalAdjunto(candidato.name);
-    if (!saneado.ok) {
-      setArchivo(null);
-      setErrorLocal(saneado.error);
-      return;
-    }
-    setErrorLocal(null);
-    setArchivo(candidato);
-  };
-
   const alCambiarInput = (evento: ChangeEvent<HTMLInputElement>) => {
-    const elegido = evento.target.files?.[0] ?? null;
-    seleccionarArchivo(elegido);
+    anadir(evento.target.files);
     // Reset input value so picking the same file again after clearing fires onChange.
     evento.target.value = "";
   };
@@ -146,20 +99,12 @@ export function ModalSubirAdjunto({
   const alSoltar = (evento: DragEvent<HTMLLabelElement>) => {
     evento.preventDefault();
     setArrastrando(false);
-    if (mutacion.isPending) return;
-    const elegido = evento.dataTransfer.files?.[0] ?? null;
-    seleccionarArchivo(elegido);
+    if (!mutacion.isPending) anadir(evento.dataTransfer.files);
   };
 
-  const nombreSaneado = archivo ? sanearNombreLocalAdjunto(archivo.name) : null;
-  const esDuplicado =
-    nombreSaneado?.ok === true && nombresExistentes.has(nombreSaneado.nombre.toLowerCase());
-
-  const errorServidorTexto = mutacion.error
-    ? mutacion.error instanceof ErrorApi
-      ? (mutacion.error.texto ?? "No se ha podido subir el documento adjunto. Inténtelo de nuevo.")
-      : "No se ha podido conectar con el servidor. Inténtelo de nuevo."
-    : null;
+  let textoSubir = "Subir adjunto";
+  if (isPending) textoSubir = "Subiendo…";
+  else if (pendientes.length > 1) textoSubir = `Subir ${pendientes.length} adjuntos`;
 
   return (
     <div
@@ -197,10 +142,11 @@ export function ModalSubirAdjunto({
         </div>
 
         <div className="modal-cuerpo-eliminar">
+          {isPending && <RetenerSubida />}
           <input
-            ref={inputRef}
             id={idInput}
             type="file"
+            multiple
             className="sr-only"
             onChange={alCambiarInput}
             disabled={mutacion.isPending}
@@ -214,56 +160,44 @@ export function ModalSubirAdjunto({
           >
             <Icon nombre="upload" tam="lg" />
             <span className="zona-soltar-texto">
-              Arrastre un archivo aquí o selecciónelo desde su equipo.
+              Arrastre archivos aquí o selecciónelos desde su equipo.
             </span>
             <span className="btn btn-compacto">
               <Icon nombre="paperclip" tam="sm" />
-              <span>Seleccionar archivo</span>
+              <span>Seleccionar archivos</span>
             </span>
           </label>
 
-          {archivo && (
-            <div className="archivo-seleccionado">
-              <div className="archivo-seleccionado-datos">
-                <Icon nombre="file" tam="sm" />
-                <div>
-                  <p className="archivo-seleccionado-nombre">{archivo.name}</p>
-                  <p className="item-meta">{formatearTamano(archivo.size)}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn-icono-sutil"
-                onClick={() => {
-                  seleccionarArchivo(null);
-                  if (inputRef.current) inputRef.current.value = "";
-                }}
-                disabled={mutacion.isPending}
-                aria-label="Quitar archivo seleccionado"
-              >
-                <Icon nombre="x" tam="sm" />
-              </button>
-            </div>
-          )}
-
-          {esDuplicado && !errorServidorTexto && (
-            <p className="note amb" role="status">
-              Ya existe un archivo adjunto con el mismo nombre en este registro. Si continúa, el
-              servidor rechazará la subida para evitar duplicados.
-            </p>
-          )}
-
-          {errorLocal && (
-            <p className="note red" role="alert">
-              {errorLocal}
-            </p>
-          )}
-
-          {errorServidorTexto && (
-            <p className="note red" role="alert">
-              {errorServidorTexto}
-            </p>
-          )}
+          <ul className="ficha-lista" aria-live="polite" aria-label="Archivos elegidos">
+            {elegidos.map(({ clave, archivo, estado, motivo }) => {
+              const error = rechazos.get(clave) ?? motivo;
+              return (
+                <li key={clave} className="archivo-seleccionado">
+                  <div className="archivo-seleccionado-datos" aria-atomic="true">
+                    <Icon nombre="file" tam="sm" />
+                    <div>
+                      <p className="archivo-seleccionado-nombre">{archivo.name}</p>
+                      <p className="item-meta">
+                        {formatearTamano(archivo.size)} · {ESTADOS[error ? "fallido" : estado]}
+                      </p>
+                      {error && <p className="campo-error">{error}</p>}
+                    </div>
+                  </div>
+                  {estado !== "subido" && (
+                    <button
+                      type="button"
+                      className="btn-icono-sutil"
+                      onClick={() => quitar(clave)}
+                      disabled={isPending}
+                      aria-label={`Quitar ${archivo.name}`}
+                    >
+                      <Icon nombre="x" tam="sm" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
 
           {modoActuar && (
             <div className="confirmacion-actuar">
@@ -275,7 +209,9 @@ export function ModalSubirAdjunto({
                   disabled={mutacion.isPending}
                 />
                 <span>
-                  Confirmo que deseo adjuntar este archivo actuando en nombre de <b>{me.nombre}</b>
+                  Confirmo que deseo adjuntar{" "}
+                  {elegidos.length > 1 ? "estos archivos" : "este archivo"} actuando en nombre de{" "}
+                  <b>{me.nombre}</b>
                 </span>
               </label>
             </div>
@@ -289,19 +225,16 @@ export function ModalSubirAdjunto({
             onClick={onCerrar}
             disabled={mutacion.isPending}
           >
-            Cancelar
+            {elegidos.some((e) => e.estado === "subido") ? "Cerrar" : "Cancelar"}
           </button>
           <button
             type="button"
             className="btn pri btn-compacto"
-            disabled={!archivo || mutacion.isPending || (modoActuar && !confirmarActuar)}
-            onClick={() => {
-              if (!archivo) return;
-              mutacion.mutate({ fichero: archivo, confirmado: modoActuar && confirmarActuar });
-            }}
+            disabled={pendientes.length === 0 || isPending || (modoActuar && !confirmarActuar)}
+            onClick={() => mutacion.mutate(modoActuar && confirmarActuar)}
           >
             <Icon nombre="upload" tam="sm" />
-            <span>{mutacion.isPending ? "Subiendo…" : "Subir adjunto"}</span>
+            <span>{textoSubir}</span>
           </button>
         </div>
       </div>
