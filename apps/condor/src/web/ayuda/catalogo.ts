@@ -340,7 +340,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     revisado: {
       "src/web/registros/PaginaRegistro.tsx": "1c76216fc2f1",
       "src/web/registros/FiltrosRegistro.tsx": "21c3fbb922da",
-      "src/web/registros/TablaRegistro.tsx": "dcd95c407a23",
+      "src/web/registros/TablaRegistro.tsx": "770b6eb35863",
       "src/web/registros/DetalleRegistro.tsx": "a21de1e69735",
     },
   },

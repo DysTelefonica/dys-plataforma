@@ -45,7 +45,12 @@ export function TablaRegistro<Fila extends Linea>(props: Props<Fila>) {
         {filas.map((fila) => (
           <tr key={fila.id}>
             <th scope="row" data-l="Fecha y hora">
-              <button type="button" aria-haspopup="dialog" onClick={() => abrir(fila)}>
+              <button
+                type="button"
+                className="reg-abrir"
+                aria-haspopup="dialog"
+                onClick={() => abrir(fila)}
+              >
                 {fechaYHora(fila.fecha)}
                 <span className="sr">, ver el detalle</span>
               </button>
