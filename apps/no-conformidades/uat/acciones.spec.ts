@@ -325,7 +325,8 @@ test(titulo("AC07"), async ({ page: p, abrirConBase }) => {
     for (const nombre of [ACCIONES, "Notas", "Documentos"]) {
       await pestana(p, nombre).click();
       await expect(panel(p).getByText(textos)).toBeVisible();
-      await expect(cambiar).toHaveCount(0);
+      // En una vinculada, solo añadir un documento a la tarea de la original.
+      await expect(cambiar).toHaveCount(quien === "vinculada" && nombre === ACCIONES ? 1 : 0);
     }
     await pestana(p, ACCIONES).click();
     await captura(p, "AC07", `-${quien}`);

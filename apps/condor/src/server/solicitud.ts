@@ -14,12 +14,12 @@ export const DESARROLLO_TECNICO = 3;
 export const MODIFICACION = 4;
 export const RECHAZADA = 9;
 
-/** Suppliers of the expediente with that role. The same one can have both roles. */
-const suministradores = (papel: "contratistaprincipal" | "subcontratista") =>
+/** Suppliers of the expediente `e` with that role. The same one can have both roles. */
+export const suministradores = (papel: "contratistaprincipal" | "subcontratista") =>
   sql`ARRAY(SELECT coalesce(nullif(su.nemotecnico, ''), su.nombre)
     FROM expedientes_legacy.tbexpedientessuministradores es
     JOIN expedientes_legacy.tbsuministradores su ON su.idsuministrador = es.idsuministrador
-    WHERE es.idexpediente = s.idexpediente AND lower(${sql.ref(`es.${papel}`)}) = 'sí'
+    WHERE es.idexpediente = e.idexpediente AND lower(${sql.ref(`es.${papel}`)}) = 'sí'
       AND coalesce(nullif(su.nemotecnico, ''), su.nombre) <> ''
     ORDER BY es.idexpedientesuministrador)`;
 

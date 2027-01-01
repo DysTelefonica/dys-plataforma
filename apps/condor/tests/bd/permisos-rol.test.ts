@@ -60,6 +60,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   });
   expect(expedientes.statusCode, expedientes.body).toBe(200);
   expect(expedientes.json().total).toBe(1);
+  for (const headers of [deCalidad, { [CABECERA_PASE]: pase }]) {
+    const ficha = await app.inject({ url: "/api/expedientes/412", headers });
+    expect(ficha.statusCode, ficha.body).toBe(200);
+  }
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -125,7 +129,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbvalidacionrevision":
       "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp fechafincontrato fechainiciocontrato idexpediente idresponsablecalidad nemotecnico pecal",
+      "codexp codexplargo codigoactividad fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico pecal titulo",
     "SELECT expedientes_legacy.tbexpedientesracs": "idexpediente idrac",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":

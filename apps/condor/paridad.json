@@ -141,7 +141,7 @@
         "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pruebas": ["servidor"] },
         "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pruebas": ["servidor"] },
         "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pruebas": ["servidor"] },
-        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pendiente": 445 }
+        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor"] }
       }
     },
     "CON-020": {

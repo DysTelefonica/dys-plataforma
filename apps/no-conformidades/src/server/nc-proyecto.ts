@@ -137,17 +137,19 @@ async function buscar(db: Kysely<Database>, c: ConsultaNc): Promise<PaginaNc> {
       SELECT (count(*) FILTER (WHERE ${enEstado}))::int AS total, count(*)::int AS todas
       FROM ${desde} WHERE ${donde}`.execute(db),
     // La original de una vinculada: modListaNCProyecto.bas:138-153. El estado y el cierre que se ven son los de ella,
-    // salvo si la vinculada está borrada (modNCVinculada.bas:70); se filtra y se ordena por los propios (G:1061).
+    // salvo si la vinculada está borrada (modNCVinculada.bas:70); se filtra y se ordena por los propios (G:1061). Si la
+    // borrada es la original, el que tendría sin borrar.
     sql<PaginaNc["items"][number]>`
       SELECT n.idnoconformidad AS id, n.codigonoconformidad AS codigo,
         coalesce(n.descripcion, '') AS descripcion, ${TEXTO_EXPEDIENTE} AS expediente,
-        visto.estado, ${dia(sql`n.fechaapertura`)} AS apertura,
+        CASE WHEN n.borrado <> 0 THEN calculo.estado ELSE visto.estado END AS estado,
+        ${dia(sql`n.fechaapertura`)} AS apertura,
         ${dia(sql`visto.fechacierre`)} AS cierre,
         CASE WHEN n.idncasociada IS NOT NULL THEN
           coalesce(nullif(n.codigonoconformidadasociada, ''), o.codigonoconformidad)
         END AS "vinculadaCon"
       FROM ${desde} ${CON_FUENTE}
-      JOIN (SELECT * FROM ${calculoProyecto(hoy)}) visto
+      JOIN (SELECT * FROM ${calculoProyecto(hoy, true)}) visto
         ON visto.id = CASE WHEN n.borrado <> 0 THEN n.idnoconformidad ELSE f.idnoconformidad END
       WHERE ${donde} AND ${enEstado}
       ORDER BY ${ordenar(c)}

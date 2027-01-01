@@ -114,8 +114,17 @@ export const fichaNcSchema = z.object({
   id,
   codigo: texto,
   estado,
-  /** Solo en una vinculada: la original, con su propio estado. */
-  original: z.object({ id, codigo: texto, estado }).nullable(),
+  /** Solo en una vinculada: la original, con su estado; si está borrada, el que tendría si no lo estuviera. */
+  original: z
+    .object({
+      id,
+      codigo: texto,
+      estado,
+      borrada: z.boolean().optional(),
+      /** Ella también lo está de otra: sus tareas no se cambian ni admiten documentos. */
+      vinculada: z.boolean().optional(),
+    })
+    .nullable(),
   general: z.object({
     expediente: texto,
     juridica: texto,

@@ -164,6 +164,14 @@ export const perfilSchema = z.object({
 });
 export type Perfil = z.infer<typeof perfilSchema>;
 
+/** Los permisos guardados de una persona, solo para verlos, y lo que hace falta para decir qué significan. */
+export const permisosLecturaSchema = perfilSchema.pick({
+  administrador: true,
+  activado: true,
+  aplicaciones: true,
+});
+export type PermisosLectura = z.infer<typeof permisosLecturaSchema>;
+
 export const USUARIO_RED_MAX = 50;
 export const TEXTO_MAX = 255;
 
@@ -185,6 +193,18 @@ export type CampoDatos = keyof DatosEditables;
 export const cambioDatosSchema = z.strictObject({
   anterior: datosEditablesSchema,
   nuevo: datosEditablesSchema,
+});
+
+/** La fecha de baja y la de bloqueo («año-mes-día») que enseñó la confirmación de reactivar a la persona. */
+const bajaVistaSchema = z.strictObject({
+  fechaBaja: z.string().max(10),
+  fechaBloqueo: z.string().max(10).nullable(),
+});
+export type BajaVista = z.infer<typeof bajaVistaSchema>;
+
+/** Solo desde la sesión web: con un token no hay pantalla que enseñe la fecha a quien confirma. */
+export const cambioDatosEnSesionSchema = cambioDatosSchema.extend({
+  bajaVista: bajaVistaSchema.optional(),
 });
 
 /** Los campos con un mensaje propio, para mostrarlo junto a cada uno. */
