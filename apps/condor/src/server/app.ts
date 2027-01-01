@@ -23,6 +23,7 @@ import { registrarExpedientes } from "./expedientes.js";
 import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarPeticiones } from "./peticiones.js";
+import { registrarRequisitos } from "./requisitos.js";
 import { registrarSolicitud } from "./solicitud.js";
 import { registrarSolicitudes } from "./solicitudes.js";
 
@@ -159,6 +160,7 @@ export async function buildApp(
   registrarHistorial(app, db);
   registrarAdjuntos(app, db, almacen);
   registrarDatosSolicitud(app, db);
+  registrarRequisitos(app, db);
   registrarPeticiones(app, db, almacen);
   registrarExpedientes(app, db);
 

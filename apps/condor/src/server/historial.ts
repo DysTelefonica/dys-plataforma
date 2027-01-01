@@ -20,8 +20,8 @@ import {
 import { APROBADA, SIN_BD } from "./solicitudes.js";
 
 /** `tbestados` ids (`modEnumeradores.bas` at 26be0a2). */
-const VALIDACION = 5;
-const REVISION = 6;
+export const VALIDACION = 5;
+export const REVISION = 6;
 
 type Estado = {
   id: number;
