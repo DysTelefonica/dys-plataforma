@@ -13,6 +13,7 @@ import {
   login,
   MARTA,
   ponerPersona,
+  urlDelRol,
 } from "./helpers.js";
 
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
@@ -20,7 +21,12 @@ const LIMITE = { timeout: 30_000 };
 
 function enlaceAdmin(variables: Record<string, string | undefined> = {}) {
   return spawnSync(process.execPath, ["--import", "tsx", "src/server/enlace-admin.ts"], {
-    env: { ...process.env, LANZADERA_ADMIN_EMAIL: MARTA.toUpperCase(), ...variables },
+    env: {
+      ...process.env,
+      DATABASE_URL: urlDelRol(),
+      LANZADERA_ADMIN_EMAIL: MARTA.toUpperCase(),
+      ...variables,
+    },
     encoding: "utf8",
   });
 }
