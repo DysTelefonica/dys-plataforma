@@ -50,7 +50,7 @@ afterEach(async () => {
   await bd.cerrar();
 });
 
-type Metodo = "GET" | "PATCH" | "POST";
+type Metodo = "GET" | "PATCH" | "POST" | "PUT";
 
 const pedir = async (
   persona: Record<string, unknown>,
@@ -99,6 +99,13 @@ const ESCRITURAS: [Metodo, string, object, number, string][] = [
     SIN_AUTORIZACION_PROYECTO,
   ],
   ["POST", "/api/gestiones/1/riesgos", RIESGO, 201, ERROR_SIN_PERMISO_RIESGO],
+  [
+    "PUT",
+    "/api/gestiones/1/riesgos/5",
+    { ...RIESGO, causaRaiz: "Otra causa" },
+    200,
+    ERROR_SIN_PERMISO_RIESGO,
+  ],
 ];
 
 const quitarResponsables = () =>
