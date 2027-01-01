@@ -90,8 +90,10 @@ const AVISOS_SUPLANTANDO = "No puede gestionar los avisos de otra persona mientr
 export const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 const CONFIRMACION_SIN_ACTUAR =
   "X-Confirmar-Actuar solo vale mientras está actuando como otra persona.";
-const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
-const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
+/** Las que abren una sesión. */
+const RUTAS_DE_ENTRADA = new Set(["/api/auth/login", "/api/auth/contrasena-caducada"]);
+const LOGIN_SUPLANTANDO = "Salga de la suplantación antes de iniciar sesión.";
+const FALTA_CONFIRMACION = "Confirme la acción: falta la cabecera X-Confirmar-Actuar.";
 
 const bajoApi = (ruta: string) => ruta === "/api" || ruta.startsWith("/api/");
 
@@ -382,7 +384,7 @@ export function registrarControlSuplantacion(app: FastifyInstance, deps: AuthDep
       ip: ipDe(request),
       detalle: { modo: s.modo },
     };
-    if (request.method === "POST" && request.routeOptions.url === "/api/auth/login") {
+    if (request.method === "POST" && RUTAS_DE_ENTRADA.has(request.routeOptions.url ?? "")) {
       return reply.code(409).send({ error: LOGIN_SUPLANTANDO });
     }
     if (METODOS_SEGUROS.has(request.method)) return;

@@ -5,6 +5,7 @@ import {
   caso,
   conAcceso,
   conOtraInstalacion,
+  iniciar,
   modificarFila,
   paginaConSesion,
   sesionAdmin,
@@ -40,6 +41,8 @@ caso("UAT-109", async ({ browser }) => {
 
   await conOtraInstalacion({ CONTRASENA_CADUCA_DIAS: "90" }, async (url) => {
     const { pagina: ficha } = await paginaConSesion(browser, admin(), "/admin/personas", url);
+    // Abierta antes de caducar: sigue valiendo después.
+    const { pagina: perfil } = await paginaConSesion(browser, p, "/perfil", url);
     for (const [estado, hace, suya, ajena] of [
       [
         "con-plazo",
@@ -58,8 +61,16 @@ caso("UAT-109", async ({ browser }) => {
     ] as const) {
       fijadaHace(hace);
       if (estado === "exenta") modificarFila(p.email, "passwordnuncacaduca = -1");
-      // Entra también con la contraseña ya caducada.
-      const { pagina: perfil, contexto } = await paginaConSesion(browser, p, "/perfil", url);
+      if (estado === "vencida") {
+        // No es un fallo de contraseña: no gasta ningún intento.
+        const otra = await (await browser.newContext({ baseURL: url })).newPage();
+        await otra.goto("/");
+        expect((await iniciar(otra, p.email, p.password)).status()).toBe(401);
+        await expect(otra.getByRole("alert")).toHaveText(
+          "Su contraseña de la Lanzadera web ha caducado. Elija una nueva para continuar.",
+        );
+        await otra.context().close();
+      }
       for (const [ancho, alto] of [
         [1280, 900],
         [390, 844],
@@ -81,7 +92,6 @@ caso("UAT-109", async ({ browser }) => {
           await captura(pagina, `UAT-109-${estado}-${donde}-${ancho}`);
         }
       }
-      await contexto.close();
     }
   });
 

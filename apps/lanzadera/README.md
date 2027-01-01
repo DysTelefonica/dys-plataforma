@@ -107,7 +107,9 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 ## Caducidad de la contraseña
 
-`CONTRASENA_CADUCA_DIAS`: cuántos días vale la contraseña de la web desde la última vez que se fijó (en las cuentas que ya existían, desde la migración `0015`), en días naturales de Madrid; el último todavía vale. Vacía o sin definir, no caduca. Admite de 30 a 365: cualquier otro valor impide arrancar. Se aplica al reiniciar y al arrancar el registro dice el plazo (`contrasena.plazo`, INFO). Con ella, la ficha y «Mi perfil» enseñan los días que faltan, salvo a quien no está activado; por ahora no impide entrar. No afecta a la contraseña de Access ni a quien tiene marcada «Contraseña: nunca caduca».
+`CONTRASENA_CADUCA_DIAS`: cuántos días vale la contraseña de la web desde la última vez que se fijó (en las cuentas que ya existían, desde la migración `0015`), en días naturales de Madrid; el último todavía vale. Vacía o sin definir, no caduca. Admite de 30 a 365: cualquier otro valor impide arrancar. Se aplica al reiniciar y al arrancar el registro dice el plazo (`contrasena.plazo`, INFO). Con ella, la ficha y «Mi perfil» enseñan los días que faltan, salvo a quien no está activado. No afecta a la contraseña de Access ni a quien tiene marcada «Contraseña: nunca caduca».
+
+Caducada, `POST /api/auth/login` con la contraseña correcta responde 401 con `codigo: "contrasena_caducada"`, sin abrir sesión. `POST /api/auth/contrasena-caducada`, con `email`, `actual` y `nueva`, la cambia y abre la sesión; responde 204. Comparte con el inicio de sesión los límites por dirección, el bloqueo y la cuenta de fallos, y si la contraseña no ha caducado responde 409 sin cambiar nada. Cierra las demás sesiones y cancela los enlaces sin usar, pero no retira los tokens. Las sesiones abiertas y los tokens siguen valiendo cuando la contraseña caduca.
 
 ## Registro de personas
 
@@ -121,7 +123,7 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 ## Tokens personales
 
-Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
+Una persona crea, ve y retira sus tokens en «Mi cuenta · Tokens»; quien administra ve además los de todas. Un token se crea con un nombre, una caducidad (30, 90 o 365 días) y los permisos que se elijan, y pide la contraseña. Su valor se enseña una sola vez: la base guarda solo su SHA-256 y los cuatro primeros caracteres. Se retiran solos al cambiar la contraseña (también con un enlace de acceso, pero no al elegir otra porque ha caducado) y al desactivar a la persona desde la web. Con «Ver como» o «Actuar como» no se gestionan.
 
 Un token se usa con `Authorization: Bearer dys_…`, siempre a la dirección de la Lanzadera, también para las aplicaciones (véase «Usarlos»). **Hoy solo lo admite el tablero** (`/desarrollo/`): con un token, la Lanzadera solo abre `GET /api/token/yo`, y las demás aplicaciones, ninguna.
 

@@ -631,7 +631,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-109",
     titulo: "Cuántos días le quedan a la contraseña de la web",
     criterio:
-      "DADA una instalación con CONTRASENA_CADUCA_DIAS=90, CUANDO se abren la ficha de una persona y su «Mi perfil», ENTONCES las dos dicen los días que faltan, que caduca hoy el último día, cuántos hace que caducó o que nunca caduca si está exenta, de usted en «Mi perfil» y de «esta persona» en la ficha, y la persona sigue entrando aunque haya caducado; en una instalación sin plazo no se dice nada; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+      "DADA una instalación con CONTRASENA_CADUCA_DIAS=90, CUANDO se abren la ficha de una persona y su «Mi perfil», ENTONCES las dos dicen los días que faltan, que caduca hoy el último día, cuántos hace que caducó o que nunca caduca si está exenta, de usted en «Mi perfil» y de «esta persona» en la ficha, y la sesión que ya tenía abierta no se corta al caducar, pero al iniciar otra se le dice que ha caducado; en una instalación sin plazo no se dice nada; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
   },
   {
     id: "UAT-108",

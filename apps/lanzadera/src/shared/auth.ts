@@ -9,6 +9,15 @@ export const loginSchema = z.object({
 
 export type Login = z.infer<typeof loginSchema>;
 
+/**
+ * Cuerpo del 401 al iniciar sesión con la contraseña correcta, pero caducada. Con 401, una página anterior, que no conoce
+ * el código, enseña igualmente el texto.
+ */
+export const CONTRASENA_CADUCADA = {
+  codigo: "contrasena_caducada",
+  error: "Su contraseña de la Lanzadera web ha caducado. Elija una nueva para continuar.",
+} as const;
+
 /** Lo que la página de acceso necesita saber antes de que nadie entre: público y sin datos de nadie. */
 export const opcionesSchema = z.object({ enlacePorCorreo: z.boolean() });
 export type Opciones = z.infer<typeof opcionesSchema>;

@@ -89,8 +89,8 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "65e7a2323a4e",
-      "src/server/auth.ts": "955b51882c95",
-      "src/server/sesiones.ts": "19e59ae53d2c",
+      "src/server/auth.ts": "de7a3a931cfd",
+      "src/server/sesiones.ts": "1850f391e2b5",
     },
   },
   {
@@ -251,7 +251,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     contenido: [
       "Los datos se muestran bloqueados para que no se puedan editar: «Nombre», «Correo electrónico», «Matrícula», «Teléfono», «Móvil», «Usuario de red», «Administrador global», «Activado», «Contraseña: nunca caduca», las fechas de alta, de baja y de bloqueo, y «Responsable». Lo que no tiene valor sale como «Sin datos». Si necesita corregir algo, pídalo a quien administra la Lanzadera.",
-      "Si la instalación tiene un plazo para las contraseñas, «Caducidad de la contraseña» dice cuántos días faltan para que caduque la de la Lanzadera web, o cuántos hace que caducó. Cuenta desde la última vez que la cambió y el último día todavía vale. Por ahora es solo un aviso: caducada, se puede seguir usando. Es distinta de la contraseña de la Lanzadera anterior.",
+      "Si la instalación tiene un plazo para las contraseñas, «Caducidad de la contraseña» dice cuántos días faltan para que caduque la de la Lanzadera web, o cuántos hace que caducó. Cuenta desde la última vez que la cambió y el último día todavía vale. Una contraseña caducada ya no sirve para iniciar sesión: hay que elegir otra. Las sesiones abiertas no se cortan. Es distinta de la contraseña de la Lanzadera anterior.",
       "«Permisos por aplicación» lista cada aplicación con el nombre de sus permisos o «Sin permisos». Si es administrador global lo indica, porque ve todas las aplicaciones tenga o no permisos guardados en ellas. Si no se puede cargar, la pantalla dice el motivo o, si no lo conoce, «No se ha podido cargar el perfil.»; recargue la página.",
       "Con «Ver como», la persona administradora ve aquí el perfil de la persona vista.",
     ],
@@ -281,7 +281,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/CambiarContrasena.tsx": "e4722d38a332",
       "src/web/Cabecera.tsx": "9cb10c72feed",
-      "src/server/contrasena.ts": "d99d8e29b95f",
+      "src/server/contrasena.ts": "825e03ec13ca",
     },
   },
   {
@@ -303,7 +303,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     contenido: [
       "Un token es como una llave: quien lo tenga puede hacer en su nombre lo que usted haya elegido. No lo envíe por correo ni lo comparta. Nunca puede hacer más que usted: si pierde un permiso, el token también. Tampoco puede crear otros tokens, cambiar contraseñas ni actuar como otra persona.",
       "Puede tener hasta 10 tokens a la vez. La lista dice qué puede hacer cada uno, cuándo se usó por última vez y cuándo caduca, y avisa cuando le quedan 30 días o menos. Los que han caducado o se han retirado dejan de salir.",
-      "Al cambiar su contraseña se retiran todos sus tokens: tendrá que crearlos de nuevo. También se retiran si se desactiva su cuenta.",
+      "Al cambiar su contraseña se retiran todos sus tokens, salvo si la cambia porque ha caducado: tendrá que crearlos de nuevo. También se retiran si se desactiva su cuenta.",
       "«Tokens» solo sale en el menú de las personas que los tienen activados. Las opciones marcadas «Todavía no» no se pueden elegir. Quien administra la Lanzadera puede ver los de todas las personas, nunca su valor, y retirarlos.",
     ],
     revisado: {
@@ -331,7 +331,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/SesionCaducada.tsx": "c11b132c1d9b",
       "src/web/sesion-caducada.ts": "fafc136d1f61",
-      "src/server/sesiones.ts": "19e59ae53d2c",
+      "src/server/sesiones.ts": "1850f391e2b5",
     },
   },
   {
@@ -425,7 +425,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global», «Activado» y «Contraseña: nunca caduca». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar. El nombre, la matrícula y el usuario de red son obligatorios: si alguno estaba sin valor, hay que indicarlo para guardar cualquier cambio. Para solo desactivar a la persona no se exigen la matrícula ni el usuario de red.",
       "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
       "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Si una persona tiene fecha de baja, también se reactiva poniendo «Activado» en «Sí»: la confirmación enseña esa fecha y avisa de que volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones. Al confirmar, la fecha de baja se quita y queda registrada. Reactivar no cambia la contraseña ni los permisos. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
-      "«Contraseña: nunca caduca» vale para las dos Lanzaderas, la web y la anterior. Si está marcada, la contraseña no caduca en ninguna. Sin marcar, la de la web solo caduca si la instalación tiene un plazo: entonces la ficha enseña «Caducidad de la contraseña», con los días que faltan o que han pasado. Por ahora es solo un aviso: caducada, se puede seguir usando. Si al guardar se le dice que la pantalla está desactualizada, no se ha guardado nada: recargue la página y repita el cambio.",
+      "«Contraseña: nunca caduca» vale para las dos Lanzaderas, la web y la anterior. Si está marcada, la contraseña no caduca en ninguna. Sin marcar, la de la web solo caduca si la instalación tiene un plazo: entonces la ficha enseña «Caducidad de la contraseña», con los días que faltan o que han pasado. Una contraseña caducada ya no sirve para iniciar sesión: hay que elegir otra. Las sesiones abiertas no se cortan. Si al guardar se le dice que la pantalla está desactualizada, no se ha guardado nada: recargue la página y repita el cambio.",
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {

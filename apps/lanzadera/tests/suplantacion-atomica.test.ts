@@ -161,7 +161,7 @@ describe("2. rechazos previos al manejador con la auditoría caída", () => {
     const res = await app.inject({ method: "PUT", url: "/api/pruebas/cargo", headers });
     expect(res.statusCode).toBe(428);
     expect(res.json()).toEqual({
-      error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+      error: "Confirme la acción: falta la cabecera X-Confirmar-Actuar.",
     });
   });
 });

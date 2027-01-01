@@ -87,7 +87,7 @@ it("cambia la contraseña, cierra las demás sesiones de la persona y deja abier
       actor_id: id,
       sujeto_id: id,
       momento: ahora,
-      detalle: { sesionesCerradas: 1, enlacesCancelados: 0 },
+      detalle: { motivo: "propia", sesionesCerradas: 1, enlacesCancelados: 0 },
     },
   ]);
   const texto = JSON.stringify(filas);
@@ -124,7 +124,11 @@ it("cancela el enlace pendiente de la persona, no el de otra, y anota cuántos",
     (await cambiar({ actual: contrasenaDe(LUCIA), nueva: contrasenaNueva() })).statusCode,
   ).toBe(204);
   const fila = (await auditoria()).at(-1);
-  expect(fila?.detalle).toEqual({ sesionesCerradas: 0, enlacesCancelados: 1 });
+  expect(fila?.detalle).toEqual({
+    motivo: "propia",
+    sesionesCerradas: 0,
+    enlacesCancelados: 1,
+  });
   expect(JSON.stringify(fila)).not.toContain(suyo);
   expect(await usarEnlace(suyo)).toBe(400);
   expect(await usarEnlace(ajeno)).toBe(204);

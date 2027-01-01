@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { expressionBuilder, type Kysely } from "kysely";
+import { expressionBuilder, type Kysely, type Transaction } from "kysely";
 import { CABECERA_DE_FONDO } from "../shared/sesion.js";
 import type { Database, SesionesTable } from "./db.js";
 
@@ -28,8 +28,52 @@ export type Sesion = {
 };
 
 /**
- * Crea la sesión en BD y la deja en una cookie firmada con el identificador opaco. En la misma transacción anota la
- * entrada en la auditoría y retira las sesiones caducadas de cualquiera, anotando cuándo caducó cada una.
+ * Crea la sesión y anota la entrada en la transacción de quien llama. Devuelve cómo dejarla en una cookie firmada con el
+ * identificador opaco: solo se llama con la transacción ya confirmada.
+ */
+export async function abrirSesion(
+  trx: Transaction<Database>,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  usuarioId: number,
+  ahora: Date,
+  plazos: PlazosSesion,
+  cookieSegura = false,
+): Promise<() => void> {
+  const token = randomBytes(32).toString("base64url");
+  const expiraEn = new Date(ahora.getTime() + plazos.maximoMs);
+  const id = hashId(token);
+  await trx
+    .insertInto("sesiones")
+    .values({ id, usuario_id: usuarioId, expira_en: expiraEn, ultima_actividad: ahora })
+    .execute();
+  await trx
+    .insertInto("accesos_sesion")
+    .values({
+      momento: ahora,
+      evento: "entrada",
+      motivo: null,
+      usuario_id: usuarioId,
+      sesion_id: id,
+      ip: request.ip,
+    })
+    .execute();
+  return () => {
+    reply.setCookie(COOKIE, token, {
+      httpOnly: true,
+      sameSite: "lax",
+      // En producción se exige `Secure` salvo opt-out; fuera de ella, `protocol` respeta X-Forwarded-Proto con trustProxy.
+      secure: cookieSegura || request.protocol === "https",
+      path: "/",
+      expires: expiraEn,
+      signed: true,
+    });
+  };
+}
+
+/**
+ * Abre la sesión y deja su cookie. En la misma transacción retira las sesiones caducadas de cualquiera, anotando cuándo
+ * caducó cada una.
  */
 export async function iniciarSesion(
   db: Kysely<Database>,
@@ -40,10 +84,7 @@ export async function iniciarSesion(
   plazos: PlazosSesion,
   cookieSegura = false,
 ): Promise<void> {
-  const token = randomBytes(32).toString("base64url");
-  const expiraEn = new Date(ahora.getTime() + plazos.maximoMs);
-  const id = hashId(token);
-  await db.transaction().execute(async (trx) => {
+  const darCookie = await db.transaction().execute(async (trx) => {
     const caducadas = await trx
       .deleteFrom("sesiones")
       .where((eb) =>
@@ -54,43 +95,26 @@ export async function iniciarSesion(
       )
       .returning(["id", "usuario_id", "expira_en", "ultima_actividad"])
       .execute();
-    await trx
-      .insertInto("sesiones")
-      .values({ id, usuario_id: usuarioId, expira_en: expiraEn, ultima_actividad: ahora })
-      .execute();
-    await trx
-      .insertInto("accesos_sesion")
-      .values([
-        ...caducadas.map((s) => ({
-          momento: new Date(
-            Math.min(s.expira_en.getTime(), s.ultima_actividad.getTime() + plazos.inactividadMs),
-          ),
-          evento: "caducidad" as const,
-          motivo: null,
-          usuario_id: s.usuario_id,
-          sesion_id: s.id,
-          ip: null,
-        })),
-        {
-          momento: ahora,
-          evento: "entrada" as const,
-          motivo: null,
-          usuario_id: usuarioId,
-          sesion_id: id,
-          ip: request.ip,
-        },
-      ])
-      .execute();
+    if (caducadas.length > 0) {
+      await trx
+        .insertInto("accesos_sesion")
+        .values(
+          caducadas.map((s) => ({
+            momento: new Date(
+              Math.min(s.expira_en.getTime(), s.ultima_actividad.getTime() + plazos.inactividadMs),
+            ),
+            evento: "caducidad" as const,
+            motivo: null,
+            usuario_id: s.usuario_id,
+            sesion_id: s.id,
+            ip: null,
+          })),
+        )
+        .execute();
+    }
+    return abrirSesion(trx, request, reply, usuarioId, ahora, plazos, cookieSegura);
   });
-  reply.setCookie(COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    // En producción se exige `Secure` salvo opt-out; fuera de ella, `protocol` respeta X-Forwarded-Proto con trustProxy.
-    secure: cookieSegura || request.protocol === "https",
-    path: "/",
-    expires: expiraEn,
-    signed: true,
-  });
+  darCookie();
 }
 
 function tokenDe(request: FastifyRequest): string | null {

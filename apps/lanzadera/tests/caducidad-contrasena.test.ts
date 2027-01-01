@@ -82,6 +82,8 @@ describe("los días, en la ficha y en «Mi perfil»", () => {
     await limpiarSuplantaciones();
     await vaciarLegacy();
     app = await crearApp();
+    // Quien administra, en plazo: si no, no entraría.
+    await conBd((db) => db.updateTable("usuarios").set({ contrasena_desde: AHORA }).execute());
     await conBd((db) =>
       db
         .updateTable("usuarios")

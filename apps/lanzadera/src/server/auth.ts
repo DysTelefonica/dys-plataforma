@@ -1,9 +1,11 @@
 import { hash, verify } from "@node-rs/argon2";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely, Selectable, Transaction } from "kysely";
-import { loginSchema, type Me } from "../shared/auth.js";
+import { CONTRASENA_CADUCADA, loginSchema, type Me } from "../shared/auth.js";
 import { avisarBloqueoPorCorreo, type CorreoLanzadera } from "./aviso-bloqueo.js";
+import { diasHastaCaducar } from "./caducidad.js";
 import type { AccesosSesionTable, Database, UsuariosTable } from "./db.js";
+import { datosDeFila, filaDe } from "./edicion-personas.js";
 import { menuDe } from "./menu.js";
 import { fichaLegacyDe, personaLegacyDe } from "./permisos-legacy.js";
 import { cerrarSesion, iniciarSesion, type PlazosSesion } from "./sesiones.js";
@@ -225,6 +227,70 @@ export async function anotarFalloDeContrasena(
 export const avisarCuentaBloqueada = (request: FastifyRequest, usuarioId: number): void =>
   request.log.warn({ usuarioId }, "cuenta bloqueada por fallos de acceso desde varias direcciones");
 
+// Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
+const relleno = hash("relleno-sin-usuario");
+
+type Incorrecto = { tipo: "incorrecto"; cuentaBloqueada?: number };
+type Acceso =
+  | Incorrecto
+  | { tipo: "ok"; usuario: { id: number; email: string }; caducada: boolean };
+
+/**
+ * Comprueba el correo y la contraseña de quien todavía no tiene sesión: lo comparten iniciar sesión y cambiar una
+ * contraseña caducada. Deja la fila de la persona bloqueada, para que los intentos concurrentes se cuenten. Todos los
+ * rechazos son iguales y cuestan lo mismo: que ha caducado solo se sabe después de acertar la contraseña.
+ */
+export async function comprobarAcceso(
+  trx: Transaction<Database>,
+  { correo, contrasenaCaducaDias: plazoDias }: AuthDeps,
+  intento: Intento,
+  email: string,
+  password: string,
+): Promise<Acceso> {
+  // Todo rechazo escribe una fila, también el de un correo que no es de nadie: así tardan lo mismo. El límite por
+  // dirección, que responde antes de llegar aquí, acota cuántas puede provocar un desconocido.
+  const usuario = await trx
+    .selectFrom("usuarios")
+    .select(["id", "email", "password_hash", "fallos_login", "bloqueado_hasta", "contrasena_desde"])
+    .where("email", "=", email.toLowerCase())
+    .forUpdate()
+    .executeTakeFirst();
+  const rechazar = async (motivo: AccesosSesionTable["motivo"]): Promise<Incorrecto> => {
+    await verify(await relleno, password).catch(() => false);
+    await anotarRechazo(trx, intento, motivo, usuario?.id ?? null);
+    return { tipo: "incorrecto" };
+  };
+
+  if (!usuario) return rechazar("desconocida");
+  // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
+  // sin comprobar la contraseña ni tocar el contador.
+  if (cuentaBloqueada(usuario, intento)) return rechazar("bloqueo");
+  // Solo entra quien está activo en el legacy; si no, misma respuesta y mismo coste, sin tocar el contador.
+  if (!(await personaLegacyDe(trx, usuario.email))?.activa) return rechazar("no_activa");
+
+  if (!(await verify(usuario.password_hash, password).catch(() => false))) {
+    const bloquea = await anotarFalloDeContrasena(trx, usuario, intento, correo);
+    return { tipo: "incorrecto", cuentaBloqueada: bloquea ? usuario.id : undefined };
+  }
+  // Sin plazo no se consulta nada más.
+  const dias =
+    plazoDias === undefined
+      ? null
+      : diasHastaCaducar({
+          desde: usuario.contrasena_desde,
+          ahora: intento.momento,
+          plazoDias,
+          nuncaCaduca: datosDeFila(await filaDe(trx, usuario.email)).nuncaCaduca,
+        });
+  return { tipo: "ok", usuario, caducada: dias !== null && dias < 0 };
+}
+
+/** La respuesta de `comprobarAcceso` cuando no se entra, siempre la misma. */
+export function rechazarAcceso(request: FastifyRequest, reply: FastifyReply, r: Incorrecto) {
+  if (r.cuentaBloqueada !== undefined) avisarCuentaBloqueada(request, r.cuentaBloqueada);
+  return incorrecto(reply);
+}
+
 export function registrarAuth(
   app: FastifyInstance,
   deps: AuthDeps,
@@ -233,9 +299,7 @@ export function registrarAuth(
   bloqueo: BloqueoPorDireccion,
   conTokens: ReadonlySet<number>,
 ): void {
-  const { db, ahora, plazos, correo } = deps;
-  // Hash de relleno, calculado al arrancar: verificarlo cuando el correo no existe iguala el tiempo de respuesta.
-  const relleno = hash("relleno-sin-usuario");
+  const { db, ahora, plazos } = deps;
 
   app.post("/api/auth/login", async (request, reply) => {
     // El intento se reserva como fallo ANTES de esperar a Argon2, para que una ráfaga concurrente
@@ -247,65 +311,28 @@ export function registrarAuth(
     const { email, password } = entrada.data;
     const ahoraMs = ahora();
 
-    // La fila se bloquea durante la comprobación para que los intentos concurrentes se cuenten.
+    const intento = { ip: request.ip, momento: ahoraMs, bloqueo };
     const resultado = await db.transaction().execute(async (trx) => {
-      // Todo rechazo escribe una fila, también el de un correo que no es de nadie: así tardan lo mismo. El límite por
-      // dirección, que responde antes de llegar aquí, acota cuántas puede provocar un desconocido.
-      const intento = { ip: request.ip, momento: ahoraMs, bloqueo };
-      const usuario = await trx
-        .selectFrom("usuarios")
-        .select(["id", "email", "password_hash", "fallos_login", "bloqueado_hasta"])
-        .where("email", "=", email.toLowerCase())
-        .forUpdate()
-        .executeTakeFirst();
-
-      if (!usuario) {
-        await verify(await relleno, password).catch(() => false);
-        await anotarRechazo(trx, intento, "desconocida", null);
-        return { tipo: "incorrecto" } as const;
-      }
-      // Bloqueada: misma respuesta que una contraseña incorrecta (no revela que la cuenta existe),
-      // sin comprobar la contraseña ni tocar el contador.
-      if (cuentaBloqueada(usuario, intento)) {
-        await verify(await relleno, password).catch(() => false);
-        await anotarRechazo(trx, intento, "bloqueo", usuario.id);
-        return { tipo: "incorrecto" } as const;
-      }
-
-      // Solo entra quien está activo en el legacy; si no, misma respuesta y mismo coste, sin tocar el contador.
-      if (!(await personaLegacyDe(trx, usuario.email))?.activa) {
-        await verify(await relleno, password).catch(() => false);
-        await anotarRechazo(trx, intento, "no_activa", usuario.id);
-        return { tipo: "incorrecto" } as const;
-      }
-
-      const acierto = await verify(usuario.password_hash, password).catch(() => false);
-      if (acierto) {
-        bloqueo.olvidar(usuario.id, request.ip);
-        await trx
-          .updateTable("usuarios")
-          .set({ fallos_login: 0, bloqueado_hasta: null })
-          .where("id", "=", usuario.id)
-          .execute();
-        return { tipo: "ok", usuarioId: usuario.id } as const;
-      }
-
-      const bloquea = await anotarFalloDeContrasena(trx, usuario, intento, correo);
-      return { tipo: "incorrecto", cuentaBloqueada: bloquea ? usuario.id : undefined } as const;
+      const acceso = await comprobarAcceso(trx, deps, intento, email, password);
+      // Caducada no es una entrada: no se escribe nada.
+      if (acceso.tipo === "incorrecto" || acceso.caducada) return acceso;
+      bloqueo.olvidar(acceso.usuario.id, request.ip);
+      await trx
+        .updateTable("usuarios")
+        .set({ fallos_login: 0, bloqueado_hasta: null })
+        .where("id", "=", acceso.usuario.id)
+        .execute();
+      return acceso;
     });
 
-    if (resultado.tipo === "incorrecto") {
-      if ("cuentaBloqueada" in resultado && resultado.cuentaBloqueada !== undefined) {
-        avisarCuentaBloqueada(request, resultado.cuentaBloqueada);
-      }
-      return incorrecto(reply);
-    }
+    if (resultado.tipo === "incorrecto") return rechazarAcceso(request, reply, resultado);
     limite.devolver(request.ip);
+    if (resultado.caducada) return reply.code(401).send(CONTRASENA_CADUCADA);
     await iniciarSesion(
       db,
       request,
       reply,
-      resultado.usuarioId,
+      resultado.usuario.id,
       ahoraMs,
       plazos,
       Boolean(deps.cookieSegura),
