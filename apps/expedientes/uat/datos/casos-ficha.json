@@ -67,7 +67,7 @@
       "Pulsa «Editar», escribe «Cambio UAT actuando como Tramitadora» en Observaciones y pulsa «Registrar».",
       "Cuando termines, pulsa «Salir» en el aviso superior."
     ],
-    "esperado": "El cuadro de confirmación dice «Podrás hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
+    "esperado": "El cuadro de confirmación dice «Podrá hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
     "ref": "AGENTS.md «Identidad» (auditoría de ambas identidades) · tests/registrar.test.ts ««Actuar como» sin confirmar da 428; confirmando, escribe y registra al sujeto» · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto»"
   },
   {

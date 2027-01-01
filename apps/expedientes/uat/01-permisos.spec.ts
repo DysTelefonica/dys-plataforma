@@ -156,7 +156,7 @@ test(titulo("U04"), async ({ page }) => {
   await page.getByRole("button", { name: "Actuar como Tramitadora" }).click();
   const dialogo = page.getByRole("dialog");
   await expect(dialogo).toContainText(
-    "Podrás hacer cambios en su nombre. Necesitamos un segundo motivo.",
+    "Podrá hacer cambios en su nombre. Necesitamos un segundo motivo.",
   );
   await expect(dialogo).toContainText("hecho por Administradora 01 actuando como Tramitadora 01");
   await dialogo.getByLabel("Motivo para actuar").fill("Cambio UAT actuando como Tramitadora");

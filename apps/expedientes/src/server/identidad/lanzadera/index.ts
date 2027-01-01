@@ -40,11 +40,11 @@ export class PaseNoAtendido extends Error {
     super(message);
   }
 }
-const SIN_ACCESO = "No tienes acceso a Expedientes. Pídelo a quien administra la Lanzadera.";
+const SIN_ACCESO = "No tiene acceso a Expedientes. Pídalo a quien administra la Lanzadera.";
 const CONFLICTO =
-  "Tus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avisa a quien administra la aplicación.";
+  "Sus datos de la Lanzadera chocan con los de otra cuenta de Expedientes. Avise a quien administra la aplicación.";
 const FUERA_DE_RANGO =
-  "Expedientes no puede usar tu cuenta de la Lanzadera. Avisa a quien la administra.";
+  "Expedientes no puede usar su cuenta de la Lanzadera. Avise a quien la administra.";
 
 /**
  * Los permisos del pase como perfil de la web. El Access solo mira si la persona es administradora para

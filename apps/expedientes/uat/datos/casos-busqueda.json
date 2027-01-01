@@ -670,7 +670,7 @@
       "Con sesión de Administradora en modo «Ver como Tramitadora», invoca los mismos tres endpoints y PUT /api/preferencias/mostrar-estado.",
       "Ejecuta las pruebas de permisos y sin usuarioRed en tests/cambiar-tipo.test.ts, tests/e2e.test.ts, tests/eliminar.test.ts y tests/mostrar-estado.test.ts."
     ],
-    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
+    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Su usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
     "ref": "src/server/cambiar-tipo.ts · src/server/e2e.ts · src/server/eliminar.ts · src/server/mostrar-estado.ts · tests/mostrar-estado.test.ts"
   },
   {
