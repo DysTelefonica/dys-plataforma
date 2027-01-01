@@ -25,7 +25,7 @@ export function DialogoSalida({ salida, onCerrar }: { salida: Salida; onCerrar: 
   return (
     <Dialogo
       icono="check"
-      titulo={resumen ? `Has salido de la vista de ${primero}` : "Sesión terminada"}
+      titulo={resumen ? `Ha salido de la vista de ${primero}` : "Sesión terminada"}
       descripcion={
         resumen
           ? "La sesión ha terminado y queda en la auditoría."

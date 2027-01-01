@@ -6,7 +6,7 @@ import type { Database } from "./db.js";
 /** Los dos valores que el legacy guarda en `MostrarEstado` (Text(2)). */
 const VALOR = { si: "Sí", no: "No" } as const;
 const SIN_USUARIO_RED =
-  "Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».";
+  "Su usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».";
 
 /**
  * Preferencia «Mostrar estado» por persona, en `TbConfMostrarEstado`, como el legacy

@@ -228,7 +228,7 @@
       "Mira la entrada «Gestor E2E» del menú lateral.",
       "Abre (dirección del entorno)/e2e."
     ],
-    "esperado": "La entrada del menú aparece desactivada con «Solo personas tramitadoras» y /e2e muestra «Solo para personas tramitadoras. Esta página no está disponible con tu perfil.», sin lista ni cola.",
+    "esperado": "La entrada del menú aparece desactivada con «Solo personas tramitadoras» y /e2e muestra «Solo para personas tramitadoras. Esta página no está disponible con su perfil.», sin lista ni cola.",
     "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:203 (EsAdministrador) · src/web/Sidebar.tsx · src/web/SinAcceso.tsx"
   },
   {
