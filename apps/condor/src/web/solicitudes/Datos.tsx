@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import type { DatosSolicitud, Pestana } from "../../shared/datos-solicitud";
 import { Campos } from "./campos";
+import { camposCdca } from "./camposCdca";
 import { camposPc } from "./camposPc";
 import { o } from "./formato";
 
@@ -22,20 +23,12 @@ const DESTINOS: Record<string, (i: number) => number> = {
   End: () => PESTANAS.length - 1,
 };
 
-/** `frmDatosPC` and `frmDatosPCSUB` at 26be0a2, read only. Those of CD_CA and CD_CA_SUB are still missing. */
+/** `frmDatosPC`, `frmDatosPCSUB`, `frmDatosCDCA` and `frmDatosCDCASUB` at 26be0a2, read only. */
 export function Datos({ datos }: { datos: DatosSolicitud }) {
   const [activa, setActiva] = useState(datos.pestanaInicial);
   const id = useId();
-
-  if (datos.tipo !== "PC" && datos.tipo !== "PC_SUB") {
-    return (
-      <p className="sub">
-        Los datos específicos de este tipo de solicitud todavía no están disponibles en esta
-        aplicación.
-      </p>
-    );
-  }
-  const campos = camposPc(datos);
+  const campos =
+    datos.tipo === "PC" || datos.tipo === "PC_SUB" ? camposPc(datos) : camposCdca(datos);
 
   const alPulsar = (e: KeyboardEvent, i: number) => {
     const destino = PESTANAS[DESTINOS[e.key]?.(i) ?? -1];

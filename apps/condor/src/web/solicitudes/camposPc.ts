@@ -1,12 +1,8 @@
 import type { DatosPc } from "../../shared/datos-pc";
 import type { Pestana } from "../../shared/datos-solicitud";
-import { type Campo, casillas, grupo, opcion } from "./campos";
+import { type Campo, CLASIFICACION, casillas, DECISION, grupo, opcion, VARIACION } from "./campos";
 import { o } from "./formato";
 
-/** Options, with the words of the Access. */
-const VARIACION = ["Aumentará", "Disminuirá", "No Variará"];
-const CLASIFICACION = ["Mayor", "Menor"];
-const DECISION = ["Aprobado", "No aprobado"];
 const MATERIAL = ["Material ya entregado", "Material por entregar"];
 
 /** Fields of `subfrmDatosPC_*` and `subfrmDatosPCSUB_*` (26be0a2), in the order of each form. */

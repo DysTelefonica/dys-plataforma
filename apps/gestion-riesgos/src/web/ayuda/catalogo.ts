@@ -176,7 +176,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     contenido: [
       "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura. Si se trata de la última edición del proyecto, Calidad o un administrador pueden reabrirla para devolverla al estado activo y restaurar las fechas de cierre de sus acciones.",
       "La marca «¿Es última publicación?» solo puede modificarla un Técnico responsable del expediente mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
-      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado, retirado o en modo cierre.",
+      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel. La edición comprueba únicamente sus evidencias obligatorias, y cada plan necesita al menos una acción, salvo que el riesgo esté aceptado o retirado.",
+      "Un riesgo aparece incompleto si le faltan datos generales o prioridad, si alguno de sus planes no tiene acciones, si está pendiente de retipificar o si Calidad tiene pendiente o ha rechazado su aceptación o su retirada. Un riesgo aceptado solo necesita prioridad; uno retirado con el visto bueno de Calidad no necesita nada más.",
+      "Además, todo riesgo de valoración media o inferior necesita un plan de mitigación sin finalizar. Si es alto o muy alto, necesita acciones abiertas en un plan de mitigación y un plan de contingencia sin finalizar; si está materializado, necesita acciones abiertas en ambos tipos de plan. En modo cierre no se exigen los planes, sus acciones ni la prioridad.",
       "Con perfil Técnico puede consultar el árbol de cualquier proyecto. Si no es responsable del expediente, la cabecera indica «Activa · Solo lectura» y no se ofrecen acciones de modificación.",
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas. En modo «Actuar como» puede utilizar las que correspondan a esa persona y se le pedirá confirmación antes de guardar cada cambio.",
     ],
@@ -353,9 +355,10 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Calidad y los administradores pueden modificar cualquier gestión y sus datos principales. Disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
       "Una persona administradora puede entrar desde la Lanzadera como otra persona. Con «Ver como» solo consulta: no puede guardar ningún cambio.",
       "Con «Actuar como» puede guardar cambios en nombre de esa persona. Antes de cada uno, la aplicación le pide que lo confirme: si pulsa «Cancelar», no se guarda nada y conserva lo que haya escrito. Queda registrado quién ha hecho el cambio y en nombre de quién.",
+      "Si ve bajo la cabecera «Entorno de pruebas: los datos no son reales.», está en una instalación de pruebas: lo que consulte o cambie en ella no afecta a los datos reales.",
     ],
     revisado: {
-      "src/web/App.tsx": "16762146675c",
+      "src/web/App.tsx": "0b6e1b28dbbd",
       "src/web/ConfirmarActuar.tsx": "aed895270b1c",
     },
   },

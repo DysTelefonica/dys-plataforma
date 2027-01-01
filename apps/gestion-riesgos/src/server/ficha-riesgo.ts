@@ -16,10 +16,13 @@ import {
   esRiesgoRetirado,
   esSi,
   evaluarPublicabilidadPlan,
-  evaluarPublicabilidadRiesgo,
   fechaHoraIso,
   fechaIso,
 } from "./publicabilidad.js";
+import {
+  cargarCodigosConPlanAsociadoInvalido,
+  evaluarPublicabilidadRiesgo,
+} from "./publicabilidad-riesgo.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -183,7 +186,7 @@ async function cargarFichaRiesgo(
   const idsPm = planesPm.map((p) => p.idmitigacion);
   const idsPc = planesPc.map((p) => p.idcontingencia);
 
-  const [accionesPm, accionesPc] = await Promise.all([
+  const [accionesPm, accionesPc, codigosConPlanInvalido] = await Promise.all([
     idsPm.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
@@ -202,6 +205,7 @@ async function cargarFichaRiesgo(
           .orderBy("idaccioncontingencia", "asc")
           .execute()
       : Promise.resolve([]),
+    cargarCodigosConPlanAsociadoInvalido(db, idProyecto),
   ]);
 
   const idsAccPm = accionesPm.map((a) => a.idaccionmitigacion);
@@ -248,11 +252,17 @@ async function cargarFichaRiesgo(
     riesgo.fechaaprobacionretiroporcalidad == null &&
     riesgo.fecharechazoretiroporcalidad == null;
   const pubRiesgo = evaluarPublicabilidadRiesgo({
-    publicada,
-    retirado,
-    hayErrorEnRiesgo: esSi(riesgo.hayerrorenriesgo),
-    impactoGlobal: riesgo.impactoglobal,
-    valoracion: riesgo.valoracion,
+    edicionActiva: !publicada && ediciones[0]?.idedicion === edicionRiesgo.idedicion,
+    esUltimaEdicion: edicionRiesgo.propuestaesultimaedicion === -1,
+    requiereBiblioteca: esSi(proyecto.requiereriesgodebiblioteca),
+    riesgo,
+    planesMitigacion: planesPm.map((p) =>
+      accionesPm.filter((a) => a.idmitigacion === p.idmitigacion),
+    ),
+    planesContingencia: planesPc.map((p) =>
+      accionesPc.filter((a) => a.idcontingencia === p.idcontingencia),
+    ),
+    planAsociadoInvalido: codigosConPlanInvalido.has(riesgo.codigoriesgo),
   });
 
   const hoyIso = new Date().toISOString().slice(0, 10);
@@ -434,7 +444,7 @@ async function cargarFichaRiesgo(
         retirado,
         retiradoSinVisar,
         incompleto: pubRiesgo.incompleto,
-        motivoIncompleto: pubRiesgo.motivo,
+        motivoIncompleto: pubRiesgo.motivos.join(" ") || null,
       },
       planes,
       materializaciones: materializacionesRows.map((m) => ({
