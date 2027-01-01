@@ -123,12 +123,12 @@ export function registrarSuplantacion(
     const entrada = iniciarSuplantacionSchema.safeParse(request.body);
     if (!entrada.success) {
       return reply.code(400).send({
-        error: "Indica un motivo de al menos 10 caracteres y una duración de 15, 30 o 60 minutos.",
+        error: "Indique un motivo de al menos 10 caracteres y una duración de 15, 30 o 60 minutos.",
       });
     }
     const { sujetoId, motivo, minutos } = entrada.data;
     if (sujetoId === identidad.actorId) {
-      return reply.code(403).send({ error: "No puedes ver como tu propio usuario." });
+      return reply.code(403).send({ error: "No puede ver como su propio usuario." });
     }
     const sujeto = await db
       .selectFrom("usuarios")
@@ -201,7 +201,7 @@ export function registrarSuplantacion(
     if (!actual) return reply.code(409).send(NO_HAY);
     const entrada = actuarSchema.safeParse(request.body);
     if (!entrada.success) {
-      return reply.code(400).send({ error: "Indica un motivo de al menos 10 caracteres." });
+      return reply.code(400).send({ error: "Indique un motivo de al menos 10 caracteres." });
     }
     const evento = { evento: "actuar", motivo: entrada.data.motivo };
     // El evento se anota en la misma transacción: si la auditoría falla, no se pasa a «actuar».
@@ -219,7 +219,7 @@ export function registrarSuplantacion(
       return true;
     });
     if (!actuando) {
-      return reply.code(409).send({ error: "Ya estás actuando como esta persona." });
+      return reply.code(409).send({ error: "Ya está actuando como esta persona." });
     }
     nota(request, evento);
     const fila = await cargarSuplantacion(db, actual.id);
