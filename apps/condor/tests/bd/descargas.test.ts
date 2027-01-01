@@ -92,14 +92,6 @@ async function esperarError(ruta: string, estado: number, error: string, servido
   expect([res.statusCode, res.json()], ruta).toEqual([estado, { error }]);
   expect(res.headers["content-disposition"]).toBeUndefined();
 }
-/** The download is noted when the stream closes, which can be after the response. */
-const auditorias = (cuantas: number) =>
-  vi.waitFor(() => {
-    const eventos = lineas.map((l) => JSON.parse(l)).filter((l) => l.event.category === "audit");
-    expect(eventos).toHaveLength(cuantas);
-    return eventos;
-  });
-
 it("[CON-014/descargar-adjunto] cualquier perfil lo recibe entero, siempre como descarga, y no se escribe nada", async () => {
   const nombre = "Informe año 2026; 'versión' (1) 50% #2.pdf";
   const contenido = Buffer.alloc(5_000_000, "datos inventados ");
@@ -211,8 +203,6 @@ it("rechaza sin abrirlo un nombre que no es el de un fichero, y un enlace", asyn
   const nombres = ["", ".", "..", "x\\..", "x/", "C:a.pdf", "a.pdf:b", "a\r\nb.pdf", 'a"b.pdf'];
   nombres.push("a.pdf.", "NUL", "con.pdf", "x\\lpt1.txt", "enlace");
   for (const nombre of nombres) await esperarError(await insertar(nombre), 404, SIN_FICHERO);
-  for (const { details } of await auditorias(nombres.length))
-    expect(details).toEqual({ solicitud: 1003, status_code: 404, causa: "clave-invalida" });
 });
 
 it("sin carpeta, o si no se puede leer, lo dice sin dar la ruta, y lo demás sigue funcionando", async () => {
@@ -232,7 +222,7 @@ it("sin carpeta, o si no se puede leer, lo dice sin dar la ruta, y lo demás sig
   expect(lineas.join("")).not.toContain("centinela");
 });
 
-it("envía el fichero según lo lee; si el cliente se va o falla la lectura, lo cierra y lo anota como fallido", async () => {
+it("envía el fichero según lo lee; si el cliente se va o falla la lectura, lo cierra", async () => {
   const ruta = await insertar("centinela.pdf");
   let flujo = new Readable();
   const leer = async () => ({ flujo, bytes: 1e12 });
@@ -249,47 +239,20 @@ it("envía el fichero según lo lee; si el cliente se va o falla la lectura, lo 
     return lector;
   };
   await (await empezar()).cancel();
-  await auditorias(1);
-  expect(flujo.destroyed).toBe(true);
+  await vi.waitFor(() => expect(flujo.destroyed).toBe(true));
   const lector = await empezar();
   flujo.destroy(Object.assign(new Error("EIO, read 'centinela'"), { code: "EIO" }));
   await expect(lector.read()).rejects.toThrow();
-  const eventos = await auditorias(2);
-  expect(eventos.map((e) => [e.event.outcome, e.details.codigo])).toEqual([
-    ["failure", "ERR_STREAM_PREMATURE_CLOSE"],
-    ["failure", "EIO"],
-  ]);
   expect(lineas.join("")).not.toContain("centinela");
 });
 
-it("cada descarga, también las rechazadas, queda anotada solo con identificadores; viendo como otra persona, además en la base y antes de servirla", async () => {
+it("viendo como otra persona queda anotado antes de servirlo, y el nombre no llega al registro", async () => {
   await guardar("pc-0142-plano.pdf", "centinela");
   const headers = await cabeceras(TECNICO, { suplantacion: SUPLANTACION });
   const url = "/api/solicitudes/1001/adjuntos/2";
   expect((await app.inject({ url, headers })).body).toBe("centinela");
-  await auditorias(1);
   await pedir("solicitudes/1001/adjuntos/1");
   await pedir("peticiones/1/documento");
-  const eventos = await auditorias(3);
-  const user = { id: "900003" };
-  const fallida = { status_code: 404, causa: "no-existe" };
-  const evento = (type: string, id: string, outcome: string) => ({
-    event: { category: "audit", action: "documento.download", outcome },
-    resource: { type, id },
-  });
-  expect(eventos).toMatchObject([
-    {
-      ...evento("adjunto", "2", "success"),
-      user: { ...user, actor_id: "900001", impersonation_mode: "ver" },
-      details: { solicitud: 1001 },
-    },
-    {
-      ...evento("adjunto", "1", "failure"),
-      user,
-      details: { solicitud: 1001, ...fallida },
-    },
-    { ...evento("peticion", "1", "failure"), user, details: fallida },
-  ]);
   expect(lineas.join("")).not.toMatch(/pc-0142|original\.pdf|centinela|condor-descargas/);
   const filas = () => sql`SELECT actor_id, sujeto_id, ruta FROM condor.auditoria`.execute(bd.db);
   expect((await filas()).rows).toEqual([{ actor_id: 900001, sujeto_id: 900003, ruta: url }]);

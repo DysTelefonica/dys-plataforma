@@ -60,11 +60,8 @@ export function registrarAdjuntos(
       const { rows } = await sql<{ nombre: string }>`SELECT a.nombrearchivo AS nombre
         FROM condor_legacy.tbadjuntos a WHERE a.idadjunto = ${idAdjunto.data}
           AND a.idsolicitud = (SELECT s.idsolicitud ${desdeSolicitud(id.data)})`.execute(db);
-      return descargar(app, reply, almacen, {
-        recurso: { type: "adjunto", id: idAdjunto.data },
-        origen: { solicitud: id.data },
-        documento: rows[0] ?? { error: ADJUNTO_NO_ENCONTRADO },
-      });
+      if (!rows[0]) return reply.code(404).send({ error: ADJUNTO_NO_ENCONTRADO });
+      return descargar(reply, almacen, rows[0].nombre);
     },
   );
 }

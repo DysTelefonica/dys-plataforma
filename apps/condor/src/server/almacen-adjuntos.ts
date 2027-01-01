@@ -1,6 +1,5 @@
-import { finished } from "node:stream";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyReply } from "fastify";
 
 /** Read only: nothing here can write or delete. */
 export type AlmacenAdjuntos = Pick<PuertoAlmacenAnexos, "leer">;
@@ -27,54 +26,27 @@ async function leer(almacen: AlmacenAdjuntos, fichero: string) {
 const codificar = (nombre: string) =>
   encodeURIComponent(nombre).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 
-type Descarga = {
-  recurso: { type: "adjunto" | "peticion"; id: number };
-  /** Identifiers for the audit, never names. */
-  origen?: { solicitud: number };
-  /** As stored in the database, or why there is none. */
-  documento: { nombre: string } | { error: string };
-};
-
-/**
- * Sends a document of the only folder of Condor, `ANEXOS` (`Entorno.cls:316` at 26be0a2), always as a download. Every attempt
- * is audited once; a served one when its file closes, so a cut download counts as failed.
- */
+/** Sends a document of the only folder of Condor, `ANEXOS` (`Entorno.cls:316` at 26be0a2), always as a download. */
 export async function descargar(
-  { observability }: FastifyInstance,
   reply: FastifyReply,
   almacen: AlmacenAdjuntos | undefined,
-  { recurso, origen, documento }: Descarga,
+  nombreGuardado: string,
 ) {
-  const anotar = (fallo?: { status_code?: number; causa?: string; codigo?: string }) =>
-    observability.audit({
-      action: "documento.download",
-      outcome: fallo ? "failure" : "success",
-      resource: { type: recurso.type, id: String(recurso.id) },
-      message: fallo ? "Document download failed" : "Document downloaded",
-      details: { ...origen, ...fallo },
-    });
-  const rechazar = (status_code: 404 | 502 | 503, error: string, causa?: string) => {
-    anotar({ status_code, causa });
-    return reply.code(status_code).send({ error });
-  };
-  if ("error" in documento) return rechazar(404, documento.error);
-  if (!almacen) return rechazar(503, SIN_CARPETA);
-  const fichero = sinCarpetas(documento.nombre);
+  if (!almacen) return reply.code(503).send({ error: SIN_CARPETA });
+  const fichero = sinCarpetas(nombreGuardado);
   let leido: Awaited<ReturnType<AlmacenAdjuntos["leer"]>>;
   try {
     leido = await leer(almacen, fichero);
   } catch (error) {
     if (!(error instanceof ErrorAlmacenAnexos)) throw error;
-    const { causa } = error;
-    if (causa === "no-existe" || causa === "clave-invalida")
-      return rechazar(404, SIN_FICHERO, causa);
+    if (error.causa === "no-existe" || error.causa === "clave-invalida")
+      return reply.code(404).send({ error: SIN_FICHERO });
     // The log keeps the type and code of an error, not its message, which has the path.
     reply.log.error({ err: error }, "Document could not be read");
-    return causa === "raiz-inexistente"
-      ? rechazar(503, SIN_CARPETA, causa)
-      : rechazar(502, NO_LEIDO, causa);
+    return error.causa === "raiz-inexistente"
+      ? reply.code(503).send({ error: SIN_CARPETA })
+      : reply.code(502).send({ error: NO_LEIDO });
   }
-  finished(leido.flujo, (error) => anotar(error ? { codigo: error.code } : undefined));
   return reply
     .header("Content-Type", "application/octet-stream")
     .header("Content-Disposition", `attachment; filename*=UTF-8''${codificar(fichero)}`)

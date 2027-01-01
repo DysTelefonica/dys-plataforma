@@ -195,10 +195,8 @@ export function registrarPeticiones(
       if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       if (!db) return reply.code(503).send({ error: SIN_BD });
       const documento = await leerDocumento(db, id.data);
-      return descargar(app, reply, almacen, {
-        recurso: { type: "peticion", id: id.data },
-        documento,
-      });
+      if ("error" in documento) return reply.code(404).send(documento);
+      return descargar(reply, almacen, documento.nombre);
     },
   );
 }
