@@ -278,7 +278,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FI08",
     titulo: "Fallo de una parte de la ficha",
     criterio:
-      "Si falla el resumen, los requisitos o el historial, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
+      "Si falla el resumen, los requisitos, el historial o los adjuntos, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
   },
   {
     id: "FI09",
@@ -495,7 +495,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FP04",
     titulo: "Campos de la petición",
     criterio:
-      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento sin enlace, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
+      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
   },
   {
     id: "FP05",
@@ -655,5 +655,47 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Número de tareas pendientes en los dos temas, a 1366 y a 390",
     criterio:
       "Con 124 pendientes, el número se lee en los dos temas junto al nombre, sin desplazamiento horizontal.",
+  },
+  {
+    id: "AD01",
+    titulo: "Adjuntos de una solicitud con cada perfil",
+    criterio:
+      "Los tres perfiles ven nombre, tipo, etapa y descripción, del más reciente al más antiguo, con el recuento en el título. Una etapa guardada como número enseña su estado. Lo que falta dice «N/A», uno sin nombre no se descarga y, sin adjuntos, lo dice. Lo guardado sale como texto.",
+  },
+  {
+    id: "AD02",
+    titulo: "Descargar un adjunto con cada perfil",
+    criterio:
+      "El fichero llega entero y con su nombre, también con tildes, espacios y signos, y la ficha sigue abierta.",
+  },
+  {
+    id: "AD03",
+    titulo: "Descargar los documentos del historial y de la petición",
+    criterio:
+      "Se descargan el documento de un estado, el de un envío al RAC y el original de la petición, desde la petición y desde su solicitud. Donde no hay documento no se ofrece.",
+  },
+  {
+    id: "AD04",
+    titulo: "De la solicitud a su petición",
+    criterio:
+      "Con cada perfil, el número lleva a la petición de la que proviene, y atrás vuelve a la solicitud.",
+  },
+  {
+    id: "AD05",
+    titulo: "Descargas que fallan",
+    criterio:
+      "Si falta el fichero, el adjunto ya no existe, no se puede leer, no hay carpeta, no hay conexión o la sesión ha caducado, lo dice junto al documento con el texto del servidor, sin salir de la ficha ni guardar nada. Al volver a pulsar se descarga.",
+  },
+  {
+    id: "AD06",
+    titulo: "Descargar con el teclado",
+    criterio:
+      "Se llega con el tabulador y se descarga con Intro. Mientras tanto lo dice, conserva el foco y otra pulsación no lo pide dos veces.",
+  },
+  {
+    id: "AD07",
+    titulo: "Adjuntos en los dos temas y de 1366 a 390",
+    criterio:
+      "Con nombres largos y un aviso de error no hay desplazamiento horizontal en ningún tema. Donde no caben las columnas, cada adjunto es una ficha con el nombre de cada dato.",
   },
 ];

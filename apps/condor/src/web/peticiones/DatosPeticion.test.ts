@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router";
@@ -22,9 +23,13 @@ const PETICION: FichaPeticion = {
 const pintar = (cambios: Partial<FichaPeticion> = {}) =>
   renderToStaticMarkup(
     createElement(
-      MemoryRouter,
-      null,
-      createElement(DatosPeticion, { peticion: { ...PETICION, ...cambios } }),
+      QueryClientProvider,
+      { client: new QueryClient() },
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(DatosPeticion, { peticion: { ...PETICION, ...cambios } }),
+      ),
     ),
   );
 const campos = (html: string) =>
@@ -42,7 +47,7 @@ it("enseña los campos de la ficha del Access, con sus nombres y en su orden", (
     ["Sub-suministrador", "SUB-C"],
     ["Tipo de petición", "PC-SUB"],
     ["Resultado de la evaluación interna", "Aprobada"],
-    ["Documento original", "peticion-1-original.pdf"],
+    ["Documento original", "Descargar peticion-1-original.pdf"],
     ["ID Solicitud", "1003"],
   ]);
 });
@@ -67,7 +72,13 @@ it("lo que falta dice «N/A»; sin solicitud, «Pendiente», y sin nombre, el n�
     "N/A",
     "Pendiente",
   ]);
-  expect(vacia).not.toContain("<a ");
+  expect(vacia).not.toMatch(/<(a|button) /);
+});
+
+it("un documento con el nombre en blanco no se descarga", () => {
+  const html = pintar({ documento: { id: 1, nombre: " " } });
+  expect(campos(html)).toContainEqual(["Documento original", "N/A"]);
+  expect(html).not.toContain("<button ");
 });
 
 it("con varias cadenas, salen en una lista numerada", () => {
@@ -84,10 +95,11 @@ it.each([
   expect(campos(pintar({ tipo }))).toContainEqual(["Tipo de petición", texto]);
 });
 
-it("el único enlace es el de la solicitud vinculada: el documento todavía no se descarga", () => {
+it("el único enlace es el de la solicitud vinculada, y el único botón, el del documento", () => {
   const enlaces = [...pintar().matchAll(/<a [^>]*>/g)].map(([a]) => a);
   expect(enlaces).toHaveLength(1);
   expect(enlaces[0]).toContain('href="/solicitudes/1003"');
+  expect(pintar().match(/<button /g)).toHaveLength(1);
 });
 
 it.each([

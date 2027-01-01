@@ -99,6 +99,7 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
         PERSONA,
         "2",
       ],
+      ["Descargar el documento de VALIDACIÓN"],
       ["REVISIÓN Pasado", "35d 0m", "26/11/2026 09:00", "15/12/2026 09:00", PERSONA, "2"],
       ["FORMALIZACIÓN Pasado", "15d 0m", "15/12/2026 09:00", "30/12/2026 09:00", PERSONA, ""],
       ["APROBADA Actual", "0m", "", "", "", ""],
@@ -230,6 +231,7 @@ test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-009/historial-del-rac]`, as
         "Persona Prueba02",
         "Falta el ensayo (inventado).",
       ],
+      ["Descargar el documento de la vuelta 1"],
     ]);
     await expect(ficha(p)).toContainText("No hay rechazos de Calidad.");
     await envios(p).scrollIntoViewIfNeeded();

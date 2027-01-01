@@ -122,6 +122,10 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "cambios",
       "rac",
       "no conformidad",
+      "adjuntos",
+      "documentos",
+      "descargar",
+      "sub-suministrador",
       "enlace",
     ],
     capturas: [
@@ -135,7 +139,8 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "En la lista de solicitudes, pulse la fila que quiera ver. Con el teclado, sitúese en su código y pulse Intro.",
       "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
       "En «Datos específicos», pulse una pestaña para ver sus datos. Con el teclado, sitúese en la pestaña elegida y use las flechas, Inicio o Fin.",
-      "Pulse el título de «Datos específicos» o de una parte del historial para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
+      "Pulse el título de «Datos específicos», de una parte del historial o de «Adjuntos» para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
+      "En «Adjuntos», pulse el nombre de un documento para descargarlo. En «Estados y tiempos» y «Envíos al RAC», pulse «Descargar el documento» donde lo haya.",
       "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
     ],
     contenido: [
@@ -150,17 +155,22 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Estados y tiempos» enseña todos los estados en orden y dice si cada uno es «Pasado», «Actual» o «Futuro», y el tiempo que ha estado en él, sumando todas las veces. «No aplica» marca el final que no le corresponde: el rechazo o la aprobación. De los pasados enseña también cuándo empezó y terminó la última vez, quién lo cerró y las vueltas: los rechazos de Calidad en desarrollo técnico y modificación, y la última vuelta con el RAC en validación y revisión.",
       "«Rechazos de Calidad» los enseña todos, del más reciente al más antiguo, con su fecha, persona, motivo y comentarios. El título dice cuántos tienen cambios: pulse «Ver cambios» debajo de cada uno para ver cada dato antes y después, quién lo cambió y cuándo.",
       "«Envíos al RAC» enseña cada vuelta, de la última a la primera, con su resultado, sus fechas, la persona y los comentarios.",
+      "«Adjuntos» enseña los documentos de la solicitud, del más reciente al más antiguo, con su nombre, su tipo, su etapa y su descripción. El título dice cuántos hay. «Sin nombre» indica que no se guardó el nombre del fichero: ese no se puede descargar.",
+      "Los documentos no se abren en la página: se guardan en su equipo, como cualquier descarga del navegador. Si no se puede descargar uno, un aviso junto a él explica el motivo. Púlselo otra vez para volver a intentarlo.",
+      "Si la solicitud viene de una petición de sub-suministrador, lo dice al principio. Pulse el enlace para abrirla, o «Descargar el documento original» para guardar su documento.",
       "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
       "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
-      "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC.",
+      "La ficha es solo de consulta. Todavía no se pueden añadir, cambiar ni eliminar adjuntos.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "55f9eead3fdf",
+      "src/web/solicitudes/FichaSolicitud.tsx": "67ceef98d485",
       "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
       "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
       "src/web/solicitudes/Datos.tsx": "a495e5ddbe9c",
       "src/web/solicitudes/campos.tsx": "29b585c8adba",
-      "src/web/solicitudes/Historial.tsx": "5c00a57b1a21",
+      "src/web/solicitudes/Historial.tsx": "d46a6a31cc18",
+      "src/web/solicitudes/Adjuntos.tsx": "78c85538be96",
+      "src/web/Descargar.tsx": "6abc460aed24",
     },
   },
   {
@@ -224,6 +234,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "sub-suministrador",
       "cadena de contratacion",
       "documento original",
+      "descargar",
       "solicitud vinculada",
       "expediente",
       "pendiente",
@@ -239,6 +250,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     pasos: [
       "En la lista de peticiones, pulse la fila que quiera ver. Con el teclado, sitúese en su expediente y pulse Intro.",
       "Pulse el número de «ID Solicitud» para abrir la solicitud vinculada. Para volver a la petición, vuelva atrás.",
+      "Pulse el nombre de «Documento original» para descargarlo.",
       "Pulse «Ver expediente» para consultar los datos de su expediente.",
       "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
       "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
@@ -248,11 +260,13 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Cadena de contratación» enseña las empresas en orden, separadas por flechas, desde la primera hasta la del grupo. Si hay varias cadenas, salen en una lista numerada. «N/A» indica que falta el dato.",
       "«ID Solicitud» es el número interno de la solicitud de Condor vinculada. «Pendiente» indica que todavía no tiene ninguna.",
       "Si la petición no se abre porque falta su expediente, un aviso lo dice, aunque salga en la lista.",
-      "La ficha es solo de consulta. De «Documento original» enseña el nombre, pero todavía no se puede descargar. Tampoco se puede cambiar la petición, vincularla a una solicitud ni eliminarla.",
+      "El documento original se guarda en su equipo, como cualquier descarga del navegador. Si no se puede descargar, un aviso junto a él explica el motivo.",
+      "La ficha es solo de consulta. Todavía no se puede cambiar la petición ni su documento, vincularla a una solicitud ni eliminarla.",
     ],
     revisado: {
       "src/web/peticiones/FichaPeticion.tsx": "e188c16a9ef4",
-      "src/web/peticiones/DatosPeticion.tsx": "7b5879e83342",
+      "src/web/peticiones/DatosPeticion.tsx": "ebc6e7dfd702",
+      "src/web/Descargar.tsx": "6abc460aed24",
       "src/web/Campos.tsx": "9c41e31b0422",
     },
   },
@@ -401,6 +415,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Adjuntos y descargas",
+    resumen:
+      "Ya puede ver los adjuntos de una solicitud y descargar sus documentos, los del historial y el original de una petición.",
+  },
   {
     fecha: "2027-01",
     titulo: "Número de tareas pendientes",

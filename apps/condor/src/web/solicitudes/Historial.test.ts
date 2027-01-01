@@ -1,4 +1,5 @@
-import { createElement } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import type { EnvioRac, EstadoHistorial, RechazoCalidad } from "../../shared/historial";
@@ -12,6 +13,9 @@ const filas = (html: string) =>
     .map(([, fila = ""]) =>
       [...fila.matchAll(/<(?:th|td)[^>]*>(.*?)<\/(?:th|td)>/gs)].map(([, c = ""]) => texto(c)),
     );
+
+const conCliente = (parte: ReactElement) =>
+  renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, parte));
 
 const estado = (id: number, nombre: string, cambios: Partial<EstadoHistorial> = {}) => ({
   id,
@@ -45,7 +49,9 @@ const ESTADOS: EstadoHistorial[] = [
   estado(9, "Rechazado"),
 ];
 const estados = (actual: string | null | undefined, descripcionActual: string | null = null) =>
-  renderToStaticMarkup(createElement(Estados, { estados: ESTADOS, actual, descripcionActual }));
+  conCliente(
+    createElement(Estados, { idSolicitud: "1005", estados: ESTADOS, actual, descripcionActual }),
+  );
 
 it("cada estado dice con palabras si es pasado, actual o futuro, y cuánto duró", () => {
   const html = estados("MODIFICACIÓN", "La del resumen");
@@ -59,6 +65,7 @@ it("cada estado dice con palabras si es pasado, actual o futuro, y cuánto duró
       "Persona Prueba02",
       "2",
     ],
+    ["Descargar el documento de DESARROLLO"],
     ["MODIFICACIÓN ActualLa del resumen", "0m", "", "", "", ""],
     ["VALIDACIÓN FuturoSin visitar", "", "", "", "", ""],
     ["REVISIÓN Futuro", "1h 0m", "", "", "", ""],
@@ -81,7 +88,7 @@ it("sin saber el estado actual no llama futuro a ninguno", () => {
     const html = estados(actual);
     expect(html).not.toContain("Futuro");
     expect(html).not.toContain("aria-current");
-    expect(filas(html)[3]?.[0]).toBe("VALIDACIÓNSin visitar");
+    expect(filas(html)[4]?.[0]).toBe("VALIDACIÓNSin visitar");
   }
 });
 
@@ -176,14 +183,19 @@ it("cada envío al RAC lleva su vuelta, resultado, fechas, persona y comentarios
     resultado: "PENDIENTE",
     observaciones: null,
   };
-  const pintar = (envios: EnvioRac[]) => renderToStaticMarkup(createElement(EnviosRac, { envios }));
+  const pintar = (envios: EnvioRac[]) =>
+    conCliente(createElement(EnviosRac, { idSolicitud: "1005", envios }));
   const fechas = ["04/11/2026 09:00", "20/11/2026 09:30"];
-  expect(filas(pintar([envio, { ...envio, vuelta: 1, resultado: "APROBADO" }, pendiente]))).toEqual(
-    [
-      ["Vuelta 2", "Con comentarios", ...fechas, "Persona Prueba02", "Falta el ensayo"],
-      ["Vuelta 1", "Aprobado", ...fechas, "Persona Prueba02", "Falta el ensayo"],
-      ["Sin número", "Pendiente", "04/11/2026 09:00", "N/A", "N/A", "N/A"],
-    ],
-  );
+  expect(
+    filas(
+      pintar([envio, { ...envio, vuelta: 1, resultado: "APROBADO", idAdjunto: null }, pendiente]),
+    ),
+  ).toEqual([
+    ["Vuelta 2", "Con comentarios", ...fechas, "Persona Prueba02", "Falta el ensayo"],
+    ["Descargar el documento de la vuelta 2"],
+    ["Vuelta 1", "Aprobado", ...fechas, "Persona Prueba02", "Falta el ensayo"],
+    ["Sin número", "Pendiente", "04/11/2026 09:00", "N/A", "N/A", "N/A"],
+    ["Descargar el documento"],
+  ]);
   expect(texto(pintar([]))).toBe("No hay envíos al RAC.");
 });

@@ -186,14 +186,13 @@ test(`${titulo("FP04")} [CON-015/ficha-en-consulta]`, async ({
     "Sub-suministrador": "SUB-C",
     "Tipo de petición": "PC-SUB",
     "Resultado de la evaluación interna": "Aprobada",
-    "Documento original": "peticion-1-original.pdf",
+    "Documento original": "Descargar peticion-1-original.pdf",
     "ID Solicitud": "1003",
   };
   await ponerRaras(databaseUrl);
   try {
     await ponerCadenas(databaseUrl, false);
     expect(await abrirFicha(1)).toEqual(completa);
-    // Its name is not a link: there is nothing to open yet.
     await expect(ficha(p).getByRole("link")).toHaveText([
       "Cerrar la ficha",
       "1003",
@@ -206,6 +205,7 @@ test(`${titulo("FP04")} [CON-015/ficha-en-consulta]`, async ({
     await ponerCadenas(databaseUrl, true);
     await ponerDocumento("");
     expect((await abrirFicha(1))["Documento original"]).toBe("N/A");
+    await expect(ficha(p).getByRole("button")).toHaveCount(0);
     // Numbered: a long one can break into two lines.
     await expect(ficha(p).getByRole("list")).toHaveCSS("list-style-type", "decimal");
     await expect(ficha(p).getByRole("listitem")).toHaveText([

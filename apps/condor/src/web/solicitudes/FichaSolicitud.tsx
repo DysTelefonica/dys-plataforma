@@ -1,8 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useId, useRef } from "react";
 import { Link, type To } from "react-router";
-import { ErrorApi, fetchDatos, fetchHistorial, fetchRequisitos, fetchResumen } from "../api";
+import {
+  ErrorApi,
+  fetchAdjuntos,
+  fetchDatos,
+  fetchHistorial,
+  fetchRequisitos,
+  fetchResumen,
+  rutaDocumentoPeticion,
+} from "../api";
+import { Descargar } from "../Descargar";
 import { SesionCaducada } from "../SesionCaducada";
+import { Adjuntos } from "./Adjuntos";
 import { Datos } from "./Datos";
 import { duracion, o } from "./formato";
 import { EnviosRac, Estados, Parte, Rechazos, recuentoRechazos } from "./Historial";
@@ -60,13 +70,19 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
     queryKey: ["solicitud", id, "historial"],
     queryFn: ({ signal }) => fetchHistorial(id, signal),
   });
+  const adjuntos = useQuery({
+    queryKey: ["solicitud", id, "adjuntos"],
+    queryFn: ({ signal }) => fetchAdjuntos(id, signal),
+  });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each solicitud that opens takes the focus.
   useEffect(() => titulo.current?.focus(), [id]);
 
   const r = resumen.data;
   const h = historial.data;
-  const sinSesion = [resumen, requisitos, datos, historial].some((q) => estadoDe(q.error) === 401);
+  const sinSesion = [resumen, requisitos, datos, historial, adjuntos].some(
+    (q) => estadoDe(q.error) === 401,
+  );
   // These answers are about the solicitud or the database, so the other parts would only repeat them.
   const sinSolicitud = !r && [400, 404, 503].includes(estadoDe(resumen.error) ?? 0);
 
@@ -92,7 +108,17 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
         <>
           <AvisoRechazada resumen={r} />
           {r.idPeticion !== null && (
-            <p>Proviene de la solicitud de sub-suministrador {r.idPeticion}</p>
+            <div key={`peticion-${id}`}>
+              <p>
+                Proviene de la{" "}
+                <Link to={`/peticiones/${r.idPeticion}`}>
+                  solicitud de sub-suministrador {r.idPeticion}
+                </Link>
+              </p>
+              <Descargar ruta={rutaDocumentoPeticion(r.idPeticion)}>
+                Descargar el documento original
+              </Descargar>
+            </div>
           )}
           <h3>Resumen</h3>
           <Resumen
@@ -148,6 +174,7 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
             <Fragment key={id}>
               <Parte titulo="Estados y tiempos">
                 <Estados
+                  idSolicitud={id}
                   estados={h.estados}
                   actual={r?.estado}
                   descripcionActual={r?.descripcionEstado ?? null}
@@ -157,9 +184,19 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
                 <Rechazos rechazos={h.rechazos} />
               </Parte>
               <Parte titulo="Envíos al RAC" cuenta={`(${h.enviosRac.length})`}>
-                <EnviosRac envios={h.enviosRac} />
+                <EnviosRac idSolicitud={id} envios={h.enviosRac} />
               </Parte>
             </Fragment>
+          )}
+          {!adjuntos.data && <h3>Adjuntos</h3>}
+          {adjuntos.isPending && <p className="sub">Cargando los adjuntos…</p>}
+          {adjuntos.error && (
+            <Fallo error={adjuntos.error} que="los adjuntos" reintentar={adjuntos.refetch} />
+          )}
+          {adjuntos.data && (
+            <Parte key={`adjuntos-${id}`} titulo="Adjuntos" cuenta={`(${adjuntos.data.length})`}>
+              <Adjuntos id={id} adjuntos={adjuntos.data} />
+            </Parte>
           )}
         </>
       )}
