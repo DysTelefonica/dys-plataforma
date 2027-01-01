@@ -5,6 +5,7 @@ import { crearBd } from "@dys/pruebas-pg";
 import { type Kysely, sql } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type Database } from "../src/server/db.js";
+import { aplicarPermisosPropios, permisosAjenosDeMas } from "../src/server/permisos-rol-propio.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { CREDENCIALES, conBd, urlDelRol } from "./helpers.js";
 
@@ -127,6 +128,11 @@ describe("el rol que atiende y la auditoría, que es de solo añadir", () => {
     expect(await filas()).toEqual(despues);
   });
 
+  it("fuera de su esquema tiene solo lo que autoriza el fichero de la base común", async () => {
+    const atiende = new URL(urlDelRol()).username;
+    expect(await conBd((db) => permisosAjenosDeMas(db, atiende))).toEqual([]);
+  });
+
   it("no crea nada en el esquema", async () => {
     const orden = sql`CREATE TABLE lanzadera.otra (id integer)`;
     await expect(orden.execute(rol)).rejects.toMatchObject({ code: "42501" });
@@ -146,9 +152,9 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
   const ejecutar = (orden: string) => sql.raw(orden).execute(bd.db);
   const estado = () => permisos(url(ATIENDE));
   /** Como en una instalación: quien migra es dueño del esquema y no es superusuario. */
-  const migrar = (rol?: string) => {
+  const lanzar = (rol?: string) => {
     const { PATH, SystemRoot, TEMP } = process.env;
-    const { status, stderr } = spawnSync(
+    return spawnSync(
       process.execPath,
       ["--conditions=development", "--import", "tsx", join("src", "server", "migrate.ts")],
       {
@@ -157,6 +163,9 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
         env: { PATH, SystemRoot, TEMP, DATABASE_URL: url(MIGRA), ROL_SERVICIO: rol },
       },
     );
+  };
+  const migrar = (rol?: string) => {
+    const { status, stderr } = lanzar(rol);
     return { status, stderr };
   };
   const darDeMas = () =>
@@ -282,6 +291,73 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
       }
     },
   );
+
+  it("fuera de su esquema no concede ni retira nada: dice lo que sobra y actualiza igual", async () => {
+    await ejecutar(`CREATE SCHEMA lanzadera_legacy; CREATE SCHEMA otra_legacy;
+      CREATE TABLE lanzadera_legacy.tbusuariosaplicaciones (id integer, nombre text, password text);
+      CREATE TABLE otra_legacy.tbcosas (id integer); CREATE TABLE otra_legacy.tbsuya (id integer);
+      ALTER TABLE otra_legacy.tbsuya OWNER TO ${ATIENDE};
+      GRANT USAGE ON SCHEMA lanzadera_legacy, otra_legacy TO ${ATIENDE};
+      GRANT SELECT (id, nombre, password), UPDATE (nombre) ON lanzadera_legacy.tbusuariosaplicaciones TO ${ATIENDE};
+      GRANT DELETE ON lanzadera_legacy.tbusuariosaplicaciones TO PUBLIC;
+      GRANT SELECT ON otra_legacy.tbcosas TO ${ATIENDE}`);
+    const ajenos = async () =>
+      (
+        await sql`SELECT relname, relacl::text, relowner, ARRAY(SELECT attacl::text FROM pg_attribute
+          WHERE attrelid = c.oid ORDER BY attnum) AS columnas, nspacl::text
+          FROM pg_class c JOIN pg_namespace n ON n.oid = relnamespace
+          WHERE nspname LIKE '%_legacy' ORDER BY 1`.execute(bd.db)
+      ).rows;
+    try {
+      const antes = await ajenos();
+      await darDeMas();
+      const { status, stdout, stderr } = lanzar(ATIENDE);
+      expect({ status, stderr }).toEqual({ status: 0, stderr: "" });
+      expect(
+        stdout
+          .split("\n")
+          .filter((l) => l.startsWith("{"))
+          .map((l) => JSON.parse(l)),
+      ).toEqual([
+        expect.objectContaining({
+          log: { level: "WARN" },
+          event: expect.objectContaining({ action: "db.permisos_rol_de_mas" }),
+          message:
+            "ROL_SERVICIO has permissions outside its schema that config/permisos-rol.sql does not list. Ask the database administrator to revoke: PUBLIC: DELETE on lanzadera_legacy.tbusuariosaplicaciones, SELECT on lanzadera_legacy.tbusuariosaplicaciones.password, SELECT on otra_legacy.tbcosas, USAGE on schema otra_legacy, ownership of otra_legacy.tbsuya",
+        }),
+      ]);
+      expect(await ajenos()).toEqual(antes);
+      expect(await estado()).toEqual(SOLO_EL_FICHERO);
+    } finally {
+      await ejecutar("DROP SCHEMA lanzadera_legacy CASCADE; DROP SCHEMA otra_legacy CASCADE");
+    }
+  });
+
+  it("si otro rol le concedió algo, dice qué sobra, porque el dueño no puede quitárselo", async () => {
+    const TERCERO = `tercero_${azar}`;
+    await ejecutar(`CREATE ROLE ${TERCERO}; GRANT USAGE ON SCHEMA lanzadera TO ${TERCERO};
+      GRANT DELETE ON lanzadera.accesos_sesion TO ${TERCERO} WITH GRANT OPTION;
+      SET ROLE ${TERCERO}; GRANT DELETE ON lanzadera.accesos_sesion TO ${ATIENDE}; RESET ROLE`);
+    try {
+      await rechazado(
+        ATIENDE,
+        "ROL_SERVICIO keeps permissions granted by a role that is not the owner. Ask the database administrator to revoke: DELETE on accesos_sesion",
+      );
+    } finally {
+      await ejecutar(`DROP OWNED BY ${TERCERO} CASCADE; DROP ROLE ${TERCERO}`);
+    }
+  });
+
+  it("si el rol que atiende es dueño de una tabla, no lo da por bueno aunque migre un superusuario", async () => {
+    await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO ${ATIENDE}`);
+    try {
+      await expect(aplicarPermisosPropios(bd.db, ATIENDE)).rejects.toThrow(
+        /Owned by another role: .*auditoria/,
+      );
+    } finally {
+      await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO ${MIGRA}`);
+    }
+  });
 
   it("si falla al conceder, deshace también lo que había retirado", async () => {
     await ejecutar("ALTER TABLE lanzadera.usuarios RENAME TO apartada");
