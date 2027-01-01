@@ -69,14 +69,15 @@ test(titulo("BU07"), async ({ page }) => {
   await page.getByLabel("IDExp").selectOption("");
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
 
-  // Estado + PECAL + Seguridad
-  await page.getByLabel("Estado").selectOption("Ejecución");
+  // Estado + PECAL + Seguridad. «Cerrado» y no «Ejecución»: el estado se calcula con la fecha de hoy y los
+  // contratos en ejecución de la semilla acaban venciendo; los cerrados siguen cerrados.
+  await page.getByLabel("Estado").selectOption("Cerrado");
   await expect.poll(async () => await total(page)).toBeLessThan(150);
-  const soloEjecucion = await total(page);
-  expect(soloEjecucion).toBeGreaterThan(0);
+  const soloCerrados = await total(page);
+  expect(soloCerrados).toBeGreaterThan(0);
 
   await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
-  await expect.poll(async () => await total(page)).toBeLessThanOrEqual(soloEjecucion);
+  await expect.poll(async () => await total(page)).toBeLessThanOrEqual(soloCerrados);
   const conPecal = await total(page);
   expect(conPecal).toBeGreaterThan(0);
 
@@ -161,24 +162,24 @@ test(titulo("BU09"), async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
-  await page.getByLabel("Estado").selectOption("Ejecución");
+  await page.getByLabel("Estado").selectOption("Cerrado");
   await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
   const kw = page.getByLabel("Palabra clave");
   await kw.fill("EXP-2024");
-  const buscada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Ejecuci");
+  const buscada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Cerrado");
   await kw.press("Enter");
 
-  await expect(page).toHaveURL(/estado=Ejecuci/);
+  await expect(page).toHaveURL(/estado=Cerrado/);
   await expect(page).toHaveURL(/pecal=con/);
   await expect(page).toHaveURL(/q=EXP-2024/);
   const antes = await totalTrasRespuesta(page, await buscada);
   expect(antes).toBeGreaterThan(0);
   await foto(page, "BU09", "antes-de-recargar");
 
-  const recargada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Ejecuci");
+  const recargada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Cerrado");
   await page.reload();
   await expect(page.locator(".bq-trio")).toBeVisible();
-  await expect(page.getByLabel("Estado")).toHaveValue("Ejecución");
+  await expect(page.getByLabel("Estado")).toHaveValue("Cerrado");
   await expect(grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true })).toBeChecked();
   await expect(page.getByLabel("Palabra clave")).toHaveValue("EXP-2024");
   expect(await totalTrasRespuesta(page, await recargada)).toBe(antes);
@@ -326,4 +327,29 @@ test(titulo("BU39"), async ({ page }) => {
 
 test(titulo("BU40"), async ({ page }) => {
   await probarFiltroDesplegable(page, "BU40", "Técnico de seguridad", "tecnico", "filtro-tecnico");
+});
+
+test(titulo("BU42"), async ({ page }) => {
+  await iniciarSesion(page, "tramitadora");
+  await abrirBusqueda(page);
+  const filas = page.locator(".bq-lc-am tbody tr");
+
+  // Se encuentra por el estado calculado (Perdido) y la columna enseña el guardado (Oferta).
+  await page.getByLabel("Estado").selectOption("Perdido");
+  const perdidos = respuestaDeBusqueda(page, "q=EXP-2026-0061", "estado=Perdido");
+  const kw = page.getByLabel("Palabra clave");
+  await kw.fill("EXP-2026-0061");
+  await kw.press("Enter");
+  expect(await totalTrasRespuesta(page, await perdidos)).toBe(1);
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText("EXP-2026-0061");
+  await expect(filas).toContainText("Oferta");
+  await foto(page, "BU42", "encontrado-por-el-estado-calculado");
+
+  // Por el guardado no se encuentra.
+  const ofertas = respuestaDeBusqueda(page, "q=EXP-2026-0061", "estado=Oferta");
+  await page.getByLabel("Estado").selectOption("Oferta");
+  expect(await totalTrasRespuesta(page, await ofertas)).toBe(0);
+  await expect(page.locator(".bq-lc-am")).not.toContainText("EXP-2026-0061");
+  await foto(page, "BU42", "no-se-encuentra-por-el-guardado");
 });

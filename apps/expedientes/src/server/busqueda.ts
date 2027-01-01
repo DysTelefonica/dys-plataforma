@@ -17,6 +17,7 @@ import {
 import { ESTADOS_TITULO } from "../shared/estados.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
+import { idsConEstado } from "./estado-calculado.js";
 import { dia, errorDeConsulta, plegar } from "./expedientes.js";
 import { CADENA_CONTRATISTAS, DESDE_EXPEDIENTE_ENTIDADES, INFORMES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
@@ -61,12 +62,13 @@ export function condicionesPalabraClave(q: string | undefined): RawBuilder<SqlBo
     );
 }
 
-/** El WHERE de los 15 criterios; todo valor del cliente va como parámetro. */
-function condicionesDe(c: CriteriosBusqueda): RawBuilder<SqlBool> {
+/**
+ * El WHERE de los criterios que se resuelven en SQL: todos menos el estado, que es calculado y lo aplica
+ * `coincidencias`. Todo valor del cliente va como parámetro.
+ */
+function condicionesDe(c: Omit<CriteriosBusqueda, "estado">): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [];
   cond.push(...condicionesPalabraClave(c.q));
-  // `Estado='…'` de `FUNCIONES UTILES.bas:284-287`; Jet no distingue mayúsculas.
-  if (c.estado) cond.push(sql<SqlBool>`lower(e.estado) = lower(${c.estado})`);
   if (c.contratista) {
     cond.push(sql<SqlBool>`EXISTS (
       SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores x
@@ -153,6 +155,15 @@ export function registrarBusqueda(
     const donde = ids
       ? sql<SqlBool>`(${criterios} AND e.idexpediente = ANY(${ids}::int[]))`
       : criterios;
+    // `m_ExpC.ESTADOCalculadoTexto <> p_ExpBusqueda.ESTADO` (`FUNCIONES UTILES.bas:851-866`): manda el estado
+    // calculado de las fechas y de hoy, no la columna `estado`, que es la que enseña la lista.
+    if (c.estado) {
+      const conEstado = await idsConEstado(db, donde, c.estado, hoyEnMadrid(ahora()));
+      return {
+        donde: sql<SqlBool>`e.idexpediente = ANY(${conEstado}::int[])`,
+        total: conEstado.length,
+      };
+    }
     const total = Number(
       (
         await sql<{
