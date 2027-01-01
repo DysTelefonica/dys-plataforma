@@ -35,7 +35,7 @@ const TIPOS = {
 
 export const esTipoCdca = (tipo: string): tipo is DatosCdca["tipo"] => Object.hasOwn(TIPOS, tipo);
 
-/** `DatosCDCAServicio.cls:931`: the Access does not store it. */
+/** `DatosCDCAServicio.cls:931`: the Access does not store it. In CD_CA_SUB it always shows No, even with a name (D-CON-55). */
 const aplica = (firma: string) => sql`coalesce(btrim(${sql.ref(firma)}), '') <> ''`;
 
 /** Tabs of `frmDatosCDCA` and `frmDatosCDCASUB`, with the same rules as `leerDatosPc`. */
