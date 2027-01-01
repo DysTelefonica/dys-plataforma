@@ -124,9 +124,9 @@ test(titulo("LU04"), async ({ page }) => {
   puerta.entrar({ ...TECNICO, sub: "2100000104", permisos: permisos() });
   await abrir(page);
   await expect(
-    page.getByRole("heading", { name: "No has podido entrar en Expedientes" }),
+    page.getByRole("heading", { name: "No ha podido entrar en Expedientes" }),
   ).toBeVisible();
-  await expect(page.getByText("No tienes acceso a Expedientes.")).toBeVisible();
+  await expect(page.getByText("No tiene acceso a Expedientes.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Volver a la Lanzadera" })).toHaveAttribute(
     "href",
     "/",
@@ -162,7 +162,7 @@ test(titulo("LU06"), async ({ page }) => {
   await page.clock.fastForward(61_000);
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await expect(aviso(page)).toContainText(
-    `Ahora estás en Expedientes como ${ADMINISTRADORA.nombre}. Copia lo que no hayas guardado y recarga la página.`,
+    `Ahora está en Expedientes como ${ADMINISTRADORA.nombre}. Copie lo que no haya guardado y recargue la página.`,
   );
   await expect(campo(page, "Título")).toHaveValue("Acuerdo Marco UAT LU06");
   expect(await sinRecargar()).toBe(true);
@@ -179,7 +179,7 @@ test(titulo("LU07"), async ({ page }) => {
   puerta.entrar(null);
   await registrar(page);
   await expect(aviso(page)).toContainText(
-    "La sesión ha caducado. Copia lo que no hayas guardado y recarga la página.",
+    "La sesión ha caducado. Copie lo que no haya guardado y recargue la página.",
   );
   await expect(campo(page, "Título")).toHaveValue("Acuerdo Marco UAT LU07");
   expect(await sinRecargar()).toBe(true);
@@ -443,7 +443,7 @@ test(titulo("LU11"), async ({ page }) => {
   await expect(cambio(page)).toHaveAttribute("aria-expanded", "true");
   await expect(panel(page).locator(".apps-item").first()).toContainText("Inicio de la Lanzadera");
   await expect(panel(page).locator(".apps-item").first()).toHaveAttribute("href", "/");
-  await expect(panel(page).getByText("Tus aplicaciones", { exact: true })).toBeVisible();
+  await expect(panel(page).getByText("Sus aplicaciones", { exact: true })).toBeVisible();
   // La abierta lleva su marca; la que solo está en Access no es un enlace.
   const abierta = panel(page).locator('a[href="/expedientes/"]');
   await expect(abierta).toHaveAttribute("aria-current", "true");

@@ -143,7 +143,12 @@ export async function usarEnlace(
 
       await trx
         .updateTable("usuarios")
-        .set({ password_hash: await hash(password), fallos_login: 0, bloqueado_hasta: null })
+        .set({
+          password_hash: await hash(password),
+          contrasena_desde: ahora,
+          fallos_login: 0,
+          bloqueado_hasta: null,
+        })
         .where("id", "=", enlace.usuario_id)
         .execute();
       const { numDeletedRows: sesiones } = await trx

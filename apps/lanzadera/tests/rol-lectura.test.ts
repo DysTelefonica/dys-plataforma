@@ -226,6 +226,15 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     expect(await conBd((db) => personaLegacyDe(db, LUCIA))).toEqual(antes);
   });
 
+  it("puede fijar una contraseña de la web con su fecha, en su propio esquema", async () => {
+    const { numUpdatedRows } = await lector
+      .updateTable("usuarios")
+      .set((eb) => ({ password_hash: eb.ref("password_hash"), contrasena_desde: new Date() }))
+      .where("email", "=", LUCIA)
+      .executeTakeFirst();
+    expect(numUpdatedRows).toBe(1n);
+  });
+
   it("no puede borrar personas ni cambiar su clave o su fecha de alta", async () => {
     const nombre = async () =>
       (

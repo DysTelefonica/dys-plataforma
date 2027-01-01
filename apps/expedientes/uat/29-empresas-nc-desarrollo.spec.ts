@@ -290,7 +290,7 @@ test(titulo("MD19"), async ({ page, browser }) => {
       "Solo las personas tramitadoras pueden modificar las empresas del expediente.",
     ],
     ["sin sesión", anonimo, 401, "Sesión no iniciada."],
-    ["«Ver como»", admin, 403, "Solo lectura: estás viendo como otra persona"],
+    ["«Ver como»", admin, 403, "Solo lectura: está viendo como otra persona"],
     [
       "«Actuar como» sin confirmar",
       actuar,

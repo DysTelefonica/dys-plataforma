@@ -62,7 +62,7 @@
       "Cambia «Mostrar estado» a «No», recarga la página para comprobar que persiste para Tramitadora 01 y vuelve a dejarlo en «Sí».",
       "Pulsa «Salir» en el aviso superior."
     ],
-    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» y las tres listas muestran «Cambiar Tipo», «Enlazar a E2E» / «Enlazar E2E» y «Eliminar». El cambio de «Mostrar estado» persiste tras recargar la página.",
+    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» y las tres listas muestran «Cambiar Tipo», «Enlazar a E2E» / «Enlazar E2E» y «Eliminar». El cambio de «Mostrar estado» persiste tras recargar la página.",
     "ref": "AGENTS.md «Identidad» («Actuar como») · src/web/Busqueda.tsx · src/web/busqueda-mostrar-estado.ts"
   },
   {
@@ -670,7 +670,7 @@
       "Con sesión de Administradora en modo «Ver como Tramitadora», invoca los mismos tres endpoints y PUT /api/preferencias/mostrar-estado.",
       "Ejecuta las pruebas de permisos y sin usuarioRed en tests/cambiar-tipo.test.ts, tests/e2e.test.ts, tests/eliminar.test.ts y tests/mostrar-estado.test.ts."
     ],
-    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
+    "esperado": "Todos los intentos de escritura con Técnico o «Ver como» devuelven 403 con sus mensajes literales; PUT /api/preferencias/mostrar-estado sin usuarioRed devuelve 409 «Su usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».»; las pruebas de Vitest pasan.",
     "ref": "src/server/cambiar-tipo.ts · src/server/e2e.ts · src/server/eliminar.ts · src/server/mostrar-estado.ts · tests/mostrar-estado.test.ts"
   },
   {

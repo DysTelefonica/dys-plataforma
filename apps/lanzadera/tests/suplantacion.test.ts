@@ -26,7 +26,7 @@ import {
 const MOTIVO = "Incidencia: no ve la tesela de Condor";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
 const CARGO_PRUEBA = "Cargo cambiado por la prueba";
-const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
+const SOLO_LECTURA = { error: "Solo lectura: está viendo como otra persona" };
 const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto." };
 
 let app: FastifyInstance;
@@ -161,7 +161,7 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
       minutos: 30,
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "No puedes ver como tu propio usuario." });
+    expect(res.json()).toEqual({ error: "No puede ver como su propio usuario." });
     expect(await filas()).toEqual({ suplantaciones: [], auditoria: [], avisos: [] });
   });
 
@@ -179,7 +179,7 @@ describe("POST /api/suplantacion: quién puede y a quién", () => {
 
 describe("POST /api/suplantacion: datos", () => {
   const ERROR = {
-    error: "Indica un motivo de al menos 10 caracteres y una duración de 15, 30 o 60 minutos.",
+    error: "Indique un motivo de al menos 10 caracteres y una duración de 15, 30 o 60 minutos.",
   };
 
   it.each([
@@ -407,7 +407,7 @@ describe("modo «Actuar como»", () => {
       payload: motivo === undefined ? {} : { motivo },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json()).toEqual({ error: "Indica un motivo de al menos 10 caracteres." });
+    expect(res.json()).toEqual({ error: "Indique un motivo de al menos 10 caracteres." });
     const { suplantaciones } = await filas();
     expect(suplantaciones[0]).toMatchObject({ modo_actuar_desde: null, motivo_actuar: null });
     expect((await get(headers, "/api/me")).json().suplantacion.modo).toBe("ver");
@@ -447,7 +447,7 @@ describe("modo «Actuar como»", () => {
     await actuar(headers);
     const res = await actuar(headers, "Otro motivo distinto del primero");
     expect(res.statusCode).toBe(409);
-    expect(res.json()).toEqual({ error: "Ya estás actuando como esta persona." });
+    expect(res.json()).toEqual({ error: "Ya está actuando como esta persona." });
     expect((await filas()).suplantaciones[0]?.motivo_actuar).toBe(MOTIVO_ACTUAR);
   });
 

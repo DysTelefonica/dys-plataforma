@@ -213,7 +213,7 @@
       "Pulsa «Actuar como Tramitadora» y escribe el motivo «Prueba UAT del Gestor E2E».",
       "Abre «Gestor E2E», escribe «UATGE01» en «Buscar», pulsa su fila y pulsa «Exportar a E2E ahora»."
     ],
-    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario». Las tres acciones están activas, «Exportar a E2E ahora» muestra el mensaje con «encolado» y la cola recoge la fila nueva Manual/Pendiente.",
+    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario». Las tres acciones están activas, «Exportar a E2E ahora» muestra el mensaje con «encolado» y la cola recoge la fila nueva Manual/Pendiente.",
     "ref": "AGENTS.md «Identidad» («Actuar como») · src/web/api.ts (X-Confirmar-Actuar) · src/server/e2e-gestor.ts"
   },
   {
@@ -228,7 +228,7 @@
       "Mira la entrada «Gestor E2E» del menú lateral.",
       "Abre (dirección del entorno)/e2e."
     ],
-    "esperado": "La entrada del menú aparece desactivada con «Solo personas tramitadoras» y /e2e muestra «Solo para personas tramitadoras. Esta página no está disponible con tu perfil.», sin lista ni cola.",
+    "esperado": "La entrada del menú aparece desactivada con «Solo personas tramitadoras» y /e2e muestra «Solo para personas tramitadoras. Esta página no está disponible con su perfil.», sin lista ni cola.",
     "ref": "00_EXPEDIENTES forms/Form_FormE2EGestionEnlaces.cls:203 (EsAdministrador) · src/web/Sidebar.tsx · src/web/SinAcceso.tsx"
   },
   {

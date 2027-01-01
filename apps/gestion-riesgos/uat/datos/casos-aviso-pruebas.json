@@ -1,0 +1,10 @@
+[
+  {
+    "id": "AP01",
+    "area": "Aviso de entorno de pruebas",
+    "audiencia": "usuario",
+    "titulo": "En una instalación de pruebas, todas las páginas lo avisan",
+    "criterio": "DADA una instalación con ENTORNO_PRUEBAS=1, CUANDO cualquier persona abre cualquier página, también la ayuda y viendo o actuando como otra, ENTONCES bajo la cabecera dice que los datos no son reales, también al desplazarse, en oscuro y en 390 px, sin tapar los menús, el campo en el que se escribe ni la confirmación de «Actuar como». Sin ENTORNO_PRUEBAS no aparece (EU01).",
+    "ref": "src/web/App.tsx · src/server/config.ts"
+  }
+]

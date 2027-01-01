@@ -88,6 +88,7 @@ try {
       );
     }
     await registrarAplicaciones(trx);
+    const momento = new Date();
     const { id } = await trx
       .insertInto("usuarios")
       .values({
@@ -95,13 +96,14 @@ try {
         cargo: "Administración",
         nombre,
         password_hash: passwordHash,
+        contrasena_desde: momento,
         fallos_login: 0,
         bloqueado_hasta: null,
       })
       .returning("id")
       .executeTakeFirstOrThrow();
     await anotarAdministracion(trx, {
-      momento: new Date(),
+      momento,
       actorId: null,
       accion: "administrador_registrado",
       sujetoId: id,
