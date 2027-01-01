@@ -6,7 +6,9 @@ import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { PaginaPeticiones } from "./peticiones/PaginaPeticiones";
 import { SesionCaducada } from "./SesionCaducada";
+import { PaginaSolicitudes } from "./solicitudes/PaginaSolicitudes";
 
 const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
@@ -29,6 +31,15 @@ export function App() {
           <main id="main">
             {caducada && <SesionCaducada />}
             <Routes>
+              <Route
+                path="/solicitudes"
+                element={<PaginaSolicitudes me={me} caducada={caducada} />}
+              />
+              <Route
+                path="/solicitudes/:id"
+                element={<PaginaSolicitudes me={me} caducada={caducada} />}
+              />
+              <Route path="/peticiones" element={<PaginaPeticiones caducada={caducada} />} />
               <Route
                 path="/ayuda"
                 element={

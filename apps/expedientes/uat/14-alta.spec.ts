@@ -353,3 +353,24 @@ test(titulo("AU17"), async ({ page }) => {
   await expect(campo(page, "N.º de lote")).toHaveValue("");
   await foto(page, "AU17", "numero-vacio-tras-registrar");
 });
+
+test(titulo("AU18"), async ({ page, context }) => {
+  await iniciarSesion(page, "tramitadora");
+  await page.goto("/expedientes/nuevo?tipo=lote&padre=9531");
+  await expect(campo(page, "N.º de lote")).toBeVisible();
+  await campo(page, "N.º de lote").selectOption({ label: "—" });
+  await campo(page, "Nemotécnico").fill("UATVAC_RED");
+  await campo(page, "Título").fill("Lote UAT AU18 sin conexión");
+  await context.setOffline(true);
+  await registrar(page);
+  // `soft`: si no avisa, interesa ver también si se crea solo.
+  await expect
+    .soft(errorAlta(page))
+    .toContainText("No se ha podido dar de alta el expediente. Inténtelo de nuevo.");
+  await foto(page, "AU18", "sin-conexion");
+  await context.setOffline(false);
+  await page.waitForTimeout(2_000);
+  await expect(page).toHaveURL(/\/expedientes\/nuevo/);
+  await expect(campo(page, "Título")).toHaveValue("Lote UAT AU18 sin conexión");
+  await foto(page, "AU18", "no-se-ha-creado");
+});

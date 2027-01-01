@@ -17,11 +17,14 @@ import { registrarAdjuntos } from "./adjuntos.js";
 import type { AlmacenAdjuntos } from "./almacen-adjuntos.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import { registrarDatosSolicitud } from "./datos-solicitud.js";
 import type { Database } from "./db.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarPeticiones } from "./peticiones.js";
+import { registrarRegistros } from "./registros.js";
+import { registrarRequisitos } from "./requisitos.js";
 import { registrarSolicitud } from "./solicitud.js";
 import { registrarSolicitudes } from "./solicitudes.js";
 
@@ -47,6 +50,11 @@ export async function buildApp(
   config: Config,
   { logger, webRoot, db, almacen }: AppOptions,
 ): Promise<FastifyInstance> {
+  if (!config.direccionUte)
+    logger.warn(
+      "config.missing",
+      "DIRECCION_UTE is not set: calculated company names have no address",
+    );
   const suplantando = new WeakSet<FastifyRequest>();
   // Fails fast before listening if Lanzadera JWKS are missing or invalid.
   const resolverIdentidad = crearResolverIdentidad(config, db !== undefined, (nota, request) => {
@@ -157,8 +165,11 @@ export async function buildApp(
   registrarSolicitud(app, db);
   registrarHistorial(app, db);
   registrarAdjuntos(app, db, almacen);
+  registrarDatosSolicitud(app, db, config.direccionUte);
+  registrarRequisitos(app, db);
   registrarPeticiones(app, db, almacen);
   registrarExpedientes(app, db);
+  registrarRegistros(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

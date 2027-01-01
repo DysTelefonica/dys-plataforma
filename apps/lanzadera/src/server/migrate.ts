@@ -1,7 +1,7 @@
 import { createLogger } from "@dys/registro";
 import { loadDatabaseUrl } from "./config.js";
 import { createDb } from "./db.js";
-import { migrar } from "./migrator.js";
+import { compararMigraciones, migrar } from "./migrator.js";
 import {
   aplicarPermisosPropios,
   PermisosRechazados,
@@ -18,11 +18,16 @@ for (const r of results ?? []) {
 let avisos: string[] = [];
 let fallo: [evento: string, mensaje: string, error: unknown] | undefined;
 if (error) {
-  fallo = [
-    "db.migrate",
-    error instanceof MigracionRechazada ? error.message : "Database migration failed",
-    error,
-  ];
+  // Lo más común al volver a una versión anterior: la base va por delante, y el error de Kysely no llega al registro.
+  const desconocidas = await compararMigraciones(db).then(
+    (m) => m.desconocidas,
+    () => [],
+  );
+  const mensaje =
+    desconocidas.length > 0
+      ? `The database has migrations that this version does not know, so it cannot migrate: ${desconocidas.join(", ")}`
+      : "Database migration failed";
+  fallo = ["db.migrate", error instanceof MigracionRechazada ? error.message : mensaje, error];
 } else if (process.env.ROL_SERVICIO !== undefined) {
   // Con las migraciones ya aplicadas: los permisos del rol que atiende, también sobre las tablas nuevas.
   const rol = process.env.ROL_SERVICIO;
