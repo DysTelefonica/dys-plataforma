@@ -43,6 +43,9 @@ export const hayCambios = (anterior: DatosEditables, f: Formulario): boolean => 
   );
 };
 
+export const preguntaReactivar = (nombre: string) =>
+  `¿Reactivar a ${nombre}? Podrá volver a entrar en la Lanzadera y usar las aplicaciones en las que tenga permisos.`;
+
 /**
  * Lo que se avisa antes de guardar: que otras aplicaciones no cambian el nombre ya guardado y lo que la persona
  * podrá hacer o dejará de poder hacer por los cambios de administración y de activación. Vacío si no cambia
@@ -65,7 +68,7 @@ export function confirmaciones(nombre: string, anterior: DatosEditables, f: Form
   if (f.activado !== anterior.activado) {
     frases.push(
       f.activado
-        ? `¿Reactivar a ${nombre}? Podrá volver a entrar en la Lanzadera y usar las aplicaciones en las que tenga permisos.`
+        ? preguntaReactivar(nombre)
         : `¿Desactivar a ${nombre}? Se cerrarán sus sesiones abiertas y no podrá entrar en la Lanzadera hasta que se la reactive. Mientras se siga usando la Lanzadera de Access, esta persona podría seguir entrando en ella desde algunos equipos.`,
     );
   }

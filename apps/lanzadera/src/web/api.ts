@@ -185,6 +185,11 @@ export async function fetchFichaSinCuenta(idAccess: number): Promise<FichaPerson
   );
 }
 
+/** Reactiva en Access a quien no tiene cuenta en la web. `anterior` es la ficha que se ha mostrado. */
+export async function reactivarSinCuenta(idAccess: number, anterior: FichaPersona): Promise<void> {
+  await enviarJson(`/api/admin/personas-sin-cuenta/${idAccess}/reactivar`, { anterior });
+}
+
 /** Los permisos guardados, solo para verlos. Sin cuenta en la web, `id` es el de su fila de Access. */
 export async function fetchPermisosLectura(
   id: number,
