@@ -45,11 +45,11 @@ Para migrar aparte basta `DATABASE_URL`, que puede ser la de otro rol; las demá
 docker run --rm -e DATABASE_URL --entrypoint node <imagen> dist/server/migrate.js
 ```
 
-Cada migración se confirma por separado y en orden. Si una falla, las anteriores quedan aplicadas, de ella no queda nada y al repetir la orden se sigue por ella.
+Cada migración se confirma por separado y en orden. Si una falla, las anteriores quedan aplicadas, de ella no queda nada y al repetir la orden se sigue por ella. Mientras tanto, la versión anterior sigue atendiendo, pero, si se reinicia, únicamente vuelve a arrancar sin migrar (véase «Volver a una versión anterior»).
 
 ### Dos roles de PostgreSQL
 
-En una instalación, el rol que migra es dueño del esquema `lanzadera` y solo se usa al instalar y al actualizar; el que atiende no es dueño de nada, y por eso no puede cambiar ni borrar la auditoría. Los dos los crea, con su contraseña, quien administra la base: la aplicación no crea roles.
+En una instalación, el rol que migra es dueño del esquema `lanzadera` y solo se usa al instalar y al actualizar; el que atiende no es dueño de nada, y por eso no puede cambiar ni borrar la auditoría. Los dos los crea, con su contraseña, quien administra la base: la aplicación no crea roles. Si `PUBLIC` no puede conectarse a la base, el que atiende necesita además `GRANT CONNECT ON DATABASE <base> TO <rol>`, que no está en ningún fichero de permisos: sin él, el servidor no arranca (`migraciones.sin_comprobar`, código 42501).
 
 | Orden                                               | Rol del `DATABASE_URL` | Permisos que necesita                                         |
 | --------------------------------------------------- | ---------------------- | ------------------------------------------------------------- |
@@ -71,7 +71,35 @@ Fuera del esquema `lanzadera` la aplicación no concede ni retira nada. Si ese r
 docker run --rm -e DATABASE_URL -e ROL_SERVICIO=lanzadera_web --entrypoint node <imagen> dist/server/migrate.js
 ```
 
-Volver a una versión anterior sobre una base ya actualizada exige `MIGRAR_AL_ARRANCAR=0`: si no, la imagen intenta migrar, la orden falla al encontrar migraciones que no conoce y el servidor no llega a arrancar.
+### Actualizar
+
+Con la versión anterior atendiendo, y después de copiar la base:
+
+1. `migrate.js` de la imagen nueva, con el rol que migra y `ROL_SERVICIO`. Si termina con 1, no siga: corrija la causa y repita.
+2. Quien administra la base aplica `config/permisos-rol.sql` de esa imagen, cambiando `<rol>` por el nombre del rol.
+3. Se cambia el contenedor: imagen nueva, `DATABASE_URL` del rol que atiende y `MIGRAR_AL_ARRANCAR=0`.
+
+```sh
+docker run --rm --entrypoint cat <imagen> config/permisos-rol.sql | sed 's/<rol>/lanzadera_web/g' | psql -v ON_ERROR_STOP=1 -1 -d <base>
+```
+
+El paso 2 no se puede dejar para después: sin él, el servidor arranca y `/api/healthz` responde bien, pero nadie puede entrar (500).
+
+### Volver a una versión anterior
+
+Si la actualización trajo migraciones, la imagen anterior no puede migrar: la orden falla al encontrar migraciones que no conoce y el servidor no llega a arrancar. Sin restaurar nada, arranca así:
+
+| Versión a la que se vuelve              | Cómo se arranca                                                                                        | Rol              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
+| Tiene la migración 0013                 | `MIGRAR_AL_ARRANCAR=0`                                                                                 | El que atiende   |
+| Anterior, y conoce `MIGRAR_AL_ARRANCAR` | `MIGRAR_AL_ARRANCAR=0`                                                                                 | El que migra (*) |
+| No conoce `MIGRAR_AL_ARRANCAR`          | Sin la orden de entrada de la imagen: `--entrypoint node <imagen> dist/server/index.js` (o en compose) | El que migra (*) |
+
+(*) Esas versiones modifican filas de `auditoria`, y el rol que atiende no puede: con él, «Actuar como» y salir de una suplantación responden 500. Además, al salir no cuentan las escrituras que anotó una versión posterior; los datos siguen en la base y la versión posterior las cuenta.
+
+### Restaurar una copia
+
+Se pierde todo lo escrito después de la copia, también en `lanzadera_legacy`. Se restaura en una base nueva, cuyo dueño es el rol que migra, con `pg_restore --role=<rol que migra> --no-owner --no-privileges`. Después hay que repetir `GRANT CONNECT`, `migrate.js` con `ROL_SERVICIO` y `config/permisos-rol.sql`. Sin `--no-privileges`, una copia hecha con los dos roles trae los permisos de los esquemas, pero no el `CONNECT`, y falla entera si el rol que atiende no existe.
 
 ## Compilar y probar
 
