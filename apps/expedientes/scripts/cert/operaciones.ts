@@ -301,8 +301,6 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     objetocontrato: `${run.marca}: objeto del contrato`,
     idgradoclasificacion: d.grado,
     idoficinaprograma: d.oficina,
-    idresponsablecalidad: d.calidad,
-    idresponsableseguridad: d.seguridad,
     observaciones: `${run.marca} registrar`,
     fechapreoferta: `${Y - 1}-01-10`,
   };
@@ -317,6 +315,33 @@ async function registrar(run: Run, am: Alta): Promise<void> {
       (d.seguridad === null || idsCombo(combos.seguridad).includes(d.seguridad)),
     JSON.stringify({ calidad: idsCombo(combos.calidad), seguridad: idsCombo(combos.seguridad) }),
   );
+  // Los responsables se asignan en Entidades; registrar la cabecera no cambia columnas, filas ni principal.
+  for (const [tipo, idUsuario] of [
+    ["calidad", d.calidad],
+    ["seguridad", d.seguridad],
+  ] as const) {
+    if (idUsuario === null) continue;
+    await ejecutar(
+      run,
+      S,
+      `POST entidades/${tipo} (primero, principal)`,
+      am.id,
+      () => peticion(run, "POST", `${url}/entidades/${tipo}`, { idUsuario }),
+      201,
+      "registra",
+    );
+  }
+  const responsables = () =>
+    filas(
+      run.db,
+      sql`SELECT e.idresponsablecalidad, e.idresponsableseguridad,
+          (SELECT json_agg(c ORDER BY c.idexpedienterespcalidad)
+            FROM expedientes_legacy.tbexpedientesrespcalidad c WHERE c.idexpediente = e.idexpediente) AS calidad,
+          (SELECT json_agg(s ORDER BY s.idexpedienterespseguridad)
+            FROM expedientes_legacy.tbexpedientesrespseguridad s WHERE s.idexpediente = e.idexpediente) AS seguridad
+        FROM expedientes_legacy.tbexpedientes e WHERE e.idexpediente = ${am.id}`,
+    );
+  const responsablesAntes = await responsables();
   const r1 = await ejecutar(
     run,
     S,
@@ -327,6 +352,13 @@ async function registrar(run: Run, am: Alta): Promise<void> {
     "registra",
   );
   await comprobarPersonas(run, S, am.id, [], true);
+  comprobarIgual(
+    run,
+    S,
+    "PUT cabecera: responsables de calidad y seguridad idénticos (columnas, filas y principal)",
+    await responsables(),
+    responsablesAntes,
+  );
   comprobarFila(run, S, "respuesta: estado «PreOferta»", cuerpoDe(r1), { estado: "PreOferta" });
   comprobarFila(
     run,
@@ -762,7 +794,7 @@ async function entidades(run: Run, id: number): Promise<void> {
     comprobarIgual(
       run,
       S,
-      `${cfg.tabla}: estado inicial sincronizado desde cabecera (principal ${cfg.primero})`,
+      `${cfg.tabla}: estado inicial, asignado antes de registrar la cabecera (principal ${cfg.primero})`,
       await leerMulti(),
       [{ idusuario: cfg.primero, esprincipal: -1 }],
     );
@@ -1051,8 +1083,8 @@ async function suministradores(run: Run, id: number): Promise<void> {
     "registra",
   );
   await comprobarArbol(
-    "mover a la raíz: roles de contratista (Sí/No) y la descripción no se toca",
-    [raiz(a1), raiz(propio), { s: a2, padre: null, cp: SI, sub: NO, desc: "Subcontratista" }],
+    "mover a la raíz: roles de contratista (Sí/No) y «Adjudicatario»",
+    [raiz(a1), raiz(propio), raiz(a2)],
     SI,
   );
 
@@ -1194,12 +1226,20 @@ async function hitos(run: Run, id: number): Promise<void> {
     fin: null,
     importe: null,
   };
+  const cuerpoH1b = { descripcion: h1b.descripcion, fecha: h1b.fecha };
+  const sustituir = await filas(
+    run.db,
+    sql`SELECT idhitoexpediente AS id, descripcion, importe::float8 AS importe,
+        to_char(fechagarantiahito, 'YYYY-MM-DD') AS "finGarantia"
+      FROM expedientes_legacy.tbexpedienteshitos
+      WHERE idexpediente = ${id} AND fechahito = ${h1b.fecha}::timestamp`,
+  );
   await ejecutar(
     run,
     S,
     "POST hito en la misma fecha (sobrescribe)",
     id,
-    () => peticion(run, "POST", url, { descripcion: h1b.descripcion, fecha: h1b.fecha }),
+    () => peticion(run, "POST", url, { ...cuerpoH1b, sustituir }),
     204,
     "registra",
   );
@@ -1632,7 +1672,7 @@ async function individual(run: Run): Promise<number> {
 
 // ── Cambiar tipo ─────────────────────────────────────────────────────────────────────────────────
 
-/** cambiar-tipo.ts (tests/cambiar-tipo.test.ts): solo cambian padre, banderas y Tipo; ordinal, nemotécnico y título no. */
+/** cambiar-tipo.ts (tests/cambiar-tipo.test.ts): solo cambian padre, banderas, Tipo y TipoInforme; ordinal, nemotécnico y título no. */
 async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
   const S = "cambiar-tipo";
   const url = `${URL_EXP(z)}/cambiar-tipo`;
@@ -1654,35 +1694,39 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
       cuerpo: { tipo: "lote" },
       nodo: "L",
       padre: null,
-      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote" },
+      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote", tipoinforme: "Lote" },
     },
     {
       nombre: "lote → lote de acuerdo marco",
       cuerpo: { tipo: "lote-de-acuerdo-marco", idpadre: am },
       nodo: "L",
       padre: am,
-      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote" },
+      esperado: { ...banderas(NO, SI, NO, NO), tipo: "Lote", tipoinforme: "Lote" },
     },
     {
       nombre: "lote → acuerdo marco",
       cuerpo: { tipo: "acuerdo-marco" },
       nodo: "AM",
       padre: null,
-      esperado: { ...banderas(SI, NO, NO, NO), tipo: "Acuerdo Marco" },
+      esperado: { ...banderas(SI, NO, NO, NO), tipo: "Acuerdo Marco", tipoinforme: "AM" },
     },
     {
       nombre: "acuerdo marco → basado de AM",
       cuerpo: { tipo: "basado", idpadre: am },
       nodo: "B",
       padre: am,
-      esperado: { ...banderas(NO, NO, SI, NO), tipo: "Contrato Basado de AM" },
+      esperado: {
+        ...banderas(NO, NO, SI, NO),
+        tipo: "Contrato Basado de AM",
+        tipoinforme: "Basado",
+      },
     },
     {
       nombre: "basado → expediente independiente",
       cuerpo: { tipo: "independiente" },
       nodo: "C",
       padre: null,
-      esperado: { ...banderas(NO, NO, NO, SI), tipo: "Expediente individual" },
+      esperado: { ...banderas(NO, NO, NO, SI), tipo: "Expediente individual", tipoinforme: "C" },
     },
   ];
   for (const p of pasos) {
@@ -1705,7 +1749,7 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
     comprobarFila(
       run,
       S,
-      `TbExpedientes: ${p.nombre}: padre, banderas y Tipo; título, ordinal y nemotécnico intactos`,
+      `TbExpedientes: ${p.nombre}: padre, banderas, Tipo y TipoInforme; título, ordinal y nemotécnico intactos`,
       await plano(run, z),
       {
         idexpedientepadre: p.padre,
@@ -1738,20 +1782,12 @@ async function cambiarTipo(run: Run, am: number, z: number): Promise<void> {
 
 // ── E2E ──────────────────────────────────────────────────────────────────────────────────────────
 
-/** e2e.ts (tests/e2e.test.ts): enlazar y desvincular la familia; no registra último cambio ni encola en TbE2ECola (adaptador MVP). */
+/** e2e.ts (tests/e2e.test.ts): enlazar (encola la familia en TbE2ECola) y desvincular la familia; no registra último cambio. */
 async function e2e(run: Run, familia: number[]): Promise<void> {
   const S = "e2e";
   const [raiz, , hoja] = familia;
   if (raiz === undefined || hoja === undefined) throw new Interrumpido("Familia E2E incompleta");
   const url = (id: number) => `${URL_EXP(id)}/e2e`;
-  const colas = async () =>
-    Number(
-      (
-        await sql<{ n: string }>`SELECT count(*) AS n FROM expedientes_legacy.tbe2ecola`.execute(
-          run.db,
-        )
-      ).rows[0]?.n,
-    );
   const enlaces = () =>
     filas(
       run.db,
@@ -1774,7 +1810,8 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
       )
     ).rows[0]?.v ?? 0,
   );
-  const cola0 = await colas();
+  const secuenciaCola = await ultimoValor(run, SECUENCIA_COLA);
+  const cabeceraPrevia = await cabecera(run.db, raiz);
 
   const desde = ahoraMadrid();
   const e = await ejecutar(
@@ -1823,12 +1860,37 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
   );
   const estado = await peticion(run, "GET", url(raiz));
   comprobarFila(run, S, "GET e2e de la raíz: enlazado", cuerpoDe(estado), { enlazado: true });
+  // La fila que recogerá Automatización: la entrega, «Enviado» y HashUltimaExportacion no son de la web.
+  const encoladas = await colaDe(run, familia);
+  const fila = encoladas[0];
+  const difCola = diferencias(
+    fila && { ...fila, deteccion: enVentana(fila.deteccion, desde, hasta) },
+    {
+      idexpediente: raiz,
+      tipoorigen: "Auto",
+      estado: "Pendiente",
+      estadoimportacion: "Pendiente",
+      fechaprocesado: null,
+      idusuarioorigen: run.u0,
+      deteccion: "en-ventana",
+    },
+  );
   comprobar(
     run,
     S,
-    "no escribe TbE2ECola (adaptador MVP de la cola)",
-    (await colas()) === cola0,
-    `${cola0} → ${await colas()}`,
+    `enlazar: TbE2ECola gana una única fila de la raíz, Auto/Pendiente/Pendiente, FechaProcesado NULL e IDUsuarioOrigen=${run.u0}, con ordinal de su secuencia y HashDetectado`,
+    encoladas.length === 1 &&
+      difCola.length === 0 &&
+      Number(fila?.ordinale2e) > secuenciaCola &&
+      Number(fila?.largo_hash) > 0,
+    `filas ${encoladas.length}, ordinal ${fila?.ordinale2e}, previo ${secuenciaCola}, largo del hash ${fila?.largo_hash}; ${difCola.join("; ")}`,
+  );
+  comprobarIgual(
+    run,
+    S,
+    "enlazar: HashActual y HashUltimaExportacion de la raíz no cambian",
+    hashes(await cabecera(run.db, raiz)),
+    hashes(cabeceraPrevia),
   );
 
   const desde2 = ahoraMadrid();
@@ -1878,7 +1940,7 @@ async function e2e(run: Run, familia: number[]): Promise<void> {
 
 // ── Gestor E2E ───────────────────────────────────────────────────────────────────────────────────
 
-const SECUENCIA_COLA = "expedientes_legacy.tbe2ecola_ordinale2e_seq";
+const SECUENCIA_COLA = "expedientes_legacy.tbreservaordinale2ecola_id_seq";
 const SECUENCIA_MIEMBROS = "expedientes_legacy.tbexpedientes_ordinale2e_seq";
 /** `MOTIVO_BAJA_GESTOR` literal: el motivo exacto del Access (`Form_FormE2EGestionEnlaces.cls:98`). */
 const MOTIVO_GESTOR = "Baja desde form de Gestión";
@@ -1900,6 +1962,12 @@ const colaDe = (run: Run, ids: number[]) =>
         to_char(fechadeteccion, 'YYYY-MM-DD HH24:MI:SS') AS deteccion
       FROM expedientes_legacy.tbe2ecola WHERE idexpediente = ANY(${ids}::int[]) ORDER BY idcola`,
   );
+
+/** Los dos hashes de E2E de una cabecera de TbExpedientes. */
+const hashes = (c: Fila | undefined) => ({
+  hashactual: c?.hashactual ?? null,
+  hashultimaexportacion: c?.hashultimaexportacion ?? null,
+});
 
 /** Los enlaces de los expedientes dados, vivos y dados de baja. */
 const enlacesDe = (run: Run, ids: number[]) =>
@@ -2002,7 +2070,7 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
   comprobar(
     run,
     S,
-    `Exportar a E2E ahora: OrdinalE2E de la cola de tbe2ecola_ordinale2e_seq (${ordinalCola} > last_value previo ${secuenciaCola}, sin MAX+1) y HashDetectado presente`,
+    `Exportar a E2E ahora: OrdinalE2E de la cola de tbreservaordinale2ecola_id_seq (${ordinalCola} > last_value previo ${secuenciaCola}, sin MAX+1) y HashDetectado presente`,
     Number.isInteger(ordinalCola) && ordinalCola > secuenciaCola && Number(fila?.largo_hash) > 0,
     `ordinal ${fila?.ordinale2e}, previo ${secuenciaCola}, largo del hash ${fila?.largo_hash}`,
   );
@@ -2020,10 +2088,6 @@ async function gestorE2e(run: Run, familia: number[]): Promise<void> {
     },
   );
   const cabeceraX = await cabecera(run.db, raiz);
-  const hashes = (c: Fila | undefined) => ({
-    hashactual: c?.hashactual ?? null,
-    hashultimaexportacion: c?.hashultimaexportacion ?? null,
-  });
   comprobarIgual(
     run,
     S,

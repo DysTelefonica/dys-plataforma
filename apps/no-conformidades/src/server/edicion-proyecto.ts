@@ -35,7 +35,7 @@ import {
   textoHistorialNc,
 } from "./historial.js";
 import { esDeCalidad, firmante } from "./identidad.js";
-import { dia } from "./nc-proyecto.js";
+import { CON_FUENTE, dia } from "./nc-proyecto.js";
 
 /*
  * La edición de los datos generales de una no conformidad de proyecto. Las citas `fichero:línea` son del código del
@@ -108,14 +108,11 @@ async function leerEditable(db: Kysely<Database>, id: number): Promise<NcEditabl
         'requiereControlEficacia', ${siNo(sql`f.requierecontroleficacia`)},
         'fechaPrevistaControlEficacia', ${texto(dia(sql`f.fechaprevistacontroleficacia`))},
         'controlEficacia', ${texto(sql`f.controleficacia`)},
-        -- El motivo es siempre el suyo (Form_FormNCProyectoGeneral.cls:670-678).
-        'motivoNoRequiereControlEficacia', ${texto(sql`n.motivonorequierecontroleficacia`)},
+        'motivoNoRequiereControlEficacia', ${texto(sql`f.motivonorequierecontroleficacia`)},
         'vehiculo', ${texto(sql`f.vehiculo`)},
         'concesion', ${texto(sql`n.codconcesionasociada`)}) AS valores
     FROM noconformidades_legacy.tbnoconformidades n
-    LEFT JOIN noconformidades_legacy.tbnoconformidades o ON o.idnoconformidad = n.idncasociada
-    JOIN noconformidades_legacy.tbnoconformidades f
-      ON f.idnoconformidad = coalesce(o.idnoconformidad, n.idnoconformidad)
+    ${CON_FUENTE}
     JOIN ${calculoProyecto(hoyEnMadrid())} ON calculo.id = n.idnoconformidad
     WHERE n.idnoconformidad = ${id}`.execute(db);
   return rows[0];
@@ -202,22 +199,17 @@ function preparar(
   }
   if (!expediente || Object.keys(campos).length > 0) return { campos };
 
-  const cambiaExpediente = cambia("idExpediente");
   // Lo que no se ha cambiado se queda como está, con los saltos y espacios que tuviera.
   for (const campo of TEXTOS) if (!cambia(campo)) valores[campo] = actuales[campo];
   if (calidad) valores.responsableCalidad = calidad.valor;
   if (jefe) valores.jefeProyecto = jefe.valor;
   if (vinculadaA) {
-    // Form_FormNCProyectoGeneral.cls:59 y 980: solo lo cambia un expediente que tenga jefe de proyecto.
-    valores.jefeProyecto =
-      (cambiaExpediente && expediente.jefeProyecto?.valor) || actuales.jefeProyecto;
+    // Form_FormNCProyectoGeneral.cls:59, 574 y 976: lo pone el expediente si es otro o si no había, y si él lo tiene.
+    const loPone = cambia("idExpediente") || !actuales.jefeProyecto;
+    valores.jefeProyecto = (loPone && expediente.jefeProyecto?.valor) || actuales.jefeProyecto;
   }
   // OP:430-520.
-  const fila: ColumnasNc = {
-    ...columnasPropias(valores, expediente),
-    // La mantiene Expedientes: el Access la escribe siempre.
-    ...(cambiaExpediente && { juridicaexp: expediente.juridicas || null }),
-  };
+  const fila = columnasPropias(valores, expediente);
   if (vinculadaA) return { fila };
   // OP:503-513.
   const plan = columnasDelPlanEditado(valores, cambia("requiereControlEficacia"));
@@ -253,7 +245,12 @@ async function guardar(
       return { estado: 409, cuerpo: await conflicto(trx, id, { valores: nc.valores }) };
     }
     const cambia = (campo: CampoAlta) => leido(peticion, campo) !== leido(base, campo);
-    if (!(nc.vinculadaA ? CAMPOS_VINCULADA : CAMPOS).some(cambia)) return rechazo(409, SIN_CAMBIOS);
+    // En una vinculada, el jefe de proyecto solo cuenta si no tenía y se le propone el del expediente.
+    const propuesto =
+      cambia("jefeProyecto") && !nc.valores.jefeProyecto && !!expediente?.jefeProyecto;
+    if (!propuesto && !(nc.vinculadaA ? CAMPOS_VINCULADA : CAMPOS).some(cambia)) {
+      return rechazo(409, SIN_CAMBIOS);
+    }
 
     const preparada = preparar(nc, peticion, cambia, opciones, expediente);
     if ("campos" in preparada) {

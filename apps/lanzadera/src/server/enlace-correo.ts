@@ -77,9 +77,17 @@ export async function enviarEnlacePorCorreo(
   {
     usuarioId,
     actorId,
+    originador,
     ahora,
     enPruebasALaPersona = false,
-  }: { usuarioId: number; actorId: number | null; ahora: Date; enPruebasALaPersona?: boolean },
+  }: {
+    usuarioId: number;
+    actorId: number | null;
+    /** El usuario de red de quien lo envía desde la ficha; «He olvidado mi contraseña» no lo tiene. */
+    originador?: string | null;
+    ahora: Date;
+    enPruebasALaPersona?: boolean;
+  },
 ): Promise<EnvioDelEnlace> {
   try {
     return await db.transaction().execute(async (trx): Promise<EnvioDelEnlace> => {
@@ -112,6 +120,7 @@ export async function enviarEnlacePorCorreo(
       const resultado = await encolarCorreo(trx, ajustes, log, {
         para: persona.email,
         propio: enPruebasALaPersona ? persona.email : undefined,
+        originador,
         asunto: ASUNTO_ENLACE,
         // Quien lea el enlace puede entrar como la persona: no va a la copia oculta.
         sinCopiaOculta: true,

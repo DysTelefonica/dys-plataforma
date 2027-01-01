@@ -8,6 +8,7 @@ import { buildApp } from "../src/server/app.js";
 import { loadDatabaseUrl } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
 import {
+  auditoriaCompleta,
   contrasenaDe,
   crearApp,
   JORGE,
@@ -117,11 +118,7 @@ describe("1. escritura y auditoría atómicas", () => {
     const res = await put(confirmar(headers));
     expect(res.statusCode).toBe(200);
     expect(await cargoDe(LUCIA)).toBe(CARGO_PRUEBA);
-    const filas = await db
-      .selectFrom("auditoria")
-      .selectAll()
-      .where("ruta", "=", "/api/pruebas/cargo")
-      .execute();
+    const filas = (await auditoriaCompleta(db)).filter((a) => a.ruta === "/api/pruebas/cargo");
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ metodo: "PUT", resultado: 200 });
     expect(await cuenta("avisos_usuario")).toBe(1);

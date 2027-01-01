@@ -79,7 +79,8 @@ it("cambia la contraseña, cierra las demás sesiones de la persona y deja abier
   expect(await entrar(nueva)).toBe(204);
   expect(await legacy()).toEqual(antes.legacy);
 
-  const { id, password_hash } = await cuenta();
+  const { id, password_hash, contrasena_desde } = await cuenta();
+  expect(contrasena_desde).toEqual(ahora);
   const filas = (await auditoria()).slice(antes.auditadas);
   expect(filas).toMatchObject([
     {
@@ -171,6 +172,7 @@ it("los fallos con la contraseña actual cuentan para el mismo bloqueo que el in
   expect((await cambiar({ actual: contrasenaDe(LUCIA), nueva })).statusCode).toBe(429);
   expect(await entrar(contrasenaDe(LUCIA))).toBe(401);
   expect((await cuenta()).password_hash).toBe(antes.password_hash);
+  expect((await cuenta()).contrasena_desde).toEqual(antes.contrasena_desde);
   expect((await cuenta()).fallos_login).toBe(MAX_FALLOS);
   const rechazos = await conBd((db) =>
     db
@@ -268,6 +270,7 @@ it("es una sola transacción: si falla la auditoría no cambia la contraseña ni
     );
   }
   expect((await cuenta()).password_hash).toBe(antes.password_hash);
+  expect((await cuenta()).contrasena_desde).toEqual(antes.contrasena_desde);
   expect(await estadoDe(otra)).toBe(200);
   expect(await usarEnlace(enlace)).toBe(204);
 });

@@ -67,4 +67,41 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Petición HTTP/1.1 en forma absoluta sin pase",
     criterio: "Responde 401 sin pasar por la aplicación.",
   },
+  {
+    id: "MA01",
+    titulo: "Selector de aplicaciones en la cabecera",
+    criterio: "Abre el panel, marca APGEDYS como actual y permite navegar a otra aplicación.",
+  },
+  {
+    id: "MA02",
+    titulo: "Manejo por teclado del selector de aplicaciones",
+    criterio: "Enter abre, Tab navega, Escape cierra devolviendo foco y clic fuera cierra.",
+  },
+  {
+    id: "MA03",
+    titulo: "Selector de aplicaciones adaptable en escritorio y móvil",
+    criterio: "El panel cabe dentro del viewport en 1366 y 390 sin desbordamiento horizontal.",
+  },
+  {
+    id: "MA04",
+    titulo: "Respaldo si /api/marco falla o no responde",
+    criterio:
+      "Muestra la marca de APGEDYS y el enlace Volver a la Lanzadera sin alertas de error; el nombre se lee entero a 360, 390 y 1366.",
+  },
+  {
+    id: "MA05",
+    titulo: "Distintivo de despliegue (APP_DESPLIEGUE) en cabecera y selector",
+    criterio: "Muestra la fecha/hora de despliegue leída de /api/healthz.",
+  },
+  {
+    id: "MA06",
+    titulo: "Selector de modo oscuro compartido",
+    criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
+  },
+  {
+    id: "IN01",
+    titulo: "Inicio con los ámbitos técnico y económico",
+    criterio:
+      "Cada perfil ve los dos bloques con sus cuatro áreas en «Próximamente», en dos columnas a 1366 y en una a 360 y 390, sin desplazamiento horizontal.",
+  },
 ];

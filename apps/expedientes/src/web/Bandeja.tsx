@@ -11,6 +11,7 @@ import { escribirConsulta, leerConsulta } from "./bandeja-url";
 import { estadoTexto, TIPO_TEXTO } from "./etiquetas";
 import { fechaNumericaLarga } from "./fechas";
 import { Icon } from "./Icon";
+import { parametrosActuales } from "./url-actual";
 
 const TAMANOS = [25, 50, 100, PAGINA_MAX];
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -80,7 +81,9 @@ export function Bandeja({ me }: { me: Me }) {
   useEffect(() => setTexto(consulta.q ?? ""), [consulta.q]);
 
   const cambiar = (cambios: Partial<ConsultaExpedientes>) =>
-    setParams(escribirConsulta({ ...consulta, page: 1, ...cambios }));
+    setParams(
+      escribirConsulta({ ...leerConsulta(parametrosActuales()).consulta, page: 1, ...cambios }),
+    );
   const irA = (page: number) => setParams(escribirConsulta({ ...consulta, page }));
 
   const peticion = escribirConsulta(consulta);

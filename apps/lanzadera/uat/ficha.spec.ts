@@ -9,7 +9,8 @@ const caso = (id: string, prueba: (n: { browser: Browser }) => Promise<void>) =>
 };
 const captura = (p: Page, id: string) =>
   p.screenshot({
-    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.jpg`),
+    path: join(import.meta.dirname, ".resultados", "capturas", `${id}.webp`),
+    type: "webp",
     quality: 80,
   });
 
@@ -32,7 +33,7 @@ async function entrar(navegador: Browser, quien: "ADMIN" | "PERSONA" | "APLICACI
   return pagina;
 }
 
-const lista = (p: Page) => p.getByRole("table", { name: "Personas con acceso a la Lanzadera" });
+const lista = (p: Page) => p.getByRole("table", { name: "Personas de la Lanzadera" });
 const filas = (p: Page) => lista(p).locator("tbody tr");
 const campo = (p: Page) => p.getByLabel("Buscar por nombre");
 const borrar = (p: Page) => p.getByRole("button", { name: "Borrar búsqueda" });

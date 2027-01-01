@@ -83,7 +83,7 @@ function DialogoActuar({
     <Dialogo
       icono="alert"
       titulo={`Actuar como ${suplantacion.sujeto.nombre}`}
-      descripcion="Podrás hacer cambios en su nombre. Necesitamos un segundo motivo."
+      descripcion="Podrá hacer cambios en su nombre. Necesitamos un segundo motivo."
       onCerrar={onCerrar}
     >
       <FormularioMotivo
@@ -99,10 +99,10 @@ function DialogoActuar({
         <div className="note red" style={{ marginTop: 14 }}>
           <Icon nombre="alert" />
           <div>
-            <b>Cada acción queda firmada con tu usuario</b>
+            <b>Cada acción queda firmada con su usuario</b>
             <br />
             Cada cambio se registra como «hecho por {suplantacion.actor.nombre} actuando como{" "}
-            {suplantacion.sujeto.nombre}» y {nombre} recibe un aviso. Cada acción te pedirá
+            {suplantacion.sujeto.nombre}» y {nombre} recibe un aviso. Cada acción le pedirá
             confirmación.
           </div>
         </div>

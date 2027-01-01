@@ -8,7 +8,7 @@ Instrucciones para toda IA que trabaje en este repositorio.
 - La evidencia la aporta quien entrega en el cuerpo de la PR: SHA completo de 40 caracteres y enlace al informe o al artifact con las capturas.
 - La garantía vive en el repositorio: workflow `<app>-uat` en `.github/workflows/` y guard `scripts/check-uat.mjs` dentro de `limites`, ya en modo exigente (`UAT_GUARD_MODO=exigente`): si falta la evidencia, el check falla.
 
-<!-- personal-skills:slice:dys-plataforma @ vb794acd -->
+<!-- personal-skills:slice:dys-plataforma @ va305fd5 -->
 
 ## Antes de nada: aquí solo hay código
 
@@ -19,7 +19,7 @@ Este repositorio es **público y lleva solo código**. Todo lo demás está en u
 2. **Escriba allí** todo lo que no sea código. Aquí no se crean `docs/`, `design/`, `odd/` ni documentos sueltos.
 3. **Si no lo tiene o no puede acceder, pare y pídalo.** No deje nada aquí «de momento»: lo que se publica no se puede retirar.
 4. **Usuarios, contraseñas, direcciones de los entornos y capturas** no se suben a ningún repositorio, tampoco al privado, ni en código, commits, issues o PR.
-5. **Para crear, abrir, levantar, consultar o modificar una issue**, lea antes la skill `github-issues` del repositorio privado. Aquí solo se abren issues de código de una aplicación; las de arquitectura, seguridad, infraestructura y planificación van al privado.
+5. **Para crear, abrir, levantar, consultar o modificar una issue**, lea antes la skill `github-issues` del repositorio privado; si solo va a abrirla, bastan esa skill y la `issue-creation` a la que remite. Aquí solo se abren issues de código de una aplicación o de un paquete compartido; las de arquitectura, seguridad, infraestructura y planificación van al privado.
 
 | Skill | Cuándo | Ruta |
 | --- | --- | --- |

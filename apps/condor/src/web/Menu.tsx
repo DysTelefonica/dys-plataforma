@@ -1,10 +1,10 @@
 import { Lateral } from "@dys/ui/Lateral";
 import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useEffect } from "react";
-import { NavLink, useLocation } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
-import { type Entrada, seccionesParaRol } from "./secciones";
+import { type Entrada, esActual, seccionesParaRol } from "./secciones";
 
 /** Served by `servicios-comunes` on the same domain, outside `/condor/`. */
 const CATALOGO = "/desarrollo/catalogo/condor";
@@ -25,33 +25,38 @@ function Pendiente({ entrada }: { entrada: Entrada }) {
   );
 }
 
-const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
-  entradas.map((entrada) =>
+function Entradas({ entradas }: { entradas: readonly Entrada[] }) {
+  const { pathname, search } = useLocation();
+  return entradas.map((entrada) =>
     entrada.ruta ? (
       <li key={entrada.nombre}>
-        <NavLink to={entrada.ruta}>
+        <Link
+          to={entrada.ruta}
+          aria-current={esActual(entrada.ruta, pathname, search) ? "page" : undefined}
+        >
           <Icon nombre={entrada.icono} />
           <span className="nm">{entrada.nombre}</span>
-        </NavLink>
+        </Link>
       </li>
     ) : (
       <Pendiente key={entrada.nombre} entrada={entrada} />
     ),
   );
+}
 
 export function Menu({ me }: { me: Me }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const secciones = seccionesParaRol(me.rol);
 
   // On narrow screens each list scrolls horizontally: keep the active entry in view.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-center when the active route changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-center when the active entry changes.
   useEffect(() => {
     const abierta = document.querySelector<HTMLElement>(".side a[aria-current]");
     const lista = abierta?.closest("ul");
     if (!abierta || !lista) return;
     lista.scrollLeft =
       abierta.offsetLeft - lista.offsetLeft - (lista.clientWidth - abierta.offsetWidth) / 2;
-  }, [pathname]);
+  }, [pathname, search]);
 
   return (
     <Lateral etiqueta="Menú principal de Condor">

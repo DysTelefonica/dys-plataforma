@@ -26,7 +26,7 @@ it("sin base de datos, la búsqueda responde 503 y lo dice; lo demás sigue func
     expect((await pedir(url, {})).statusCode).toBe(403);
     expect((await app.inject({ url })).statusCode).toBe(401);
   }
-  for (const url of ["/api/nc-proyecto/4", "/api/nc-proyecto/4/historial"]) {
+  for (const url of ["", "/historial", "/riesgos"].map((r) => `/api/nc-proyecto/4${r}`)) {
     const res = await pedir(url);
     expect([res.statusCode, res.json()]).toEqual([
       503,

@@ -1,7 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadDatabaseUrl } from "../src/server/config.js";
 import {
   crearConfirmacion,
   registrarConfirmaciones,
@@ -15,6 +14,7 @@ import type { Comprobado, UsoTokens } from "../src/server/uso-tokens.js";
 import type { DatosEditables, PermisosMarcados, ValoresLegacy } from "../src/shared/personas.js";
 import {
   CREDENCIALES,
+  completarObligatorios,
   conBd,
   construirApp,
   correoNuevo,
@@ -25,9 +25,11 @@ import {
   limpiarSuplantaciones,
   MARTA,
   nombreNuevo,
+  obligatorios,
   ponerPersona,
   SESSION_SECRET,
   sesionDe,
+  urlDelRol,
   vaciarLegacy,
   vaciarUsuarios,
 } from "./helpers.js";
@@ -128,6 +130,15 @@ const filaConfirmacion = (id: number) =>
     db.selectFrom("confirmaciones_pendientes").selectAll().where("id", "=", id).executeTakeFirst(),
   );
 
+const observaciones = (correo: string) =>
+  conBd(
+    async (db) =>
+      (
+        await sql<{ observaciones: string | null }>`SELECT observaciones
+          FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(db)
+      ).rows[0]?.observaciones,
+  );
+
 const auditoria = () =>
   conBd((db) => db.selectFrom("auditoria_administracion").selectAll().orderBy("id").execute());
 
@@ -136,8 +147,9 @@ beforeEach(async () => {
   await limpiarSuplantaciones();
   await vaciarUsuarios();
   await vaciarLegacy();
-  const db = createDb(loadDatabaseUrl());
-  await sembrar(db, CREDENCIALES);
+  await conBd((db) => sembrar(db, CREDENCIALES));
+  const db = createDb(urlDelRol());
+  await completarObligatorios();
   const personas = await Promise.all([MARTA, IVAN, LUCIA].map(idLegacyDe));
   const deps = { db, ahora: () => ahora };
   app = await construirApp({
@@ -500,6 +512,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
         datos: {
           correo,
           nombre,
+          ...obligatorios(),
           telefono: "910 000 123",
           permisos: [{ idAplicacion: SEGURIDAD, permisos: marcar("EsUsuarioTecnico") }],
         },
@@ -532,6 +545,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
         .executeTakeFirst(),
     );
     expect(usuario).toMatchObject({ email: correo, nombre });
+    expect(await observaciones(correo)).toBe(`Usuario dado de Registrar por ${MARTA}`);
 
     const permisos = await conBd(
       async (db) =>
@@ -583,6 +597,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
     });
 
     expect((await datosActualesDe(marta, luciaId)).telefono).toBe("911 222 333");
+    expect(await observaciones(LUCIA)).toBe(`Usuario actualizado por ${MARTA}`);
 
     const eventos = (await auditoria()).filter(
       (a) =>
@@ -781,7 +796,7 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
       method: "POST",
       url: "/api/admin/personas",
       headers: marta,
-      payload: { correo: correoDup, nombre: "Ya Registrada" },
+      payload: { correo: correoDup, nombre: "Ya Registrada", ...obligatorios() },
     });
     expect(altaDirecta.statusCode, altaDirecta.body).toBe(201);
 
@@ -793,6 +808,39 @@ describe("POST /api/confirmaciones/:id/confirmar", () => {
     expect(resDup.statusCode, resDup.body).toBe(409);
     expect(resDup.json().codigo).toBe("confirmacion_obsoleta");
     expect((await filaConfirmacion(creadaAlta.confirmacionId))?.estado).toBe("obsoleta");
+  });
+
+  it("marca obsoleta (409) un alta sin usuario de red ni matrícula de quien no está en el legacy, y no escribe nada", async () => {
+    const correo = correoNuevo();
+    const creada = (
+      await pedirCrear(martaId, tokenMarta, {
+        orden: "alta-persona",
+        datos: { correo, nombre: nombreNuevo() },
+      })
+    ).json() as { confirmacionId: number };
+    const guardado = () =>
+      conBd(async (db) => ({
+        usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+        legacy: (
+          await sql`SELECT * FROM lanzadera_legacy.tbusuariosaplicaciones ORDER BY id`.execute(db)
+        ).rows,
+        auditoria: await auditoria(),
+      }));
+    const antes = await guardado();
+    const confirmar = () =>
+      app.inject({
+        method: "POST",
+        url: `/api/confirmaciones/${creada.confirmacionId}/confirmar`,
+        headers: marta,
+      });
+    const res = await confirmar();
+    expect(res.statusCode, res.body).toBe(409);
+    expect(res.json()).toMatchObject({
+      codigo: "confirmacion_obsoleta",
+      error: "El usuario de red es obligatorio. La matrícula es obligatoria.",
+    });
+    expect(await guardado()).toEqual(antes);
+    expect((await filaConfirmacion(creada.confirmacionId))?.estado).toBe("obsoleta");
   });
 
   it("en doble confirmación concurrente solo una triunfa (200) y la otra recibe 409 confirmacion_ya_resuelta", async () => {
@@ -1007,7 +1055,7 @@ describe("POST /api/confirmaciones/:id/rechazar y bloqueo durante suplantación"
       })
     ).json() as { confirmacionId: number };
 
-    const dbToken = createDb(loadDatabaseUrl());
+    const dbToken = createDb(urlDelRol());
     const appToken = Fastify();
     appToken.decorateRequest("identidad", null);
     appToken.decorateRequest("tokenValor", null);

@@ -178,13 +178,13 @@ describe("lo que se guarda", () => {
       [PLAN],
     ],
     [
-      "el plan vacío",
-      {},
-      CON_PLAN,
+      "el plan vacío con resultado: el plan se conserva y solo se quita el resultado",
+      { ...FILA_CONFORME, controleficacia: " Una\nDos " },
+      { ...CON_PLAN, control: "Una\r\nDos", ...CONFORME },
       { fechaPrevista: "", control: " " },
-      { fechaprevistacontroleficacia: null, controleficacia: null },
+      FILA_SIN_RESULTADO,
       "CERRADAPTECE",
-      [PLAN],
+      [ELIMINACION],
     ],
     [
       "un resultado conforme: queda cerrada",
@@ -284,6 +284,20 @@ describe("lo que se guarda", () => {
     expect(resultado?.linea).toBe(plan?.linea);
   });
 
+  it("al vaciar el plan, el histórico del resultado quitado lleva el plan que se conserva", async () => {
+    const id = await nueva(FILA_CONFORME);
+    const vacio = { fechaPrevista: "", control: "" };
+    expect((await guardar(id, { ...CON_PLAN, ...CONFORME }, vacio)).estado).toBe(200);
+    const [eliminacion] = await historial(id);
+    expect(String(eliminacion?.linea).split("\r\n")).toEqual(
+      expect.arrayContaining([
+        "ControlEficacia:Control",
+        "FechaPrevistaControlEficacia:01/06/2099",
+      ]),
+    );
+    expect(eliminacion?.linea).not.toMatch(/\bResultadoControlEficacia:Resultado/);
+  });
+
   it("lo que da la ficha sirve de base, y hoy vale como fecha del control", async () => {
     const id = await nueva();
     const { cuerpo } = await llamar("GET", `/api/nc-proyecto/${id}`);
@@ -376,6 +390,28 @@ describe("lo que se rechaza, sin guardar nada", () => {
     await seRechaza(await nueva(), CON_PLAN, { control: " Control " }, 409, {
       error: "No hay cambios que guardar.",
     });
+  });
+
+  it.each<[string, Fila, Partial<ValoresControl>]>([
+    ["entero", {}, {}],
+    ["que solo tenía la fecha", { controleficacia: null }, { control: "" }],
+    ["que solo tenía el control", { fechaprevistacontroleficacia: null }, { fechaPrevista: "" }],
+  ])("vaciar un plan %s, sin resultado: se conserva y se dice", async (_caso, guardada, suyo) => {
+    const vacio = { fechaPrevista: "", control: " " };
+    await seRechaza(await nueva(guardada), { ...CON_PLAN, ...suyo }, vacio, 409, {
+      error: "No hay cambios que guardar. La previsión se conserva.",
+    });
+  });
+
+  it("con resultado, vaciar solo uno de los dos del plan, o los dos escribiendo otro resultado", async () => {
+    const id = await nueva(FILA_CONFORME);
+    const base = { ...CON_PLAN, ...CONFORME };
+    const fechaPrevista = "Ponga la fecha prevista";
+    const control = "Escriba en qué consiste el control";
+    await seRechaza(id, base, { fechaPrevista: "" }, 400, mal({ fechaPrevista }));
+    await seRechaza(id, base, { control: "" }, 400, mal({ control }));
+    const otro = { fechaPrevista: "", control: "", resultado: "Otro" };
+    await seRechaza(id, base, otro, 400, mal({ fechaPrevista, control }));
   });
 
   it.each<[string, object, object]>([
