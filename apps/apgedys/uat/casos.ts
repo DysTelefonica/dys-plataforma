@@ -112,6 +112,17 @@ export const CASOS: readonly CasoUat[] = [
       "Muestra Inicio, bloques Ámbito técnico y Ámbito económico con Próximamente y grupo Plataforma.",
   },
   {
+    id: "MU02",
+    titulo: "Panel de ayuda contextual y atajo «?»",
+    criterio:
+      "Abre desde el botón y desde la tecla «?», y permite desactivar y reactivar el atajo.",
+  },
+  {
+    id: "MU03",
+    titulo: "Centro de Ayuda en /ayuda con búsqueda",
+    criterio: "Navega a /ayuda, filtra artículos por palabra clave y muestra el enlace de soporte.",
+  },
+  {
     id: "MU04",
     titulo: "Diseño adaptable en 360, 390 y 1366 sin desbordamiento horizontal",
     criterio: "Las pantallas principales caben sin scroll horizontal en los tres anchos.",
@@ -120,5 +131,10 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU05",
     titulo: "Enlaces a Catálogo de funciones y Mejoras y propuestas",
     criterio: "Navegan a /desarrollo/catalogo/apgedys y /desarrollo/tareas/apgedys.",
+  },
+  {
+    id: "CA01",
+    titulo: "Captura de ayuda de la pantalla Inicio",
+    criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
   },
 ];

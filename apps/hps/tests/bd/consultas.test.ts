@@ -135,15 +135,17 @@ const sembrarCaducidades = async (db: Kysely<Database>) => {
   );
 };
 
-const conCaducidades = async (comprobar: (db: Kysely<Database>) => Promise<void>) => {
+type ConDb = (db: Kysely<Database>) => Promise<void>;
+const conDatos = async (sembrar: ConDb, comprobar: ConDb) => {
   const db = createDb<Database>(bd.url, logger);
   try {
-    await sembrarCaducidades(db);
+    await sembrar(db);
     await comprobar(db);
   } finally {
     await db.destroy();
   }
 };
+const conCaducidades = (comprobar: ConDb) => conDatos(sembrarCaducidades, comprobar);
 
 const dniYDias = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => [f.dni, f.dias]);
 
@@ -197,6 +199,64 @@ it("los indicadores separan a punto de caducar y caducadas, y cuentan personas",
     expect(valores["Personas con HPS a punto de caducar (9 meses)"]).toBe(4);
     // AYER (two habilitations, one person), BAJA-PERSONA and the three seeded persons.
     expect(valores["Personas con HPS caducada"]).toBe(5);
+  });
+});
+
+/** Active staff with one habilitation per case, next to the seeded persons 1 to 3 (all of them removed by `HOY`). */
+const sembrarEstado = async (db: Kysely<Database>) => {
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarios
+      (id, dni, nombre, apellido_1, idexpediente, idempresausuario, idempresahps, f_curso, referenciabaja, f_baja)
+    VALUES
+      (921, 'E-CURSO', 'Persona', 'Prueba21', 203, 10, 11, '2029-01-01', 'REF-21', NULL),
+      (922, 'E-SIN-CURSO', 'Persona', 'Prueba22', NULL, 11, 11, NULL, NULL, NULL),
+      (923, 'E-SIN-HPS', 'Persona', 'Prueba23', NULL, 10, NULL, NULL, NULL, NULL),
+      (924, 'E-DE-BAJA', 'Persona', 'Prueba24', NULL, NULL, NULL, NULL, NULL, '2030-01-01')`.execute(
+    db,
+  );
+  await sql`
+    INSERT INTO hpst_legacy.tbhps (idusuario, tipohps, f_concesion, f_caducidad, grado) VALUES
+      (921, 'Nacional', '2028-01-01', '2030-12-12', 'Reservado'),
+      (921, 'OTAN', '2025-03-10', '2030-03-10 23:59', 'Confidencial'),
+      (921, 'UE', NULL, '2031-01-01', 'Reservado'),
+      (921, 'ESA', '2025-03-11', '2030-03-11', 'Confidencial'),
+      (922, 'Nacional', '2028-01-01', '2031-01-01', 'Secreto'),
+      (924, 'Nacional', '2028-01-01', '2031-01-01', 'Secreto')`.execute(db);
+};
+
+it("«Habilitaciones vigentes» aplica la regla Activo por día de Madrid", async () => {
+  await conDatos(sembrarEstado, async (db) => {
+    const vigentes = async (hoy: Date) =>
+      (await ejecutarConsulta(db, "indicadores", {}, hoy)).filas.find(
+        (f) => f.indicador === "Habilitaciones vigentes",
+      )?.valor;
+    // 921 Nacional, 921 ESA (expires today) and 922. Not: expired yesterday, no concession, removed.
+    expect(await vigentes(HOY)).toBe(3);
+    // One hour earlier it is still the 10th in Madrid, so 921 OTAN has not expired yet.
+    expect(await vigentes(new Date("2030-03-10T22:30:00Z"))).toBe(4);
+  });
+});
+
+const dnis = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => f.dni);
+
+it("persona y observaciones buscan %, _ y \\ como texto literal", async () => {
+  const sembrar = async (db: Kysely<Database>) => {
+    await sql`
+      INSERT INTO hpst_legacy.tbusuarios (id, dni, nombre) VALUES (931, 'LITERAL', 'a%b_c\\d')`.execute(
+      db,
+    );
+    await sql`
+      INSERT INTO hpst_legacy.tbobservaciones (idobservacion, id, fecha, observacion)
+      VALUES (931, 931, '2030-01-01', 'Avance 50%_x\\y')`.execute(db);
+  };
+  await conDatos(sembrar, async (db) => {
+    for (const preset of ["persona", "observaciones"])
+      for (const q of ["%", "_", "\\"])
+        expect([preset, q, dnis(await ejecutarConsulta(db, preset, { q }, HOY))]).toEqual([
+          preset,
+          q,
+          ["LITERAL"],
+        ]);
   });
 });
 
@@ -270,7 +330,6 @@ it("preset indicadores agrega contadores coherentes con la semilla", async () =>
   expect(valores.Históricos).toBe(2);
   expect(valores["Personal SICA"]).toBe(1);
   expect(valores.Subcontratas).toBe(1);
-  expect(valores["Habilitaciones vigentes"]).toBe(4);
   expect(valores["Expedientes con HPS"]).toBe(3);
   expect(valores.Observaciones).toBe(2);
 });
