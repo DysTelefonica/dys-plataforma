@@ -4,6 +4,7 @@ import {
   CALIDAD,
   captura,
   ejecutar,
+  guardarSalida,
   sinDesplazamiento,
   TECNICO,
   testConBase as test,
@@ -16,7 +17,7 @@ const cabecera = (p: Page) => ficha(p).getByRole("heading", { level: 2 });
 const resultados = (p: Page) => p.getByRole("region", { name: "Resultados" });
 const enlace = (p: Page, codigo: string) => resultados(p).getByRole("link", { name: codigo });
 const cerrar = (p: Page) => ficha(p).getByRole("link", { name: "Cerrar la ficha" });
-const requisitos = (p: Page) => ficha(p).getByRole("listitem");
+const requisitos = (p: Page) => ficha(p).locator(".sol-requisitos").getByRole("listitem");
 const direccion = (p: Page) => {
   const { pathname, search } = new URL(p.url());
   return `${pathname}${decodeURIComponent(search)}`;
@@ -25,6 +26,7 @@ const direccion = (p: Page) => {
 const campos = (p: Page): Promise<Record<string, string>> =>
   ficha(p)
     .locator("dl")
+    .first()
     .evaluate((dl) =>
       Object.fromEntries(
         [...dl.querySelectorAll("dt")].map((dt) => [
@@ -55,7 +57,7 @@ test(`${titulo("FI01")} [CON-008/abrir-solicitud]`, async ({ page: p, abrir }) =
   await expect(cabecera(p)).toBeFocused();
   await expect(enlace(p, "PC-2026-0142")).toHaveAttribute("aria-current", "true");
   await expect(enlace(p, "PC-2026-0118")).not.toHaveAttribute("aria-current");
-  await expect(p.getByRole("searchbox")).toHaveValue("sin buscar");
+  await expect(p.getByRole("searchbox")).toBeHidden();
   const [lista, panel] = [await resultados(p).boundingBox(), await ficha(p).boundingBox()];
   expect(panel?.x).toBeGreaterThan((lista?.x ?? 0) + (lista?.width ?? 0));
   await expect(
@@ -67,6 +69,7 @@ test(`${titulo("FI01")} [CON-008/abrir-solicitud]`, async ({ page: p, abrir }) =
   await expect(ficha(p)).toHaveCount(0);
   expect(direccion(p)).toBe("/condor/solicitudes?tipo=PC");
   await expect(enlace(p, "PC-2026-0142")).toBeFocused();
+  await expect(p.getByRole("searchbox")).toHaveValue("sin buscar");
 
   await enlace(p, "PC-2026-0118").click();
   await abierta(p, "PC-2026-0118");
@@ -128,7 +131,7 @@ test(`${titulo("FI04")} [CON-009/resumen]`, async ({
   const abrirFicha = async (id: number, codigo: string) => {
     await p.goto(`${url}/condor/solicitudes/${id}`);
     await abierta(p, codigo);
-    await expect(ficha(p).locator("dd").last()).toHaveText(/\dm/);
+    await expect(ficha(p).locator("dl").first().locator("dd").last()).toHaveText(/\dm/);
     return campos(p);
   };
   const enCurso = expect.stringMatching(/^(\d+d )?(\d+h )?\d+m \(en curso\)$/);
@@ -329,7 +332,7 @@ test(titulo("FI08"), async ({ page: p, abrir }) => {
   const partes: [string, string, string, string][] = [
     ["resumen", "/1001", "el resumen", "Revisión del alcance (Manual)"],
     ["requisitos", "/requisitos", "la lista de requisitos", "NC-2026-0041"],
-    ["ciclo", "/historial", "el tiempo de ciclo", "NC-2026-0041"],
+    ["historial", "/historial", "el historial", "NC-2026-0041"],
   ];
   for (const [nombre, ruta, que, queda] of partes) {
     puerta.rutaCaida = ruta;
@@ -369,6 +372,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   await enlace(p, "PC-2026-0142").click();
   await expect(ficha(p).getByRole("status")).toHaveText("Cargando la solicitud…");
   await expect(ficha(p)).toContainText("Cargando los requisitos…");
+  await expect(ficha(p)).toContainText("Cargando el historial…");
   await expect(cabecera(p)).toBeFocused();
   await captura(p, "FI09", "-cargando");
   soltar();
@@ -377,6 +381,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   puerta.sesionCerrada = true;
   await enlace(p, "CDCA-2026-0074").click();
   await expect(p.getByRole("alert")).toHaveText("Su sesión ha caducado. Volver a entrar");
+  await expect(ficha(p).getByText("Sin datos.")).toHaveCount(3);
   await expect(resultados(p).getByRole("rowheader")).toHaveCount(6);
   await captura(p, "FI09", "-sesion");
 });
@@ -393,6 +398,7 @@ testSinBase(titulo("FI10"), async ({ page: p, abrir }) => {
 test(titulo("FI11"), async ({ page: p, abrir }) => {
   const { url } = await abrir(CALIDAD);
   const filtros = p.getByRole("search", { name: "Filtros de solicitudes" });
+  const medidas: string[] = [];
   await p.goto(`${url}/condor/solicitudes`);
   for (const tema of ["Claro", "Oscuro"]) {
     await p.setViewportSize({ width: 1366, height: 768 });
@@ -402,18 +408,80 @@ test(titulo("FI11"), async ({ page: p, abrir }) => {
       [1006, "CDCA-2026-0074"],
       [1004, "CDCASUB-2026-0019"],
     ] as const) {
-      for (const width of [1366, 1280, 1279, 900, 390, 360]) {
+      for (const width of [1920, 1366, 1280, 1279, 900, 390, 360]) {
         await p.setViewportSize({ width, height: 768 });
         await p.goto(`${url}/condor/solicitudes/${id}`);
         await abierta(p, codigo);
         await expect(requisitos(p).or(ficha(p).getByText("No hay requisitos"))).not.toHaveCount(0);
         await expect(filtros).toBeVisible({ visible: width >= 1280 });
         await sinDesplazamiento(p, width);
+        if (width >= 1280) {
+          const [l, f] = [await resultados(p).boundingBox(), await ficha(p).boundingBox()];
+          expect(l?.width).toBe(350);
+          expect(f?.width).toBeGreaterThanOrEqual(600);
+          expect(f?.x).toBeGreaterThanOrEqual((l?.x ?? 0) + 350);
+          medidas.push(`${width}: lista ${l?.width}, ficha ${f?.width}`);
+        }
         await captura(p, "FI11", `-${tema.toLowerCase()}-${width}-${id}`);
       }
     }
   }
+  guardarSalida("FI11", `${[...new Set(medidas)].join("\n")}\n`);
   await cerrar(p).click();
   await expect(enlace(p, "CDCASUB-2026-0019")).toBeFocused();
   await expect(enlace(p, "CDCASUB-2026-0019")).toBeInViewport();
+});
+
+test(titulo("FI12"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(CALIDAD);
+  const filtros = p.getByRole("search", { name: "Filtros de solicitudes" });
+  const boton = filtros.getByRole("button", { name: /^Filtros/ });
+  const buscador = filtros.getByRole("searchbox");
+  await p.goto(`${url}/condor/solicitudes?q=nemo&soloPendientes=true`);
+  await expect(buscador).toBeVisible();
+  await expect(boton).toHaveCount(0);
+  const filas = await resultados(p).getByRole("rowheader").allTextContents();
+
+  await enlace(p, "CDCASUB-2026-0019").click();
+  await abierta(p, "CDCASUB-2026-0019");
+  await expect(boton).toHaveText("Filtros (2 activos)");
+  await expect(boton).toHaveAttribute("aria-expanded", "false");
+  await expect(buscador).toBeHidden();
+  const antes = await ficha(p).boundingBox();
+  const donde = "/condor/solicitudes/1004?q=nemo&soloPendientes=true";
+  expect(direccion(p)).toBe(donde);
+  expect(await resultados(p).getByRole("rowheader").allTextContents()).toEqual(filas);
+
+  await boton.focus();
+  await p.keyboard.press("Enter");
+  await expect(boton).toHaveAttribute("aria-expanded", "true");
+  await p.keyboard.press("Tab");
+  await expect(buscador).toBeFocused();
+  // Neither covered nor squeezed.
+  expect(await ficha(p).boundingBox()).toEqual(antes);
+  const panel = await filtros.boundingBox();
+  expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThan(antes?.x ?? 0);
+  await captura(p, "FI12");
+
+  // Escape closes them and nothing else: the browser would also empty the search box.
+  await p.keyboard.press("Escape");
+  await expect(boton).toHaveAttribute("aria-expanded", "false");
+  await expect(boton).toBeFocused();
+  await expect(buscador).toBeHidden();
+  expect(direccion(p)).toBe(donde);
+  expect(await resultados(p).getByRole("rowheader").allTextContents()).toEqual(filas);
+
+  // They still filter, with the record open.
+  await boton.click();
+  await expect(buscador).toHaveValue("nemo");
+  await filtros.getByLabel("Solo tareas pendientes").uncheck();
+  await expect(boton).toHaveText("Filtros (1 activo)");
+  await expect(boton).toHaveAttribute("aria-expanded", "true");
+  await abierta(p, "CDCASUB-2026-0019");
+
+  await cerrar(p).click();
+  await expect(boton).toHaveCount(0);
+  await expect(buscador).toHaveValue("nemo");
+  await enlace(p, "CDCASUB-2026-0019").click();
+  await expect(boton).toHaveAttribute("aria-expanded", "false");
 });

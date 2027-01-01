@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef } from "react";
+import { Fragment, useEffect, useId, useRef } from "react";
 import { Link, type To } from "react-router";
-import { ErrorApi, fetchRequisitos, fetchResumen, fetchTiempoCiclo } from "../api";
+import { ErrorApi, fetchHistorial, fetchRequisitos, fetchResumen } from "../api";
 import { SesionCaducada } from "../SesionCaducada";
 import { duracion, o } from "./formato";
+import { EnviosRac, Estados, Parte, Rechazos, recuentoRechazos } from "./Historial";
 import { Requisitos } from "./Requisitos";
 import { AvisoRechazada, EstadoActual, Resumen } from "./Resumen";
 
@@ -49,16 +50,17 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
     queryKey: ["solicitud", id, "requisitos"],
     queryFn: ({ signal }) => fetchRequisitos(id, signal),
   });
-  const ciclo = useQuery({
+  const historial = useQuery({
     queryKey: ["solicitud", id, "historial"],
-    queryFn: ({ signal }) => fetchTiempoCiclo(id, signal),
+    queryFn: ({ signal }) => fetchHistorial(id, signal),
   });
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each solicitud that opens takes the focus.
   useEffect(() => titulo.current?.focus(), [id]);
 
   const r = resumen.data;
-  const sinSesion = [resumen, requisitos, ciclo].some((q) => estadoDe(q.error) === 401);
+  const h = historial.data;
+  const sinSesion = [resumen, requisitos, historial].some((q) => estadoDe(q.error) === 401);
   // These answers are about the solicitud or the database, so the other parts would only repeat them.
   const sinSolicitud = !r && [400, 404, 503].includes(estadoDe(resumen.error) ?? 0);
 
@@ -90,14 +92,10 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
           <Resumen
             resumen={r}
             tiempoCiclo={
-              <>
-                {ciclo.isPending && "Cargando…"}
-                {ciclo.data &&
-                  `${duracion(ciclo.data.minutos)}${ciclo.data.enCurso ? " (en curso)" : ""}`}
-                {ciclo.error && (
-                  <Fallo error={ciclo.error} que="el tiempo de ciclo" reintentar={ciclo.refetch} />
-                )}
-              </>
+              h
+                ? `${duracion(h.tiempoCiclo.minutos)}${h.tiempoCiclo.enCurso ? " (en curso)" : ""}`
+                : // Why it is missing is said only once, in its own part.
+                  (historial.isPending && "Cargando…") || "Sin datos."
             }
           />
           <h3>Estado actual</h3>
@@ -116,6 +114,29 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
             />
           )}
           {requisitos.data && <Requisitos requisitos={requisitos.data} />}
+          {!h && <h3>Historial</h3>}
+          {historial.isPending && <p className="sub">Cargando el historial…</p>}
+          {historial.error && (
+            <Fallo error={historial.error} que="el historial" reintentar={historial.refetch} />
+          )}
+          {h && (
+            // What was opened in one solicitud does not stay open in the next one.
+            <Fragment key={id}>
+              <Parte titulo="Estados y tiempos">
+                <Estados
+                  estados={h.estados}
+                  actual={r?.estado}
+                  descripcionActual={r?.descripcionEstado ?? null}
+                />
+              </Parte>
+              <Parte titulo="Rechazos de Calidad" cuenta={recuentoRechazos(h.rechazos)}>
+                <Rechazos rechazos={h.rechazos} />
+              </Parte>
+              <Parte titulo="Envíos al RAC" cuenta={`(${h.enviosRac.length})`}>
+                <EnviosRac envios={h.enviosRac} />
+              </Parte>
+            </Fragment>
+          )}
         </>
       )}
     </section>

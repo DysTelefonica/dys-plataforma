@@ -9,8 +9,8 @@ import { FiltrosSolicitudes } from "./FiltrosSolicitudes";
 import {
   escribirFiltros,
   type Filtros,
-  hayFiltros,
   leerFiltros,
+  numeroDeFiltros,
   numeroDePaginas,
   rutaSolicitudes,
 } from "./filtros";
@@ -73,7 +73,9 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
     if (lista.isPending || anterior) return "Buscando solicitudes…";
     if (!data) return "";
     if (data.total === 0) {
-      return hayFiltros(filtros) ? "No hay solicitudes con estos filtros." : "No hay solicitudes.";
+      return numeroDeFiltros(filtros) > 0
+        ? "No hay solicitudes con estos filtros."
+        : "No hay solicitudes.";
     }
     const total = data.total.toLocaleString("es-ES");
     const cuantas = `${total} ${data.total === 1 ? "solicitud" : "solicitudes"}`;
@@ -101,6 +103,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
           filtros={filtros}
           rol={me.rol}
           opciones={opciones.data}
+          plegables={id !== undefined}
           cambiar={cambiar}
           quitar={() => aplicar(leerFiltros(new URLSearchParams(), me.rol))}
         />

@@ -218,7 +218,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FI01",
     titulo: "Abrir y cerrar una solicitud con el ratón",
     criterio:
-      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Al cerrarla o ir atrás, el foco vuelve a la fila.",
+      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Los filtros se recogen y, al cerrarla, vuelven como estaban. Al cerrarla o ir atrás, el foco vuelve a la fila.",
   },
   {
     id: "FI02",
@@ -258,7 +258,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FI08",
     titulo: "Fallo de una parte de la ficha",
     criterio:
-      "Si falla el resumen, los requisitos o el tiempo de ciclo, lo avisa, el resto sigue y «Reintentar» lo recupera.",
+      "Si falla el resumen, los requisitos o el historial, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
   },
   {
     id: "FI09",
@@ -273,8 +273,44 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "FI11",
-    titulo: "Ficha en los dos temas y de 1366 a 360",
+    titulo: "Ficha en los dos temas y de 1920 a 360",
     criterio:
-      "Desde 1280 la ficha sale junto a la lista; por debajo ocupa la página. No hay desplazamiento horizontal en ningún tema.",
+      "Desde 1280 la ficha sale junto a la lista, que mide 350, y ocupa el resto, 600 o más; por debajo ocupa la página. No hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "FI12",
+    titulo: "Filtros recogidos junto a la ficha",
+    criterio:
+      "Con una ficha abierta, los filtros quedan en el botón «Filtros», que dice cuántos hay puestos. Al abrirlos, la ficha no se mueve ni se tapa. Escape los cierra, devuelve el foco y no cambia los filtros, la dirección ni la lista.",
+  },
+  {
+    id: "HI01",
+    titulo: "Estados y tiempos",
+    criterio:
+      "Salen todos los estados en su orden, con la palabra «Pasado», «Actual», «Futuro» o «No aplica», su descripción y su tiempo. Los pasados enseñan inicio, fin, quién los cerró y las vueltas.",
+  },
+  {
+    id: "HI02",
+    titulo: "Rechazos de Calidad y sus cambios",
+    criterio:
+      "Salen todos, del más reciente al más antiguo. El título dice cuántos tienen cambios, cada uno lo dice también, y «Ver cambios» enseña campo, antes, después, persona y fecha. Los ilegibles lo explican.",
+  },
+  {
+    id: "HI03",
+    titulo: "Envíos al RAC",
+    criterio:
+      "De la última vuelta a la primera, con su resultado, fechas, persona y comentarios. Sin envíos ni rechazos, lo dice.",
+  },
+  {
+    id: "HI04",
+    titulo: "Historial con el teclado",
+    criterio:
+      "Cada parte y «Ver cambios» reciben el foco, anuncian si están abiertos y cambian con Intro o Espacio. Lo abierto en una solicitud no queda abierto en otra. En estrecho, las partes empiezan cerradas.",
+  },
+  {
+    id: "HI05",
+    titulo: "Historial en los dos temas y de 1920 a 360",
+    criterio:
+      "Todo abierto y con textos largos, sale en tablas donde caben y, en estrecho, en fichas con el nombre de cada dato. No hay desplazamiento horizontal en ningún tema.",
   },
 ];
