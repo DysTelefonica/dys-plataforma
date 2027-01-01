@@ -13,6 +13,7 @@ GRANT SELECT, INSERT ON lanzadera.auditoria_resultados TO <rol>;
 GRANT SELECT, INSERT ON lanzadera.auditoria_administracion TO <rol>;
 GRANT SELECT, INSERT ON lanzadera.entradas_aplicacion TO <rol>;
 GRANT INSERT ON lanzadera.auditoria_aplicaciones TO <rol>;
+GRANT INSERT ON lanzadera.auditoria_personas_access TO <rol>;
 GRANT INSERT ON lanzadera.accesos_sesion TO <rol>;
 
 -- No se borran, y de cada fila solo cambia su final. Cada cambio queda anotado en la auditoría, salvo el último uso de un token.

@@ -258,6 +258,7 @@ export const vaciarUsuarios = () =>
         "entradas_aplicacion",
         "auditoria_administracion",
         "auditoria_aplicaciones",
+        "auditoria_personas_access",
         "accesos_sesion",
         "tokens_personales",
         "auditoria_resultados",

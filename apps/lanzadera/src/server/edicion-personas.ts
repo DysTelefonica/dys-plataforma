@@ -1,4 +1,4 @@
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import {
   type BajaVista,
   type CampoDatos,
@@ -17,7 +17,7 @@ import { CORREO_REPETIDO, Rechazo } from "./permisos-personas.js";
 import { retirarTokensDe } from "./tokens.js";
 
 const SIN_FILA = "Esa persona no figura en el legacy: no se pueden modificar sus datos desde aquí.";
-const CAMBIADOS =
+export const CAMBIADOS =
   "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
 const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administrador global.";
 const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
@@ -275,6 +275,28 @@ export async function comprobarPrecondicionesEdicion(
   };
 }
 
+/** Lo que se escribe al reactivar: quita todo lo que impedía entrar en el Access. */
+export const cambiosAlReactivar = (fila: Fila) => [
+  sql`activado = -1`,
+  sql`fechabloqueo = NULL`,
+  ...(fila.fechabaja !== null ? [sql`fechabaja = NULL`] : []),
+];
+
+/** Escribe los cambios en la fila, ya bloqueada, y deja en sus observaciones quién la ha actualizado. */
+export async function actualizarFila(
+  trx: Kysely<Database>,
+  fila: Fila,
+  cambios: RawBuilder<unknown>[],
+  actorCorreo: string,
+): Promise<void> {
+  const todos = [...cambios, sql`observaciones = ${`Usuario actualizado por ${actorCorreo}`}`];
+  const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+    SET ${sql.join(todos)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
+  if (Number(actualizada.numAffectedRows) !== 1) {
+    throw new Error("La edición no ha cambiado exactamente una fila.");
+  }
+}
+
 /**
  * Guarda los datos de una persona: `nuevo` sustituye a lo guardado siempre que `anterior` (lo que vio quien
  * administra) coincida con ello; si no, lanza un 409 con los datos actuales. Va dentro de la transacción de quien
@@ -310,20 +332,11 @@ export async function editarPersona(
     ...(cambiaAdministrador ? [sql`esadministrador = ${nuevo.administrador ? "Sí" : "No"}`] : []),
     ...(cambiaActivado
       ? nuevo.activado
-        ? [
-            sql`activado = -1`,
-            sql`fechabloqueo = NULL`,
-            ...(fila.fechabaja !== null ? [sql`fechabaja = NULL`] : []),
-          ]
+        ? cambiosAlReactivar(fila)
         : [sql`activado = 0`, sql`fechabloqueo = ${horaDeMadrid(p.momento)}`]
       : []),
-    sql`observaciones = ${`Usuario actualizado por ${p.actorCorreo}`}`,
   ];
-  const actualizada = await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
-    SET ${sql.join(cambios)} WHERE correousuario = ${fila.correousuario}`.execute(trx);
-  if (Number(actualizada.numAffectedRows) !== 1) {
-    throw new Error("La edición no ha cambiado exactamente una fila.");
-  }
+  await actualizarFila(trx, fila, cambios, p.actorCorreo);
 
   const anotar = (
     accion: Parameters<typeof anotarAdministracion>[1]["accion"],

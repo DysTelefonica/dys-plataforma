@@ -621,6 +621,70 @@ fieldset:disabled {
 .sol-parte > :not(summary) {
   margin-top: 10px;
 }
+/* Specific data: the tabs wrap, so that none is hidden */
+.sol-especificos {
+  display: grid;
+  gap: 12px;
+}
+.sol-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line-alta);
+}
+.sol-pestanas button {
+  min-height: 36px;
+  padding: 0 5px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sol-pestanas button:hover {
+  color: var(--link-bg);
+}
+.sol-pestanas [aria-selected="true"] {
+  border-bottom-color: var(--pri);
+  color: var(--ink);
+}
+.sol-campos,
+.sol-casillas {
+  display: grid;
+  gap: 12px 20px;
+  margin: 0;
+  font-size: 13px;
+}
+.sol-campos dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sol-campos dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+/* A group of fields */
+.sol-campos dd > dl {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.sol-casillas {
+  gap: 4px 20px;
+}
+.sol-casillas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 340px;
+}
+.sol-casillas dt {
+  color: inherit;
+  font-weight: 400;
+}
 /* Tables of the record */
 .sol-datos {
   width: 100%;
@@ -671,6 +735,13 @@ fieldset:disabled {
   .sol-kv {
     grid-template-columns: 130px minmax(0, 1fr) 130px minmax(0, 1fr);
   }
+  .sol-campos,
+  .sol-casillas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sol-campos > :not(.mitad) {
+    grid-column: 1 / -1;
+  }
 }
 /* Where the columns do not fit, each row is a card with the name of each value. */
 @container (max-width: 539px) {
@@ -718,7 +789,8 @@ fieldset:disabled {
   }
 }
 @media (max-width: 900px) {
-  .sol-ficha summary {
+  .sol-ficha summary,
+  .sol-pestanas button {
     min-height: 44px;
     align-content: center;
   }
