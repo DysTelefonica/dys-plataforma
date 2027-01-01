@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcularFechaMaxProximaPublicacion,
   ERROR_EDICION_NO_ACTIVA_EDITAR,
   ERROR_NO_PUBLICADA_REABRIR,
   ERROR_NO_ULTIMA_REABRIR,
@@ -20,6 +19,7 @@ import {
   valorPropuestaUltimaEdicionSql,
 } from "../src/server/ediciones-escritura-logica.js";
 import { evaluarPublicabilidadPlan } from "../src/server/publicabilidad.js";
+import { calcularFechaMaxProximaPublicacion } from "../src/server/riesgos-logica.js";
 
 describe("regla E04-7 (4608419): marca ¿Es última publicación?", () => {
   it("codifica Sí/No como -1/0 para PostgreSQL", () => {
@@ -274,35 +274,38 @@ describe("GR-063: elegibilidad de eliminación de edición activa", () => {
 });
 
 describe("calcularFechaMaxProximaPublicacion", () => {
-  it("usa max(registro+7d, hoy+7d) cuando no existe edición publicada previa", () => {
+  it("usa hoy+7d cuando no hay edición publicada y registro+7d ya ha pasado", () => {
     expect(
       calcularFechaMaxProximaPublicacion({
-        fechaRegistroInicialIso: "2026-08-01",
-        fechaUltimaPublicacionAnteriorIso: null,
-        fechaPrevistaCierreIso: "2027-08-01",
-        fechaUltimoCambioIso: null,
+        fechaCierre: null,
+        fechaRegistroInicial: "2026-08-01",
+        fechaUltimaPublicacion: null,
+        fechaPrevistaCierre: "2027-08-01",
+        fechaUltimoCambio: null,
         hoyIso: "2026-12-29",
       }),
     ).toBe("2027-01-05");
   });
 
-  it("elige la menor entre ultimaPublicacion+6m, fechaPrevistaCierre+15d y ultimoCambio+7d", () => {
+  it("elige la menor entre ultimaPublicacion+3m, fechaPrevistaCierre+15d y ultimoCambio+7d", () => {
     expect(
       calcularFechaMaxProximaPublicacion({
-        fechaRegistroInicialIso: "2026-01-01",
-        fechaUltimaPublicacionAnteriorIso: "2026-08-31",
-        fechaPrevistaCierreIso: "2027-06-01",
-        fechaUltimoCambioIso: null,
+        fechaCierre: null,
+        fechaRegistroInicial: "2026-01-01",
+        fechaUltimaPublicacion: "2026-08-31",
+        fechaPrevistaCierre: "2027-06-01",
+        fechaUltimoCambio: null,
         hoyIso: "2026-12-29",
       }),
-    ).toBe("2027-02-28");
+    ).toBe("2026-11-30");
 
     expect(
       calcularFechaMaxProximaPublicacion({
-        fechaRegistroInicialIso: "2026-01-01",
-        fechaUltimaPublicacionAnteriorIso: "2026-10-01",
-        fechaPrevistaCierreIso: "2027-01-10",
-        fechaUltimoCambioIso: null,
+        fechaCierre: null,
+        fechaRegistroInicial: "2026-01-01",
+        fechaUltimaPublicacion: "2026-11-01",
+        fechaPrevistaCierre: "2027-01-10",
+        fechaUltimoCambio: null,
         hoyIso: "2026-12-29",
       }),
     ).toBe("2027-01-25");

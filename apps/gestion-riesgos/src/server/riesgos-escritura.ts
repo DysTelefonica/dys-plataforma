@@ -12,6 +12,7 @@ import {
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
+import { calcularFechaMaximaProyecto } from "./calculo-fecha-maxima.js";
 import type { Database } from "./db.js";
 import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
@@ -20,7 +21,6 @@ import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from ".
 import {
   calcularCodigoUnico,
   calcularEstadoRetipificacion,
-  calcularFechaMaxProximaPublicacion,
   calcularRequierePlanContingencia,
   esCodigoRetipificacion,
   evaluarEliminacionRiesgo,
@@ -241,12 +241,10 @@ async function registrarActualizacionEdicionTrx(
   const ultimaPublicada =
     params.ediciones.find((e) => e.fechapublicacion != null)?.fechapublicacion ?? null;
 
-  const nuevaFechaIso = calcularFechaMaxProximaPublicacion({
-    fechaCierre: fechaIso(params.proyecto.fechacierre),
-    fechaRegistroInicial: fechaIso(params.proyecto.fecharegistroinicial),
-    fechaUltimaPublicacion: fechaIso(ultimaPublicada),
-    fechaPrevistaCierre: fechaIso(params.proyecto.fechaprevistacierre),
-    fechaUltimoCambio: params.hoyIso,
+  const nuevaFechaIso = await calcularFechaMaximaProyecto(trx, {
+    proyecto: params.proyecto,
+    ultimaPublicacion: ultimaPublicada,
+    ultimoCambio: params.ahora,
     hoyIso: params.hoyIso,
   });
 

@@ -35,12 +35,10 @@ export function detectarEnUte(juridica: string | null | undefined): boolean {
   return tokens.some((token) => !JURIDICAS_INTERNAS.has(token));
 }
 
-/** Computes max(fechaRegistro + 7 days, hoy + 7 days) as YYYY-MM-DD. */
+/** Registration + 7 days, or today + 7 once that day has passed (`Funciones Generales.bas:9451`). */
 export function calcularFechaMaxPrimeraEdicion(fechaRegistroIso: string, hoyIso: string): string {
   const desdeRegistro = sumarDiasIso(fechaRegistroIso, 7);
-  const desdeHoy = sumarDiasIso(hoyIso, 7);
-  if (desdeRegistro >= desdeHoy) return desdeRegistro;
-  return desdeHoy;
+  return hoyIso > desdeRegistro ? sumarDiasIso(hoyIso, 7) : desdeRegistro;
 }
 
 /** Builds the project name with `(GR0N)` suffix when ordinal > 1. */

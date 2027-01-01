@@ -29,7 +29,7 @@ describe("detectarEnUte", () => {
 });
 
 describe("cálculo de fechas y nombres de proyecto", () => {
-  it("calcula fecha máxima de primera edición como max(registro + 7d, hoy + 7d)", () => {
+  it("calcula la fecha máxima de la primera edición", () => {
     expect(calcularFechaMaxPrimeraEdicion("2026-12-20", "2026-12-29")).toBe("2027-01-05");
     expect(calcularFechaMaxPrimeraEdicion("2027-01-02", "2026-12-29")).toBe("2027-01-09");
     expect(calcularFechaMaxPrimeraEdicion("2026-12-29", "2026-12-29")).toBe("2027-01-05");

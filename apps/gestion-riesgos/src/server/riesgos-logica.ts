@@ -12,7 +12,10 @@ import {
   ORIGENES_RIESGO,
 } from "../shared/riesgos-escritura.js";
 import type { EstadoRiesgo } from "./estado-riesgo.js";
-import { mismoTextoNormalizado } from "./proyectos-escritura-logica.js";
+import {
+  calcularFechaMaxPrimeraEdicion,
+  mismoTextoNormalizado,
+} from "./proyectos-escritura-logica.js";
 
 export {
   buscarValoracionEnMatriz,
@@ -562,8 +565,7 @@ export function calcularFechaMaxProximaPublicacion(entrada: {
   const ultimaPub = entrada.fechaUltimaPublicacion?.trim() || null;
   if (!ultimaPub) {
     const registro = entrada.fechaRegistroInicial?.trim() || entrada.hoyIso;
-    const limiteInicial = sumarDiasIso(registro, 7);
-    return entrada.hoyIso > limiteInicial ? sumarDiasIso(entrada.hoyIso, 7) : limiteInicial;
+    return calcularFechaMaxPrimeraEdicion(registro, entrada.hoyIso);
   }
 
   const candidatas: string[] = [sumarMesesIso(ultimaPub, 3)];

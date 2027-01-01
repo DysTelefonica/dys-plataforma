@@ -20,6 +20,7 @@ import {
   type RiesgoOfertaMutadoResponse,
 } from "../shared/proyectos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
+import { calcularFechaMaximaProyecto } from "./calculo-fecha-maxima.js";
 import type { Database } from "./db.js";
 import { type AccionPlan, calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad } from "./identidad.js";
@@ -489,7 +490,7 @@ async function actualizarGestionDb(
       .executeTakeFirst(),
     trx
       .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
-      .select(["idedicion", "edicion", "fechapublicacion", "fechamaxproximapublicacion"])
+      .select(["idedicion", "fechapublicacion", "fechaultimocambio"])
       .where("idproyecto", "=", idProyecto)
       .orderBy("edicion", "desc")
       .orderBy("idedicion", "desc")
@@ -551,12 +552,14 @@ async function actualizarGestionDb(
   const ahora = new Date();
   const hoyIso = fechaIso(ahora) ?? ahora.toISOString().slice(0, 10);
 
-  let fechaMaxDate: Date | null =
-    edicionActiva?.fechamaxproximapublicacion ?? proyecto.fechamaxproximapublicacion;
-  if (edicionActiva && edicionActiva.edicion === 1) {
-    const registroIso = fechaIso(proyecto.fecharegistroinicial) ?? hoyIso;
-    fechaMaxDate = parsearFechaLocal(calcularFechaMaxPrimeraEdicion(registroIso, hoyIso));
-  }
+  const fechaMaxDate = parsearFechaLocal(
+    await calcularFechaMaximaProyecto(trx, {
+      proyecto,
+      ultimaPublicacion: ediciones.find((e) => e.fechapublicacion != null)?.fechapublicacion,
+      ultimoCambio: ediciones[0]?.fechaultimocambio,
+      hoyIso,
+    }),
+  );
 
   const ordinal = proyecto.ordinal != null && proyecto.ordinal > 0 ? proyecto.ordinal : 1;
   const nombreParaNodo = calcularNombreParaNodo(

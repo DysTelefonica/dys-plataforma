@@ -11,9 +11,9 @@ import {
   type UltimaPublicacionResponse,
 } from "../shared/ediciones-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
+import { calcularFechaMaximaProyecto } from "./calculo-fecha-maxima.js";
 import type { Database } from "./db.js";
 import {
-  calcularFechaMaxProximaPublicacion,
   evaluarEdicionMarcaUltimaPublicacion,
   evaluarEliminacionEdicion,
   evaluarReaperturaEdicion,
@@ -321,11 +321,10 @@ async function reabrirEdicionDb(
   const edicionPublicadaAnterior = ediciones.find(
     (e) => e.idedicion !== edicion.idedicion && e.fechapublicacion != null,
   );
-  const fechaMaxIso = calcularFechaMaxProximaPublicacion({
-    fechaRegistroInicialIso: fechaIso(proyecto.fecharegistroinicial),
-    fechaUltimaPublicacionAnteriorIso: fechaIso(edicionPublicadaAnterior?.fechapublicacion),
-    fechaPrevistaCierreIso: fechaIso(proyecto.fechaprevistacierre),
-    fechaUltimoCambioIso: fechaIso(edicion.fechaultimocambio),
+  const fechaMaxIso = await calcularFechaMaximaProyecto(trx, {
+    proyecto: { ...proyecto, fechacierre: null },
+    ultimaPublicacion: edicionPublicadaAnterior?.fechapublicacion,
+    ultimoCambio: edicion.fechaultimocambio,
     hoyIso,
   });
   const fechaMaxDate = parsearFechaLocal(fechaMaxIso);
@@ -516,11 +515,10 @@ async function eliminarEdicionDb(
       e.idedicion !== edicionAnterior.idedicion &&
       e.fechapublicacion != null,
   );
-  const fechaMaxIso = calcularFechaMaxProximaPublicacion({
-    fechaRegistroInicialIso: fechaIso(proyecto.fecharegistroinicial),
-    fechaUltimaPublicacionAnteriorIso: fechaIso(edicionPublicadaPreviaAnterior?.fechapublicacion),
-    fechaPrevistaCierreIso: fechaIso(proyecto.fechaprevistacierre),
-    fechaUltimoCambioIso: fechaIso(edicionAnterior.fechaultimocambio),
+  const fechaMaxIso = await calcularFechaMaximaProyecto(trx, {
+    proyecto: { ...proyecto, fechacierre: null },
+    ultimaPublicacion: edicionPublicadaPreviaAnterior?.fechapublicacion,
+    ultimoCambio: edicionAnterior.fechaultimocambio,
     hoyIso,
   });
   const fechaMaxDate = parsearFechaLocal(fechaMaxIso);
