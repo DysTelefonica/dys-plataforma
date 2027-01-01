@@ -127,6 +127,52 @@ const LOG_CAMBIOS = filasDe(
   ],
 );
 
+const LOG_ERRORES = filasDe(
+  [
+    "idlogerror",
+    "fechahora",
+    "usuario",
+    "suplantadopor",
+    "modulo",
+    "procedimiento",
+    "numeroerror",
+    "descripcionerror",
+    "contexto",
+  ],
+  [
+    [
+      "2026-12-21 11:00:00",
+      TECNICO,
+      "",
+      "AdjuntosServicio.GuardarAdjuntoDesdeArchivo",
+      "GuardarAdjuntoDesdeArchivo",
+      513,
+      "El archivo de origen no existe: C:\\Pruebas\\plano-inventado.pdf",
+      "\r\n   en AdjuntosServicio.GuardarAdjuntoDesdeArchivo",
+    ],
+    [
+      "2026-12-22 09:00:00",
+      PERSONA,
+      "Persona Prueba01",
+      "WorkflowServicio",
+      "GenerarHTML_VisualizadorDeEstado",
+      91,
+      "Error en línea 0 — Variable de objeto o bloque With no establecido",
+      "",
+    ],
+    [
+      "2026-12-23 09:00:00",
+      "Persona Prueba09",
+      null,
+      "SolicitudRepositorio.GuardarSolicitud",
+      "cmdGuardar_Click",
+      3146,
+      `Error #3146: <b>ODBC</b>: error en la llamada.\r\n${"Detalle largo inventado. ".repeat(100)}`,
+      "Formulario activo: frmGestionSolicitud",
+    ],
+  ],
+);
+
 const RECHAZOS: readonly Fila[] = [
   {
     idrechazo: 1,
@@ -198,6 +244,7 @@ export const TABLAS_HISTORIAL: readonly TablaSemilla[] = [
   { tabla: "condor_legacy.tbadjuntos", filas: ADJUNTOS, identidad: "idadjunto" },
   { tabla: "condor_legacy.tblogestados", filas: LOG_ESTADOS, identidad: "idlogestado" },
   { tabla: "condor_legacy.tblogcambios", filas: LOG_CAMBIOS, identidad: "idlogcambio" },
+  { tabla: "condor_legacy.tblogerrores", filas: LOG_ERRORES, identidad: "idlogerror" },
   { tabla: "condor_legacy.tbrechazos", filas: RECHAZOS, identidad: "idrechazo" },
   { tabla: "condor_legacy.tbcancelaciones", filas: CANCELACIONES, identidad: "idcancelacion" },
   { tabla: "condor_legacy.tbvalidacionrevision", filas: VALIDACIONES, identidad: "id" },

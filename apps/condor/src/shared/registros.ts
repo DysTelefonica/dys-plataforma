@@ -11,6 +11,16 @@ export const consultaCambiosSchema = z.strictObject({
 });
 export type ConsultaCambios = z.infer<typeof consultaCambiosSchema>;
 
+/** Query of `GET /api/registros/errores`. Strict, like the other one. */
+export const consultaErroresSchema = z.strictObject({
+  usuario: busqueda,
+  modulo: busqueda,
+  /** Any part of the name. */
+  procedimiento: busqueda,
+  ...paginacion,
+});
+export type ConsultaErrores = z.infer<typeof consultaErroresSchema>;
+
 /** Texts as stored, whole and without escaping: they can be long and hold line breaks or HTML. */
 export type FilaCambio = {
   id: number;
@@ -26,8 +36,26 @@ export type FilaCambio = {
   operacion: string;
 };
 
-/** One page of rows; `total` counts every page. */
-export type RespuestaCambios = { filas: FilaCambio[]; total: number };
+/** Texts as stored, like those of a change. */
+export type FilaError = {
+  id: number;
+  fecha: string;
+  usuario: string | null;
+  /** The Access does not fill it in for every error (`ErrorLogger.bas:51` at 26be0a2). */
+  suplantadoPor: string | null;
+  modulo: string;
+  procedimiento: string | null;
+  numeroError: number;
+  /** It can contain file or server paths. */
+  descripcionError: string;
+  contexto: string | null;
+};
 
-/** `GET /api/registros/cambios/opciones`: values in use of the filters. */
+/** One page of rows; `total` counts every page. */
+export type Pagina<Fila> = { filas: Fila[]; total: number };
+export type RespuestaCambios = Pagina<FilaCambio>;
+export type RespuestaErrores = Pagina<FilaError>;
+
+/** `GET /api/registros/cambios/opciones` and `/errores/opciones`: values in use of the filters. */
 export type OpcionesCambios = { usuarios: string[]; tablas: string[] };
+export type OpcionesErrores = { usuarios: string[]; modulos: string[] };

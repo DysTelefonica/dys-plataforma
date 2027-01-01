@@ -40,6 +40,8 @@ La carpeta se indica con `ANEXOS_ALMACEN=fs` y `ANEXOS_FS_RAIZ`: las dos o ningu
 
 `GET /api/registros/cambios` lista el registro de cambios del Access, en solo lectura y del más reciente al más antiguo. Es solo para Administración: a los demás perfiles les responde 403. Admite `usuario` y `tabla`, que tienen que coincidir enteros, sin distinguir mayúsculas pero sí tildes; `registro` (el número de la fila cambiada), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Cada fila lleva ya todo el detalle, con los textos enteros, como están guardados y sin escapar: escápelos al mostrarlos. `suplantadoPor` es quien suplantaba a `usuario`, y va vacío o nulo si nadie lo hacía. `GET /api/registros/cambios/opciones` da los valores guardados de `usuarios` y `tablas`, con el mismo acceso.
 
+`GET /api/registros/errores` lista el registro de errores del Access, con el mismo acceso, orden, paginación y errores que el de cambios. Admite `usuario` y `modulo`, que se comparan igual que allí, y `procedimiento`, que basta con que esté contenido; `%` y `_` no son comodines. Cada fila lleva todo el detalle, con los textos como están guardados y sin escapar. `descripcionError` puede contener rutas de ficheros o de servidores y, como en el Access, solo se enseña a Administración. `suplantadoPor` puede faltar aunque alguien suplantara: el Access no lo guarda en todos los errores. `GET /api/registros/errores/opciones` da los valores guardados de `usuarios` y `modulos`, también solo a Administración.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:

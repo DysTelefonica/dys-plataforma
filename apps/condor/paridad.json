@@ -159,7 +159,7 @@
     },
     "CON-021": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogErrores.cls:9 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogErrores.cls:9 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/frmVerLogErrores.cls:38 @ 26be0a2", "pendiente": 448 }
       }
     },

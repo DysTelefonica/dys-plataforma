@@ -68,6 +68,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   for (const url of [
     "/api/registros/cambios?usuario=x&tabla=x&registro=1",
     "/api/registros/cambios/opciones",
+    "/api/registros/errores?usuario=x&modulo=x&procedimiento=x",
+    "/api/registros/errores/opciones",
   ]) {
     const leida = await app.inject({ url, headers: { [CABECERA_PASE]: admin } });
     expect(leida.statusCode, leida.body).toBe(200);
@@ -163,6 +165,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogcambios":
       "campo fechahora idlogcambio registro suplantadopor tabla tipooperacion usuario valoranterior valornuevo",
+    "SELECT condor_legacy.tblogerrores":
+      "contexto descripcionerror fechahora idlogerror modulo numeroerror procedimiento suplantadopor usuario",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":
