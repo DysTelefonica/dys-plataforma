@@ -84,6 +84,9 @@ importers:
 
   apps/condor:
     dependencies:
+      '@dys/almacen-ficheros':
+        specifier: workspace:*
+        version: link:../../paquetes/almacen-ficheros
       '@dys/identidad':
         specifier: workspace:*
         version: link:../../paquetes/identidad

@@ -228,6 +228,29 @@ it("[CON-019/ficha-del-expediente] Administración y Calidad abren los que tiene
   }
 });
 
+it("[CON-019/ficha-del-expediente] vale «Sí» con cualquier mayúscula, pero no «Si», y cualquier petición, vinculada o no", async () => {
+  await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal)
+    VALUES (501, 'SÍ'), (502, 'sí'), (503, 'Si'), (504, 'No'), (505, 'No')`);
+  await ejecutarSql(`INSERT INTO condor_legacy.tbpeticionessub (idpeticionsub, idexpediente,
+    idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion, usuariocreacion)
+    VALUES (10, 504, 3, 'PCSUB', 'RECHAZADA', NULL, '2026-12-01', 'Persona Prueba09'),
+      (11, 505, 3, 'PCSUB', 'APROBADA', 1003, '2026-12-01', 'Persona Prueba09')`);
+  const estados = async (pase: () => Promise<string>) => {
+    const ids = [501, 502, 503, 504, 505];
+    return Promise.all(ids.map(async (id) => (await pedirFicha(id, pase())).statusCode));
+  };
+  expect(await estados(admin)).toEqual([200, 200, 404, 200, 200]);
+  expect(await estados(tecnico)).toEqual([404, 404, 404, 200, 200]);
+});
+
+it("[CON-019/ficha-del-expediente] uno que no se puede abrir lleva las mismas cabeceras que uno que no existe", async () => {
+  const cabeceras = async (id: number) => {
+    const { date, "x-correlation-id": _, ...resto } = (await pedirFicha(id, tecnico())).headers;
+    return resto;
+  };
+  expect(await cabeceras(398)).toEqual(await cabeceras(999));
+});
+
 it("[CON-019/ficha-del-expediente] al ver como un Técnico, cuenta el perfil de esa persona, y queda anotado", async () => {
   const suplantacion = {
     actor_id_lanzadera: "900001",
