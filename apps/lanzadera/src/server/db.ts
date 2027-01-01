@@ -196,6 +196,18 @@ export type Database = {
   confirmaciones_pendientes: ConfirmacionesPendientesTable;
   auditoria_resultados: AuditoriaResultadosTable;
   auditoria_aplicaciones: AuditoriaAplicacionesTable;
+  auditoria_personas_access: AuditoriaPersonasAccessTable;
+};
+
+export type AuditoriaPersonasAccessTable = {
+  id: Generated<number>;
+  momento: Date;
+  actor_id: number;
+  accion: "persona_activada";
+  /** El `id` de la fila de Access, no el de una cuenta de la web. */
+  id_access: number;
+  /** Nunca correos ni nombres. */
+  detalle: Record<string, unknown>;
 };
 
 export type AuditoriaAplicacionesTable = {
