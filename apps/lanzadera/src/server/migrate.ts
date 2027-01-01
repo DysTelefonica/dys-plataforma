@@ -15,7 +15,7 @@ const { error, results } = await migrar(db, { replica: process.env.MIGRAR_REPLIC
 for (const r of results ?? []) {
   console.log(`${r.status}: ${r.migrationName}`);
 }
-let deMas: string[] = [];
+let avisos: string[] = [];
 let fallo: [evento: string, mensaje: string, error: unknown] | undefined;
 if (error) {
   fallo = [
@@ -33,10 +33,23 @@ if (error) {
         : "Could not set the permissions of ROL_SERVICIO: nothing changed";
     fallo = ["db.permisos_rol", mensaje, e];
   });
-  if (!fallo) deMas = await permisosAjenosDeMas(db, rol);
+  if (!fallo) {
+    // Solo informa: si no se puede mirar, los permisos ya están bien puestos y se dice aparte.
+    avisos = await permisosAjenosDeMas(db, rol).then(
+      (deMas) =>
+        deMas.length > 0
+          ? [
+              `ROL_SERVICIO has permissions outside its schema that config/permisos-rol.sql does not list. Ask the database administrator to revoke: ${deMas.join(", ")}`,
+            ]
+          : [],
+      () => [
+        "The permissions of ROL_SERVICIO are set, but those outside its schema could not be checked",
+      ],
+    );
+  }
 }
 await db.destroy();
-if (fallo || deMas.length > 0) {
+if (fallo || avisos.length > 0) {
   const registro = createLogger({
     serviceName: process.env.SERVICE_NAME || "lanzadera-web",
     environment:
@@ -49,8 +62,5 @@ if (fallo || deMas.length > 0) {
     process.exit(1);
   }
   // No impide actualizar: en esos esquemas solo cambia permisos quien administra la base.
-  registro.warn(
-    "db.permisos_rol_de_mas",
-    `ROL_SERVICIO has permissions outside its schema that config/permisos-rol.sql does not list. Ask the database administrator to revoke: ${deMas.join(", ")}`,
-  );
+  for (const aviso of avisos) registro.warn("db.permisos_rol_de_mas", aviso);
 }

@@ -67,6 +67,9 @@ export async function aplicarPermisosPropios<T>(db: Kysely<T>, rol: string): Pro
       sql`SELECT relname AS que FROM pg_class
         WHERE relnamespace = ${SCHEMA}::regnamespace
           AND (NOT pg_has_role(relowner, 'USAGE') OR relowner = ${rol}::regrole)
+        UNION ALL SELECT 'function ' || proname FROM pg_proc
+        WHERE pronamespace = ${SCHEMA}::regnamespace
+          AND (NOT pg_has_role(proowner, 'USAGE') OR proowner = ${rol}::regrole)
         UNION ALL SELECT 'schema ' || nspname FROM pg_namespace
         WHERE nspname = ${SCHEMA}
           AND (NOT pg_has_role(nspowner, 'USAGE') OR nspowner = ${rol}::regrole)`,

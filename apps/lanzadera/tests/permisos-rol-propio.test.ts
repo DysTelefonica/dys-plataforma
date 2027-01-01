@@ -275,6 +275,11 @@ describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
   it.each([
     ["una tabla", "TABLE lanzadera.auditoria", "auditoria"],
     ["el esquema", "SCHEMA lanzadera", "schema lanzadera"],
+    [
+      "una función",
+      "FUNCTION lanzadera.auditoria_resultados_solo_inserciones()",
+      "function auditoria_resultados_solo_inserciones",
+    ],
   ])(
     "con %s de otro dueño, lo dice y no deja los permisos a medias",
     async (_caso, objeto, que) => {
