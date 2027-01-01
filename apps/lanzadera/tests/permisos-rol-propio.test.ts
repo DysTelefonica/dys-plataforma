@@ -1,0 +1,262 @@
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { join } from "node:path";
+import { crearBd } from "@dys/pruebas-pg";
+import { type Kysely, sql } from "kysely";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb, type Database } from "../src/server/db.js";
+import { sembrar } from "../src/server/seed-datos.js";
+import { CREDENCIALES, conBd, urlDelRol } from "./helpers.js";
+
+/*
+ * Lista cerrada: cada tabla del esquema `lanzadera` con lo que puede hacer el rol que atiende y en qué columnas.
+ * S(ELECT), I(NSERT), U(PDATE), D(ELETE); nunca R(EFERENCES), T(RUNCATE) ni G (TRIGGER). Una tabla o una columna nueva
+ * la rompe hasta que se decide su permiso en `config/permisos-rol-propio.sql`.
+ */
+const LISTA = {
+  "accesos -": "aplicacion_id perfil usuario_id",
+  "accesos_sesion I": "evento id ip momento motivo sesion_id usuario_id",
+  "aplicaciones SI": "clave id",
+  "aplicaciones SIU": "descripcion nombre",
+  "auditoria SI": "actor_id detalle id ip metodo momento resultado ruta sujeto_id suplantacion_id",
+  "auditoria_administracion SI": "accion actor_id detalle id momento sujeto_id",
+  "auditoria_aplicaciones I": "accion actor_id detalle id idaplicacion momento",
+  "auditoria_resultados SI": "auditoria_id detalle id momento resultado",
+  "avisos_usuario SID": "id momento texto usuario_id",
+  "avisos_usuario SIUD": "leido",
+  "confirmaciones_pendientes SI":
+    "caduca_en creado_en datos id orden sujeto_id texto token_id token_nombre usuario_id",
+  "confirmaciones_pendientes SIU": "estado resuelto_en",
+  "enlaces_acceso SI": "creado_en creado_por expira_en id token_hash usuario_id",
+  "enlaces_acceso SIU": "cancelado_en usado_en",
+  "entradas_aplicacion SI":
+    "actor_id aplicacion id momento resultado sesion_id sujeto_id suplantacion_id",
+  "kysely_migration S": "name timestamp",
+  "kysely_migration_lock -": "id is_locked",
+  "sesiones SID": "creada_en expira_en id usuario_id",
+  "sesiones SIUD": "sujeto_id suplantacion_id ultima_actividad",
+  "suplantaciones SI": "actor_id fin_previsto id inicio motivo sujeto_id",
+  "suplantaciones SIU": "fin_real finalizada_por modo_actuar_desde motivo_actuar",
+  "tokens_personales SI": "ambitos caduca_en creado_en huella id nombre principio usuario_id",
+  "tokens_personales SIU": "retirado_en retirado_por ultimo_uso ultimo_uso_ip",
+  "usuarios SI": "cargo email es_admin id",
+  "usuarios SIU": "bloqueado_hasta fallos_login nombre password_hash",
+};
+const SOLO_EL_FICHERO = { tablas: LISTA, secuencias: 0, funciones: 0, usar: true, crear: false };
+
+const LETRAS = { SELECT: "S", INSERT: "I", UPDATE: "U", REFERENCES: "R" };
+const DE_TABLA = { DELETE: "D", TRUNCATE: "T", TRIGGER: "G" };
+const letra = (funcion: string, columna: string, permisos: Record<string, string>) =>
+  Object.entries(permisos)
+    .map(([p, l]) => `CASE WHEN ${funcion}(c.oid, ${columna}'${p}') THEN '${l}' END`)
+    .join(", ");
+
+/** Los permisos efectivos de quien tiene la conexión sobre el esquema propio. */
+async function permisos(url: string) {
+  const db = createDb(url);
+  try {
+    const { rows } = await sql<{ clave: string; columnas: string }>`
+      SELECT c.relname || ' ' || coalesce(nullif(concat(${sql.raw(letra("has_column_privilege", "a.attnum, ", LETRAS))},
+          ${sql.raw(letra("has_table_privilege", "", DE_TABLA))}), ''), '-') AS clave,
+        string_agg(a.attname, ' ' ORDER BY a.attname) AS columnas
+      FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+      WHERE c.relnamespace = 'lanzadera'::regnamespace AND c.relkind NOT IN ('S', 'i')
+      GROUP BY 1`.execute(db);
+    const otros = await sql<{
+      secuencias: number;
+      funciones: number;
+      usar: boolean;
+      crear: boolean;
+    }>`
+      SELECT (SELECT count(*)::int FROM pg_class WHERE relnamespace = 'lanzadera'::regnamespace
+          AND CASE relkind WHEN 'S' THEN has_sequence_privilege(oid, 'USAGE, SELECT, UPDATE') END) AS secuencias,
+        (SELECT count(*)::int FROM pg_proc, aclexplode(proacl) x
+          WHERE pronamespace = 'lanzadera'::regnamespace
+            AND x.grantee = current_user::text::regrole) AS funciones,
+        has_schema_privilege('lanzadera', 'USAGE') AS usar,
+        has_schema_privilege('lanzadera', 'CREATE') AS crear`.execute(db);
+    return {
+      tablas: Object.fromEntries(rows.map((r) => [r.clave, r.columnas])),
+      ...otros.rows[0],
+    };
+  } finally {
+    await db.destroy();
+  }
+}
+
+describe("el rol que atiende y la auditoría, que es de solo añadir", () => {
+  const PERSONA = "(SELECT min(id) FROM lanzadera.usuarios)";
+  let rol: Kysely<Database>;
+  beforeAll(async () => {
+    rol = createDb(urlDelRol());
+    await conBd(async (db) => {
+      await sembrar(db, CREDENCIALES);
+      await sql`INSERT INTO lanzadera.auditoria (momento, actor_id, metodo, ruta, ip)
+        VALUES (now(), ${sql.raw(PERSONA)}, 'GET', '/api/prueba', '127.0.0.1')`.execute(db);
+    });
+  });
+  afterAll(() => rol.destroy());
+
+  it.each(
+    Object.entries({
+      auditoria: `(momento, actor_id, metodo, ruta, ip) VALUES (now(), ${PERSONA}, 'GET', '/', '::1')`,
+      auditoria_resultados:
+        "(auditoria_id, momento, detalle) SELECT min(id), now(), '{}' FROM lanzadera.auditoria",
+      auditoria_administracion: `(momento, accion, sujeto_id) VALUES (now(), 'x', ${PERSONA})`,
+      auditoria_aplicaciones: `(momento, actor_id, accion, idaplicacion, detalle) VALUES (now(), ${PERSONA}, 'x', 1, '{}')`,
+      entradas_aplicacion: `(momento, sesion_id, aplicacion, actor_id, resultado) VALUES (now(), 'x', 'nc', ${PERSONA}, 'entrada')`,
+      accesos_sesion: "(momento, evento, motivo) VALUES (now(), 'rechazo', 'desconocida')",
+    }),
+  )("%s: anota, y ni cambia, ni borra, ni vacía, ni quita la protección", async (t, fila) => {
+    const tabla = `lanzadera.${t}`;
+    const filas = async () =>
+      (await conBd((db) => sql.raw(`SELECT * FROM ${tabla} ORDER BY id`).execute(db))).rows;
+    const antes = await filas();
+    await sql.raw(`INSERT INTO ${tabla} ${fila}`).execute(rol);
+    const despues = await filas();
+    expect(despues).toHaveLength(antes.length + 1);
+    for (const orden of [
+      `UPDATE ${tabla} SET momento = now()`,
+      `DELETE FROM ${tabla}`,
+      `TRUNCATE ${tabla} CASCADE`,
+      `DROP TABLE ${tabla} CASCADE`,
+      `ALTER TABLE ${tabla} DISABLE TRIGGER USER`,
+    ]) {
+      await expect(sql.raw(orden).execute(rol), orden).rejects.toMatchObject({ code: "42501" });
+    }
+    expect(await filas()).toEqual(despues);
+  });
+
+  it("no crea nada en el esquema", async () => {
+    const orden = sql`CREATE TABLE lanzadera.otra (id integer)`;
+    await expect(orden.execute(rol)).rejects.toMatchObject({ code: "42501" });
+  });
+});
+
+describe("migrate.js con ROL_SERVICIO", { timeout: 60_000 }, () => {
+  const azar = randomBytes(6).toString("hex");
+  const [MIGRA, ATIENDE, CLAVE] = [`migra_${azar}`, `atiende2_${azar}`, `clave${azar}`];
+  let bd: Awaited<ReturnType<typeof crearBd<Kysely<Database>>>>;
+  const url = (rol: string) => {
+    const u = new URL(bd.url);
+    u.username = rol;
+    u.password = CLAVE;
+    return u.href;
+  };
+  const ejecutar = (orden: string) => sql.raw(orden).execute(bd.db);
+  const estado = () => permisos(url(ATIENDE));
+  /** Como en una instalación: quien migra es dueño del esquema y no es superusuario. */
+  const migrar = (rol?: string) => {
+    const { PATH, SystemRoot, TEMP } = process.env;
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      ["--conditions=development", "--import", "tsx", join("src", "server", "migrate.ts")],
+      {
+        cwd: join(import.meta.dirname, ".."),
+        encoding: "utf8",
+        env: { PATH, SystemRoot, TEMP, DATABASE_URL: url(MIGRA), ROL_SERVICIO: rol },
+      },
+    );
+    return { status, stderr };
+  };
+  const darDeMas = () =>
+    ejecutar(`GRANT ALL ON SCHEMA lanzadera TO ${ATIENDE};
+      GRANT ALL ON ALL TABLES IN SCHEMA lanzadera TO ${ATIENDE};
+      GRANT UPDATE (momento) ON lanzadera.auditoria TO ${ATIENDE};
+      GRANT ALL ON ALL SEQUENCES IN SCHEMA lanzadera TO ${ATIENDE};
+      GRANT ALL ON ALL FUNCTIONS IN SCHEMA lanzadera TO ${ATIENDE}`);
+
+  beforeAll(async () => {
+    bd = await crearBd({ conectar: createDb, migrar: async () => {} }, false);
+    for (const rol of [MIGRA, ATIENDE])
+      await ejecutar(`CREATE ROLE ${rol} LOGIN PASSWORD '${CLAVE}'`);
+    await ejecutar(`GRANT CREATE ON DATABASE ${new URL(bd.url).pathname.slice(1)} TO ${MIGRA}`);
+  });
+  afterAll(() => bd.cerrar());
+
+  it("sin la variable migra como siempre: no da ni quita permisos", async () => {
+    expect(migrar()).toEqual({ status: 0, stderr: "" });
+    expect(await estado()).toMatchObject({ usar: false, secuencias: 0, funciones: 0 });
+    await darDeMas();
+    const antes = await estado();
+    expect(antes).not.toEqual(SOLO_EL_FICHERO);
+    expect(migrar()).toEqual({ status: 0, stderr: "" });
+    expect(await estado()).toEqual(antes);
+  });
+
+  it("deja exactamente los del fichero, quitando los de más, y repetirlo no cambia nada", async () => {
+    await darDeMas();
+    for (let vez = 0; vez < 2; vez++) {
+      expect(migrar(ATIENDE)).toEqual({ status: 0, stderr: "" });
+      expect(await estado()).toEqual(SOLO_EL_FICHERO);
+    }
+  });
+
+  /** Código 1, un solo mensaje por el registro, sin datos de la conexión, y los permisos como estaban. */
+  async function rechazado(rol: string, message: string, error?: object) {
+    await darDeMas();
+    const antes = await estado();
+    const { status, stderr } = migrar(rol);
+    expect(status).toBe(1);
+    const lineas = stderr.split("\n").filter((l) => l.startsWith("{"));
+    expect(lineas.map((l) => JSON.parse(l))).toEqual([
+      expect.objectContaining({
+        log: { level: "FATAL" },
+        event: expect.objectContaining({ action: "db.permisos_rol" }),
+        message,
+        ...(error ? { error: expect.objectContaining(error) } : {}),
+      }),
+    ]);
+    for (const dato of [CLAVE, MIGRA, ATIENDE]) expect(stderr).not.toContain(dato);
+    expect(await estado()).toEqual(antes);
+  }
+
+  it.each(["", "Atiende", "1atiende", "atiende-web", "a; DROP ROLE x", "a".repeat(64)])(
+    "«%s» no vale como nombre de rol",
+    (rol) =>
+      rechazado(
+        rol,
+        "ROL_SERVICIO is not a valid role name: it must start with a lowercase letter and have only lowercase letters, digits and underscores, 63 at most",
+      ),
+  );
+
+  it.each(["a".repeat(63), "public"])("«%s» no existe", (rol) =>
+    rechazado(rol, "ROL_SERVICIO does not exist in the database: create the role first"),
+  );
+
+  it("no puede ser el rol que migra ni pertenecer a él", async () => {
+    const mensaje =
+      "ROL_SERVICIO must be a different role from the one that migrates, and not a member of it";
+    await rechazado(MIGRA, mensaje);
+    await ejecutar(`GRANT ${MIGRA} TO ${ATIENDE}`);
+    try {
+      await rechazado(ATIENDE, mensaje);
+    } finally {
+      await ejecutar(`REVOKE ${MIGRA} FROM ${ATIENDE}`);
+    }
+  });
+
+  it("con una tabla de otro dueño no deja los permisos a medias", async () => {
+    await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO postgres;
+      GRANT ALL ON lanzadera.auditoria TO ${MIGRA}`);
+    try {
+      await rechazado(
+        ATIENDE,
+        "The role that migrates does not own every table of its schema: the permissions of ROL_SERVICIO cannot be set",
+      );
+    } finally {
+      await ejecutar(`ALTER TABLE lanzadera.auditoria OWNER TO ${MIGRA}`);
+    }
+  });
+
+  it("si falla al conceder, deshace también lo que había retirado", async () => {
+    await ejecutar("ALTER TABLE lanzadera.usuarios RENAME TO apartada");
+    try {
+      await rechazado(ATIENDE, "Could not set the permissions of ROL_SERVICIO: nothing changed", {
+        code: "42P01",
+      });
+    } finally {
+      await ejecutar("ALTER TABLE lanzadera.apartada RENAME TO usuarios");
+    }
+  });
+});
