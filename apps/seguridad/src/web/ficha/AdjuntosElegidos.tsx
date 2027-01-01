@@ -8,7 +8,8 @@ export const ESTADOS = {
   espera: "En espera",
   subiendo: "Subiendo…",
   subido: "Subido",
-  fallido: "No se ha subido",
+  // Also when the answer is lost and nobody knows: the reason beside it says which.
+  fallido: "No consta como subido",
 };
 
 type Elegido = {
@@ -76,9 +77,8 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[]) {
         marcar(clave, "subido");
       } catch (error) {
         const motivo =
-          error instanceof ErrorApi
-            ? (error.texto ?? "No se ha podido subir el documento adjunto. Inténtelo de nuevo.")
-            : "Se ha perdido la conexión y no se sabe si el archivo ha llegado. Compruébelo en «Documentos adjuntos».";
+          (error instanceof ErrorApi ? error.texto : undefined) ??
+          "No se ha podido subir el documento adjunto. Inténtelo de nuevo.";
         fallidos += 1;
         marcar(clave, "fallido", motivo);
       }
