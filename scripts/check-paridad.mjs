@@ -5,7 +5,8 @@
 // - Evidencia:  node scripts/check-paridad.mjs --app <app> --tipo servidor|navegador --informe <informe.json>
 //   (informe JSON de Vitest para `servidor` y de Playwright para `navegador`, de esa misma ejecución).
 // En modo de aviso (por defecto) los hallazgos no hacen fallar; con PARIDAD_MODO=exigente, sí (código 1).
-// Lo que impide comprobar (sin base de Git, evento ilegible, argumentos incorrectos) sale con 2 en los dos modos.
+// Lo que impide comprobar (sin base de Git, evento ilegible, argumentos incorrectos) sale con 2 en modo exigente; en
+// modo de aviso solo avisa, para no bloquear una PR. Un PARIDAD_MODO mal escrito sale siempre con 2.
 //
 // Límites: no detecta un comportamiento que nadie desglosó, ni una prueba que no comprueba nada, ni si el informe es de
 // otra ejecución (solo rechaza uno versionado): quien lo genera debe hacerlo en el mismo job.
@@ -578,11 +579,10 @@ const anotaciones = (nivel, hallazgos) =>
     ),
   ].sort();
 
-function main() {
+function main(exigente) {
   const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const texto = { type: "string" };
   const { values } = parseArgs({ options: { app: texto, tipo: texto, informe: texto } });
-  const exigente = esExigente(process.env);
   const conInforme = Object.keys(values).length > 0;
   const { hallazgos, avisos, lineas } = conInforme ? comprobarEvidencia(raiz, values) : comprobarEstatico(raiz, process.env);
   const errores = anotaciones(exigente ? "error" : "warning", hallazgos);
@@ -592,10 +592,14 @@ function main() {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Hasta saber el modo se trata como exigente: un modo mal escrito no puede pasar por aviso.
+  let exigente = true;
   try {
-    main();
+    exigente = esExigente(process.env);
+    main(exigente);
   } catch (error) {
-    console.log(`::error::Paridad con el legacy: no se ha podido comprobar. ${escapar(String(error?.message ?? error))}`);
-    process.exitCode = 2;
+    const nivel = exigente ? "error" : "warning";
+    console.log(`::${nivel}::Paridad con el legacy: no se ha podido comprobar. ${escapar(String(error?.message ?? error))}`);
+    if (exigente) process.exitCode = 2;
   }
 }

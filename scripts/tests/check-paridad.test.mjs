@@ -113,11 +113,13 @@ function falla(raiz, patron, opciones) {
   assert.match(r.salida, patron);
   return r.salida;
 }
+/** Lo que impide comprobar: en exigente falla con 2; en aviso solo avisa, porque no puede bloquear una PR. */
 function errorInterno(raiz, patron, opciones) {
-  for (const PARIDAD_MODO of ["exigente", ""]) {
+  for (const [PARIDAD_MODO, codigo, nivel] of [["exigente", 2, "error"], ["ensayo", 0, "warning"], ["", 0, "warning"]]) {
     const r = ejecutar(raiz, { ...opciones, entorno: { ...opciones?.entorno, PARIDAD_MODO } });
-    assert.equal(r.codigo, 2, r.salida);
+    assert.equal(r.codigo, codigo, `${PARIDAD_MODO}: ${r.salida}`);
     assert.match(r.salida, patron);
+    assert.match(r.salida, new RegExp(`^::${nivel}::.*no se ha podido comprobar`, "m"));
   }
 }
 

@@ -20,7 +20,7 @@ export function Campos({ campos, clase = "sol-campos" }: { campos: Campo[]; clas
 export const grupo = (...campos: Campo[]) => <Campos campos={campos} />;
 
 /** In words, because a box that cannot be changed would look like a broken control. */
-const siNo = (marcada: boolean) => (marcada ? <b>Sí</b> : "No");
+export const siNo = (marcada: boolean) => (marcada ? <b>Sí</b> : "No");
 
 export const casillas = (...lista: [etiqueta: string, marcada: boolean][]) => (
   <Campos
@@ -29,9 +29,17 @@ export const casillas = (...lista: [etiqueta: string, marcada: boolean][]) => (
   />
 );
 
-/** The option stored, compared as the forms of the Access do. Any other text marks none, and is shown as it is. */
-export function opcion(guardado: string | null, opciones: string[]): string {
+/**
+ * The option stored, compared as the forms of the Access do. Any other text marks none, and is shown as it is.
+ * `contestada` is false where the Access does not trust what is stored.
+ */
+export function opcion(guardado: string | null, opciones: string[], contestada = true): string {
   const marcada = opciones.find((una) => una.toUpperCase() === guardado?.toUpperCase());
-  if (marcada) return marcada;
+  if (marcada && contestada) return marcada;
   return guardado?.trim() ? `Ninguna opción marcada. Texto guardado: «${guardado}»` : o(null);
 }
+
+/** Options of both families, with the words of the Access. */
+export const VARIACION = ["Aumentará", "Disminuirá", "No Variará"];
+export const CLASIFICACION = ["Mayor", "Menor"];
+export const DECISION = ["Aprobado", "No aprobado"];

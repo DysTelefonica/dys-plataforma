@@ -29,6 +29,7 @@ import {
   siguienteCodigoRiesgoEnEdicion,
   validarRiesgo,
 } from "./riesgos-logica.js";
+import { ERROR_SIN_USUARIO_RED, resolverUsuarioRed } from "./usuario-red.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
@@ -177,21 +178,6 @@ async function cargarContextoAutorizado(
   };
 }
 
-/** Resolves `usuariored` from `lanzadera_legacy.tbusuariosaplicaciones` for edition update stamping. */
-async function resolverUsuarioRed(db: Kysely<Database>, identidad: Identidad): Promise<string> {
-  const idNum = Number(identidad.usuarioId);
-  if (Number.isInteger(idNum) && idNum > 0) {
-    const row = await db
-      .selectFrom("lanzadera_legacy.tbusuariosaplicaciones")
-      .select(["usuariored", "nombre"])
-      .where("id", "=", idNum)
-      .executeTakeFirst();
-    if (row?.usuariored?.trim()) return row.usuariored.trim();
-    if (row?.nombre?.trim()) return row.nombre.trim();
-  }
-  return identidad.nombre;
-}
-
 /** Lists supplier display names assigned to an edition. */
 async function listarSuministradoresEdicion(
   db: Kysely<Database>,
@@ -218,7 +204,7 @@ async function listarSuministradoresEdicion(
  * Stamps `tbproyectosediciones.fechaultimocambio` + `usuarioultimocambio` and recalculates
  * `fechamaxproximapublicacion` (`GR-153`) inside an active transaction.
  */
-async function registrarActualizacionEdicionTrx(
+export async function registrarActualizacionEdicionTrx(
   trx: Kysely<Database>,
   params: {
     proyecto: ProyectoRow;
@@ -580,6 +566,7 @@ async function guardarRiesgoDb(
     buscarItemBiblioteca(trx, body.codRiesgoBiblioteca),
     resolverUsuarioRed(trx, identidad),
   ]);
+  if (!usuarioRed) return { estado: 409, error: ERROR_SIN_USUARIO_RED };
 
   const ahora = new Date();
   const hoyIso = fechaIso(ahora) ?? ahora.toISOString().slice(0, 10);

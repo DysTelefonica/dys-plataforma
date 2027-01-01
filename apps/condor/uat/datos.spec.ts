@@ -33,10 +33,12 @@ const PESTANAS = [
 ] as const;
 
 type Fila = Record<string, string | number | null>;
-/** Solicitudes of these tests, one for each type of this family, which leave the ones of the seed as they are. */
+/** Solicitudes of these tests, one for each type, which leave the ones of the seed as they are. */
 const TIPOS = {
   PC: { id: 9101, tabla: "condor_legacy.tbdatospc" },
   PC_SUB: { id: 9102, tabla: "condor_legacy.tbdatospcsub" },
+  CD_CA: { id: 9103, tabla: "condor_legacy.tbdatoscdca" },
+  CD_CA_SUB: { id: 9104, tabla: "condor_legacy.tbdatoscdcasub" },
 };
 type Tipo = keyof typeof TIPOS;
 const codigo = (tipo: string) => `${tipo.replaceAll("_", "")}-PRUEBA-9100`;
@@ -71,7 +73,7 @@ const rellenar = (tabla: string, id: number) => `DO $$
         c.nombre, 'Prueba de ' || c.nombre);
     END LOOP;
   END $$`;
-const DATOS: Fila = {
+const FAMILIA_PC: Fila = {
   refcontratoinspeccionoficial: "CIO-PRUEBA-9",
   descripcionmaterialafectado: "Conector de prueba\r\nSegunda línea",
   motivomejorarfiabilidad: -1,
@@ -86,12 +88,26 @@ const DATOS: Fila = {
   decisionfinal: "NO APROBADO",
   nombrefirmantefinal: "Persona Prueba06",
 };
+/** One of the optional signatures has no name: there, «Aplica» is «No». */
+const FAMILIA_CDCA: Fila = {
+  requieremodificacioncontrato: -1,
+  causanc: "Cambio de proveedor\nSegunda línea",
+  afectaseguridad: -1,
+  afectaapariencia: -1,
+  impactocoste: "DISMINUIRÁ",
+  clasificacionnc: "MENOR",
+  firmaaprobacionrespingenierianombre: "Persona Prueba03",
+  firmaaprobacionrespproduccionnombre: "",
+  firmaaprobacionrespdisenionombre: "Persona Prueba04",
+  decisionfinal: "APROBADO",
+};
 const completa = (tipo: Tipo, cambios: Fila = {}) => {
   const { id, tabla } = TIPOS[tipo];
+  const familia = tipo.startsWith("PC") ? FAMILIA_PC : FAMILIA_CDCA;
   // The only other column that cannot be null, and only there.
   const referencia: Fila = tipo === "PC" ? { refsuministrador: "REF-PRUEBA-9" } : {};
   return [
-    insertar(tabla, { idsolicitud: id, ...DATOS, ...referencia, ...cambios }),
+    insertar(tabla, { idsolicitud: id, ...familia, ...referencia, ...cambios }),
     rellenar(tabla, id),
   ];
 };
@@ -112,7 +128,7 @@ for (const [id, tipo, pase, etiquetas, comprobar] of [
     "DE01",
     "PC",
     TECNICO,
-    "[CON-024/consulta-en-lectura] [CON-025/consulta-en-lectura] [CON-026/consulta-en-lectura] [CON-027/consulta-en-lectura] [CON-028/consulta-en-lectura] [CON-029/consulta-en-lectura]",
+    "[CON-009/abrir-datos-especificos] [CON-024/consulta-en-lectura] [CON-025/consulta-en-lectura] [CON-026/consulta-en-lectura] [CON-027/consulta-en-lectura] [CON-028/consulta-en-lectura] [CON-029/consulta-en-lectura]",
     async (p: Page) => {
       await pestana(p, "Motivos").click();
       await expect(valor(p, "(b) Plazo")).toHaveText("No Variará");
@@ -125,7 +141,7 @@ for (const [id, tipo, pase, etiquetas, comprobar] of [
     "DE02",
     "PC_SUB",
     CALIDAD,
-    "[CON-032/consulta-en-lectura] [CON-033/consulta-en-lectura] [CON-034/consulta-en-lectura] [CON-035/consulta-en-lectura] [CON-036/consulta-en-lectura] [CON-037/consulta-en-lectura]",
+    "[CON-009/abrir-datos-especificos] [CON-032/consulta-en-lectura] [CON-033/consulta-en-lectura] [CON-034/consulta-en-lectura] [CON-035/consulta-en-lectura] [CON-036/consulta-en-lectura] [CON-037/consulta-en-lectura]",
     async (p: Page) => {
       await pestana(p, "RAC").click();
       await expect(valor(p, "Observaciones del RAC delegador")).toHaveText(
@@ -133,6 +149,47 @@ for (const [id, tipo, pase, etiquetas, comprobar] of [
       );
       await expect(valor(p, "Observaciones importadas de Word")).toHaveText(
         "Prueba de observacionesrac",
+      );
+    },
+  ],
+  [
+    "DE03",
+    "CD_CA",
+    CALIDAD,
+    "[CON-009/abrir-datos-especificos] [CON-039/consulta-en-lectura] [CON-040/consulta-en-lectura] [CON-041/consulta-en-lectura] [CON-042/consulta-en-lectura] [CON-043/consulta-en-lectura] [CON-044/consulta-en-lectura]",
+    async (p: Page) => {
+      await pestana(p, "Motivos").click();
+      await expect(valor(p, "El suministrador es la Autoridad de Diseño")).toHaveText("No");
+      await pestana(p, "Aprobación del suministrador").click();
+      await expect(valor(p, "Aprobación del responsable de producción")).toHaveText(
+        "AplicaNoNombreN/A",
+      );
+      await expect(valor(p, "Aprobación del responsable del diseño")).toHaveText(
+        "AplicaSíNombrePersona Prueba04",
+      );
+    },
+  ],
+  [
+    "DE04",
+    "CD_CA_SUB",
+    TECNICO,
+    "[CON-009/abrir-datos-especificos] [CON-046/consulta-en-lectura] [CON-047/consulta-en-lectura] [CON-048/consulta-en-lectura] [CON-049/consulta-en-lectura] [CON-050/consulta-en-lectura] [CON-051/consulta-en-lectura]",
+    async (p: Page) => {
+      await pestana(p, "Motivos").click();
+      await expect(valor(p, "El sub-suministrador es la Autoridad de Diseño")).toHaveText("No");
+      await pestana(p, "RAC").click();
+      await expect(valor(p, "Parte 2 - A cumplimentar por el RAC delegado")).toContainText(
+        "Prueba de observacionesrac",
+      );
+      await expect(valor(p, "Parte 4 - A cumplimentar por el RAC delegador")).toHaveText(
+        "ObservacionesPrueba de observacionesracdelegadorNombrePrueba de racnombredelegador",
+      );
+      await pestana(p, "Aprobación del suministrador").click();
+      await expect(valor(p, "Aprobación del responsable de producción")).toHaveText(
+        "AplicaNoNombreN/A",
+      );
+      await expect(valor(p, "Aprobación del responsable del diseño")).toHaveText(
+        "AplicaSíNombrePersona Prueba04",
       );
     },
   ],
@@ -181,7 +238,11 @@ for (const [id, tipo, pase, etiquetas, comprobar] of [
   });
 }
 
-test(`${titulo("DE05")}`, async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
+test(`${titulo("DE05")} [CON-009/abrir-datos-especificos]`, async ({
+  page: p,
+  abrir,
+  servidorConBase: { databaseUrl },
+}) => {
   const { url } = await abrir(CALIDAD);
   const { id } = TIPOS.PC;
   await ejecutar(databaseUrl, solicitud("PC", id), ...completa("PC"));
@@ -220,6 +281,8 @@ test(titulo("DE06"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   const PROPUESTAS: [Tipo, string, string][] = [
     ["PC", "Referencia del Suministrador", codigo("PC")],
     ["PC_SUB", "Sub-Suministrador (Nombre y Dirección)", "SUBCONTRATISTA PRUEBA C"],
+    ["CD_CA", "Suministrador (Nombre y Dirección)", "SUBCONTRATISTA PRUEBA C"],
+    ["CD_CA_SUB", "Suministrador (Nombre y Dirección)", "SUMINISTRADOR PRUEBA A"],
   ];
   try {
     for (const [tipo, etiqueta, propuesta] of PROPUESTAS) {
@@ -352,20 +415,6 @@ test(titulo("DE09"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     await elResto();
     await aviso.scrollIntoViewIfNeeded();
     await captura(p, "DE09", "-b-tipo-desconocido");
-
-    for (const [id, otro] of [
-      [1002, "CD_CA"],
-      [1004, "CD_CA_SUB"],
-    ] as const) {
-      await p.goto(`${puerta.url}/condor/solicitudes/${id}`);
-      await expect(parte(p)).toContainText(
-        "Los datos específicos de este tipo de solicitud todavía no están disponibles en esta aplicación.",
-      );
-      await expect(aviso).toHaveCount(0);
-      await expect(ficha(p)).toContainText("Estados y tiempos");
-      await parte(p).evaluate((e) => e.scrollIntoView());
-      await captura(p, "DE09", `-c-${otro}`);
-    }
   } finally {
     await borrar(databaseUrl);
   }
@@ -438,7 +487,7 @@ test(titulo("DE10"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
 test(titulo("DE11"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
   test.slow();
   const { url } = await abrir(CALIDAD);
-  const tipos = ["PC", "PC_SUB"] as const;
+  const tipos = Object.keys(TIPOS) as Tipo[];
   await ejecutar(
     databaseUrl,
     ...tipos.flatMap((tipo) => [solicitud(tipo, TIPOS[tipo].id), ...completa(tipo)]),

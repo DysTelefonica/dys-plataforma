@@ -10,7 +10,7 @@ import { Datos } from "./Datos";
 
 type Tipo = DatosSolicitud["tipo"];
 const PESTANAS = ["general", "detalle", "motivos", "aprobacion", "rac", "autoridad"] as const;
-const TIPOS = ["PC", "PC_SUB"] as const;
+const TIPOS = ["PC", "PC_SUB", "CD_CA", "CD_CA_SUB"] as const;
 
 /** Every field that the server sends, by tab. */
 const camposDe = (tipo: Tipo, pestana: Pestana): string[] => {
@@ -117,7 +117,61 @@ const RAC = [
   ["Observaciones", "observacionesRac"],
   ["Nombre", "racNombre"],
 ];
-const ESPERADOS: Record<(typeof TIPOS)[number], Record<Pestana, string[][]>> = {
+/** What both types of concession or deviation have; `de` answers whether it is the design authority. */
+const cdca = (de: string): Record<"detalle" | "motivos" | "aprobacion", string[][]> => ({
+  detalle: [
+    [
+      "Identificación del material o componente (incluido el nº de pieza)",
+      "identificacionMaterial",
+    ],
+    ["Especificación / Plano Nº", "numPlanoEspecificacion"],
+    ["Cantidad / Periodo", "cantidadPeriodo"],
+    ["Nº de serie / lote", "numSerieLote"],
+    ["Causa de la No conformidad", "causaNc"],
+    ["Descripción y efecto de la No conformidad (acciones correctivas)", "descripcionImpactoNc"],
+  ],
+  motivos: [
+    ["Características afectadas", ""],
+    ...no(
+      "Prestaciones",
+      "Seguridad",
+      "Fiabilidad",
+      "Vida Útil",
+      "Medio Ambiente",
+      "Intercambiabilidad",
+      "Mantenibilidad",
+      "Apariencia",
+      "Otros",
+    ),
+    ["Coste", sinOpcion("impactoCoste")],
+    ["NC Considerada", sinOpcion("clasificacionNc")],
+    [`El ${de} es la Autoridad de Diseño`, "No"],
+    ["Identificar a la Autoridad de Diseño", "identificacionAutoridadDiseno"],
+    ["Efecto en la fecha de entrega contractual", "efectoFechaEntrega"],
+  ],
+  aprobacion: [
+    ["Aprobación del responsable de ingeniería", ""],
+    ["Nombre", "firmaAprobacionRespIngenieriaNombre"],
+    ["Aprobación del responsable de producción", ""],
+    ["Aplica", "No"],
+    ["Nombre", "firmaAprobacionRespProduccionNombre"],
+    ["Aprobación del responsable de calidad", ""],
+    ["Nombre", "firmaAprobacionRespCalidadNombre"],
+    ["Aprobación del responsable del diseño", ""],
+    ["Aplica", "No"],
+    ["Nombre", "firmaAprobacionRespDisenioNombre"],
+    ["Aprobación del representante del suministrador", ""],
+    ["Aplica", "No"],
+    ["Nombre", "firmaAprobacionRepresentanteSumNombre"],
+  ],
+});
+const disposicion = (parte: string, decide: string) => [
+  [parte, ""],
+  [`Decisión (${decide})`, sinOpcion("decisionFinal")],
+  ["Observaciones", "observacionesFinales"],
+  ["Nombre", "nombreFirmanteFinal"],
+];
+const ESPERADOS: Record<Tipo, Record<Pestana, string[][]>> = {
   PC: { ...pc("Suministrador"), rac: RAC },
   PC_SUB: {
     ...pc("Sub-Suministrador"),
@@ -129,6 +183,45 @@ const ESPERADOS: Record<(typeof TIPOS)[number], Record<Pestana, string[][]>> = {
       ["Nombre Delegador", "racNombreDelegador"],
       ["Nombre", "racNombre"],
     ],
+  },
+  CD_CA: {
+    ...cdca("suministrador"),
+    general: [
+      ["Nº del contrato", "numContrato"],
+      ["Referencia del Suministrador", "refSuministrador"],
+      ["Suministrador (Nombre y Dirección)", "suministradorNombreDir"],
+      ["Referencia de desviaciones o concesiones previas", "refDesviacionesPrevias"],
+      ["Requiere Modificación del contrato", "No"],
+    ],
+    rac: RAC,
+    autoridad: disposicion(
+      "Parte 3 - Disposición a cumplimentar por el órgano de contratación",
+      "Órgano de Contratación",
+    ),
+  },
+  CD_CA_SUB: {
+    ...cdca("sub-suministrador"),
+    general: [
+      ["Referencia del Suministrador", "refSuministrador"],
+      ["Referencia del Sub-Suministrador", "refSubsuministrador"],
+      ["Suministrador (Nombre y Dirección)", "suministradorPrincipalNombreDir"],
+      ["Sub-Suministrador (Nombre y Dirección)", "subsuministradorNombreDir"],
+      ["Referencia de desviaciones o concesiones previas", "refDesviacionesPrevias"],
+      ["Requiere Modificación del contrato", "No"],
+    ],
+    rac: [
+      ["Parte 2 - A cumplimentar por el RAC delegado", ""],
+      ["Código", "racCodigo"],
+      ["Observaciones", "observacionesRac"],
+      ["Nombre", "racNombre"],
+      ["Parte 4 - A cumplimentar por el RAC delegador", ""],
+      ["Observaciones", "observacionesRacDelegador"],
+      ["Nombre", "racNombreDelegador"],
+    ],
+    autoridad: disposicion(
+      "Parte 3 - Disposición del suministrador principal",
+      "Suministrador Principal",
+    ),
   },
 };
 
@@ -165,6 +258,12 @@ describe.each(TIPOS)("%s", (tipo) => {
 it("cada casilla marcada dice «Sí», y las demás, «No»", () => {
   const html = pintar(datos("PC", "motivos", { incidenciaFiabilidad: true }));
   expect(pares(html).filter(([, v]) => v === "Sí")).toEqual([["Fiabilidad", "Sí"]]);
+  const firmas = pares(pintar(datos("CD_CA_SUB", "aprobacion", { aplicaRespDisenio: true })));
+  expect(firmas.filter(([nombre]) => nombre === "Aplica").map(([, v]) => v)).toEqual([
+    "No",
+    "Sí",
+    "No",
+  ]);
 });
 
 it.each([
@@ -179,6 +278,15 @@ it.each([
     ["Material ya entregado", "Material por entregar"],
   ],
   ["PC", "autoridad", "decisionFinal", "Decisión", ["Aprobado", "No aprobado"]],
+  ["CD_CA", "motivos", "impactoCoste", "Coste", ["Aumentará", "Disminuirá", "No Variará"]],
+  ["CD_CA_SUB", "motivos", "clasificacionNc", "NC Considerada", ["Mayor", "Menor"]],
+  [
+    "CD_CA_SUB",
+    "autoridad",
+    "decisionFinal",
+    "Decisión (Suministrador Principal)",
+    ["Aprobado", "No aprobado"],
+  ],
 ] as const)(
   "%s, %s.%s: reconoce sus opciones en mayúsculas y minúsculas, y ninguna otra",
   (tipo, pestana, campo, etiqueta, opciones) => {
@@ -228,12 +336,20 @@ it("avisa de que no hay nada guardado y del rechazo de Calidad, solo cuando toca
   }
 });
 
-it("de una concesión o desviación dice que sus datos todavía no están, sin fallar", () => {
-  for (const tipo of ["CD_CA", "CD_CA_SUB"] as const) {
-    for (const p of PESTANAS) {
-      expect(texto(pintar(datos(tipo, p)))).toBe(
-        "Los datos específicos de este tipo de solicitud todavía no están disponibles en esta aplicación.",
-      );
+it("mientras falta el coste, los motivos de una concesión o desviación están sin contestar", () => {
+  for (const [tipo, de] of [
+    ["CD_CA", "suministrador"],
+    ["CD_CA_SUB", "sub-suministrador"],
+  ] as const) {
+    for (const impactoCoste of [null, ""]) {
+      const d = datos(tipo, "motivos", {
+        impactoCoste,
+        clasificacionNc: "MAYOR",
+        esAutoridadDiseno: null,
+      });
+      expect(valor(d, "Coste")).toBe("N/A");
+      expect(valor(d, "NC Considerada")).toBe(sinOpcion("MAYOR"));
+      expect(valor(d, `El ${de} es la Autoridad de Diseño`)).toBe("Sin contestar");
     }
   }
 });
