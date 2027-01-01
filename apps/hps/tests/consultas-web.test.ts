@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GRADOS_POR_TIPO, PRESETS_WEB } from "../src/web/consultas.js";
+import { ESTADOS_HPS, GRADOS_POR_TIPO, PRESETS_WEB } from "../src/web/consultas.js";
 
 const WEB = resolve(import.meta.dirname, "../src/web");
 
@@ -31,11 +31,18 @@ describe("web de consultas (rail + tabla)", () => {
     });
   });
 
+  it("los estados del formulario son los que admite el servidor", async () => {
+    const { ESQUEMA } = await import("../src/server/personal.js");
+    expect(ESTADOS_HPS).toHaveLength(9);
+    for (const estado of ESTADOS_HPS)
+      expect([estado, ESQUEMA.safeParse({ estado }).success]).toEqual([estado, true]);
+  });
+
   it("la página está conectada al enrutador y al menú de secciones", () => {
     const app = readFileSync(resolve(WEB, "App.tsx"), "utf8");
     expect(app).toMatch(/path="\/consultas" element=\{<PaginaConsultas \/>\}/);
     const secciones = readFileSync(resolve(WEB, "secciones.ts"), "utf8");
-    const entrada = secciones.slice(secciones.indexOf('"Consultas (9 filtros)"'));
+    const entrada = secciones.slice(secciones.indexOf('"Consultas especializadas"'));
     expect(entrada.slice(0, 200)).toMatch(/ruta: "\/consultas"/);
   });
 

@@ -23,6 +23,7 @@ import {
   calcularRequierePlanContingencia,
   esCodigoRetipificacion,
   evaluarEliminacionRiesgo,
+  motivoEstadoNoGuardable,
   siguienteCodigoRiesgoEnEdicion,
   validarRiesgo,
 } from "./riesgos-logica.js";
@@ -568,6 +569,8 @@ async function crearRiesgoDb(
     descripcion: validacion.descripcionResuelta,
   };
   const estadoInicial = calcularEstadoRiesgo(datosRiesgo);
+  const motivo = motivoEstadoNoGuardable(estadoInicial);
+  if (motivo) return { estado: 409, error: motivo };
   const requierePlanContingencia = calcularRequierePlanContingencia({
     estado: estadoInicial,
     valoracion: validacion.valoracion,

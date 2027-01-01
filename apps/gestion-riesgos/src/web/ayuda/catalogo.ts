@@ -29,11 +29,12 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "La pantalla de Inicio agrupa las opciones en tres áreas: «Actividad inmediata», «Gestiones y seguimiento» y, para Calidad y administradores, «Gobierno y referencia».",
+      "Si al entrar tiene tareas pendientes, se abre primero la bandeja de tareas; vuelva atrás o pulse «Inicio» para ver esta pantalla.",
       "La tarjeta «Último proyecto» muestra el nombre de la última gestión de riesgo registrada para su usuario y, al pie de la pantalla, figura la versión de la aplicación.",
       "Las pantallas aún en construcción figuran marcadas como «Próximamente» en el inicio y en el menú lateral.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "99ec1fe304c7",
+      "src/web/Inicio.tsx": "c0c3ec07fb71",
       "src/web/Menu.tsx": "0539821db685",
       "src/web/Cabecera.tsx": "8efa2a083488",
     },
@@ -362,6 +363,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Las tareas pendientes se abren al entrar",
+    resumen: "Si tiene tareas pendientes, la aplicación abre la bandeja de tareas al entrar.",
+  },
   {
     fecha: "2026-12",
     titulo: "Fechas en el buscador y último proyecto en Inicio",
