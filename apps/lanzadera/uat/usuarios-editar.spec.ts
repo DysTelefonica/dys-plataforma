@@ -596,6 +596,31 @@ caso("UAT-40", async ({ browser }) => {
   await quien.dispose();
 });
 
+caso("UAT-106", async ({ browser }) => {
+  const quien = await sesionAdmin();
+  const p = await conAcceso(quien, "Persona Prueba106");
+  const pagina = await paginaAdmin(browser);
+  const { f } = await abrirFormulario(pagina, p.nombre);
+  await campo(f, "Teléfono").fill("900 000 106");
+
+  await pagina.context().setOffline(true);
+  await guardar(f).click();
+  // `soft`: si no lo dice, interesa ver también si se envía solo.
+  await expect
+    .soft(f.getByText("No se han podido guardar los cambios. Inténtelo de nuevo."))
+    .toBeVisible();
+  // Al volver la conexión no se envía nada sin que la persona lo pida, y lo escrito sigue ahí.
+  await pagina.context().setOffline(false);
+  await pagina.waitForTimeout(2_000);
+  expect(await datosDe(quien, p.id)).toMatchObject({ telefono: null });
+  await expect(campo(f, "Teléfono")).toHaveValue("900 000 106");
+
+  await guardar(f).click();
+  await expect(f).toHaveCount(0);
+  expect(await datosDe(quien, p.id)).toMatchObject({ telefono: "900 000 106" });
+  await quien.dispose();
+});
+
 caso("UAT-41", async ({ browser }) => {
   const quien = await sesionAdmin();
   const p = await conAcceso(quien, "Persona Prueba69");

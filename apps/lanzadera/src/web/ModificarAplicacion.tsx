@@ -107,8 +107,6 @@ function FormularioAplicacion({
 
   const guardar = useMutation({
     mutationFn: () => guardarAplicacion(aplicacion.id, anterior, normalizarAplicacion(valores)),
-    // Sin red falla al momento: en pausa, se enviaría solo al volver la conexión, sin que la persona lo supiera.
-    networkMode: "always",
     onSuccess: async (datos) => {
       await refrescar();
       onGuardada(datos);
