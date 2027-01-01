@@ -89,7 +89,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "65e7a2323a4e",
-      "src/server/auth.ts": "74e6564785b8",
+      "src/server/auth.ts": "361dc56d111d",
       "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
