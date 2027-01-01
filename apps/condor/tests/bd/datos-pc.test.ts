@@ -39,7 +39,7 @@ const pedir = async (
     headers: { [CABECERA_PASE]: await firmarPase(claves, permisos, { sub: "900003", ...extra }) },
   });
 
-async function datos(id: number): Promise<DatosSolicitud> {
+async function datos(id: number): Promise<DatosSolicitud & { general: Record<string, unknown> }> {
   const res = await pedir(id);
   expect(res.statusCode, res.body).toBe(200);
   return res.json();
@@ -50,6 +50,10 @@ const ejecutarSql = (orden: string) => sql.raw(orden).execute(bd.db);
 /** Two solicitudes of the seed, both in the expediente 412. */
 const PC = { id: 1001, tabla: "condor_legacy.tbdatospc" };
 const PC_SUB = { id: 1003, tabla: "condor_legacy.tbdatospcsub" };
+const CDCA = { id: 1002, tabla: "condor_legacy.tbdatoscdca" };
+const CDCA_SUB = { id: 1004, tabla: "condor_legacy.tbdatoscdcasub" };
+const TIPOS = [PC, PC_SUB, CDCA, CDCA_SUB];
+const esCdca = (tipo: typeof PC) => tipo === CDCA || tipo === CDCA_SUB;
 const guardar = ({ id, tabla }: typeof PC, columna: string, valor: string | null) =>
   sql`UPDATE ${sql.table(tabla)} SET ${sql.ref(columna)} = ${valor} WHERE idsolicitud = ${id}`.execute(
     bd.db,
@@ -68,16 +72,140 @@ const DETALLE = {
   numPlanoEspecificacion: "numplanoespecificacion",
   descripcionPropuestaCambio: "descripcionpropuestacambio",
 };
+const MOTIVOS = {
+  motivoOtrosDetalle: "motivootrosdetalle",
+  incidenciaCoste: "incidenciacoste",
+  incidenciaPlazo: "incidenciaplazo",
+  impactoClasificacion: "impactoclasificacion",
+  cambioAfectaAMaterial: "cambioafectaamaterial",
+};
+const CASILLAS = {
+  motivoCorregirDeficiencias: "motivocorregirdeficiencias",
+  motivoMejorarCapacidad: "motivomejorarcapacidad",
+  motivoAumentarNacionalizacion: "motivoaumentarnacionalizacion",
+  motivoMejorarSeguridad: "motivomejorarseguridad",
+  motivoMejorarFiabilidad: "motivomejorarfiabilidad",
+  motivoMejorarCosteEficacia: "motivomejorarcosteeficacia",
+  motivoOtros: "motivootros",
+  incidenciaSeguridad: "incidenciaseguridad",
+  incidenciaFiabilidad: "incidenciafiabilidad",
+  incidenciaMantenibilidad: "incidenciamantenibilidad",
+  incidenciaIntercambiabilidad: "incidenciaintercambiabilidad",
+  incidenciaVidaUtilAlmacen: "incidenciavidautilalmacen",
+  incidenciaFuncionamientoFuncion: "incidenciafuncionamientofuncion",
+};
+const APROBACION_PC = {
+  firmaOficinaTecnicaNombre: "firmaoficinatecnicanombre",
+  firmaRepresentanteNombre: "firmarepsuministradornombre",
+};
+const APROBACION_SUB = {
+  firmaOficinaTecnicaNombre: "firmaoficinatecnicasubsuministradornombre",
+  firmaRepresentanteNombre: "firmarepsubsuministradornombre",
+};
+const RAC_PC = {
+  racCodigo: "raccodigo",
+  racNombre: "racnombre",
+  observacionesRac: "observacionesrac",
+};
+const RAC_SUB = {
+  ...RAC_PC,
+  observacionesRacDelegador: "observacionesracdelegador",
+  racNombreDelegador: "racnombredelegador",
+};
+const AUTORIDAD = {
+  obsAprobacionAutoridadDiseno: "obsaprobacionautoridaddiseno",
+  nombreAutoridadDiseno: "nombreautoridaddiseno",
+  decisionFinal: "decisionfinal",
+  obsDecisionFinal: "obsdecisionfinal",
+  nombreFirmanteFinal: "nombrefirmantefinal",
+};
+/** In CD_CA and CD_CA_SUB, each field is called like its column. */
+const iguales = (campos: string) =>
+  Object.fromEntries(campos.split(" ").map((campo) => [campo, campo.toLowerCase()]));
+const GENERAL_CDCA = iguales(
+  "numContrato refSuministrador suministradorNombreDir refDesviacionesPrevias",
+);
+const GENERAL_CDCA_SUB = iguales(
+  "refSuministrador refSubsuministrador suministradorPrincipalNombreDir subsuministradorNombreDir refDesviacionesPrevias",
+);
+const DETALLE_CDCA = iguales(
+  "identificacionMaterial numPlanoEspecificacion cantidadPeriodo numSerieLote causaNc descripcionImpactoNc",
+);
+const MOTIVOS_CDCA = iguales(
+  "impactoCoste clasificacionNc identificacionAutoridadDiseno efectoFechaEntrega",
+);
+const CASILLAS_CDCA = iguales(
+  "afectaPrestaciones afectaSeguridad afectaFiabilidad afectaVidaUtil afectaMedioambiente afectaIntercambiabilidad afectaMantenibilidad afectaApariencia afectaOtros",
+);
+/** Signature that decides each calculated «Aplica». */
+const APLICA = {
+  aplicaRespProduccion: "firmaaprobacionrespproduccionnombre",
+  aplicaRespDisenio: "firmaaprobacionrespdisenionombre",
+  aplicaRepresentanteSum: "firmaaprobacionrepresentantesumnombre",
+};
+const APROBACION_CDCA = iguales(
+  "firmaAprobacionRespIngenieriaNombre firmaAprobacionRespCalidadNombre firmaAprobacionRespProduccionNombre firmaAprobacionRespDisenioNombre firmaAprobacionRepresentanteSumNombre",
+);
+const AUTORIDAD_CDCA = iguales("decisionFinal observacionesFinales nombreFirmanteFinal");
+const cadaUno = <T>(campos: object, valor: T): Record<string, T> =>
+  Object.fromEntries(Object.keys(campos).map((campo) => [campo, valor]));
+const casillasDe = (tipo: typeof PC) => (esCdca(tipo) ? CASILLAS_CDCA : CASILLAS);
+
+/** What goes with the texts of each tab, with its boxes unchecked. */
+function resto(tipo: typeof PC, pestana: string, conTexto: boolean): Record<string, unknown> {
+  if (pestana === "motivos") {
+    const autoridad = esCdca(tipo) ? { esAutoridadDiseno: conTexto ? false : null } : {};
+    return { ...cadaUno(casillasDe(tipo), false), ...autoridad };
+  }
+  if (!esCdca(tipo)) return {};
+  if (pestana === "general") return { requiereModificacionContrato: false };
+  return pestana === "aprobacion" ? cadaUno(APLICA, conTexto) : {};
+}
+
+/** Checks only this box, or none. */
+const marcar = (tipo: typeof PC, marcada?: string) => {
+  const { id, tabla } = tipo;
+  const casillas = Object.values(casillasDe(tipo)).map(
+    (columna) => sql`${sql.ref(columna)} = ${columna === marcada ? -1 : 0}`,
+  );
+  return sql`UPDATE ${sql.table(tabla)} SET ${sql.join(casillas)} WHERE idsolicitud = ${id}`.execute(
+    bd.db,
+  );
+};
 const OBLIGATORIAS = ["refcontratoinspeccionoficial", "refsuministrador"];
 
-it.each([
+/** Text columns by tab. In Motivos, the values tried are also unknown options. */
+const TEXTOS = [
   ["[CON-024/consulta-en-lectura]", PC, "general", { ...GENERAL, ...GENERAL_PC }],
   ["[CON-025/consulta-en-lectura]", PC, "detalle", DETALLE],
+  ["[CON-026/consulta-en-lectura]", PC, "motivos", MOTIVOS],
+  ["[CON-027/consulta-en-lectura]", PC, "aprobacion", APROBACION_PC],
+  ["[CON-028/consulta-en-lectura]", PC, "rac", RAC_PC],
+  ["[CON-029/consulta-en-lectura]", PC, "autoridad", AUTORIDAD],
   ["General de PC_SUB:", PC_SUB, "general", { ...GENERAL, ...GENERAL_SUB }],
   ["[CON-033/consulta-en-lectura]", PC_SUB, "detalle", DETALLE],
-] as const)(
+  ["[CON-034/consulta-en-lectura]", PC_SUB, "motivos", MOTIVOS],
+  ["[CON-035/consulta-en-lectura]", PC_SUB, "aprobacion", APROBACION_SUB],
+  ["[CON-036/consulta-en-lectura]", PC_SUB, "rac", RAC_SUB],
+  ["[CON-037/consulta-en-lectura]", PC_SUB, "autoridad", AUTORIDAD],
+  ["General de CD_CA:", CDCA, "general", GENERAL_CDCA],
+  ["[CON-040/consulta-en-lectura]", CDCA, "detalle", DETALLE_CDCA],
+  ["[CON-041/consulta-en-lectura]", CDCA, "motivos", MOTIVOS_CDCA],
+  ["[CON-042/consulta-en-lectura]", CDCA, "aprobacion", APROBACION_CDCA],
+  ["[CON-043/consulta-en-lectura]", CDCA, "rac", RAC_PC],
+  ["[CON-044/consulta-en-lectura]", CDCA, "autoridad", AUTORIDAD_CDCA],
+  ["General de CD_CA_SUB:", CDCA_SUB, "general", GENERAL_CDCA_SUB],
+  ["[CON-047/consulta-en-lectura]", CDCA_SUB, "detalle", DETALLE_CDCA],
+  ["[CON-048/consulta-en-lectura]", CDCA_SUB, "motivos", MOTIVOS_CDCA],
+  ["[CON-049/consulta-en-lectura]", CDCA_SUB, "aprobacion", APROBACION_CDCA],
+  ["[CON-050/consulta-en-lectura]", CDCA_SUB, "rac", RAC_SUB],
+  ["[CON-051/consulta-en-lectura]", CDCA_SUB, "autoridad", AUTORIDAD_CDCA],
+] as const;
+
+it.each(TEXTOS)(
   "%s da los textos guardados de la pestaña sin tocar, y distingue vacío de nulo",
   async (_, tipo, pestana, columnas) => {
+    await marcar(tipo);
     for (const valorDe of [
       (columna: string) => `<b>${columna}</b>\r\n`,
       () => "",
@@ -87,19 +215,69 @@ it.each([
       for (const [, columna] of campos) await guardar(tipo, columna, valorDe(columna));
       const leidos = await datos(tipo.id);
       const esperados = Object.fromEntries(campos.map(([campo, c]) => [campo, valorDe(c)]));
-      expect([leidos.guardados, leidos[pestana]]).toEqual([true, esperados]);
+      const demas = resto(tipo, pestana, Boolean(valorDe("")));
+      expect([leidos.guardados, leidos[pestana]]).toEqual([true, { ...demas, ...esperados }]);
     }
   },
 );
 
-it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va vacío", async () => {
+it.each([
+  ["[CON-026/consulta-en-lectura]", PC],
+  ["[CON-034/consulta-en-lectura]", PC_SUB],
+  ["[CON-041/consulta-en-lectura]", CDCA],
+  ["[CON-048/consulta-en-lectura]", CDCA_SUB],
+] as const)("%s da cada casilla de Motivos de su propia columna", async (_, tipo) => {
+  for (const [campo, columna] of Object.entries(casillasDe(tipo))) {
+    await marcar(tipo, columna);
+    const esperadas = { ...cadaUno(casillasDe(tipo), false), [campo]: true };
+    expect((await datos(tipo.id)).motivos).toMatchObject(esperadas);
+  }
+});
+
+it.each([
+  ["CD_CA", CDCA, "essuministradorad"],
+  ["CD_CA_SUB", CDCA_SUB, "essubsuministradorad"],
+] as const)(
+  "un %s da sus dos respuestas de Sí o No de su propia columna",
+  async (_, tipo, autoridad) => {
+    await guardar(tipo, "impactocoste", "NO VARIARÁ");
+    for (const contrato of [-1, 0]) {
+      const diseno = contrato === -1 ? 0 : -1;
+      await ejecutarSql(`UPDATE ${tipo.tabla}
+      SET requieremodificacioncontrato = ${contrato}, ${autoridad} = ${diseno}`);
+      expect(await datos(tipo.id)).toMatchObject({
+        general: { requiereModificacionContrato: contrato === -1 },
+        motivos: { esAutoridadDiseno: diseno === -1 },
+      });
+    }
+    // With no cost, Motivos was never saved: the stored value is not an answer.
+    await guardar(tipo, "impactocoste", "");
+    expect((await datos(tipo.id)).motivos).toMatchObject({ esAutoridadDiseno: null });
+  },
+);
+
+it("en CD_CA y CD_CA_SUB, cada «Aplica» es Sí solo si su propia firma tiene nombre", async () => {
+  for (const tipo of [CDCA, CDCA_SUB]) {
+    for (const [campo, columna] of Object.entries(APLICA)) {
+      for (const otra of Object.values(APROBACION_CDCA)) await guardar(tipo, otra, "  ");
+      await guardar(tipo, columna, "Persona Prueba09");
+      const esperadas = { ...cadaUno(APLICA, false), [campo]: true };
+      expect((await datos(tipo.id)).aprobacion).toMatchObject(esperadas);
+    }
+  }
+});
+
+it("sin datos guardados calcula lo mismo que el Access en General, y las demás pestañas van vacías", async () => {
   await ejecutarSql(`UPDATE expedientes_legacy.tbexpedientes
     SET codexplargo = 'LARGO-412', titulo = 'Título', objetocontrato = 'Objeto'`);
   for (const { tabla } of [PC, PC_SUB]) await ejecutarSql(`DELETE FROM ${tabla}`);
   const comun = {
     guardados: false,
     rechazoCalidad: null,
-    detalle: Object.fromEntries(Object.keys(DETALLE).map((campo) => [campo, null])),
+    detalle: cadaUno(DETALLE, null),
+    motivos: { ...cadaUno(CASILLAS, false), ...cadaUno(MOTIVOS, null) },
+    aprobacion: cadaUno(APROBACION_PC, null),
+    autoridad: cadaUno(AUTORIDAD, null),
   };
   expect(await datos(PC.id)).toEqual({
     ...comun,
@@ -112,6 +290,7 @@ it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va 
       nombreDir: null,
       objetoContrato: null,
     },
+    rac: cadaUno(RAC_PC, null),
   });
   expect(await datos(PC_SUB.id)).toEqual({
     ...comun,
@@ -124,7 +303,46 @@ it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va 
       nombreDir: "SUBCONTRATISTA PRUEBA C",
       objetoContrato: "Objeto",
     },
+    rac: cadaUno(RAC_SUB, null),
   });
+});
+
+it("sin datos guardados, CD_CA y CD_CA_SUB solo calculan valores en General", async () => {
+  await ejecutarSql("UPDATE expedientes_legacy.tbexpedientes SET codexplargo = 'LARGO'");
+  for (const { tabla } of [CDCA, CDCA_SUB]) await ejecutarSql(`DELETE FROM ${tabla}`);
+  const calculados = {
+    [CDCA.id]: {
+      numContrato: "LARGO",
+      refSuministrador: "CDCA-2026-0089",
+      suministradorNombreDir: "SUMINISTRADOR PRUEBA B",
+    },
+    [CDCA_SUB.id]: {
+      refSubsuministrador: "CDCASUB-2026-0019",
+      suministradorPrincipalNombreDir: "SUBCONTRATISTA PRUEBA D",
+      subsuministradorNombreDir: "SUBCONTRATISTA PRUEBA D",
+    },
+  };
+  for (const [, tipo, pestana, columnas] of TEXTOS) {
+    if (!esCdca(tipo)) continue;
+    const vacia = { ...resto(tipo, pestana, false), ...cadaUno(columnas, null) };
+    const esperada = pestana === "general" ? { ...vacia, ...calculados[tipo.id] } : vacia;
+    const leidos = await datos(tipo.id);
+    expect([leidos.guardados, leidos[pestana]]).toEqual([false, esperada]);
+  }
+});
+
+it("sin datos guardados, CD_CA da los subcontratistas antes que los principales, y CD_CA_SUB los dos", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idexpediente = 412");
+  for (const { tabla } of [CDCA, CDCA_SUB]) await ejecutarSql(`DELETE FROM ${tabla}`);
+  const [principal, sub] = ["SUMINISTRADOR PRUEBA A", "SUBCONTRATISTA PRUEBA C"];
+  expect((await datos(CDCA.id)).general.suministradorNombreDir).toBe(sub);
+  expect((await datos(CDCA_SUB.id)).general).toMatchObject({
+    suministradorPrincipalNombreDir: principal,
+    subsuministradorNombreDir: sub,
+  });
+  await ejecutarSql(`DELETE FROM expedientes_legacy.tbexpedientessuministradores
+    WHERE idsuministrador = 3`);
+  expect((await datos(CDCA_SUB.id)).general.subsuministradorNombreDir).toBe(principal);
 });
 
 it("sin datos guardados, el nombre de PC_SUB es el de los subcontratistas o, si no hay, el de los principales", async () => {
@@ -160,16 +378,19 @@ it("abre la pestaña de cada estado, y solo en Modificación da los comentarios 
     await sql`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = ${i + 1},
       revisioncalidadestado = 'RECHAZADO', revisioncalidadcomentarios = 'Motivo'`.execute(bd.db);
     const rechazoCalidad = i + 1 === 4 ? "Motivo" : null;
-    for (const { id } of [PC, PC_SUB])
+    for (const { id } of TIPOS)
       expect(await datos(id)).toMatchObject({ pestanaInicial, rechazoCalidad });
   }
+  // Rejected without comments: the banner has no text, but there is a banner.
   await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes
-    SET idestadointerno = 4, revisioncalidadestado = 'APROBADO'`);
+    SET idestadointerno = 4, revisioncalidadcomentarios = NULL`);
+  for (const { id } of TIPOS) expect((await datos(id)).rechazoCalidad).toBe("");
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET revisioncalidadestado = 'APROBADO'");
   expect((await datos(1001)).rechazoCalidad).toBeNull();
 });
 
 it("da lo mismo a todos los perfiles, y viendo como otra persona queda anotado", async () => {
-  for (const { id } of [PC, PC_SUB]) {
+  for (const { id } of TIPOS) {
     const esperado = await datos(id);
     for (const perfil of ["EsUsuarioAdministrador", "EsUsuarioCalidad"]) {
       const res = await pedir(id, { [perfil]: true });
@@ -184,13 +405,47 @@ it("da lo mismo a todos los perfiles, y viendo como otra persona queda anotado",
   ]);
 });
 
-it("responde 501 a los tipos que todavía no tiene, y a los errores igual que el resumen", async () => {
-  const sinTipo =
-    "Los datos específicos de este tipo de solicitud todavía no se pueden consultar en la web.";
-  for (const id of [1002, 1004]) {
-    const res = await pedir(id);
-    expect([res.statusCode, res.json()]).toEqual([501, { error: sinTipo }]);
-  }
+it.each([
+  ["PC", PC],
+  ["PC_SUB", PC_SUB],
+  ["CD_CA", CDCA],
+  ["CD_CA_SUB", CDCA_SUB],
+] as const)(
+  "los textos de un %s no llegan al registro, ni siquiera con un 500",
+  async (_, tipo) => {
+    const columnas = TEXTOS.filter((caso) => caso[1] === tipo).flatMap((c) => Object.values(c[3]));
+    for (const [i, columna] of columnas.entries()) await guardar(tipo, columna, `centinela-${i}`);
+    await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 4,
+    revisioncalidadestado = 'RECHAZADO', revisioncalidadcomentarios = 'centinela-rechazo'`);
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const registro = createLogger({
+      serviceName: "prueba",
+      environment: "test",
+      level: "DEBUG",
+      stdout: sink,
+      stderr: sink,
+    });
+    const db = createDb<Database>(bd.url, registro);
+    const conRegistro = await buildApp(config(), { logger: registro, db });
+    const bien = await pedir(tipo.id, undefined, {}, conRegistro);
+    expect(new Set(bien.body.match(/centinela-\w+/g)).size).toBe(columnas.length + 1);
+    // The message of PostgreSQL quotes the text that it cannot convert.
+    await ejecutarSql(`ALTER TABLE ${tipo.tabla} RENAME TO otra`);
+    await ejecutarSql("ALTER TABLE condor_legacy.otra RENAME racnombre TO original");
+    await ejecutarSql(`CREATE VIEW ${tipo.tabla} AS SELECT *, original::integer AS racnombre
+    FROM condor_legacy.otra WHERE idsolicitud = ${tipo.id}`);
+    const leer = ejecutarSql(`SELECT racnombre FROM ${tipo.tabla}`);
+    await expect(leer).rejects.toThrow("centinela-");
+    const mal = await pedir(tipo.id, undefined, {}, conRegistro);
+    await conRegistro.close();
+    expect([bien.statusCode, mal.statusCode]).toEqual([200, 500]);
+    expect(lineas.join("")).toContain("Unhandled error");
+    expect(lineas.join("") + mal.body).not.toContain("centinela");
+  },
+);
+
+it("responde a los errores igual que el resumen", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idexpediente = 999");
   const noEncontrada = { error: "No se ha encontrado la solicitud." };
   for (const id of [9999, 1001]) expect((await pedir(id)).json()).toEqual(noEncontrada);
@@ -203,4 +458,57 @@ it("responde 501 a los tipos que todavía no tiene, y a los errores igual que el
   const sinBd = await buildApp(config(), { logger });
   expect((await pedir(1001, undefined, {}, sinBd)).statusCode).toBe(503);
   await sinBd.close();
+});
+
+it("sin datos guardados, limpia los nombres, los ordena por su relación y no cuenta los que están en blanco", async () => {
+  await ejecutarSql("DELETE FROM condor_legacy.tbdatospcsub");
+  const nombre = async () => (await datos(PC_SUB.id)).general.nombreDir;
+  const relaciones = "expedientes_legacy.tbexpedientessuministradores";
+  const relacionar = async (filas: string) => {
+    await ejecutarSql(`DELETE FROM ${relaciones} WHERE idexpediente = 412`);
+    await ejecutarSql(`INSERT INTO ${relaciones} (idexpedientesuministrador, idexpediente,
+      idsuministrador, contratistaprincipal, subcontratista) VALUES ${filas}`);
+  };
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+    SET nombre = '  Ñandú prueba  ' WHERE idsuministrador = 4`);
+  // In the order of the relation, not of the supplier; «Sí» in any case, and without the other role.
+  await relacionar("(90, 412, 4, NULL, 'SÍ'), (91, 412, 3, NULL, 'sí')");
+  expect(await nombre()).toBe("UNION TEMPORAL DE EMPRESAS: ÑANDÚ PRUEBA y SUBCONTRATISTA PRUEBA C");
+  await relacionar("(90, 412, 4, 'SÍ', 'Sí'), (91, 412, 1, 'sí', NULL)");
+  expect(await nombre()).toBe("UNION TEMPORAL DE EMPRESAS: ÑANDÚ PRUEBA y SUMINISTRADOR PRUEBA A");
+  // The Access does count a blank name, and shows «UNION TEMPORAL DE EMPRESAS:  y …».
+  await relacionar("(90, 412, 4, NULL, 'Sí'), (91, 412, 3, NULL, 'Sí')");
+  for (const blanco of ["'  '", "NULL"]) {
+    await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+      SET nombre = ${blanco} WHERE idsuministrador = 4`);
+    expect(await nombre()).toBe("SUBCONTRATISTA PRUEBA C");
+  }
+});
+
+it("el aviso de rechazo no distingue mayúsculas, y un número no válido da 400 también sin base", async () => {
+  await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 4,
+    revisioncalidadestado = 'Rechazado', revisioncalidadcomentarios = 'Motivo'`);
+  for (const { id } of [PC, PC_SUB]) expect((await datos(id)).rechazoCalidad).toBe("Motivo");
+  const sinBd = await buildApp(config(), { logger });
+  expect((await pedir("abc", undefined, {}, sinBd)).statusCode).toBe(400);
+  await sinBd.close();
+});
+
+it("dice que un tipo desconocido no tiene datos específicos", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET tiposolicitud = 'OTRO'");
+  const res = await pedir(PC.id);
+  const error = "No hay datos específicos para este tipo de solicitud.";
+  expect([res.statusCode, res.json()]).toEqual([404, { error }]);
+});
+
+it("con varias filas de datos, CD_CA y CD_CA_SUB dan la primera de su solicitud, como el Access", async () => {
+  for (const [{ id, tabla }, clave] of [
+    [CDCA, "iddatoscdca"],
+    [CDCA_SUB, "iddatoscdcasub"],
+  ] as const) {
+    // The lowest one belongs to another solicitud.
+    await ejecutarSql(`INSERT INTO ${tabla} (${clave}, idsolicitud, causanc)
+      VALUES (90, ${id}, 'última'), (-1, ${id}, 'primera'), (-2, 1001, 'ajena')`);
+    expect((await datos(id)).detalle).toMatchObject({ causaNc: "primera" });
+  }
 });

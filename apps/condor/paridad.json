@@ -72,7 +72,7 @@
         "cambios-tras-el-rechazo": { "legacy": "src/forms/frmGestionSolicitud.cls:598 @ 26be0a2", "pruebas": ["servidor"] },
         "historial-del-rac": { "legacy": "src/forms/frmGestionSolicitud.cls:605 @ 26be0a2", "pruebas": ["servidor"] },
         "descripcion-segun-perfil-y-cambios": { "legacy": "src/classes/WorkflowServicio.cls:169 @ 26be0a2", "pruebas": ["servidor"] },
-        "lista-de-requisitos": { "legacy": "src/classes/WorkflowServicio.cls:3511 @ 26be0a2", "pendiente": 445 },
+        "lista-de-requisitos": { "legacy": "src/classes/WorkflowServicio.cls:3511 @ 26be0a2", "pruebas": ["servidor"] },
         "aviso-de-rechazada": { "legacy": "src/modules/CancelacionFormHelper.bas:65 @ 26be0a2", "pendiente": 445 },
         "peticion-vinculada": { "legacy": "src/forms/frmGestionSolicitud.cls:1760 @ 26be0a2", "pruebas": ["servidor"] },
         "documento-original-de-la-peticion": { "legacy": "src/forms/frmGestionSolicitud.cls:1775 @ 26be0a2", "pruebas": ["servidor"] },
@@ -182,25 +182,25 @@
     },
     "CON-026": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Impacto.cls:4 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Impacto.cls:4 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Impacto.cls:4 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-027": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_AprobacionSuministrador.cls:18 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-028": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DictamenRAC.cls:6 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DictamenRAC.cls:6 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_DictamenRAC.cls:6 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-029": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DecisionFinal.cls:13 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_DecisionFinal.cls:13 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_DecisionFinal.cls:13 @ 26be0a2", "pendiente": 447 }
       }
     },
@@ -223,25 +223,25 @@
     },
     "CON-034": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Impacto.cls:12 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Impacto.cls:12 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Impacto.cls:12 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-035": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_AprobacionSuministrador.cls:19 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_AprobacionSuministrador.cls:19 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_AprobacionSuministrador.cls:19 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-036": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DictamenRAC.cls:19 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DictamenRAC.cls:19 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DictamenRAC.cls:19 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-037": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DecisionFinal.cls:15 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DecisionFinal.cls:15 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_DecisionFinal.cls:15 @ 26be0a2", "pendiente": 447 }
       }
     },
@@ -258,31 +258,31 @@
     },
     "CON-040": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Propuesta.cls:10 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Propuesta.cls:10 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Propuesta.cls:10 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-041": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Impacto.cls:11 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_Impacto.cls:11 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_Impacto.cls:11 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-042": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_AprobacionSuministrador.cls:18 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_AprobacionSuministrador.cls:18 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-043": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DictamenRAC.cls:8 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DictamenRAC.cls:8 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_DictamenRAC.cls:8 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-044": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DecisionFinal.cls:10 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCA_DecisionFinal.cls:10 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCA_DecisionFinal.cls:10 @ 26be0a2", "pendiente": 447 }
       }
     },
@@ -299,31 +299,31 @@
     },
     "CON-047": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Propuesta.cls:6 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Propuesta.cls:6 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Propuesta.cls:6 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-048": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Impacto.cls:6 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Impacto.cls:6 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_Impacto.cls:6 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-049": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_AprobacionSuministrador.cls:17 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_AprobacionSuministrador.cls:17 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_AprobacionSuministrador.cls:17 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-050": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DictamenRAC.cls:7 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DictamenRAC.cls:7 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DictamenRAC.cls:7 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-051": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DecisionFinal.cls:7 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DecisionFinal.cls:7 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosCDCASUB_DecisionFinal.cls:7 @ 26be0a2", "pendiente": 447 }
       }
     }

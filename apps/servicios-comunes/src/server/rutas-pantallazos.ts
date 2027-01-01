@@ -37,6 +37,7 @@ type Preparar = (
 const SIN_ALMACEN = "El almacén de pantallazos no está configurado.";
 const SOLO_IMAGENES = "Solo se admiten pantallazos PNG o JPEG.";
 const NO_PANTALLAZO = "El pantallazo no existe.";
+const NO_LEIDO = "No se ha podido leer el pantallazo. Inténtalo más tarde.";
 const YA_RETIRADO = "El pantallazo ya está retirado.";
 const PNG = Buffer.from("89504e470d0a1a0a", "hex");
 const JPEG = Buffer.from("ffd8ff", "hex");
@@ -236,6 +237,10 @@ export function registrarPantallazos(t: Tablero, sub: FastifyInstance, preparar:
       }
       if (error instanceof ErrorAlmacenAnexos && error.causa === "raiz-inexistente") {
         throw new Rechazo(503, SIN_ALMACEN);
+      }
+      if (error instanceof ErrorAlmacenAnexos && error.causa === "error-lectura") {
+        request.log.error({ err: error }, "No se pudo leer un pantallazo");
+        throw new Rechazo(502, NO_LEIDO);
       }
       throw error;
     });

@@ -15,7 +15,7 @@ const logger = createLogger({
 /** Compiled web directory; during `pnpm dev` it may not exist and Vite serves the SPA. */
 const webRoot = join(import.meta.dirname, "..", "web");
 const db = config.databaseUrl ? createDb<Database>(config.databaseUrl, logger) : undefined;
-const almacen = config.anexosRaiz ? adaptadorAnexosFs(config.anexosRaiz) : undefined;
+const almacen = config.anexosCarpeta ? adaptadorAnexosFs(config.anexosCarpeta) : undefined;
 const app = await buildApp(config, { logger, webRoot, db, almacen });
 
 /** Shorter than Docker's 10 s stop grace period. */
