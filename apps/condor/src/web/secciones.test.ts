@@ -7,11 +7,12 @@ it.each([
   ["administrador", "Solicitudes"],
   ["calidad", "Solicitudes"],
   ["tecnico", "Mis solicitudes"],
-] as const)("%s abre la lista con «%s» y las pendientes con «Tareas pendientes»", (rol, nombre) => {
+] as const)("%s abre la lista con «%s», las pendientes y todas las peticiones", (rol, nombre) => {
   const abiertas = seccionesParaRol(rol).filter((e) => e.ruta);
   expect(abiertas.map((e) => [e.nombre, e.ruta])).toEqual([
     [nombre, "/solicitudes"],
     ["Tareas pendientes", PENDIENTES],
+    ["Peticiones de sub-suministradores", "/peticiones"],
   ]);
 });
 

@@ -6,7 +6,7 @@
         "contador-pendientes": { "legacy": "src/forms/frm0Ppal.cls:292 @ 26be0a2", "pendiente": 445 },
         "abrir-tareas-pendientes": { "legacy": "src/forms/frm0Ppal.cls:85 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-buscador": { "legacy": "src/forms/frm0Ppal.cls:48 @ 26be0a2", "pruebas": ["navegador"] },
-        "abrir-peticiones": { "legacy": "src/forms/frm0Ppal.cls:380 @ 26be0a2", "pendiente": 445 },
+        "abrir-peticiones": { "legacy": "src/forms/frm0Ppal.cls:380 @ 26be0a2", "pruebas": ["navegador"] },
         "nueva-solicitud": { "legacy": "src/forms/frm0Ppal.cls:103 @ 26be0a2", "pendiente": 446 },
         "opciones-administracion-solo-administrador": { "legacy": "src/forms/frm0Ppal.cls:160 @ 26be0a2", "pendiente": 448 }
       }
@@ -29,7 +29,7 @@
         "contador-pendientes-propias": { "legacy": "src/forms/frm0PpalTecnico.cls:155 @ 26be0a2", "pendiente": 445 },
         "abrir-tareas-pendientes": { "legacy": "src/forms/frm0PpalTecnico.cls:11 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-mis-solicitudes": { "legacy": "src/forms/frm0PpalTecnico.cls:80 @ 26be0a2", "pruebas": ["navegador"] },
-        "abrir-peticiones-en-consulta": { "legacy": "src/forms/frm0PpalTecnico.cls:203 @ 26be0a2", "pendiente": 445 }
+        "abrir-peticiones-en-consulta": { "legacy": "src/forms/frm0PpalTecnico.cls:203 @ 26be0a2", "pruebas": ["navegador"] }
       }
     },
     "CON-007": {
@@ -119,7 +119,7 @@
         "filtro-responsable-calidad": { "legacy": "src/classes/PeticionSubBusqueda.cls:90 @ 26be0a2", "pruebas": ["servidor"] },
         "rango-de-fechas-incorrecto": { "legacy": "src/classes/PeticionSubBuscadorServicio.cls:45 @ 26be0a2", "pruebas": ["servidor"] },
         "filtros-solo-con-valores-en-uso": { "legacy": "src/modules/PeticionSubFormHelper.bas:361 @ 26be0a2", "pruebas": ["servidor"] },
-        "columnas-del-listado": { "legacy": "src/modules/PeticionSubFormHelper.bas:200 @ 26be0a2", "pendiente": 445 },
+        "columnas-del-listado": { "legacy": "src/modules/PeticionSubFormHelper.bas:200 @ 26be0a2", "pruebas": ["navegador"] },
         "mas-recientes-primero": { "legacy": "src/classes/PeticionSubBusqueda.cls:91 @ 26be0a2", "pruebas": ["servidor"] },
         "ficha-en-consulta": { "legacy": "src/modules/PeticionSubFormHelper.bas:462 @ 26be0a2", "pruebas": ["servidor"] },
         "abrir-documento": { "legacy": "src/forms/frmPeticionSub.cls:504 @ 26be0a2", "pruebas": ["servidor"] },

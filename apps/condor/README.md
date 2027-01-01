@@ -1,6 +1,6 @@
 # condor-web
 
-Condor (gestión de solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB, flujo de estados, revisión de calidad, adjuntos por etapa y peticiones a subcontratistas). La web cuelga de `/condor/`; la puerta quita el prefijo, así que el servidor solo conoce `/api/...` y `/`.
+Condor (gestión de solicitudes PC, CD_CA, CD_CA_SUB y PC_SUB, flujo de estados, revisión de calidad, adjuntos por etapa y peticiones de sub-suministradores). La web cuelga de `/condor/`; la puerta quita el prefijo, así que el servidor solo conoce `/api/...` y `/`.
 
 ## Cómo se entra
 
@@ -24,7 +24,7 @@ Con `DATABASE_URL`, el servidor acepta «Ver como» y «Actuar como» y anota en
 
 `GET /api/solicitudes/:id/requisitos` da en `requisitos` los del estado actual, en el orden del Access, con el mismo acceso y los mismos errores. Cada uno lleva una `clave` fija, el `texto` que se muestra y su `estado`: `cumplido`, `pendiente` o `manual`, que no lo comprueba nadie. Solo cuenta lo guardado, no lo que `/datos` calcula cuando `guardados` es falso. La lista va vacía en Aprobada y Rechazada, y en Desarrollo Técnico tras un rechazo de Calidad, donde el Access enseña en su lugar el recuadro de `avisoEstado`.
 
-`GET /api/peticiones` lista las peticiones de sub-suministradores, de la más reciente a la más antigua. Como en el Access, todos los perfiles las ven todas, también el Técnico. Admite `subsuministrador`, `expediente` y `responsableCalidad` (números), `fechaDesde` y `fechaHasta` (`AAAA-MM-DD`, los dos días incluidos; vacía no filtra), `resultado` (`APROBADA` o `RECHAZADA`), `vinculacion` (`VINCULADA` o `PENDIENTE`), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Los valores van como están guardados: `idSolicitud` es nulo si la petición está pendiente de vincular.
+`GET /api/peticiones` lista las peticiones de sub-suministradores, de la más reciente a la más antigua. Como en el Access, todos los perfiles las ven todas, también el Técnico. Admite `subsuministrador`, `expediente` y `responsableCalidad` (números), `fechaDesde` y `fechaHasta` (`AAAA-MM-DD`, los dos días incluidos; vacía no filtra), `resultado` (`APROBADA` o `RECHAZADA`), `vinculacion` (`VINCULADA` o `PENDIENTE`), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Los valores van como están guardados: `idSolicitud` es nulo si la petición está pendiente de vincular. La pantalla `/peticiones` es la misma para los tres perfiles: guarda sus filtros en la dirección con estos nombres, pagina de 25 en 25 y descarta los valores que no valen. Si `fechaDesde` es posterior a `fechaHasta`, las conserva, lo avisa con el texto del Access y no consulta.
 
 `GET /api/peticiones/opciones` da a todos los perfiles las opciones de esos filtros, con número y nombre: `subsuministradores` y `expedientes`, solo los que tienen alguna petición, y `responsablesCalidad`, los activos.
 

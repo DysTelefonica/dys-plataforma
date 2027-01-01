@@ -9,23 +9,23 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
-      abiertas: ["Solicitudes", "Tareas pendientes"],
-      visibles: ["Peticiones a subcontratistas", "Administración"],
+      abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
+      visibles: ["Administración"],
       ocultas: ["Mis solicitudes"],
     },
     {
       sufijo: "-b-calidad",
       permisos: { EsUsuarioCalidad: true },
-      abiertas: ["Solicitudes", "Tareas pendientes"],
-      visibles: ["Peticiones a subcontratistas"],
+      abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
+      visibles: [],
       ocultas: ["Mis solicitudes", "Administración"],
     },
     {
       sufijo: "-c-tecnico",
       permisos: { EsUsuarioTecnico: true },
-      abiertas: ["Mis solicitudes", "Tareas pendientes"],
+      abiertas: ["Mis solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
       visibles: [],
-      ocultas: ["Solicitudes", "Peticiones a subcontratistas", "Administración"],
+      ocultas: ["Solicitudes", "Administración"],
     },
   ] as const;
 

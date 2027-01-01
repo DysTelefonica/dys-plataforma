@@ -35,11 +35,11 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     ruta: "/solicitudes?soloPendientes=true",
   },
   {
-    nombre: "Peticiones a subcontratistas",
+    nombre: "Peticiones de sub-suministradores",
     descripcion:
-      "Gestione las peticiones de subcontratista, sus respuestas y la documentación asociada.",
+      "Busque peticiones por sub-suministrador, expediente, fecha de alta, resultado, vinculación o responsable de calidad.",
     icono: "clip",
-    roles: ["administrador", "calidad"],
+    ruta: "/peticiones",
   },
   {
     nombre: "Administración",

@@ -1,7 +1,7 @@
 import type { Me } from "../../shared/me";
 import { type ConsultaSolicitudes, consultaSolicitudesSchema } from "../../shared/solicitudes";
 
-const POR_PAGINA = 25;
+export const POR_PAGINA = 25;
 
 /** What the list shows, kept in the URL with the same names as the API. */
 export type Filtros = Omit<ConsultaSolicitudes, "porPagina">;

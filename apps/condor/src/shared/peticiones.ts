@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { numero, type Opcion, paginacion } from "./solicitudes.js";
+import { numero, paginacion } from "./solicitudes.js";
 
 /** Texts of the Access (`PeticionSubBuscadorServicio.cls:44-45` at 26be0a2). */
 const FECHA_NO_VALIDA = "Las fechas del filtro deben ser fechas válidas o quedar vacías.";
@@ -31,30 +31,38 @@ export const consultaPeticionesSchema = z
 export type ConsultaPeticiones = z.infer<typeof consultaPeticionesSchema>;
 
 /** Values as stored; the screen gives them their labels. */
-export type FilaPeticion = {
-  id: number;
+const filaPeticionSchema = z.object({
+  id: z.number(),
   /** Null, like the nemotécnico and the responsable, if the expediente is not found. */
-  codigoExpediente: string | null;
-  nemotecnico: string | null;
+  codigoExpediente: z.string().nullable(),
+  nemotecnico: z.string().nullable(),
   /** Nemotécnico or, without it, name. */
-  subsuministrador: string | null;
-  tipo: string;
-  resultado: string;
+  subsuministrador: z.string().nullable(),
+  tipo: z.string(),
+  resultado: z.string(),
   /** Null while it has no solicitud: the Access shows «Pendiente». */
-  idSolicitud: number | null;
-  responsableCalidad: string | null;
-  fechaCreacion: string;
-};
+  idSolicitud: z.number().nullable(),
+  responsableCalidad: z.string().nullable(),
+  fechaCreacion: z.string(),
+});
+export type FilaPeticion = z.infer<typeof filaPeticionSchema>;
 
 /** One page of rows; `total` counts every page. */
-export type RespuestaPeticiones = { filas: FilaPeticion[]; total: number };
+export const respuestaPeticionesSchema = z.object({
+  filas: z.array(filaPeticionSchema),
+  total: z.number(),
+});
+export type RespuestaPeticiones = z.infer<typeof respuestaPeticionesSchema>;
+
+const opcionesSchema = z.array(z.object({ id: z.number(), nombre: z.string() }));
 
 /** `GET /api/peticiones/opciones`: values of the filters, with the texts of the Access. */
-export type OpcionesPeticiones = {
-  subsuministradores: Opcion[];
-  expedientes: Opcion[];
-  responsablesCalidad: Opcion[];
-};
+export const opcionesPeticionesSchema = z.object({
+  subsuministradores: opcionesSchema,
+  expedientes: opcionesSchema,
+  responsablesCalidad: opcionesSchema,
+});
+export type OpcionesPeticiones = z.infer<typeof opcionesPeticionesSchema>;
 
 /** `GET /api/peticiones/:id`: what the record of the Access shows. Values as stored. */
 export type FichaPeticion = {

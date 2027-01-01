@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, y Tareas pendientes) y las próximas según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) y las próximas según el perfil (Administración solo para Admin), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -138,6 +138,11 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA03",
     titulo: "Captura de ayuda de la ficha de una solicitud",
     criterio: "Genera la captura ficha.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA04",
+    titulo: "Captura de ayuda de la lista de peticiones",
+    criterio: "Genera la captura peticiones.webp para el catálogo de ayuda.",
   },
   {
     id: "SO01",
@@ -312,5 +317,81 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Historial en los dos temas y de 1920 a 360",
     criterio:
       "Todo abierto y con textos largos, sale en tablas donde caben y, en estrecho, en fichas con el nombre de cada dato. No hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "PE01",
+    titulo: "Columnas de las peticiones",
+    criterio:
+      "Calidad ve todas las peticiones, de la más reciente a la más antigua, con las ocho columnas del Access y sus nombres. Resultado y vínculo van con palabras, sin solicitud dice «Pendiente» y lo que falta, «N/A». Ninguna fila tiene enlace.",
+  },
+  {
+    id: "PE02",
+    titulo: "Cada filtro de las peticiones por separado",
+    criterio:
+      "Sub-suministrador, expediente, alta desde y hasta (con ese día incluido), resultado, vinculación y responsable de calidad dejan solo las suyas, y la dirección lleva solo ese filtro.",
+  },
+  {
+    id: "PE03",
+    titulo: "Filtros de peticiones combinados y quitar filtros",
+    criterio:
+      "Los filtros se suman, también una fecha escrita sin pulsar «Buscar». «Quitar filtros» deja la lista completa, los controles vacíos y la dirección sin parámetros.",
+  },
+  {
+    id: "PE04",
+    titulo: "Fechas incorrectas en las peticiones",
+    criterio:
+      "Un intervalo al revés o una fecha que no existe lo dicen junto a las fechas con el texto del Access, sin borrar lo escrito ni preguntar al servidor. Al corregirlas o quitar los filtros vuelve la lista.",
+  },
+  {
+    id: "PE05",
+    titulo: "Páginas y total de las peticiones",
+    criterio:
+      "Con 31 peticiones hay dos páginas de 25 y 6, y al cambiar de página el recuento recibe el foco. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "PE06",
+    titulo: "Atrás, recargar y compartir las peticiones",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña. Los valores que no valen se descartan.",
+  },
+  {
+    id: "PE07",
+    titulo: "Peticiones para Administrador y Calidad",
+    criterio:
+      "El menú y la tarjeta de inicio abren la lista con todas las peticiones, y el menú marca esa entrada.",
+  },
+  {
+    id: "PE08",
+    titulo: "Peticiones para el Técnico",
+    criterio:
+      "El Técnico las abre desde el menú y el inicio, las ve todas, también las de expedientes ajenos, tiene todos los filtros y no puede crear ninguna.",
+  },
+  {
+    id: "PE09",
+    titulo: "Sin peticiones",
+    criterio: "Dice que no hay peticiones con esos filtros, sin tabla ni páginas.",
+  },
+  {
+    id: "PE10",
+    titulo: "Carga, fallo del servidor y sesión caducada en las peticiones",
+    criterio:
+      "Avisa mientras busca y si fallan la lista o las opciones, y «Reintentar» las recupera. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "PE11",
+    titulo: "Peticiones solo con teclado",
+    criterio:
+      "Una fecha no busca mientras se escribe: lo hace con Intro, sin perder el foco, o al salir del campo. Los demás filtros también se manejan con el teclado.",
+  },
+  {
+    id: "PE12",
+    titulo: "Peticiones en los dos temas y de 1366 a 360",
+    criterio:
+      "La lista se lee en los dos temas y no hay desplazamiento horizontal. Donde no caben las columnas, cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "PE13",
+    titulo: "Peticiones sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
   },
 ];
