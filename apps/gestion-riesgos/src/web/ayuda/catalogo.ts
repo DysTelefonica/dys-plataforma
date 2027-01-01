@@ -173,7 +173,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     contenido: [
       "En una edición publicada nunca se muestran avisos de publicabilidad: se consulta siempre en modo histórico de solo lectura. Si se trata de la última edición del proyecto, Calidad o un administrador pueden reabrirla para devolverla al estado activo y restaurar las fechas de cierre de sus acciones.",
       "La marca «¿Es última publicación?» solo puede modificarla un Técnico autorizado mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
-      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado, retirado o en modo cierre.",
+      "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel. La edición comprueba únicamente sus evidencias obligatorias, y cada plan necesita al menos una acción, salvo que el riesgo esté aceptado o retirado.",
+      "Un riesgo aparece incompleto si le faltan datos generales o prioridad, si alguno de sus planes no tiene acciones, si está pendiente de retipificar o si Calidad tiene pendiente o ha rechazado su aceptación o su retirada. Un riesgo aceptado solo necesita prioridad; uno retirado con el visto bueno de Calidad no necesita nada más.",
+      "Además, todo riesgo de valoración media o inferior necesita un plan de mitigación sin finalizar. Si es alto o muy alto, necesita acciones abiertas en un plan de mitigación y un plan de contingencia sin finalizar; si está materializado, necesita acciones abiertas en ambos tipos de plan. En modo cierre no se exigen los planes, sus acciones ni la prioridad.",
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
