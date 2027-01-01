@@ -67,6 +67,9 @@ const ESQUEMA = z
   .partial();
 type Filtros = z.infer<typeof ESQUEMA>;
 
+/** `LIKE` pattern that contains the typed text, with its wildcards taken literally. */
+export const patronLiteral = (texto: string) => `%${texto.replace(/[\\%_]/g, "\\$&")}%`;
+
 type Condicion = RawBuilder<unknown>;
 const unir = (condiciones: Condicion[], operador: "AND" | "OR"): Condicion =>
   sql`(${sql.join(condiciones, sql.raw(` ${operador} `))})`;
@@ -87,9 +90,8 @@ function condiciones(f: Filtros): Condicion[] {
   const lista: Condicion[] = [];
   if (f.estado) lista.push(condicionEstado(f.estado));
   if (f.nombre) {
-    const patron = `%${f.nombre.replace(/[\\%_]/g, "\\$&")}%`;
     lista.push(
-      sql`concat(p.nombre, ' ', p.apellido_1, ' ', p.apellido_2) ILIKE ${patron} ESCAPE '\\'`,
+      sql`concat(p.nombre, ' ', p.apellido_1, ' ', p.apellido_2) ILIKE ${patronLiteral(f.nombre)} ESCAPE '\\'`,
     );
   }
   if (f.dni) lista.push(igual("p.dni", f.dni));
@@ -114,20 +116,11 @@ function condiciones(f: Filtros): Condicion[] {
 }
 
 /**
- * Active staff list with the state computed per scope; `hoy` is injectable for deterministic tests.
- * Days are Europe/Madrid calendar days. `ubaja` already covers any scope with `f_baja`, so the
- * flags that require "not withdrawn" only check `ubaja`.
+ * CTEs shared by the staff list and the counters, up to `flags`: one row per habilitation with its
+ * legacy state. Days are Europe/Madrid calendar days. `ubaja` already covers any scope with
+ * `f_baja`, so the flags that require "not withdrawn" only check `ubaja`.
  */
-export async function consultaPersonal(
-  db: Kysely<Database>,
-  params: ConsultaParams,
-  hoy: Date = new Date(),
-): Promise<FilaPersonal[]> {
-  const { success, data } = ESQUEMA.safeParse(params);
-  if (!success) throw Object.assign(new Error("La petición no es válida."), { statusCode: 400 });
-  const filtro = condiciones(data);
-
-  const { rows } = await sql<FilaPersonal>`
+const conFlags = (hoy: Date): Condicion => sql`
     WITH dia AS (
       SELECT (${hoy.toISOString()}::timestamptz AT TIME ZONE 'Europe/Madrid')::date AS hoy
     ),
@@ -162,7 +155,27 @@ export async function consultaPersonal(
         NOT p.ubaja AND f.renovacion IS DISTINCT FROM 'no'
           AND fs IS NOT NULL AND fk IS NOT NULL AS pendiente
       FROM fechas f JOIN persona p ON p.id = f.idusuario
-    ),
+    )`;
+
+/** Habilitations that meet the «Activo» state on the day of `hoy`. */
+export async function contarHabilitacionesActivas(db: Kysely<Database>, hoy: Date) {
+  const { rows } = await sql<{ n: number }>`${conFlags(hoy)}
+    SELECT count(*)::int AS n FROM flags WHERE activo`.execute(db);
+  return rows[0]?.n ?? 0;
+}
+
+/** Active staff list with the state computed per scope; `hoy` is injectable for deterministic tests. */
+export async function consultaPersonal(
+  db: Kysely<Database>,
+  params: ConsultaParams,
+  hoy: Date = new Date(),
+): Promise<FilaPersonal[]> {
+  const { success, data } = ESQUEMA.safeParse(params);
+  if (!success) throw Object.assign(new Error("La petición no es válida."), { statusCode: 400 });
+  const filtro = condiciones(data);
+
+  const { rows } = await sql<FilaPersonal>`
+    ${conFlags(hoy)},
     motivos AS (
       SELECT *,
         CASE
