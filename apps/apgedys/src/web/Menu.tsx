@@ -44,7 +44,15 @@ const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
     ),
   );
 
-export function Menu({ me }: { me: Me }) {
+export function Menu({
+  me,
+  plegado,
+  onAlternarPlegado,
+}: {
+  me: Me;
+  plegado: boolean;
+  onAlternarPlegado: () => void;
+}) {
   const { pathname } = useLocation();
   const bloques = bloquesParaRol(me.rol);
 
@@ -60,6 +68,29 @@ export function Menu({ me }: { me: Me }) {
 
   return (
     <Lateral etiqueta="Menú principal de APGEDYS">
+      <div className="side-head">
+        <span className="eyebrow">Menú</span>
+        <button
+          className="plegar"
+          type="button"
+          aria-expanded={!plegado}
+          aria-label={plegado ? "Desplegar el lateral" : "Plegar el lateral"}
+          title={plegado ? "Desplegar lateral" : "Plegar lateral"}
+          onClick={onAlternarPlegado}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+      </div>
       <SeccionLateral etiqueta="Inicio">
         <li>
           <NavLink to="/" end title="Inicio">
