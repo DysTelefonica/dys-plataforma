@@ -20,6 +20,7 @@ import { DialogoConsulta } from "./DialogoConsulta";
 import { descargar } from "./descarga";
 import { estadoTexto } from "./etiquetas";
 import { Icon } from "./Icon";
+import { parametrosActuales } from "./url-actual";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const SIN_FILAS = "No hay filas que exportar ni abrir.";
@@ -108,7 +109,7 @@ export function BusquedaTecnica({ me }: { me: Me }) {
   // Los criterios viven en la dirección: atrás/adelante y «Volver a la búsqueda» de la ficha los conservan.
   const cambiar = useCallback(
     (cambios: Partial<CriteriosTecnicos>, reemplazar = false) =>
-      setParams((previos) => escribirCriterios({ ...leerCriterios(previos), ...cambios }), {
+      setParams(escribirCriterios({ ...leerCriterios(parametrosActuales()), ...cambios }), {
         replace: reemplazar,
       }),
     [setParams],

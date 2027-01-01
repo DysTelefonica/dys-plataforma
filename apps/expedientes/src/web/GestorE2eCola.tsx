@@ -1,5 +1,12 @@
 import type { PanelCola } from "../shared/e2e-gestor";
-import { claseEstadoCola, fechaHoraE2e, generadoEl, resumenAhora, resumenAyer } from "./gestor-e2e";
+import {
+  claseEstadoCola,
+  fechaHoraE2e,
+  generadoEl,
+  resumenAhora,
+  resumenAyer,
+  textoEspera,
+} from "./gestor-e2e";
 import { Icon } from "./Icon";
 
 export type SeccionCola = "ahora" | "ayer";
@@ -22,7 +29,7 @@ const Estado = ({ valor }: { valor: string }) => (
 
 /**
  * Panel fijo de la cola de exportación (`E2EColaHtmlSnapshot`): AHORA (las 50 últimas filas) y AYER, con
- * sus contadores, «Refrescar» y la hora de la instantánea. Sin acciones sobre las filas.
+ * sus contadores, la espera de la fila pendiente más antigua, «Refrescar» y la hora de la instantánea. Sin acciones sobre las filas.
  */
 export function ColaPanel({
   panel,
@@ -46,6 +53,7 @@ export function ColaPanel({
   actualizada: string;
 }) {
   const t = panel?.ahora.totales;
+  const espera = textoEspera(panel?.ahora.esperaMinutos ?? null);
   return (
     <section className="card ge-dock" aria-labelledby="ge-h-cola">
       <div className="ge-dh">
@@ -116,6 +124,7 @@ export function ColaPanel({
       {panel && seccion === "ahora" && (
         <div className="ge-dbody">
           <p className="ge-cn num">{resumenAhora(panel.ahora.totales)}</p>
+          {espera && <p className="ge-cn num">{espera}</p>}
           <div className="ge-lw">
             {panel.ahora.filas.length === 0 ? (
               <p className="ge-vac">La cola está vacía</p>

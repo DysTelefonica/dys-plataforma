@@ -373,7 +373,7 @@ test(titulo("GU18"), async ({ page }) => {
     data: { nombre: "UAT ver como no puede" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
 });
 
 test(titulo("GU19"), async ({ page }) => {
@@ -384,7 +384,7 @@ test(titulo("GU19"), async ({ page }) => {
   await expect(aviso(page)).toHaveText("Registro «UAT actuar como CPV» dado de alta.");
   await expect(fila(page, "UAT actuar como CPV")).toBeVisible();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await foto(page, "GU19", "alta-actuando-como");
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -675,7 +675,7 @@ test(titulo("GU36"), async ({ page }) => {
     data: { nombre: "UAT ver como no puede", correo: "x@ejemplo.invalid" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
 });
 
 // ---- Alta rápida desde la ficha (T10): el «+» de los combos de General y de los bloques de Entidades ----
@@ -863,7 +863,7 @@ test(titulo("GU41"), async ({ page, browser }) => {
     data: { nombre: "UAT AR ver como no puede" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
   await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });
 
@@ -875,7 +875,7 @@ test(titulo("GU42"), async ({ page }) => {
   await expect(dialogo(page)).toHaveCount(0);
   await expect(elegida(page, "Ejército")).toHaveText("UAT AR actuando");
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await foto(page, "GU42", "alta-actuando-como");
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
@@ -1014,7 +1014,7 @@ test(titulo("GU48"), async ({ page, browser }) => {
     data: { nombre: "UAT AR ver como no puede" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
   await ver.getByRole("button", { name: "Salir", exact: true }).click();
 });
 
@@ -1174,7 +1174,7 @@ test(titulo("GU52"), async ({ page }) => {
   await expect(pecal.locator(".fi-n")).toHaveText("1");
   await expect(pecal.locator(".fe-lista")).toContainText("UAT sel uno");
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await foto(page, "GU52", "anadido-actuando-como");
   await page.reload();
@@ -1261,7 +1261,7 @@ test(titulo("GU56"), async ({ page }) => {
   await page.goto("/entidades/oficinas");
   await expect(page.getByRole("heading", { level: 1, name: "Oficinas de programa" })).toBeVisible();
   const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
-  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario";
+  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario";
   await altaPorFormulario(page, "UAT actuar oficina");
   await expect(aviso(page)).toHaveText("Registro «UAT actuar oficina» dado de alta.");
   await expect(fila(page, "UAT actuar oficina")).toBeVisible();

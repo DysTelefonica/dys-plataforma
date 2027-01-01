@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import { z } from "zod";
 import type { Database } from "./db.js";
+import { consultaPersonal, contarHabilitacionesActivas, patronLiteral } from "./personal.js";
 
 /** One table result: the rail shows filters, the results panel renders columns and rows. */
 export type Resultado = {
@@ -76,6 +77,8 @@ const ESQUEMAS = {
   observaciones: z.object({ q: campoTexto }),
   global: z.object({ q: campoTexto }),
   indicadores: z.object({}),
+  // `consultaPersonal` validates its own filters.
+  estado: z.looseObject({}),
 } as const;
 
 export const PRESETS = Object.keys(ESQUEMAS) as (keyof typeof ESQUEMAS)[];
@@ -352,7 +355,7 @@ async function consultaPersona(
   db: Kysely<Database>,
   p: z.infer<typeof ESQUEMAS.persona>,
 ): Promise<Resultado> {
-  const like = patronDe(p.q);
+  const like = patronLiteral(p.q);
   const columnas = [...COLUMNAS_PERSONA, { id: "poblacion", etiqueta: "Población" }];
   const filas: Record<string, unknown>[] = [];
   const poblaciones: Poblacion[] = p.poblacion ? [p.poblacion] : [...POBLACIONES];
@@ -610,7 +613,7 @@ async function consultaObservaciones(
       "hpst_legacy.tbobservaciones.id",
     )
     .select(["nombre", "apellido_1", "apellido_2", "dni", "fecha", "tipo", "observacion"])
-    .where("hpst_legacy.tbobservaciones.observacion", "ilike", patronDe(p.q))
+    .where("hpst_legacy.tbobservaciones.observacion", "ilike", patronLiteral(p.q))
     .orderBy("hpst_legacy.tbobservaciones.fecha")
     .execute())
     filas.push({
@@ -753,7 +756,7 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
     },
     {
       indicador: "Habilitaciones vigentes",
-      valor: await cuenta(sql`SELECT count(*) AS n FROM hpst_legacy.tbhps WHERE f_baja IS NULL`),
+      valor: await contarHabilitacionesActivas(db, hoy),
     },
     {
       indicador: `Personas con HPS a punto de caducar (${MESES_RENOVACION} meses)`,
@@ -781,6 +784,59 @@ export async function consultaIndicadores(db: Kysely<Database>, hoy: Date): Prom
       { id: "valor", etiqueta: "Valor" },
     ],
     filas,
+  };
+}
+
+const FILTROS_ESTADO = {
+  estado: "Estado",
+  nombre: "Nombre",
+  dni: "DNI",
+  idexpediente: "Expediente",
+  idempresausuario: "Empresa del usuario",
+  ...TIPOHPS,
+  especialidad: "Especialidad",
+  operador: "Operador",
+};
+
+/** Preset 10: active staff with the legacy state per scope and the legacy list columns. */
+async function consultaEstado(
+  db: Kysely<Database>,
+  params: ConsultaParams,
+  hoy: Date,
+): Promise<Resultado> {
+  const personal = await consultaPersonal(db, params, hoy);
+  const filtros = Object.entries(FILTROS_ESTADO)
+    .filter(([clave]) => params[clave])
+    .map(([clave, etiqueta]) => `${etiqueta}: ${params[clave]}`);
+  return {
+    titulo: [
+      "Personal activo por estado",
+      ...(filtros.length ? filtros : ["Todo el personal"]),
+    ].join(" · "),
+    columnas: [
+      { id: "id", etiqueta: "ID" },
+      { id: "dni", etiqueta: "DNI" },
+      { id: "usuario", etiqueta: "Usuario" },
+      { id: "empresaUsuario", etiqueta: "Empresa usuario" },
+      { id: "empresaTramitadora", etiqueta: "Empresa tramitadora" },
+      { id: "expediente", etiqueta: "Expediente" },
+      { id: "nacional", etiqueta: "HPS Nacional" },
+      { id: "otan", etiqueta: "HPS OTAN" },
+      { id: "ue", etiqueta: "HPS UE" },
+      { id: "esa", etiqueta: "HPS ESA" },
+      { id: "requiereCurso", etiqueta: "Requiere curso" },
+      { id: "semaforo", etiqueta: "Semáforo" },
+      { id: "referenciaBaja", etiqueta: "Referencia baja" },
+    ],
+    filas: personal.map(({ hps, semaforoVerde, ...persona }) => ({
+      ...persona,
+      nacional: hps.nacional.estado,
+      otan: hps.otan.estado,
+      ue: hps.ue.estado,
+      esa: hps.esa.estado,
+      requiereCurso: persona.requiereCurso ? "Sí" : "No",
+      semaforo: semaforoVerde ? "Verde" : "Rojo",
+    })),
   };
 }
 
@@ -818,6 +874,8 @@ export async function ejecutarConsulta(
       return consultaObservaciones(db, p as z.infer<typeof ESQUEMAS.observaciones>);
     case "global":
       return consultaGlobal(db, p as z.infer<typeof ESQUEMAS.global>);
+    case "estado":
+      return consultaEstado(db, params, hoy);
     default:
       return consultaIndicadores(db, hoy);
   }

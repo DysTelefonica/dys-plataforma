@@ -7,6 +7,12 @@ import { PROYECTO } from "./ficha-proyecto.js";
 
 const INTENTOS = 3;
 
+/** Lo ha rechazado una de esas restricciones únicas: ese número ya lo tiene otra fila. */
+export const numeroOcupado = (error: unknown, numeraciones: readonly string[]): boolean =>
+  error instanceof pg.DatabaseError &&
+  error.code === "23505" &&
+  numeraciones.includes(error.constraint ?? "");
+
 /**
  * Todo lo que hace `cambio` queda escrito o no queda nada. Si otra alta se ha quedado con el mismo número (una de las
  * restricciones de `numeraciones`), se repite entera, para que lo calcule de nuevo. Cualquier otro rechazo no se arregla
@@ -21,11 +27,7 @@ export async function enTransaccion<T>(
     try {
       return await db.transaction().execute(cambio);
     } catch (error) {
-      const numeroOcupado =
-        error instanceof pg.DatabaseError &&
-        error.code === "23505" &&
-        numeraciones.includes(error.constraint ?? "");
-      if (!numeroOcupado || intento === INTENTOS) throw error;
+      if (!numeroOcupado(error, numeraciones) || intento === INTENTOS) throw error;
     }
   }
 }

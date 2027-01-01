@@ -10,6 +10,7 @@ import {
   limpiarSuplantaciones,
   MARTA,
   nombreNuevo,
+  obligatorios,
   ponerPersona,
   sesionDe,
 } from "./helpers.js";
@@ -149,20 +150,24 @@ describe("S1 · S2 · S4 · alta completa", () => {
     }
   });
 
-  it("sin datos ni permisos hace lo de siempre, con el mismo detalle de auditoría", async () => {
+  it("solo con los datos obligatorios se registra, y el resto queda sin valor", async () => {
     const cookie = await comoMarta();
     const correo = correoNuevo();
-    const res = await alta(cookie, { correo, nombre: nombreNuevo() });
+    const { matricula, usuarioRed } = obligatorios();
+    const res = await alta(cookie, { correo, nombre: nombreNuevo(), matricula, usuarioRed });
     expect(res.statusCode, res.body).toBe(201);
     expect(await fila(correo)).toMatchObject({
-      matricula: null,
-      usuariored: null,
+      matricula,
+      usuariored: usuarioRed,
       telefono: null,
       movil: null,
       jefedelusuario: null,
     });
     expect(await auditoriaDe(correo)).toEqual([
-      { accion: "persona_registrada", detalle: { filaLegacy: "creada" } },
+      {
+        accion: "persona_registrada",
+        detalle: { filaLegacy: "creada", campos: ["matricula", "usuarioRed"] },
+      },
     ]);
   });
 
@@ -171,13 +176,21 @@ describe("S1 · S2 · S4 · alta completa", () => {
     const res = await alta(await comoMarta(), {
       correo,
       nombre: nombreNuevo(),
-      matricula: "   ",
-      telefono: "",
+      ...obligatorios(),
+      telefono: "  ",
+      responsable: "",
       movil: null,
     });
     expect(res.statusCode, res.body).toBe(201);
-    expect(await fila(correo)).toMatchObject({ matricula: null, telefono: null, movil: null });
-    expect((await auditoriaDe(correo))[0]?.detalle).toEqual({ filaLegacy: "creada" });
+    expect(await fila(correo)).toMatchObject({
+      telefono: null,
+      movil: null,
+      jefedelusuario: null,
+    });
+    expect((await auditoriaDe(correo))[0]?.detalle).toEqual({
+      filaLegacy: "creada",
+      campos: ["matricula", "usuarioRed"],
+    });
   });
 
   it("no admite administrador ni activación en el alta", async () => {
@@ -205,6 +218,23 @@ describe("S3 · todo o nada", () => {
     expect(await foto()).toEqual(antes);
     return res;
   };
+
+  it("a quien no está en el legacy se le exigen el usuario de red y la matrícula, y sin ellos no se guarda nada", async () => {
+    const usuarioRed = "El usuario de red es obligatorio.";
+    const matricula = "La matrícula es obligatoria.";
+    for (const [cambios, campos] of [
+      [
+        { usuarioRed: undefined, matricula: undefined },
+        { usuarioRed, matricula },
+      ],
+      [{ usuarioRed: "   " }, { usuarioRed }],
+      [{ matricula: null }, { matricula }],
+    ] as const) {
+      const res = await rechazada({ ...COMPLETO(), ...cambios });
+      expect(res.statusCode, JSON.stringify(cambios)).toBe(400);
+      expect(res.json()).toEqual({ error: Object.values(campos).join(" "), campos });
+    }
+  });
 
   it("un dato no válido rechaza el alta, nombra el campo y no guarda nada", async () => {
     for (const [campo, valor] of [
@@ -255,7 +285,7 @@ describe("S3 · todo o nada", () => {
 
   it("un alta y una edición que piden el mismo usuario de red a la vez: solo una se guarda", async () => {
     const cookie = await comoMarta();
-    await ponerPersona(LUCIA, { usuariored: null });
+    await ponerPersona(LUCIA, { usuariored: null, matricula: "M-25" });
     const { datos } = (
       await app.inject({
         method: "GET",
@@ -275,7 +305,12 @@ describe("S3 · todo o nada", () => {
     );
     const correo = correoNuevo();
     const [a, b] = await Promise.all([
-      alta(cookie, { correo, nombre: nombreNuevo(), usuarioRed: "ucarrera" }),
+      alta(cookie, {
+        correo,
+        nombre: nombreNuevo(),
+        ...obligatorios(),
+        usuarioRed: "ucarrera",
+      }),
       app.inject({
         method: "PUT",
         url: `/api/admin/personas/${id}/datos`,

@@ -298,7 +298,7 @@ describe("solo en proyecto", () => {
     expect((await leer("proyecto", await crear("proyecto", caso))).estado).toBe(estado);
   });
 
-  it("una NC vinculada tiene el estado de sus propias tareas (Form_FormNCProyectoGeneral.cls:632)", async () => {
+  it("el estado que se guarda de una vinculada sale de sus propias tareas (NCProyecto.cls:474)", async () => {
     // El alta copia las tareas de la original (FuncionesGenerales.bas:2703-2745) y nada vuelve a sincronizarlas.
     const original = await crear("proyecto", { acciones: [[terminada]] });
     const vinculada = await crear("proyecto", {

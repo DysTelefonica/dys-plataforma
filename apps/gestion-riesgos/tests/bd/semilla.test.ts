@@ -47,14 +47,17 @@ describe("se niega y no escribe nada", () => {
       },
       "no consta que la réplica",
     ],
-    [
-      "si al registro de la réplica le falta una migración",
-      true,
-      (bd) =>
-        sql`DELETE FROM gestionriesgos.kysely_migration_replica
-            WHERE name = '0002_otras_aplicaciones_legacy'`.execute(bd.db),
-      "no consta que la réplica",
-    ],
+    ...["0002_otras_aplicaciones_legacy", "0003_expedientes_cliente_rac_legacy"].map(
+      (nombre): [string, boolean, (bd: BdTemporal) => Promise<unknown>, string] => [
+        `si al registro de la réplica le falta ${nombre}`,
+        true,
+        (bd) =>
+          sql`DELETE FROM gestionriesgos.kysely_migration_replica WHERE name = ${nombre}`.execute(
+            bd.db,
+          ),
+        "no consta que la réplica",
+      ],
+    ),
   ])("%s", async (_caso, conReplica, preparar, motivo) => {
     const bd = await crearBd(conReplica);
     try {

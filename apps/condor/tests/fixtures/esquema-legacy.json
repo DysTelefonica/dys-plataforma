@@ -6,7 +6,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -67,7 +67,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -125,7 +125,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -422,7 +422,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -746,7 +746,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1058,7 +1058,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1428,7 +1428,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1490,7 +1490,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "fechahora",
@@ -1560,7 +1560,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "fechahora",
@@ -1623,7 +1623,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1718,7 +1718,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -1797,7 +1797,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idpeticionsub",
@@ -1841,7 +1841,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -1917,7 +1917,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -2047,7 +2047,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idsolicitud",
@@ -3853,7 +3853,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpedientepadre",
@@ -4278,6 +4278,36 @@
       "tbexpedientes_unico": "CREATE UNIQUE INDEX tbexpedientes_unico ON expedientes_legacy.tbexpedientes USING btree (ordinale2e)"
     }
   },
+  "expedientes_legacy.tbexpedientesracs": {
+    "columnas": [
+      {
+        "nombre": "idracexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
+      },
+      {
+        "nombre": "idexpediente",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "idrac", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null }
+    ],
+    "restricciones": {
+      "fk_tbexpedientestbexpedientesracs": "FOREIGN KEY (idexpediente) REFERENCES expedientes_legacy.tbexpedientes(idexpediente) ON UPDATE CASCADE ON DELETE CASCADE",
+      "tbexpedientesracs_primarykey": "PRIMARY KEY (idracexpediente)"
+    },
+    "indices": {
+      "tbexpedientesracs_idexpediente": "CREATE INDEX tbexpedientesracs_idexpediente ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente)",
+      "tbexpedientesracs_idrac": "CREATE INDEX tbexpedientesracs_idrac ON expedientes_legacy.tbexpedientesracs USING btree (idrac)",
+      "tbexpedientesracs_idracexpediente": "CREATE INDEX tbexpedientesracs_idracexpediente ON expedientes_legacy.tbexpedientesracs USING btree (idracexpediente)",
+      "tbexpedientesracs_sec": "CREATE UNIQUE INDEX tbexpedientesracs_sec ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente, idrac)",
+      "tbexpedientesracs_tbexpedientestbexpedientesracs": "CREATE INDEX tbexpedientesracs_tbexpedientestbexpedientesracs ON expedientes_legacy.tbexpedientesracs USING btree (idexpediente)"
+    }
+  },
   "expedientes_legacy.tbexpedientesresponsables": {
     "columnas": [
       {
@@ -4285,7 +4315,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -4342,7 +4372,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "idexpediente",
@@ -4387,6 +4417,32 @@
       "tbexpedientessuministradores_idsuministrador": "CREATE INDEX tbexpedientessuministradores_idsuministrador ON expedientes_legacy.tbexpedientessuministradores USING btree (idsuministrador)",
       "tbexpedientessuministradores_tbexpedientestbexpediente_0532c76c": "CREATE INDEX tbexpedientessuministradores_tbexpedientestbexpediente_0532c76c ON expedientes_legacy.tbexpedientessuministradores USING btree (idexpediente)",
       "tbexpedientessuministradores_tbsuministradorestbexpedi_f716a1f4": "CREATE INDEX tbexpedientessuministradores_tbsuministradorestbexpedi_f716a1f4 ON expedientes_legacy.tbexpedientessuministradores USING btree (idsuministrador)"
+    }
+  },
+  "expedientes_legacy.tbracs": {
+    "columnas": [
+      { "nombre": "idrac", "tipo": "integer", "nulo": false, "defecto": null, "identidad": null },
+      {
+        "nombre": "rac",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "correo",
+        "tipo": "character varying(255)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      { "nombre": "descripcion", "tipo": "text", "nulo": true, "defecto": null, "identidad": null }
+    ],
+    "restricciones": { "tbracs_primarykey": "PRIMARY KEY (idrac)" },
+    "indices": {
+      "tbracs_idpcal": "CREATE INDEX tbracs_idpcal ON expedientes_legacy.tbracs USING btree (idrac)",
+      "tbracs_pecal": "CREATE UNIQUE INDEX tbracs_pecal ON expedientes_legacy.tbracs USING btree (rac)",
+      "tbracs_pecal_ci": "CREATE UNIQUE INDEX tbracs_pecal_ci ON expedientes_legacy.tbracs USING btree (lower((rac)::text))"
     }
   },
   "expedientes_legacy.tbsuministradores": {
@@ -4611,7 +4667,7 @@
         "tipo": "integer",
         "nulo": false,
         "defecto": null,
-        "identidad": "BY DEFAULT"
+        "identidad": "BY DEFAULT AS integer START 1 INCREMENT 1 MIN 1 MAX 2147483647 CACHE 1 NO CYCLE"
       },
       {
         "nombre": "jefedelusuario",
@@ -4655,6 +4711,84 @@
     "indices": {
       "tbusuariosaplicaciones_id": "CREATE UNIQUE INDEX tbusuariosaplicaciones_id ON lanzadera_legacy.tbusuariosaplicaciones USING btree (id)",
       "tbusuariosaplicaciones_usuariossid": "CREATE INDEX tbusuariosaplicaciones_usuariossid ON lanzadera_legacy.tbusuariosaplicaciones USING btree (usuariossid)"
+    }
+  },
+  "lanzadera_legacy.tbusuariosaplicacionespermisos": {
+    "columnas": [
+      {
+        "nombre": "correousuario",
+        "tipo": "character varying(255)",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "idaplicacion",
+        "tipo": "integer",
+        "nulo": false,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuarioadministrador",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariocalidad",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuarioeconomia",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariosecretaria",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariotecnico",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariosinacceso",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      },
+      {
+        "nombre": "esusuariocalidadavisos",
+        "tipo": "character varying(2)",
+        "nulo": true,
+        "defecto": null,
+        "identidad": null
+      }
+    ],
+    "restricciones": {
+      "fk_{cc570485-919b-4483-817f-22cc7ed23d6e}": "FOREIGN KEY (idaplicacion) REFERENCES lanzadera_legacy.tbaplicaciones(idaplicacion) ON UPDATE CASCADE ON DELETE CASCADE",
+      "fk_{d37b534e-7186-4341-95de-c52bb833445f}": "FOREIGN KEY (correousuario) REFERENCES lanzadera_legacy.tbusuariosaplicaciones(correousuario) ON UPDATE CASCADE ON DELETE CASCADE",
+      "tbusuariosaplicacionespermisos_primarykey": "PRIMARY KEY (correousuario, idaplicacion)"
+    },
+    "indices": {
+      "tbusuariosaplicacionespermisos_correousuario": "CREATE INDEX tbusuariosaplicacionespermisos_correousuario ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)",
+      "tbusuariosaplicacionespermisos_idaplicacion": "CREATE INDEX tbusuariosaplicacionespermisos_idaplicacion ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
+      "tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452": "CREATE INDEX \"tbusuariosaplicacionespermisos_{cc570485-919b-4483-817_53a21452\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (idaplicacion)",
+      "tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544": "CREATE INDEX \"tbusuariosaplicacionespermisos_{d37b534e-7186-4341-95d_8e3c0544\" ON lanzadera_legacy.tbusuariosaplicacionespermisos USING btree (correousuario)"
     }
   },
   "noconformidades_legacy.tbnoconformidades": {

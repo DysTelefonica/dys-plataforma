@@ -12,6 +12,12 @@ export function sinEspacios(valor: string): string {
   return valor.slice(inicio, fin);
 }
 
+/**
+ * Los saltos de línea de un cuadro de texto de Access: CR+LF. El `textarea` del navegador los entrega como
+ * LF; los que ya son CR+LF no se duplican.
+ */
+export const conSaltosCrLf = (valor: string): string => valor.replace(/\r\n|\r|\n/g, "\r\n");
+
 /** Lo mismo para un campo que puede faltar (`Nz(x, "")`): lo que falta es la cadena vacía. */
 export const textoRecortado = (valor: string | null | undefined): string =>
   sinEspacios(valor ?? "");

@@ -20,6 +20,28 @@ import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "./ayudas.js
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
 
 describe("esquemas Zod compartidos de escritura de riesgos", () => {
+  it("admite los valores de lista sin distinguir mayúsculas y los guarda en su forma correcta", () => {
+    const valores = {
+      entidadDetecta: "Persona",
+      origen: "Ejecución",
+      plazo: "Muy Bajo",
+      coste: "Bajo",
+      calidad: "Medio",
+      vulnerabilidad: "Muy Alto",
+      mitigacion: "Reducir",
+    };
+    const leer = (cambiar: (v: string) => string) =>
+      crearRiesgoBodySchema.safeParse({
+        fechaDetectado: "2026-12-20",
+        detectadoPor: "Persona Prueba01",
+        ...Object.fromEntries(Object.entries(valores).map(([k, v]) => [k, cambiar(v)])),
+      });
+    for (const cambiar of [(v: string) => v.toLowerCase(), (v: string) => ` ${v.toUpperCase()} `]) {
+      expect(leer(cambiar).data).toMatchObject(valores);
+    }
+    expect(leer((v) => `${v} x`).success).toBe(false);
+  });
+
   it("valida cuerpo de alta/edición y respuestas de mutación y opciones", () => {
     const body = crearRiesgoBodySchema.parse({
       descripcion: "Riesgo sintético de prueba",
@@ -95,6 +117,7 @@ describe("guardias de rutas de escritura de riesgos sin base de datos", () => {
 
   const RUTAS_ESCRITURA: readonly (readonly ["POST" | "PUT" | "DELETE", string])[] = [
     ["POST", "/api/gestiones/1/riesgos"],
+    ["PUT", "/api/gestiones/1/riesgos/10"],
   ];
 
   beforeEach(async () => {
@@ -145,7 +168,7 @@ describe("guardias de rutas de escritura de riesgos sin base de datos", () => {
   );
 
   it.each(RUTAS_ESCRITURA)(
-    "rechaza «Ver como» / suplantación con 403 codigo: suplantacion en %s %s ANTES de tocar BD",
+    "rechaza «Ver como» con 403 codigo: suplantacion en %s %s ANTES de tocar BD",
     async (method, url) => {
       const mini = Fastify();
       mini.addHook("onRequest", async (request) => {

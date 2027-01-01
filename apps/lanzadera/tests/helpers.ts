@@ -88,6 +88,13 @@ export async function construirApp(opciones: AppOptions): Promise<FastifyInstanc
   return conOrigenPropio(await buildApp(opciones));
 }
 
+/** La conexión del rol que atiende (véase `bd-por-fichero.ts`): con ella van el servidor y las órdenes de las pruebas. */
+export function urlDelRol(): string {
+  const url = process.env.DATABASE_URL_ATIENDE;
+  if (!url) throw new Error("Falta la conexión del rol que atiende");
+  return url;
+}
+
 /** App sobre la BD real, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(
   ahora?: () => Date,
@@ -100,11 +107,10 @@ export async function crearApp(
   enlaceCorreo?: AppOptions["enlaceCorreo"],
   webRoot?: string,
 ): Promise<FastifyInstance> {
-  const db = createDb(loadDatabaseUrl());
-  await sembrar(db, CREDENCIALES);
+  await conBd((db) => sembrar(db, CREDENCIALES));
   return construirApp({
     commit: "test",
-    db,
+    db: createDb(urlDelRol()),
     sessionSecret: SESSION_SECRET,
     ahora,
     trustProxy,
@@ -138,6 +144,15 @@ export const ponerPersona = (
       SET ${sql.join(Object.entries(cambios).map(([c, v]) => sql`${sql.ref(c)} = ${v}`))}
       WHERE correousuario = ${correo}`.execute(db),
   );
+
+/** Da matrícula y usuario de red a quien no los tenga (la siembra no los pone): sin ellos no se puede modificar. */
+export const completarObligatorios = () =>
+  conBd(async (db) => {
+    await sql`UPDATE lanzadera_legacy.tbusuariosaplicaciones
+      SET matricula = coalesce(matricula, 'M-' || id), usuariored = coalesce(usuariored, 'u' || id)`.execute(
+      db,
+    );
+  });
 
 /** Sustituye la fila de permisos de una persona en una aplicación (crea la aplicación si no existe). */
 export const fijarPermisos = (
@@ -186,17 +201,34 @@ export async function limpiarSuplantaciones(): Promise<void> {
   const db = createDb(loadDatabaseUrl());
   try {
     await db.transaction().execute(async (trx) => {
-      // Las entradas solo admiten inserciones y dependen de las suplantaciones: se vacían con sus disparadores apartados.
+      // Estas tablas solo admiten inserciones y dependen de las suplantaciones: se vacían con sus disparadores apartados.
       await sql`alter table lanzadera.entradas_aplicacion disable trigger user`.execute(trx);
+      await sql`alter table lanzadera.auditoria_resultados disable trigger user`.execute(trx);
       await sql`truncate lanzadera.entradas_aplicacion, lanzadera.auditoria, lanzadera.avisos_usuario, lanzadera.sesiones, lanzadera.suplantaciones restart identity cascade`.execute(
         trx,
       );
       await sql`alter table lanzadera.entradas_aplicacion enable trigger user`.execute(trx);
+      await sql`alter table lanzadera.auditoria_resultados enable trigger user`.execute(trx);
     });
   } finally {
     await db.destroy();
   }
 }
+
+/** Las filas de `auditoria`, cada una con el resultado y el detalle de su respuesta, que están en `auditoria_resultados`. */
+export const auditoriaCompleta = (db: Kysely<Database>) =>
+  db
+    .selectFrom("auditoria as a")
+    .leftJoin("auditoria_resultados as r", (j) =>
+      j.onRef("r.auditoria_id", "=", "a.id").on("r.resultado", "is not", null),
+    )
+    .selectAll("a")
+    .select((eb) => [
+      eb.fn.coalesce("r.resultado", "a.resultado").as("resultado"),
+      eb.fn.coalesce("r.detalle", "a.detalle").as("detalle"),
+    ])
+    .orderBy("a.id")
+    .execute();
 
 export function login(app: FastifyInstance, email: string, password = contrasenaDe(email)) {
   return app.inject({ method: "POST", url: "/api/auth/login", payload: { email, password } });
@@ -213,6 +245,8 @@ export async function sesionDe(app: FastifyInstance, email: string): Promise<{ c
 /** Identidades nuevas de una prueba: nunca se repiten y nunca existen en el repositorio. */
 export const correoNuevo = () => `n${azar()}@ejemplo.invalid`;
 export const nombreNuevo = () => `Persona ${azar()}`;
+/** Los datos obligatorios de quien no está en el legacy, además del correo y el nombre: distintos en cada llamada. */
+export const obligatorios = () => ({ matricula: `M-${azar()}`, usuarioRed: `u${azar()}` });
 export const contrasenaNueva = () => `clave-${azar()}-${azar()}`;
 
 /** Vacía las cuentas de la web en la base de este fichero de pruebas; la réplica de Access se queda. */
@@ -223,8 +257,11 @@ export const vaciarUsuarios = () =>
       const soloInserciones = [
         "entradas_aplicacion",
         "auditoria_administracion",
+        "auditoria_aplicaciones",
+        "auditoria_personas_access",
         "accesos_sesion",
         "tokens_personales",
+        "auditoria_resultados",
       ];
       for (const t of soloInserciones)
         await sql`alter table ${sql.table(`lanzadera.${t}`)} disable trigger user`.execute(trx);

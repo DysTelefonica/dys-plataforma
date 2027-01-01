@@ -10,6 +10,7 @@ import {
   titulo,
   valorCampo,
 } from "./ayudas";
+import { aplicarPreparacion, psql, Registro } from "./desarrollo";
 
 const lista = (page: Page, id: "am" | "lo" | "ba") => page.locator(`.bq-lc-${id}`);
 const barra = (page: Page, id: "am" | "lo" | "ba") => lista(page, id).getByRole("toolbar");
@@ -62,9 +63,53 @@ test(titulo("BU21"), async ({ page }) => {
   await expect(dialogo.getByLabel("Tipo actual")).toHaveValue("Expediente individual");
   await dialogo.getByLabel("Tipo", { exact: true }).selectOption("basado");
   await dialogo.getByRole("button", { name: "Buscar padre" }).click();
-  await dialogo.getByLabel("Palabra clave: Nº Exp., título o nemotécnico").fill("EXP-2025-0004");
+  const palabra = dialogo.getByLabel("Palabra clave: Nº Exp., título o nemotécnico");
+  const encontrados = dialogo.getByRole("list", { name: "Expedientes encontrados" });
+
+  // Una palabra clave muy común: salen todos los que la contienen, no solo los primeros.
+  const reg = new Registro("BU21");
+  const total = Number(
+    psql(
+      reg,
+      "SELECT count(*) FROM expedientes_legacy.tbexpedientes WHERE concat_ws(' ', codexplargo, codexp, titulo, nemotecnico) ILIKE '%EXP-20%'",
+    ).filas[0]?.[0],
+  );
+  expect(total).toBeGreaterThan(50);
+  await palabra.fill("EXP-20");
   await dialogo.getByRole("button", { name: "Buscar", exact: true }).click();
-  await dialogo.getByRole("button", { name: /EXP-2025-0004/ }).click();
+  await expect(encontrados.getByRole("listitem")).toHaveCount(total);
+
+  // Cada fila lleva tipo, códigos, título y las tres fechas, también en una pantalla de 360 px.
+  await palabra.fill("EXP-2025-0004");
+  await dialogo.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(encontrados.getByRole("listitem")).toHaveCount(1);
+  const [codexp, nombre, ...fechas] =
+    psql(
+      reg,
+      "SELECT codexp, titulo, to_char(fechainiciocontrato, 'DD/MM/YYYY'), to_char(fechafincontrato, 'DD/MM/YYYY'), to_char(fechafingarantia, 'DD/MM/YYYY') FROM expedientes_legacy.tbexpedientes WHERE idexpediente = 4",
+    ).filas[0] ?? [];
+  const candidato = dialogo.getByRole("button", { name: /EXP-2025-0004/ });
+  const original = page.viewportSize();
+  for (const ancho of [original?.width ?? 1366, 360]) {
+    await page.setViewportSize({ width: ancho, height: 740 });
+    for (const dato of [
+      "AM",
+      `EXP-2025-0004 (${codexp})`,
+      `${nombre}`,
+      `Inicio: ${fechas[0] || "—"}`,
+      `Fin: ${fechas[1] || "—"}`,
+      `Fin de garantía: ${fechas[2] || "—"}`,
+    ]) {
+      await expect(candidato.getByText(dato, { exact: true })).toBeVisible();
+    }
+    for (const caja of [dialogo, encontrados]) {
+      expect(await caja.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await candidato.scrollIntoViewIfNeeded();
+    await foto(page, "BU21", `buscar-padre-${ancho}`);
+  }
+  if (original) await page.setViewportSize(original);
+  await candidato.click();
   await expect(dialogo.getByLabel("ID padre")).toHaveValue("4");
   await foto(page, "BU21", "dialogo-cambiar-tipo-con-buscador");
 
@@ -256,7 +301,10 @@ test(titulo("BU29"), async ({ page }) => {
   await filaId(page, "lo", 11).click();
   await barra(page, "lo").getByRole("button", { name: "Eliminar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Sí", exact: true }).click();
-  await expect(lista(page, "lo").getByRole("alert")).toHaveText(mensajeDerivados);
+  // El lote 11 lo usa además AGEDYS (uat/datos/preparacion-busqueda.sql, P4): el aviso dice los dos motivos.
+  await expect(lista(page, "lo").getByRole("alert")).toHaveText(
+    `${mensajeDerivados} Este expediente se usa en otras aplicaciones y no se puede eliminar: AGEDYS (1 fila). Este expediente está vinculado a los DPDs: DPD-UAT-0011-A`,
+  );
   await expect(filaId(page, "lo", 11)).toBeVisible();
   await foto(page, "BU29", "rechaza-eliminar-lote-con-derivados");
 });
@@ -328,4 +376,66 @@ test(titulo("U71"), async ({ page }) => {
   await abrirFicha(page, 16);
   await expect(valorCampo(page, "Tipo")).toHaveText("Expediente individual");
   await foto(page, "U71", "ficha-expediente-individual");
+});
+
+test(titulo("BU41"), async ({ page }) => {
+  aplicarPreparacion("preparacion-busqueda-propio-padre.sql");
+  await iniciarSesion(page, "tramitadora");
+
+  // La ficha del Acuerdo Marco no se guarda, y dice el camino que siguen los pasos de abajo.
+  await page.goto("/expedientes/9451");
+  await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Observaciones").fill("UAT BU41");
+  await page.getByRole("button", { name: "Registrar", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Un Acuerdo Marco no puede tener padre. Para quitárselo, en la búsqueda pulse «Cambiar Tipo» y elija «Convertir a Expediente Independiente»; después, repítalo con «Convertir a Acuerdo Marco».",
+  );
+  await foto(page, "BU41", "ficha-dice-como-quitar-el-padre");
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+
+  await abrirBusqueda(page);
+  const kw = page.getByLabel("Palabra clave");
+  await kw.fill("figura como su propio padre");
+  await kw.press("Enter");
+  await expect(lista(page, "am").locator("tbody tr")).toHaveCount(1);
+  await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(1);
+
+  const convertir = async (
+    idLista: "am" | "lo",
+    id: number,
+    opcion: string,
+    padre: string | null,
+    hecho: string,
+  ) => {
+    await filaId(page, idLista, id).click();
+    await barra(page, idLista).getByRole("button", { name: "Cambiar Tipo" }).click();
+    const dialogo = page.getByRole("dialog");
+    await dialogo.getByLabel("Tipo", { exact: true }).selectOption({ label: opcion });
+    if (padre !== null) await dialogo.getByLabel("ID padre").fill(padre);
+    await foto(page, "BU41", `dialogo-${id}`);
+    await dialogo.getByRole("button", { name: "Registrar" }).click();
+    await expect(dialogo).toHaveCount(0);
+    await expect(page.locator(".ct-ok")).toHaveText(`Tipo cambiado: ahora es un ${hecho}.`);
+  };
+  await convertir(
+    "am",
+    9451,
+    "Convertir a Expediente Independiente",
+    null,
+    "Expediente individual",
+  );
+  await convertir("am", 9451, "Convertir a Acuerdo Marco", null, "Acuerdo Marco");
+  await convertir("lo", 9452, "Convertir a Lote de Acuerdo Marco", "9451", "Lote");
+  await foto(page, "BU41", "corregidos");
+
+  const reg = new Registro("BU41");
+  expect(
+    psql(
+      reg,
+      "SELECT idexpediente, idexpedientepadre, esam, eslote, esbasado, esexpediente, tipo FROM expedientes_legacy.tbexpedientes WHERE idexpediente IN (9451, 9452) ORDER BY idexpediente",
+    ).filas,
+  ).toEqual([
+    ["9451", "", "Sí", "No", "No", "No", "Acuerdo Marco"],
+    ["9452", "9451", "No", "Sí", "No", "No", "Lote"],
+  ]);
 });

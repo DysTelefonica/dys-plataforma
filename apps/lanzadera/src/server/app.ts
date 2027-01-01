@@ -39,6 +39,7 @@ import { registrarFicha } from "./rutas-ficha.js";
 import { registrarMarco } from "./rutas-marco.js";
 import { registrarOlvido } from "./rutas-olvido.js";
 import { registrarPersonas } from "./rutas-personas.js";
+import { registrarPersonasAccess } from "./rutas-personas-access.js";
 import { registrarResumen } from "./rutas-resumen.js";
 import { registrarSuplantacion } from "./rutas-suplantacion.js";
 import { registrarTokens } from "./rutas-tokens.js";
@@ -69,6 +70,8 @@ export type AppOptions = {
   enlaceCorreo?: ConfigEnlaceCorreo;
   /** A quién se avisa por correo de un error inesperado (una o varias direcciones con «;»); sin él, no se avisa. */
   correoErrores?: string;
+  /** El dominio que se exige al correo de una persona nueva, en minúsculas y sin arroba; sin él, no se comprueba. */
+  dominioCorreo?: string;
   /** Claves para firmar el pase de las aplicaciones; sin ellas no se dan pases. */
   clavesPase?: ClavesPase;
   /** Quién puede tener tokens personales (identificadores de `tbusuariosaplicaciones`). Sin nadie, la función no existe. */
@@ -112,6 +115,7 @@ export async function buildApp({
   correo = leerAjustesCorreo({}),
   enlaceCorreo,
   correoErrores,
+  dominioCorreo,
   clavesPase,
   tokensPersonas = [],
   tokensAmbitosApagados = [],
@@ -172,6 +176,7 @@ export async function buildApp({
     plazos: plazosSesion,
     correo: { ajustes: correo, log: logger },
     cookieSegura,
+    dominioCorreo,
   };
   const conTokens = new Set(tokensPersonas);
   // La credencial de token se mira antes que nada, también antes que la regla de mismo origen: una escritura con token
@@ -212,7 +217,8 @@ export async function buildApp({
   registrarOlvido(app, deps, enlaceCorreo, trabajos);
   registrarPersonas(app, deps, limite, bloqueo, enlaceCorreo, usoTokens);
   registrarFicha(app, deps, usoTokens);
-  registrarAplicacionesAdmin(app, deps);
+  registrarPersonasAccess(app, deps);
+  registrarAplicacionesAdmin(app, deps, entorno);
   registrarContrasena(app, deps, limite, bloqueo);
   registrarSuplantacion(app, deps, usoTokens);
   registrarTokens(app, deps, limite, bloqueo, conTokens, new Set(tokensAmbitosApagados));

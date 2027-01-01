@@ -1,5 +1,6 @@
-import type { CuerpoHito } from "../shared/hitos";
-import { parseImporte } from "./ficha-edicion";
+import { type CuerpoHito, type HitoSustituido, respuestaSustituirSchema } from "../shared/hitos";
+import { ApiError } from "./api";
+import { FORMATO_IMPORTE, parseImporte } from "./ficha-edicion";
 
 /** Los controles del alta de un hito (`Form_FormExpedienteHitos`): Descripción, Fecha, F. Fin Garantía e Importe. */
 export type FormularioHito = {
@@ -23,7 +24,7 @@ export const HITO_VACIO: FormularioHito = {
  */
 export function cuerpoHito(f: FormularioHito): { cuerpo: CuerpoHito } | { error: string } {
   const importe = parseImporte(f.importe);
-  if (importe === undefined) return { error: "El importe no es un número válido." };
+  if (importe === undefined) return { error: `El importe ${FORMATO_IMPORTE}` };
   return {
     cuerpo: { descripcion: f.descripcion, fecha: f.fecha, finGarantia: f.finGarantia, importe },
   };
@@ -37,6 +38,46 @@ export const hitosConFecha = (
   hitos: { instante: string | null }[],
   instante: string | null,
 ): number => hitos.filter((h) => h.instante === instante).length;
+
+/** Los hitos con exactamente ese valor de `FechaHito`, con lo que se enseña y se confirma al sustituirlos. */
+export const seSustituyen = (
+  hitos: (HitoSustituido & { instante: string | null })[],
+  instante: string,
+): HitoSustituido[] =>
+  hitos
+    .filter((h) => h.instante === instante)
+    .map(({ id, descripcion, importe, finGarantia }) => ({
+      id,
+      descripcion,
+      importe,
+      finGarantia,
+    }));
+
+/** Los hitos que hay ahora si el alta se ha rechazado por no ser los confirmados; `null` con otro fallo. */
+export function hitosPorConfirmar(fallo: unknown): HitoSustituido[] | null {
+  if (!(fallo instanceof ApiError) || fallo.status !== 409) return null;
+  return respuestaSustituirSchema.safeParse(fallo.cuerpo).data?.hitos ?? null;
+}
+
+/** Los textos de la confirmación: `cambiado` si los hitos ya no son los que se habían confirmado. */
+export function preguntaSustituir(dia: string, cuantos: number, cambiado: boolean) {
+  const aviso = cambiado ? "Los hitos de esa fecha han cambiado mientras confirmaba. " : "";
+  if (cuantos === 0) {
+    return {
+      titulo: `¿Guardar el hito del ${dia}?`,
+      descripcion: `${aviso}Ya no hay ninguno que sustituir: solo se guardará el nuevo.`,
+      boton: "Guardar",
+    };
+  }
+  return {
+    titulo: `¿Sustituir los hitos del ${dia}?`,
+    descripcion:
+      cuantos > 1
+        ? `${aviso}Ya hay ${cuantos} hitos con esa fecha en este expediente. Se eliminarán y se guardará el nuevo en su lugar.`
+        : `${aviso}Ya hay un hito con esa fecha en este expediente. Se eliminará y se guardará el nuevo en su lugar.`,
+    boton: "Sustituir",
+  };
+}
 
 /** El valor de `FechaHito` que guarda el alta de un día: medianoche. */
 export const instanteDelDia = (dia: string): string => `${dia}T00:00:00`;

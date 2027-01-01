@@ -14,5 +14,21 @@
     "titulo": "Filtro inicial del perfil Técnico",
     "criterio": "DADA una persona con perfil Técnico, CUANDO abre el buscador, ENTONCES empieza filtrado por ella como responsable del expediente y puede quitar el filtro para ver el resto de sus gestiones autorizadas.",
     "ref": "src/web/BuscadorGestiones.tsx, src/web/filtros-gestiones.ts"
+  },
+  {
+    "id": "BG03",
+    "area": "Gestiones",
+    "audiencia": "usuario",
+    "titulo": "Fechas y responsable de Calidad en el listado",
+    "criterio": "DADO el listado de gestiones, CUANDO se consulta a 1366 y a 390 píxeles, ENTONCES muestra la última edición publicada, la próxima publicación, el cierre previsto, la fecha de cierre y el responsable de Calidad sin desplazamiento horizontal de la página.",
+    "ref": "src/web/BuscadorGestiones.tsx, src/web/styles.css"
+  },
+  {
+    "id": "BG04",
+    "area": "Entrada",
+    "audiencia": "usuario",
+    "titulo": "Versión y último proyecto en Inicio",
+    "criterio": "DADA una persona con un último proyecto registrado, CUANDO abre Inicio, ENTONCES ve el nombre de ese proyecto en su tarjeta y la versión de la aplicación.",
+    "ref": "src/web/Inicio.tsx"
   }
 ]

@@ -100,6 +100,7 @@ async function cerrar() {
 describe("S1, S12, S14 · el correo y el enlace", () => {
   it("pone un correo para la persona con un enlace de 24 horas, lo audita sin datos personales y responde lo de siempre", async () => {
     const { app: a } = await arrancar();
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
     const r = await olvido(a, LUCIA.toUpperCase());
     expect(r.statusCode).toBe(202);
     expect(r.json()).toEqual(RECIBIDO);
@@ -108,6 +109,8 @@ describe("S1, S12, S14 · el correo y el enlace", () => {
     expect(otras).toEqual([]);
     expect(fila).toMatchObject({
       aplicacion: "Lanzadera",
+      // Sin sesión no hay quien lo provoque: no se da por hecho que sea la persona.
+      originador: null,
       destinatarios: LUCIA,
       destinatariosconcopia: null,
       // La instalación tiene copia oculta, pero este correo no la lleva: quien lea el enlace puede usarlo.

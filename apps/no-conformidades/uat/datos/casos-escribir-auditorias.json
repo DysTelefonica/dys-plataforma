@@ -52,8 +52,8 @@
     "area": "NC de auditoría",
     "audiencia": "usuario",
     "titulo": "Cambiar el tipo o decir que no requiere acciones",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia el tipo, ENTONCES avisa antes de que cambia el número; CUANDO se dice que no requiere acciones, avisa de que se cierra y pregunta si se pierde el control; y con documentos el tipo no se puede cambiar.",
-    "ref": "D-51; src/web/EdicionNcAuditoria.tsx"
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia el tipo, ENTONCES conserva su número, también si tiene documentos; si otra de ese tipo ya tiene ese número en la auditoría, se dice, no se guarda nada y se ofrece el siguiente libre, que se puede rechazar o confirmar sin perder lo escrito, y al grabar se dice qué documentos no tenían ya su fichero; CUANDO se dice que no requiere acciones, avisa de que se cierra y pregunta si se pierde el control.",
+    "ref": "N2; src/web/EdicionNcAuditoria.tsx"
   },
   {
     "id": "AE08",
@@ -68,15 +68,15 @@
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
     "titulo": "Acciones, tareas y control de eficacia",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se añade una acción y se cambia, se añade una tarea, se replanifica, se termina con su evidencia, se cambia el título de esta, se elimina otro documento y se registra un control conforme, ENTONCES queda cerrada, y la acción y la tarea tienen cada una su historial.",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se añade una acción y se cambia, también con un responsable escrito a mano, se añade una tarea, se replanifica, se termina con su evidencia, se cambia el título de esta, se elimina otro documento y se registra un control conforme, ENTONCES queda cerrada, y la acción y la tarea tienen cada una su historial.",
     "ref": "src/web/EdicionAcciones.tsx"
   },
   {
     "id": "AE10",
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
-    "titulo": "Añadir acciones a la que no las requiere",
-    "criterio": "DADA una que dice que no requiere acciones, CUANDO se le añade una, ENTONCES se guarda y avisa de que sigue cerrada.",
+    "titulo": "Las acciones de la que no las requiere",
+    "criterio": "DADA una con una acción, CUANDO se dice que no requiere acciones, ENTONCES avisa de que la que tiene no se podrá cambiar, y su pestaña la enseña, dice por qué y no ofrece añadir ni cambiar nada.",
     "ref": "src/web/EdicionAcciones.tsx"
   },
   {
@@ -84,7 +84,7 @@
     "area": "Ficha de auditoría",
     "audiencia": "usuario",
     "titulo": "Nota, documentos, borrar y habilitar",
-    "criterio": "DADA una no conformidad de auditoría, CUANDO se guarda y se elimina su nota, se le añade un documento, se cambia su título, se elimina y se marca como borrada, ENTONCES cada cosa se guarda; borrada enseña el motivo y solo se puede habilitar.",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se guarda y se elimina su nota, se le añade un documento, se cambia su título, se elimina y se marca como borrada, ENTONCES cada cosa se guarda; borrada enseña el motivo, sus datos generales no se editan y se puede habilitar.",
     "ref": "src/web/FichaNcAuditoria.tsx"
   },
   {
@@ -110,5 +110,21 @@
     "titulo": "Eliminar acciones y tareas",
     "criterio": "DADA una acción de auditoría con dos tareas terminadas, CUANDO se elimina una tarea y después la acción, ENTONCES se pregunta antes diciendo qué se conserva, y sus documentos pasan a la no conformidad, con el fichero en su carpeta.",
     "ref": "D-61; src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "AE15",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Eliminar la única evidencia de una tarea terminada",
+    "criterio": "DADA una tarea de auditoría terminada con un solo documento, CUANDO se elimina, ENTONCES se pregunta otra vez diciendo que la tarea se queda sin evidencia; si no se sigue, no cambia nada, y si se sigue, se elimina y queda en el historial de la tarea.",
+    "ref": "NC-176; src/web/api.ts"
+  },
+  {
+    "id": "AE16",
+    "area": "Ficha de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Cambiar una borrada",
+    "criterio": "DADA una no conformidad de auditoría borrada, CUANDO se cambia su nota, se añade una acción o se elimina la única evidencia de una tarea terminada, ENTONCES se pregunta antes, por cada motivo; si no se sigue, no se pierde lo escrito, y si se sigue, se guarda, sigue borrada y queda en el historial. Sus acciones y tareas no se editan.",
+    "ref": "NC-187 y 193; src/server/confirmar.ts"
   }
 ]

@@ -939,7 +939,7 @@ describe.each<
     const vinculada = await conTarea({ idncasociada: original.id });
     const { codigonoconformidad } = await nc(original.id);
     await seRechaza(() => borrar(vinculada), 409, {
-      error: `Está vinculada a ${codigonoconformidad}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`,
+      error: `Está vinculada a ${codigonoconformidad}: las acciones y tareas son las de la original y se cambian allí.`,
     });
     const suyas = async () => [
       await nc(vinculada.id),

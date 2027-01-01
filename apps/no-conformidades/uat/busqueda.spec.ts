@@ -502,6 +502,7 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
     campo(p, "Expediente"),
     campo(p, "Responsable de Calidad"),
     p.getByRole("button", { name: "Más filtros" }),
+    p.getByRole("button", { name: "Buscar expediente" }),
     p.getByRole("button", { name: "Quitar el filtro Estado: Abiertas" }),
     p.getByRole("button", { name: "Quitar el filtro Jefe de proyecto: Persona Prueba01" }),
     quitarTodos(p),
@@ -518,7 +519,7 @@ test(titulo("BU17"), async ({ page: p, abrirConBase }) => {
     await expect(destino).toBeFocused();
     await expect(foco).toHaveCSS("outline-style", "solid");
     await expect(foco).toHaveCSS("outline-width", "3px");
-    if (i === 11) {
+    if (i === 12) {
       await p.keyboard.press("Enter");
       await expect(p.getByRole("columnheader", { name: "Código" })).toHaveAttribute(
         "aria-sort",
@@ -600,4 +601,48 @@ test(titulo("BU20"), async ({ page: p, abrirConBase }) => {
   const [otro] = await elegirSinRepintar(p, ["expediente"], undefined, "Ver las de todos");
   await expect.poll(() => enDireccion(p, "expediente")).toBe(otro);
   expect(enDireccion(p, "jefe")).toBeNull();
+});
+
+test(titulo("BU21"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(TECNICO);
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  const abrir = p.getByRole("button", { name: "Buscar expediente" });
+  const panel = p.getByRole("region", { name: "Expediente", exact: true });
+  const buscar = async (texto: string) => {
+    if ((await abrir.getAttribute("aria-expanded")) === "false") await abrir.press("Enter");
+    await expect(panel.getByLabel("Buscar expediente")).toBeFocused();
+    await p.keyboard.type(texto);
+    await p.keyboard.press("Enter");
+  };
+  // Con un solo resultado, filtra: por parte del título y del nemotécnico.
+  for (const [texto, ids] of [
+    ["a uno", TODAS.filter((id) => ![9, 13, 16].includes(id))],
+    ["prueba 2", [9, 13, 16]],
+  ] as const) {
+    await p.goto(`${url}/nc/proyecto?estado=todos`);
+    await buscar(texto);
+    await expect(panel).toHaveCount(0);
+    await salen(p, [...ids]);
+    await expect(chips(p)).toHaveCount(1);
+    await expect(abrir).toBeFocused();
+  }
+  await expect(chips(p)).toHaveText([`Expediente: ${EXPEDIENTE2}`]);
+
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  await buscar("prueba");
+  await expect(panel.locator("tbody tr")).toHaveText([
+    /PRUEBA DOS.*Expediente de prueba 2/,
+    /EXP-PRUEBA-01.*PRUEBA UNO.*Expediente de prueba 1/,
+  ]);
+  await captura(p, "BU21", "-a-claro");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "BU21", "-b-oscuro");
+  await p.setViewportSize({ width: 390, height: 1400 });
+  await sinDesplazamiento(p, 390);
+  await captura(p, "BU21", "-c-390");
+  await panel.getByLabel("Responsable de Calidad del expediente").selectOption("Persona Prueba03");
+  await panel.getByRole("button", { name: "Buscar", exact: true }).click();
+  // Ya solo queda uno: filtra.
+  await expect(panel).toHaveCount(0);
+  await expect(chips(p)).toHaveText([/^Expediente: PRUEBA UNO/]);
 });

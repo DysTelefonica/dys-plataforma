@@ -9,7 +9,7 @@ import {
   POR_PAGINA_DEFECTO,
 } from "../shared/buscador";
 import type { Me } from "../shared/me";
-import { esIdTipoValido } from "../shared/tipos";
+import { esIdTipoValido, obtenerTipo, ofreceValoresUsados } from "../shared/tipos";
 import {
   descargarExcel,
   ErrorApi,
@@ -161,7 +161,7 @@ export function PaginaBuscador({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchOpcionesTipo(borrador.tipo as number, signal),
     enabled:
       borrador.tipo !== undefined &&
-      Boolean(tipoSeleccionado?.campos.some((c) => c.tipo === "lista")),
+      Boolean(obtenerTipo(borrador.tipo)?.campos.some(ofreceValoresUsados)),
     staleTime: 60_000,
   });
 

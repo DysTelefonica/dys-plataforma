@@ -50,6 +50,11 @@ a {
   border-color: var(--red-b);
   color: var(--red);
 }
+.note.grn {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+}
 .note.blu {
   background: var(--blu-t);
   border-color: var(--blu-b);
@@ -71,10 +76,29 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
+a.btn {
+  text-decoration: none;
+}
 .btn:hover {
   background: var(--blu-t);
   border-color: var(--pri-hover);
   color: var(--pri-hover);
+}
+.btn.pri {
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
+  color: #fff;
+}
+.btn.pri:hover {
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
+  color: #fff;
+}
+.btn:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: default;
 }
 .top a {
   color: inherit;
@@ -90,6 +114,341 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.shell main {
+  align-content: start;
+  max-width: none;
+  margin: 0;
+  padding: 20px 28px 32px;
+}
+.side {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 8px 10px;
+}
+.side-head .eyebrow {
+  padding: 0;
+}
+.plegar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.plegar:hover {
+  background: var(--bg-alt);
+  border-color: var(--pri);
+}
+.plegar svg {
+  transition: transform 0.15s ease;
+}
+.side .eyebrow {
+  padding: 0 10px 4px;
+}
+.side .grp {
+  margin-top: 14px;
+}
+.side .sep {
+  height: 1px;
+  margin: 8px 10px;
+  background: var(--line);
+}
+.side ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side a,
+.nv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+}
+.side a:hover {
+  background: var(--bg-alt);
+}
+.side a[aria-current] {
+  background: var(--bg-alt);
+  color: var(--link-bg);
+  font-weight: 700;
+  border-left: 2px solid var(--pri);
+}
+.nv {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: default;
+}
+.nv small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nv small.pd {
+  color: var(--amb);
+}
+.shell[data-plegado="si"] {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.shell[data-plegado="si"] .side {
+  padding: 16px 10px;
+}
+.shell[data-plegado="si"] .side-head {
+  justify-content: center;
+  padding: 0 0 8px;
+}
+.shell[data-plegado="si"] .side .eyebrow {
+  display: none;
+}
+.shell[data-plegado="si"] .plegar svg {
+  transform: rotate(180deg);
+}
+.shell[data-plegado="si"] .side a,
+.shell[data-plegado="si"] .nv {
+  justify-content: center;
+  padding: 8px;
+}
+.shell[data-plegado="si"] .side .nm {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.inicio-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.pane {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+}
+.pane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-alt);
+}
+.pane-head h2 {
+  font-size: 16px;
+}
+.pane-body {
+  padding: 16px 18px;
+}
+.pane-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+.link-a {
+  color: var(--link-bg);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.link-a:hover {
+  text-decoration: underline;
+}
+.soon-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.area {
+  display: grid;
+  gap: 12px;
+}
+.area + .area {
+  margin-top: 12px;
+}
+.area h2 {
+  font-size: 17px;
+}
+.tarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 84px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+a.tarjeta:hover {
+  border-color: var(--pri);
+}
+.recuadro {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  background: var(--blu-t);
+  color: var(--blu);
+}
+.recuadro.ico-eco {
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.tarjeta .tx {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.tarjeta .tx > * {
+  display: block;
+}
+.tarjeta .tx b {
+  font-size: 15px;
+}
+.tarjeta .sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.tarjeta small {
+  margin-top: 6px;
+  color: var(--amb);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tarjeta[aria-disabled="true"] {
+  border: 1px dashed var(--line-alta);
+  background: var(--bg-alt);
+  box-shadow: none;
+  color: var(--muted);
+  cursor: default;
+}
+.tarjeta[aria-disabled="true"] .recuadro {
+  background: var(--line);
+  color: inherit;
+}
+
+@media (max-width: 960px) {
+  .inicio-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .shell,
+  .shell[data-plegado="si"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .shell main {
+    padding: 16px;
+  }
+  .side,
+  .shell[data-plegado="si"] .side {
+    min-width: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+  .side-head {
+    display: none;
+  }
+  .shell[data-plegado="si"] .side .eyebrow {
+    display: block;
+  }
+  .shell[data-plegado="si"] .side .nm {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  .side .grp {
+    margin-top: 4px;
+  }
+  .side .sep {
+    margin: 4px 10px;
+  }
+  .side ul {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .side a,
+  .nv,
+  .shell[data-plegado="si"] .side a,
+  .shell[data-plegado="si"] .nv {
+    justify-content: flex-start;
+    width: auto;
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+  .side a[aria-current] {
+    border-left: 0;
+    border-bottom: 2px solid var(--pri);
+  }
+  .side :focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plegar svg {
+    transition: none;
+  }
+}
+
 /* On narrow screens the application name wins over the fallback link, whose accessible name stays whole. */
 @media (max-width: 480px) {
   .top .brand {

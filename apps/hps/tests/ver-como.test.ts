@@ -8,7 +8,7 @@ import { loadConfig } from "../src/server/config.js";
 import { createDb, type Database } from "../src/server/db.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "./ayudas.js";
 
-const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
+const SOLO_LECTURA = { error: "Solo lectura: está viendo como otra persona" };
 const FALTA_CONFIRMAR = {
   error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
 };

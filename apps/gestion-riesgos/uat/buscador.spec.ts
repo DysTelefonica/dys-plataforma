@@ -74,6 +74,15 @@ function simularBuscador(puerta: Puerta): void {
 const filas = (p: Page) => p.locator(".tabla-gestiones tbody tr");
 const buscar = (p: Page) => p.getByRole("button", { name: "Buscar", exact: true }).click();
 
+async function sinDesplazamientoHorizontal(p: Page): Promise<void> {
+  const sobra = await p.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    const tabla = document.querySelector(".tabla-wrap");
+    return [scrollWidth - clientWidth, tabla ? tabla.scrollWidth - tabla.clientWidth : 0];
+  });
+  expect(sobra).toEqual([0, 0]);
+}
+
 test(titulo("BG01"), async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   simularBuscador(puerta);
@@ -129,4 +138,58 @@ test(titulo("BG02"), async ({ page: p, abrir }) => {
   await buscar(p);
   await expect(filas(p)).toHaveCount(2);
   await expect(p).toHaveURL(/\?responsable=$/);
+});
+
+test(titulo("BG03"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  simularBuscador(puerta);
+  await p.goto(`${puerta.url}/riesgos/gestiones?estado=todas&calidad=`);
+  await expect(filas(p)).toHaveCount(3);
+  for (const texto of ["Ed. 2, 2026-11-15", "2027-03-01", "2027-09-30", "Persona Prueba01"]) {
+    await expect(filas(p).nth(0)).toContainText(texto);
+  }
+  await expect(filas(p).nth(2)).toContainText("2026-10-31");
+  await expect(filas(p).nth(2)).toContainText("2026-10-15");
+
+  for (const [ancho, alto] of [
+    [1366, 768],
+    [390, 844],
+  ] as const) {
+    await p.setViewportSize({ width: ancho, height: alto });
+    for (const tema of ["claro", "oscuro"] as const) {
+      await p.emulateMedia({ colorScheme: tema === "oscuro" ? "dark" : "light" });
+      await sinDesplazamientoHorizontal(p);
+      await captura(p, "BG03", `-${ancho}-${tema}`);
+    }
+    await captura(p.locator(".tabla-bloque"), "BG03", `-${ancho}-tabla`);
+  }
+});
+
+test(titulo("BG04"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
+  const nombreProyecto = "Proyecto de prueba número 1";
+  puerta.interceptarApi = (rutaApp) => {
+    if (rutaApp === "/api/ultimo-proyecto") {
+      return {
+        estado: 200,
+        cuerpo: { idProyecto: 1, proyecto: "EXP-PRUEBA-01", nombreProyecto, fecha: null },
+      };
+    }
+    if (rutaApp === "/api/healthz") {
+      return {
+        estado: 200,
+        cuerpo: { status: "ok", commit: "abc1234def", despliegue: "2026-12-30T09:15:00Z" },
+      };
+    }
+    return undefined;
+  };
+  await p.goto(`${puerta.url}/riesgos/`);
+  await expect(p.getByRole("main").getByRole("link", { name: /Último proyecto/ })).toContainText(
+    nombreProyecto,
+  );
+  await expect(p.getByText("Versión: abc1234 · 30/12 10:15")).toBeVisible();
+  await captura(p, "BG04", "-1366");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await sinDesplazamientoHorizontal(p);
+  await captura(p, "BG04", "-390");
 });

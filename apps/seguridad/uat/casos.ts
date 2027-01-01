@@ -242,9 +242,10 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "ES04",
-    titulo: "Baja segura: bloqueo 409 con dependencias y eliminación limpia sin dependencias",
+    titulo:
+      "Baja de un registro con sus adjuntos y relaciones de una vez, tras confirmar los recuentos",
     criterio:
-      "Impide eliminar registros con adjuntos o relaciones mostrando recuentos exactos (409) y elimina definitivamente registros sin dependencias (204) redirigiendo al buscador con aviso.",
+      "Muestra cuántos adjuntos y relaciones se eliminarán con el registro; si han cambiado, no elimina nada (409) y muestra los nuevos; al confirmarlos lo elimina todo (204) y el registro relacionado sigue existiendo sin la relación.",
   },
   {
     id: "ES05",
@@ -265,6 +266,24 @@ export const CASOS: readonly CasoUat[] = [
       "Un registro con una entidad jurídica vacía, hora en las fechas, espacios y saltos de línea muestra marcada la entidad vacía; guardar sin cambios lo dice y no escribe; al cambiar solo el asunto, el resto queda igual en la base.",
   },
   {
+    id: "ES08",
+    titulo: "Valores ya usados como sugerencia en la ficha y en la búsqueda avanzada",
+    criterio:
+      "El alta y el filtro por tipo sugieren los valores ya usados de las columnas de texto con desplegable, admiten uno nuevo y, tras guardarlo, también lo sugieren; el filtro sigue buscando por una parte del valor.",
+  },
+  {
+    id: "ES09",
+    titulo: "Pregunta antes de salir de un formulario con cambios sin guardar",
+    criterio:
+      "Con cambios en edición, copia o alta, Cancelar, Escape, clic fuera, la X y cambiar de página preguntan, y recargar lo pregunta el navegador; «Seguir editando» conserva lo escrito, «Salir sin guardar» no guarda y «Guardar» valida, guarda y sigue a la página pedida; sin cambios o tras guardar no se pregunta.",
+  },
+  {
+    id: "ES12",
+    titulo: "Sin usuario de red no se guarda, y se dice por qué",
+    criterio:
+      "Quien no tiene usuario de red ve al crear y al editar un mensaje que dice qué hacer; no se escribe nada y lo que ha escrito sigue en el formulario.",
+  },
+  {
     id: "FA01",
     titulo: "Subir y descargar adjunto desde el panel izquierdo de la ficha",
     criterio:
@@ -272,9 +291,9 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "FA02",
-    titulo: "Quitar adjunto desde el panel izquierdo y desbloquear la baja segura",
+    titulo: "Quitar un adjunto desde el panel izquierdo",
     criterio:
-      "Con un adjunto la baja del registro queda bloqueada (409); al quitar el adjunto desde el panel izquierdo (204) desaparece y el registro puede eliminarse limpiamente (204).",
+      "Al quitar el adjunto desde el panel izquierdo (204) desaparece de la ficha y el registro se elimina después sin adjuntos ni relaciones (204).",
   },
   {
     id: "FA03",
@@ -299,6 +318,24 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Suplantación «Ver como» y «Actuar como» en relaciones y adjuntos",
     criterio:
       "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
+  },
+  {
+    id: "FA07",
+    titulo: "Subir varios adjuntos a la vez y reintentar solo el que falla",
+    criterio:
+      "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás; mientras suben no se sale de la página, y si el servidor rechaza uno sigue con el resto y al reintentar no repite los ya subidos. Al quitar uno el foco pasa a otro, soltar un archivo fuera de la zona no abre nada y con muchos archivos la cabecera y los botones siguen a la vista.",
+  },
+  {
+    id: "FA08",
+    titulo: "Subida con el servidor ocupado por otras tres",
+    criterio:
+      "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al pulsar «Reintentar».",
+  },
+  {
+    id: "FA09",
+    titulo: "Subida sin respuesta del servidor",
+    criterio:
+      "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
   },
   {
     id: "CA01",

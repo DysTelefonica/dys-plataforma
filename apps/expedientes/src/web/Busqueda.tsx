@@ -62,6 +62,7 @@ import {
 import { CambiarTipo } from "./CambiarTipo";
 import { DialogoConsulta } from "./DialogoConsulta";
 import { descargar } from "./descarga";
+import { parametrosActuales } from "./url-actual";
 
 const RETARDO_PALABRA_CLAVE = 400;
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -130,7 +131,7 @@ export function Busqueda({ me }: { me: Me }) {
   // Los criterios viven en la dirección: atrás/adelante y «Volver a la búsqueda» de la ficha los conservan.
   const cambiar = useCallback(
     (cambios: Partial<CriteriosBusqueda>, reemplazar = false) =>
-      setParams((previos) => escribirUrl({ ...leerCriterios(previos), ...cambios }), {
+      setParams(escribirUrl({ ...leerCriterios(parametrosActuales()), ...cambios }), {
         replace: reemplazar,
       }),
     [setParams],

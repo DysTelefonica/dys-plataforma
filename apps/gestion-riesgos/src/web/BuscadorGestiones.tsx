@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { EstadoGestion, FiltrosGestiones, GestionResumen } from "../shared/gestiones";
@@ -10,6 +10,7 @@ import {
   fetchOpcionesFiltro,
   urlExportarGestiones,
 } from "./api";
+import { useEscritura } from "./ConfirmarActuar";
 import { escribirFiltros, leerFiltros } from "./filtros-gestiones";
 
 const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
@@ -81,7 +82,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchOpcionesFiltro(signal),
   });
 
-  const mutacionEliminar = useMutation({
+  const mutacionEliminar = useEscritura({
     mutationFn: (idProyecto: number) => eliminarGestion(idProyecto),
     onSuccess: (_res, idProyecto) => {
       const nombre = pendienteEliminar?.nombreProyecto ?? `Proyecto ${idProyecto}`;
@@ -288,6 +289,10 @@ export function BuscadorGestiones({ me }: { me: Me }) {
                   <th scope="col">Jurídica / Cliente</th>
                   <th scope="col">Edición actual</th>
                   <th scope="col">Riesgos activos</th>
+                  <th scope="col">Próxima publicación</th>
+                  <th scope="col">Cierre previsto</th>
+                  <th scope="col">Fecha de cierre</th>
+                  <th scope="col">Responsable de Calidad</th>
                   <th scope="col">Estado</th>
                   <th scope="col">Último cambio</th>
                   {esCalidad && <th scope="col">Acciones</th>}
@@ -296,22 +301,22 @@ export function BuscadorGestiones({ me }: { me: Me }) {
               <tbody>
                 {data.gestiones.map((g) => (
                   <tr key={g.idProyecto}>
-                    <td>
+                    <td data-etiqueta="Expediente">
                       <Link className="tabla-enlace" to={`/gestiones/${g.idProyecto}/arbol`}>
                         {g.proyecto}
                       </Link>
                     </td>
-                    <td>
+                    <td data-etiqueta="Proyecto">
                       <Link className="tabla-enlace" to={`/gestiones/${g.idProyecto}/arbol`}>
                         {g.nombreProyecto}
                       </Link>
                       {g.codigoDocumento && <span className="tabla-sub">{g.codigoDocumento}</span>}
                     </td>
-                    <td>
+                    <td data-etiqueta="Jurídica / Cliente">
                       <span>{g.juridica ?? "—"}</span>
                       {g.cliente && <span className="tabla-sub">{g.cliente}</span>}
                     </td>
-                    <td>
+                    <td data-etiqueta="Edición actual">
                       {g.edicionActual != null ? (
                         <span className={`gr-badge ${g.edicionActivaPublicada ? "ok" : "info"}`}>
                           Ed. {g.edicionActual} ·{" "}
@@ -320,21 +325,41 @@ export function BuscadorGestiones({ me }: { me: Me }) {
                       ) : (
                         <span className="gr-badge neu">Sin ediciones</span>
                       )}
+                      {g.ultimaPublicada && (
+                        <span className="tabla-sub">
+                          {g.edicionActivaPublicada
+                            ? `El ${g.ultimaPublicada.fecha}`
+                            : `Publicada: Ed. ${g.ultimaPublicada.edicion}, ${g.ultimaPublicada.fecha}`}
+                        </span>
+                      )}
                     </td>
-                    <td className="num">{g.riesgosActivos}</td>
-                    <td>
+                    <td className="num" data-etiqueta="Riesgos activos">
+                      {g.riesgosActivos}
+                    </td>
+                    <td className="fecha" data-etiqueta="Próxima publicación">
+                      {/* Closed projects have no next publication when listed on their own. */}
+                      {(aplicados.estado !== "cerradas" && g.fechaMaxProximaPublicacion) || "—"}
+                    </td>
+                    <td className="fecha" data-etiqueta="Cierre previsto">
+                      {g.fechaPrevistaCierre ?? "—"}
+                    </td>
+                    <td className="fecha" data-etiqueta="Fecha de cierre">
+                      {g.fechaCierre ?? "—"}
+                    </td>
+                    <td data-etiqueta="Responsable de Calidad">{g.responsableCalidad || "—"}</td>
+                    <td data-etiqueta="Estado">
                       <span className={`gr-badge ${g.cerrado ? "neu" : "ok"}`}>
                         {g.cerrado ? "Cerrada" : "Activa"}
                       </span>
                     </td>
-                    <td>
+                    <td data-etiqueta="Último cambio">
                       <span>{g.fechaUltimoCambio ?? "—"}</span>
                       {g.usuarioUltimoCambio && (
                         <span className="tabla-sub">{g.usuarioUltimoCambio}</span>
                       )}
                     </td>
                     {esCalidad && (
-                      <td>
+                      <td data-etiqueta="Acciones">
                         <div className="acciones-celda">
                           <Link
                             className="btn tarea-accion"

@@ -35,7 +35,7 @@ const tsx = new URL("../node_modules/tsx/dist/cli.mjs", import.meta.url).pathnam
 const CLI = "scripts/cert/recorrido-escrituras.ts";
 
 /** Las comprobaciones de un recorrido completo en la base desechable (con la matrícula automática T-AUT). */
-const COMPROBACIONES = 558;
+const COMPROBACIONES = 564;
 
 /** `desechable`: solo la base de las pruebas puede pedir la matrícula automática T-AUT-NNN (EXP-104). */
 const ejecutar = (url: string | undefined, propietario?: string, desechable = false) => {
@@ -334,7 +334,7 @@ describe("recorrido de certificación de las escrituras", () => {
     const cerrada = atomos(listaCerrada());
     expect(cerrada.size).toBeGreaterThan(100);
     expect(cerrada).toContain("USAGE|SCHEMA|expedientes_legacy");
-    expect(cerrada).toContain("USAGE|SEQUENCE|expedientes_legacy.tbe2ecola_ordinale2e_seq");
+    expect(cerrada).toContain("USAGE|SEQUENCE|expedientes_legacy.tbreservaordinale2ecola_id_seq");
     // La web nunca ejecuta DDL: ni CREATE, ni ALL, ni GRANT OPTION, ni DELETE donde el código no borra.
     const texto = listaCerrada()
       .split("\n")
@@ -426,10 +426,15 @@ describe("recorrido de certificación de las escrituras", () => {
       expect(r.salida).toMatch(
         /PASA\s+\[personas\] persona de la Lanzadera \d+: .*es distinto del de la Lanzadera/,
       );
+      // Enlazar deja la fila pendiente de Automatización y no toca los hashes de la raíz.
+      expect(r.salida).toMatch(
+        /^PASA\s+\[e2e\] enlazar: TbE2ECola gana una única fila de la raíz, Auto\/Pendiente\/Pendiente/m,
+      );
+      expect(r.salida).toMatch(/^PASA\s+\[e2e\] enlazar: HashActual y HashUltimaExportacion/m);
       // Gestor E2E (L13 de odd/tasks/gestor-e2e.md): cada escritura y el permiso, con su comprobación.
       for (const nombre of [
         /Exportar a E2E ahora: TbE2ECola gana una única fila de la raíz, Manual\/Pendiente\/Pendiente/,
-        /Exportar a E2E ahora: OrdinalE2E de la cola de tbe2ecola_ordinale2e_seq/,
+        /Exportar a E2E ahora: OrdinalE2E de la cola de tbreservaordinale2ecola_id_seq/,
         /Exportar a E2E ahora: HashActual y HashUltimaExportacion de la raíz no cambian/,
         /Generar JSON: el miembro sin ordinal recibe el suyo de tbexpedientes_ordinale2e_seq/,
         /Generar JSON: descarga sin BOM y sin OrdinalE2E nulo/,
@@ -706,7 +711,9 @@ describe("recorrido de certificación de las escrituras", () => {
         .split("\n")
         .filter(
           (l) =>
-            !l.startsWith("GRANT USAGE ON SEQUENCE expedientes_legacy.tbe2ecola_ordinale2e_seq"),
+            !l.startsWith(
+              "GRANT USAGE ON SEQUENCE expedientes_legacy.tbreservaordinale2ecola_id_seq",
+            ),
         )
         .join("\n");
       expect(sinSecuencia).not.toBe(listaCerrada());
@@ -714,7 +721,7 @@ describe("recorrido de certificación de las escrituras", () => {
       const r = ejecutar(rol.url, conNombre(bd), true);
       const log = `${r.salida}\n${r.errores}`;
       expect(log).toMatch(/42501|permission denied|permiso denegado/i);
-      expect(log).toMatch(/tbe2ecola_ordinale2e_seq/);
+      expect(log).toMatch(/tbreservaordinale2ecola_id_seq/);
       // La exportación (y el enlace) toman el ordinal de esa secuencia: HTTP 500 y FALLA.
       expect(
         r.salida

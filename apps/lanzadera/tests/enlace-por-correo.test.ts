@@ -72,6 +72,8 @@ const enviar = (a: FastifyInstance, cookie: string | undefined, id: number | str
 describe("S11, S12 · quien administra lo envía", () => {
   it("encola el correo para la persona, no muestra el enlace y audita con el medio y quien lo envió", async () => {
     const { app: a, lineas } = await arrancar();
+    await ponerPersona(MARTA, { usuariored: "uprueba01" });
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
     const { cookie } = await sesionDe(a, MARTA);
     const id = await idDe(LUCIA);
     const r = await enviar(a, cookie, id);
@@ -86,6 +88,7 @@ describe("S11, S12 · quien administra lo envía", () => {
     expect(otras).toEqual([]);
     expect(fila).toMatchObject({
       aplicacion: "Lanzadera",
+      originador: "uprueba01",
       destinatarios: LUCIA,
       destinatariosconcopia: null,
       destinatariosconcopiaoculta: null,

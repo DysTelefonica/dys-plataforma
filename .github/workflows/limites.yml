@@ -39,6 +39,10 @@ jobs:
       - run: node scripts/check-ayuda.mjs
       - run: node scripts/check-limites.mjs
       - run: node scripts/check-migraciones.mjs
+      # Modo de aviso: informa sin bloquear. Va antes del fetch con --depth=1 porque necesita la historia completa.
+      - run: node scripts/check-paridad.mjs
+        env:
+          PARIDAD_MODO: ensayo
       - run: node scripts/check-publico.mjs
       - run: node scripts/check-react.mjs
       - run: node scripts/check-seguridad.mjs

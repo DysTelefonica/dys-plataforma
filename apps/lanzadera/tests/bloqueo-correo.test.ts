@@ -121,6 +121,7 @@ const desde = (a: FastifyInstance, ip: string, email: string, password: string) 
 describe("C1 y C2: el aviso al bloquearse la cuenta", () => {
   it("al bloquearse se pone un solo correo, para quienes administran y activos, y la respuesta no cambia", async () => {
     const { app: a, lineas } = await arrancar();
+    await ponerPersona(LUCIA, { usuariored: "uprueba25" });
     await aUnFallo(LUCIA);
     const r = await desde(a, "10.0.0.1", LUCIA, MALA);
     expect(r.statusCode).toBe(401);
@@ -135,6 +136,7 @@ describe("C1 y C2: el aviso al bloquearse la cuenta", () => {
     const [fila] = filas;
     expect(fila).toMatchObject({
       aplicacion: "Lanzadera",
+      originador: "uprueba25",
       destinatariosconcopia: null,
       destinatariosconcopiaoculta: "oculta@ejemplo.invalid",
       cuerpohtml: 0,

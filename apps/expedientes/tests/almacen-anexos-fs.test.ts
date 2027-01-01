@@ -113,6 +113,43 @@ describe("adaptador de carpeta", () => {
       },
     );
 
+    it("si se abre pero falla la primera lectura (bloqueado por otro), lo dice y cierra el fichero", async () => {
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      // Abierto solo para escribir: se abre y se mira bien, pero leerlo falla.
+      const fichero = await real.open(join(raiz, CLAVE), "a");
+      vi.mocked(open).mockResolvedValueOnce(fichero);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({
+        causa: "error-lectura",
+        cause: expect.any(Error),
+      });
+      expect(fichero.fd).toBe(-1);
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("bueno");
+    });
+
+    it("si falla después, antes de que nadie lo consuma, no tira el proceso y lo sabe quien lo consuma", async () => {
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      const { flujo } = await a.leer(CLAVE);
+      flujo.destroy(new Error("red caída"));
+      await new Promise((seguir) => setTimeout(seguir, 50));
+      await expect(leerTodo(flujo)).rejects.toThrow("red caída");
+    });
+
+    it("si desaparece antes de la primera lectura, es «no-existe» y no deja nada abierto", async () => {
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      const fichero = await real.open(join(raiz, CLAVE));
+      vi.spyOn(fichero, "read").mockRejectedValue(
+        Object.assign(new Error("ya no está"), { code: "ENOENT" }),
+      );
+      vi.mocked(open).mockResolvedValueOnce(fichero);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({ causa: "no-existe" });
+      expect(fichero.fd).toBe(-1);
+    });
+
     it("si falla justo antes de poner el nombre final, no escribe ni deja el temporal", async () => {
       const reparar = await fallar("EIO", 2);
       await expect(

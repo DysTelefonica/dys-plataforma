@@ -8,12 +8,13 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "EU01",
     titulo: "Entrada con pase válido de Técnico de APGEDYS",
-    criterio: "Entra con rol tecnico, ve Inicio y su nombre en la cabecera.",
+    criterio: "Entra con rol tecnico, ve Inicio, su nombre en la cabecera y el menú lateral.",
   },
   {
     id: "EU02",
     titulo: "Entrada sin pase rechazada con 401",
-    criterio: "Muestra aviso de sesión no iniciada, sin datos de usuario, y vuelve a la Lanzadera.",
+    criterio:
+      "Muestra aviso de sesión no iniciada, sin datos de usuario ni menú, y vuelve a la Lanzadera.",
   },
   {
     id: "EU03",
@@ -97,5 +98,43 @@ export const CASOS: readonly CasoUat[] = [
     id: "MA06",
     titulo: "Selector de modo oscuro compartido",
     criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
+  },
+  {
+    id: "IN01",
+    titulo: "Inicio con los ámbitos técnico y económico",
+    criterio:
+      "Cada perfil ve los dos bloques con sus cuatro áreas en «Próximamente», en dos columnas a 1366 y en una a 360 y 390, sin desplazamiento horizontal.",
+  },
+  {
+    id: "MU01",
+    titulo: "Menú lateral unificado (Ámbito técnico, Ámbito económico y Plataforma)",
+    criterio:
+      "Muestra Inicio, bloques Ámbito técnico y Ámbito económico con Próximamente y grupo Plataforma.",
+  },
+  {
+    id: "MU02",
+    titulo: "Panel de ayuda contextual y atajo «?»",
+    criterio:
+      "Abre desde el botón y desde la tecla «?», y permite desactivar y reactivar el atajo.",
+  },
+  {
+    id: "MU03",
+    titulo: "Centro de Ayuda en /ayuda con búsqueda",
+    criterio: "Navega a /ayuda, filtra artículos por palabra clave y muestra el enlace de soporte.",
+  },
+  {
+    id: "MU04",
+    titulo: "Diseño adaptable en 360, 390 y 1366 sin desbordamiento horizontal",
+    criterio: "Las pantallas principales caben sin scroll horizontal en los tres anchos.",
+  },
+  {
+    id: "MU05",
+    titulo: "Enlaces a Catálogo de funciones y Mejoras y propuestas",
+    criterio: "Navegan a /desarrollo/catalogo/apgedys y /desarrollo/tareas/apgedys.",
+  },
+  {
+    id: "CA01",
+    titulo: "Captura de ayuda de la pantalla Inicio",
+    criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
   },
 ];

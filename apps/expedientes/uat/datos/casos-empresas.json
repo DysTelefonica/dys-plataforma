@@ -303,7 +303,7 @@
       "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
       "Abre (dirección del entorno)/entidades/empresas."
     ],
-    "esperado": "La cabecera indica «Solo lectura», la lista muestra las empresas, no hay «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo lectura: estás viendo como otra persona».",
+    "esperado": "La cabecera indica «Solo lectura», la lista muestra las empresas, no hay «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo lectura: está viendo como otra persona».",
     "ref": "src/server/entidades-escritura.ts (hook de suplantación) · uat/datos/casos-catalogos.json GU18"
   },
   {
@@ -381,7 +381,7 @@
       "Por la API, con cada una de las tres identidades: POST, PUT y DELETE sobre /api/entidades/empresas.",
       "Compara la huella de las tablas antes y después."
     ],
-    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las entidades.», la petición sin sesión 401 «Sesión no iniciada.» y «Ver como» 403 «Solo lectura: estás viendo como otra persona». La huella no cambia.",
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las entidades.», la petición sin sesión 401 «Sesión no iniciada.» y «Ver como» 403 «Solo lectura: está viendo como otra persona». La huella no cambia.",
     "ref": "forms/Form_FormSuministrador.cls:218 · src/server/entidades-escritura.ts"
   },
   {
@@ -437,12 +437,12 @@
     "titulo": "Renombrar una empresa avisa a E2E por familia y exporta si cambia el nombre; los demás campos no exportan nada",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO la empresa «UAT emp familia E2E», usada por dos expedientes enlazados a E2E y por uno sin enlace, CUANDO se cambia su nombre o solo las mayúsculas del nombre, ENTONCES se encola una exportación por cada expediente enlazado de familias distintas; si se cambia solo el nemotécnico (que el JSON de E2E no lleva, así que su huella no cambia), el CIF, la dirección, el código postal, la ciudad o TramitadoraHPS, o se renombra una empresa sin expedientes, no se encola nada.",
+    "criterio": "DADO la empresa «UAT emp familia E2E», usada por dos expedientes enlazados a E2E y por uno sin enlace, CUANDO se cambia su nombre o solo las mayúsculas del nombre, ENTONCES se encola una exportación por cada expediente enlazado de familias distintas; ya entregado lo pendiente, si se cambia solo el nemotécnico (que el JSON de E2E no lleva, así que su huella no cambia), el CIF, la dirección, el código postal, la ciudad o TramitadoraHPS, o se renombra una empresa sin expedientes, no se encola nada.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Anota el mayor idcola de tbe2ecola.",
       "PUT sobre la empresa de familia cambiando el nombre y consulta los expedientes encolados; repite con solo mayúsculas y con el control.",
-      "PUT cambiando solo el nemotécnico, el CIF, la dirección, el código postal, la ciudad y TramitadoraHPS, y renombrando la empresa libre, y consulta la cola."
+      "Simula la entrega de Automatización de lo pendiente de 99706 y 99707; PUT cambiando solo el nemotécnico, el CIF, la dirección, el código postal, la ciudad y TramitadoraHPS, y renombrando la empresa libre, y consulta la cola."
     ],
     "esperado": "Cada cambio de nombre o de mayúsculas encola los expedientes 99706 y 99707 (el 99708 no tiene enlace); la empresa de control encola el 99709; el cambio de nemotécnico, CIF, dirección, código postal, ciudad o TramitadoraHPS y el renombrado de una empresa sin expedientes no encolan nada (la web avisa al renombrar el nemotécnico, como el legacy, pero el JSON de E2E solo lleva el nombre y la huella no cambia). La web no escribe tbexpedientesconentidades.",
     "ref": "00_EXPEDIENTES classes/SuministradorOperaciones.cls:85-90 y :163-172 · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:736 y :797-803 (ResyncCatalogo) · docs/defectos-legacy.md (renombrado de solo mayúsculas)"
@@ -567,7 +567,7 @@
       "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores, selecciona «UAT emp ficha detalle» y pulsa «Ver detalle».",
       "Intenta escribir en los campos y busca «Registrar»; pulsa «Cerrar»."
     ],
-    "esperado": "La pestaña indica «Solo lectura en «Ver como».», la ventana «Detalle de la empresa» muestra los campos de MU23 sin poder editarlos y sin «Registrar»; una edición por la API responde 403 «Solo lectura: estás viendo como otra persona» y la empresa no cambia.",
+    "esperado": "La pestaña indica «Solo lectura en «Ver como».», la ventana «Detalle de la empresa» muestra los campos de MU23 sin poder editarlos y sin «Registrar»; una edición por la API responde 403 «Solo lectura: está viendo como otra persona» y la empresa no cambia.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112 · skill identidad-suplantacion"
   },
   {
@@ -651,7 +651,7 @@
       "Cierra la sesión e inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "En «Personas» pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora». Abre otra vez (dirección del entorno)/expedientes/99725?pestana=suministradores."
     ],
-    "esperado": "En los dos casos se ve el árbol con «UAT emp ficha alta previa», no hay botón «Nuevo suministrador» ni buscador de empresas, y el alta por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: estás viendo como otra persona»); no se crea ninguna empresa.",
+    "esperado": "En los dos casos se ve el árbol con «UAT emp ficha alta previa», no hay botón «Nuevo suministrador» ni buscador de empresas, y el alta por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: está viendo como otra persona»); no se crea ninguna empresa.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:709-728 (cmdNuevoSuministrador_Click abre FormSuministrador en alta) y :730-751 (m_FormAltaSuministrador_Alta: desmarca «Nuestras empresas», pone el nombre en el filtro y recarga la lista; no añade la empresa al árbol); :98 (se habilita con puedeEditar) · EXP-113"
   },
   {
@@ -700,7 +700,7 @@
       "Pulsa «Editar UAT actuar empresa», escribe «Cádiz» en «Ciudad» y «Registrar».",
       "Pulsa «Eliminar UAT actuar empresa» y confirma con «Eliminar»."
     ],
-    "esperado": "Aparecen «Registro «UAT actuar empresa» dado de alta.», «Registro «UAT actuar empresa» guardado.» (la fila muestra «Cádiz» al reabrir la edición) y «Registro «UAT actuar empresa» eliminado.»; la fila desaparece y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "esperado": "Aparecen «Registro «UAT actuar empresa» dado de alta.», «Registro «UAT actuar empresa» guardado.» (la fila muestra «Cádiz» al reabrir la edición) y «Registro «UAT actuar empresa» eliminado.»; la fila desaparece y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible.",
     "ref": "docs/estado-mvp.md (Identidad y suplantación) · skill identidad-suplantacion · tests/empresas-escritura.test.ts «permisos y suplantación»"
   },
   {
@@ -770,15 +770,15 @@
     "titulo": "Dar de alta o mover una empresa reescribe JuridicaExp de las no conformidades de ese expediente y de ningún otro",
     "audiencia": "desarrollo",
     "origen": "solicitado",
-    "criterio": "DADO un expediente con dos no conformidades (una sin cadena y otra con un valor viejo), CUANDO se coloca una empresa como contratista principal, se coloca una segunda y se sube o baja una subcontratista, ENTONCES las no conformidades de ese expediente reciben la cadena de contratistas («UNC30», «UNC30|UNC31») en la misma operación, y el expediente de control y la no conformidad sin expediente no se tocan.",
+    "criterio": "DADO un expediente con dos no conformidades (una sin cadena y otra con un valor viejo), CUANDO se coloca una empresa como contratista principal, se coloca una segunda y se sube o baja una subcontratista, ENTONCES las no conformidades de ese expediente reciben la cadena de contratistas («UNC30», «UNC30|UNC31») en la misma operación, y el expediente de control y la no conformidad sin expediente no se tocan; además, la empresa movida guarda la descripción de su nueva posición.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Restablece el fixture y consulta `noconformidades_legacy.tbnoconformidades` con su `xmin` (11 filas).",
       "POST /api/expedientes/99730/suministradores con la empresa 99700030 y después con la 99700031, ambas en la raíz; consulta las no conformidades.",
-      "PATCH /api/expedientes/99737/suministradores/99719010 con idpadre null (sube a «UNC31») y después con idpadre 99719009 (la baja); consulta las no conformidades tras cada paso.",
+      "PATCH /api/expedientes/99737/suministradores/99719010 con idpadre null (sube a «UNC31») y después con idpadre 99719009 (la baja); consulta las no conformidades y las empresas del 99737 tras cada paso.",
       "Compara la versión (`xmin`) de las filas de los otros expedientes."
     ],
-    "esperado": "Tras la primera empresa, las filas 99741001 y 99741002 pasan a «UNC30»; tras la segunda, a «UNC30|UNC31» (orden por nemotécnico). Al subir «UNC31» la fila 99741010 pasa a «UNC30|UNC31» y al bajarla vuelve a «UNC30». La fila de control 99741007 («UAT-NC-CONTROL»), la 99741011 (sin `idexpediente`) y el resto conservan valor y `xmin`. Todas las respuestas son 201 o 200.",
+    "esperado": "Tras la primera empresa, las filas 99741001 y 99741002 pasan a «UNC30»; tras la segunda, a «UNC30|UNC31» (orden por nemotécnico). Al subir «UNC31» la fila 99741010 pasa a «UNC30|UNC31» y al bajarla vuelve a «UNC30»; la descripción de «UNC31» pasa a «Adjudicatario» y vuelve a «Subcontratista», y la de «UNC30» no cambia. La fila de control 99741007 («UAT-NC-CONTROL»), la 99741011 (sin `idexpediente`) y el resto conservan valor y `xmin`. Todas las respuestas son 201 o 200.",
     "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:5442-5467 (ActualizarNCsContratistas) · classes/ExpedienteEntidadOperaciones.cls:90-96 y :147-150 · classes/ExpedienteSuministradorServicio.cls:61-73, :119-133 y :256-268 (misma transacción de las empresas) · src/server/juridica-nc.ts · odd/tasks/nc1-juridicaexp.md S1 (SANEAMIENTO, corr. 97fe4cf3)"
   },
   {
@@ -840,7 +840,7 @@
       "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores.",
       "Compara la huella de las no conformidades (valor y `xmin`) y de los vínculos antes y después."
     ],
-    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: está viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
     "ref": "src/server/suministradores.ts (exigirTramitacion) · src/server/identidad/provisional/suplantacion.ts · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
   },
   {
