@@ -444,6 +444,7 @@ test(titulo("FI12"), async ({ page: p, abrir }) => {
   await p.goto(`${url}/condor/solicitudes?q=nemo&soloPendientes=true`);
   await expect(buscador).toBeVisible();
   await expect(boton).toHaveCount(0);
+  await expect(enlace(p, "CDCASUB-2026-0019")).toBeVisible();
   const filas = await resultados(p).getByRole("rowheader").allTextContents();
 
   await enlace(p, "CDCASUB-2026-0019").click();
