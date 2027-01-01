@@ -1,8 +1,8 @@
 /** Texts as stored, without escaping: null if missing, empty if stored empty. */
-type Textos<Campo extends string> = Record<Campo, string | null>;
+export type Textos<Campo extends string> = Record<Campo, string | null>;
 
 /** In PC_SUB, `observacionesRac` are the comments imported from Word, which the Access stores but never shows. */
-type CampoRac = "racCodigo" | "racNombre" | "observacionesRac";
+export type CampoRac = "racCodigo" | "racNombre" | "observacionesRac";
 
 /** Specific data of a PC or PC_SUB, by tab. */
 export type DatosPc = {

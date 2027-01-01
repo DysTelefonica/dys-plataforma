@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import type { DatosSolicitud, Pestana } from "../shared/datos-solicitud.js";
 import { numero } from "../shared/solicitudes.js";
+import { leerDatosCdca } from "./datos-cdca.js";
 import { esTipoPc, leerDatosPc } from "./datos-pc.js";
 import type { Database } from "./db.js";
 import {
@@ -12,9 +13,6 @@ import {
   NO_ENCONTRADA,
 } from "./solicitud.js";
 import { SIN_BD } from "./solicitudes.js";
-
-const SIN_TIPO =
-  "Los datos específicos de este tipo de solicitud todavía no se pueden consultar en la web.";
 
 /** By state, from 1; the rest open General (`WorkflowServicio.cls:2092` at 26be0a2, the same for the four types). */
 const PESTANAS: Pestana[] = [
@@ -28,7 +26,7 @@ const PESTANAS: Pestana[] = [
   "autoridad",
 ];
 
-/** `GET /api/solicitudes/:id/datos`: same access and errors as the summary, and 501 for a type without reader. */
+/** `GET /api/solicitudes/:id/datos`: same access and errors as the summary. */
 export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get<{ Params: { id: string } }>(
     "/api/solicitudes/:id/datos",
@@ -36,17 +34,21 @@ export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Databa
       const id = numero.safeParse(params.id);
       if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       if (!db) return reply.code(503).send({ error: SIN_BD });
-      // Banner of `frmDatosPC.cls:479` and `frmDatosPCSUB.cls:383`.
-      const { rows } = await sql<{ tipo: string; estado: number; rechazoCalidad: string | null }>`
+      // Banner of `frmDatosPC.cls:479`, and the same in the other three forms.
+      const { rows } = await sql<
+        Pick<DatosSolicitud, "tipo" | "rechazoCalidad"> & { estado: number }
+      >`
         SELECT s.tiposolicitud AS tipo, s.idestadointerno AS estado,
           CASE WHEN s.idestadointerno = ${MODIFICACION} AND ${CON_RECHAZO}
             THEN coalesce(s.revisioncalidadcomentarios, '') END AS "rechazoCalidad"
         ${desdeSolicitud(id.data)}`.execute(db);
       if (!rows[0]) return reply.code(404).send({ error: NO_ENCONTRADA });
       const { tipo, estado, rechazoCalidad } = rows[0];
-      if (!esTipoPc(tipo)) return reply.code(501).send({ error: SIN_TIPO });
       const pestanaInicial = PESTANAS[estado - 1] ?? "general";
-      return { pestanaInicial, rechazoCalidad, ...(await leerDatosPc(db, id.data, tipo)) };
+      const datos = esTipoPc(tipo)
+        ? await leerDatosPc(db, id.data, tipo)
+        : await leerDatosCdca(db, id.data, tipo);
+      return { pestanaInicial, rechazoCalidad, ...datos };
     },
   );
 }

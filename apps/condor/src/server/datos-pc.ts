@@ -29,7 +29,7 @@ const TABLAS = {
 };
 
 /** Stored as -1 or 0, and unchecked without stored data. */
-const casilla = (columna: string) => sql`${sql.ref(columna)} IS NOT DISTINCT FROM -1`;
+export const casilla = (columna: string) => sql`${sql.ref(columna)} IS NOT DISTINCT FROM -1`;
 
 export const esTipoPc = (tipo: string): tipo is Tipo => Object.hasOwn(TABLAS, tipo);
 
@@ -43,8 +43,8 @@ const nombres = (condicion: RawBuilder<unknown>) => sql`(SELECT
   FROM expedientes_legacy.tbexpedientessuministradores es
   JOIN expedientes_legacy.tbsuministradores su ON su.idsuministrador = es.idsuministrador
   WHERE es.idexpediente = e.idexpediente AND btrim(su.nombre) <> '' AND ${condicion})`;
-const PRINCIPALES = nombres(sql`lower(es.contratistaprincipal) = 'sí'`);
-const SUBCONTRATISTAS = nombres(sql`lower(es.subcontratista) = 'sí'
+export const PRINCIPALES = nombres(sql`lower(es.contratistaprincipal) = 'sí'`);
+export const SUBCONTRATISTAS = nombres(sql`lower(es.subcontratista) = 'sí'
   AND lower(es.contratistaprincipal) IS DISTINCT FROM 'sí'`);
 
 /** `DatosPCServicio.cls:1016` and `DatosPCSUBServicio.cls:80` at 26be0a2: a PC only gets its two references. */
