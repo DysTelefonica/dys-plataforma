@@ -1093,8 +1093,8 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     id = extraerIdDeUrl(p.url(), 18);
     await expect(faltan.getByRole("listitem")).toHaveText([
       `${largo}: El archivo está vacío.`,
-      /^uno\.pdf: .*no se sabe si el archivo ha llegado/,
-      /^dos\.pdf: .*no se sabe si el archivo ha llegado/,
+      /^uno\.pdf: .*no se sabe si el archivo se ha guardado/,
+      /^dos\.pdf: .*no se sabe si el archivo se ha guardado/,
     ]);
     expect(envios).toEqual(["registro", "uno.pdf", "dos.pdf"]);
     // Once the record can be read, the one that did arrive is no longer missing.
@@ -1146,7 +1146,7 @@ testConBase(titulo("ES10"), async ({ page: p, abrir }) => {
     copiaId = extraerIdDeUrl(p.url(), 18);
     expect(copiaId).not.toBe(id);
     await expect(faltan.getByRole("listitem")).toHaveText([
-      /^pasarela\.pdf: .*no se sabe si el archivo ha llegado/,
+      /^pasarela\.pdf: .*no se sabe si el archivo se ha guardado/,
       `${FALLA}: Almacén no disponible de prueba.`,
       "cuatro.pdf: Inicie sesión en la Lanzadera.",
     ]);

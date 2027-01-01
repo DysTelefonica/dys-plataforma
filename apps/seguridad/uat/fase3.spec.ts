@@ -1011,7 +1011,7 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     retenido = false;
     await expect(filas).toHaveText([
       /^uno\.pdf.*Subido$/,
-      /^dos\.pdf.*No se ha subidoOcupado de prueba\.$/,
+      /^dos\.pdf.*No consta como subidoOcupado de prueba\.$/,
       /^tres\.pdf.*Subido$/,
     ]);
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
@@ -1104,4 +1104,33 @@ testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
     for (const peticion of abiertas) peticion.destroy();
     await limpiarDependenciasYRegistroApi(p, url, 18, id);
   }
+});
+
+testConBase(titulo("FA09"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({});
+  await p.clock.install();
+  await p.goto(`${puerta.url}/seguridad/registros/18/1`);
+  await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+  const modal = dialogoSubirAdjunto(p);
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: "prueba-sin-respuesta.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("contenido"),
+  });
+  const subir = modal.getByRole("button", { name: "Subir adjunto", exact: true });
+  puerta.apiCaida = true;
+  await subir.click();
+  await expect(modal.locator(".archivo-seleccionado .campo-error")).toHaveText(
+    "No se ha recibido respuesta del servidor y no se sabe si el archivo se ha guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo.",
+  );
+  await captura(p, "FA09", "-sin-respuesta");
+  await p.route("**/adjuntos", async (ruta) => {
+    await p.clock.fastForward("05:00");
+    await ruta.continue();
+  });
+  await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+  await expect(modal.locator(".archivo-seleccionado .campo-error")).toHaveText(
+    "La subida ha tardado demasiado y el servidor no ha confirmado que el archivo se haya guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.",
+  );
+  await captura(p, "FA09", "-tarde");
 });

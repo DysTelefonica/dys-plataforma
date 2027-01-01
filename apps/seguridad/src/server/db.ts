@@ -15,6 +15,12 @@ export type Database = {
   };
 };
 
+/** How long a write waits for each lock before giving up. */
+export const ESPERA_MAXIMA = "3s";
+/** Lock wait that ran out, and deadlock: the transaction is rolled back and can be tried again. */
+export const sinBloqueo = (error: unknown): boolean =>
+  ["55P03", "40P01"].includes((error as { code?: string } | null)?.code ?? "");
+
 /** The server uses `Database`; migrations that create schemas and tables use `unknown`. */
 export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLogger): Kysely<T> {
   const pool = new pg.Pool({ connectionString: databaseUrl });
