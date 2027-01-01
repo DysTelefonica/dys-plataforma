@@ -29,7 +29,7 @@ import {
  */
 const MENSAJE_PEDIDO =
   "Si hay una cuenta activa con ese correo, recibirá un mensaje con un enlace para elegir una contraseña nueva. Si no le llega en unos minutos, pídalo a quien administra la Lanzadera.";
-const ASUNTO = "Enlace para elegir su contraseña de la Lanzadera";
+const ASUNTO = "Enlace para elegir su contraseña de la Lanzadera web";
 
 const gente = {} as Record<
   "pide" | "abre" | "comparada" | "desactivada" | "enviada" | "estrecha" | "limite" | "apagada",

@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { ApiError, fetchOpciones, iniciarSesion, pedirEnlaceDeAcceso } from "./api";
+import { CONTRASENA_CADUCADA } from "../shared/auth";
+import {
+  ApiError,
+  cambiarCaducada,
+  fetchOpciones,
+  iniciarSesion,
+  pedirEnlaceDeAcceso,
+} from "./api";
+import { useContrasenaNueva } from "./CambiarContrasena";
 import { Icon } from "./Icon";
 import { rutaDeVuelta } from "./volver";
 
@@ -8,6 +16,16 @@ function mensaje(error: unknown): string {
   if (error instanceof ApiError && error.status === 401) return error.message;
   return "No se ha podido iniciar sesión. Inténtelo de nuevo.";
 }
+
+const YA_NO_VALE =
+  "La contraseña anterior ya no vale: puede que la haya cambiado en otra ventana. Inicie sesión con la que tenga ahora.";
+const SIN_SABER =
+  "No sabemos si la contraseña ha cambiado. Pruebe a entrar con la nueva y, si no funciona, con la anterior.";
+
+/** ¿Ha acertado la contraseña y no entra solo porque ha caducado? */
+const haCaducado = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.cuerpo as { codigo?: string } | null)?.codigo === CONTRASENA_CADUCADA.codigo;
 
 type PropsAcceso = {
   titulo: string;
@@ -17,23 +35,142 @@ type PropsAcceso = {
   alEntrar: () => Promise<unknown> | undefined;
   /** Solo en la página de entrada y solo si la función está activada: abre «He olvidado mi contraseña». */
   alOlvidar?: () => void;
+  /** Qué hacer si no se recuerda la contraseña y no está esa función. */
+  sinOlvido?: string;
 };
 
-/** El formulario de acceso, para la página de entrada y para volver a entrar cuando la sesión caduca. */
-export function FormularioAcceso({
+/**
+ * El acceso, para la página de entrada y para volver a entrar cuando la sesión caduca. Con la contraseña caducada pasa a
+ * pedir otra. La que se acaba de escribir solo está en este estado: al volver o al entrar, se olvida.
+ */
+export function FormularioAcceso(props: PropsAcceso) {
+  const [caducada, setCaducada] = useState<{ email: string; actual: string } | null>(null);
+  const [vuelta, setVuelta] = useState<{ email: string; motivo?: string }>();
+  if (caducada) {
+    return (
+      <FormularioCaducada
+        {...caducada}
+        alEntrar={props.alEntrar}
+        alVolver={(motivo) => {
+          setVuelta({ email: caducada.email, motivo });
+          setCaducada(null);
+        }}
+      />
+    );
+  }
+  return (
+    <FormularioEntrada
+      {...props}
+      emailInicial={vuelta?.email ?? props.emailInicial}
+      motivo={vuelta?.motivo}
+      alCaducar={(email, actual) => setCaducada({ email, actual })}
+    />
+  );
+}
+
+/** Elegir otra contraseña en lugar de la caducada. Siempre se puede volver, salvo mientras se envía. */
+function FormularioCaducada({
+  email,
+  actual,
+  alEntrar,
+  alVolver,
+}: {
+  email: string;
+  actual: string;
+  alEntrar: PropsAcceso["alEntrar"];
+  alVolver: (motivo?: string) => void;
+}) {
+  const id = useId();
+  const formulario = useRef<HTMLFormElement>(null);
+  const eleccion = useContrasenaNueva(actual);
+  const cambiar = useMutation({
+    mutationFn: () => cambiarCaducada(email, actual, eleccion.nueva),
+    // Sin esto, la contraseña seguiría unos minutos en la memoria de las peticiones.
+    gcTime: 0,
+    onSuccess: alEntrar,
+    onError: (error) => {
+      if (!(error instanceof ApiError)) return alVolver(SIN_SABER);
+      if (error.status === 401) alVolver(YA_NO_VALE);
+      else if (error.status === 409) alVolver(error.message);
+      else if (error.status === 400) eleccion.rechazar(error.message, formulario.current);
+    },
+  });
+  useEffect(() => {
+    formulario.current?.querySelector<HTMLElement>("input:not([readonly])")?.focus();
+  }, []);
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (eleccion.revisar(formulario.current)) cambiar.mutate();
+  }
+
+  return (
+    <form className="card login-card" onSubmit={enviar} noValidate ref={formulario}>
+      <Marca />
+      <h1>Elija una contraseña nueva</h1>
+      <p role="alert">{CONTRASENA_CADUCADA.error}</p>
+      <div className="fld">
+        <label htmlFor={id}>Correo electrónico</label>
+        <input id={id} name="email" type="email" autoComplete="username" readOnly value={email} />
+      </div>
+      {eleccion.campos}
+      <p className="hint">La contraseña de la Lanzadera de Access no cambia.</p>
+      {cambiar.isError && !(cambiar.error instanceof ApiError && cambiar.error.status === 400) && (
+        <p className="err" role="alert">
+          {cambiar.error.message}
+        </p>
+      )}
+      <button
+        className="btn pri"
+        type="submit"
+        disabled={cambiar.isPending}
+        aria-busy={cambiar.isPending}
+      >
+        {cambiar.isPending ? "Guardando…" : "Guardar y entrar"}
+      </button>
+      <button className="btn" type="button" disabled={cambiar.isPending} onClick={() => alVolver()}>
+        Volver a iniciar sesión
+      </button>
+    </form>
+  );
+}
+
+const Marca = () => (
+  <div className="brand login-brand">
+    <span className="logo">
+      <Icon nombre="grid" />
+    </span>
+    <span>
+      Lanzadera<small>· Defensa y Seguridad</small>
+    </span>
+  </div>
+);
+
+function FormularioEntrada({
   titulo,
   aviso,
   emailInicial = "",
+  motivo,
   alEntrar,
+  alCaducar,
   alOlvidar,
-}: PropsAcceso) {
+  sinOlvido,
+}: PropsAcceso & {
+  /** Por qué se ha vuelto aquí sin cambiar la contraseña caducada. */
+  motivo?: string;
+  alCaducar: (email: string, actual: string) => void;
+}) {
   const id = useId();
   const formulario = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
   const entrar = useMutation({
     mutationFn: () => iniciarSesion(email, password),
+    gcTime: 0,
     onSuccess: alEntrar,
+    onError: (error) => {
+      if (haCaducado(error)) alCaducar(email, password);
+    },
   });
 
   // Se empieza por lo que falta: la contraseña si el correo ya está escrito, y si no, el correo.
@@ -53,14 +190,7 @@ export function FormularioAcceso({
 
   return (
     <form className="card login-card" onSubmit={enviar} ref={formulario}>
-      <div className="brand login-brand">
-        <span className="logo">
-          <Icon nombre="grid" />
-        </span>
-        <span>
-          Lanzadera<small>· Defensa y Seguridad</small>
-        </span>
-      </div>
+      <Marca />
       <h1>{titulo}</h1>
       {aviso && <p>{aviso}</p>}
       <div className="fld">
@@ -87,6 +217,11 @@ export function FormularioAcceso({
           onChange={(e) => setPassword(e.target.value)}
         />
       </div>
+      {motivo && entrar.isIdle && (
+        <p className="err" role="alert">
+          {motivo}
+        </p>
+      )}
       {entrar.isError && (
         <p className="err" role="alert">
           {mensaje(entrar.error)}
@@ -100,8 +235,10 @@ export function FormularioAcceso({
           He olvidado mi contraseña
         </button>
       )}
+      {sinOlvido && <p className="hint">{sinOlvido}</p>}
       <p className="hint">
-        Acceso provisional hasta que esté disponible la autenticación definitiva.
+        Use su contraseña de la Lanzadera web, no la de la Lanzadera de Access. Acceso provisional
+        hasta que esté disponible la autenticación definitiva.
       </p>
     </form>
   );
@@ -138,14 +275,7 @@ export function FormularioOlvido({ alVolver }: { alVolver: () => void }) {
 
   return (
     <form className="card login-card" onSubmit={enviar}>
-      <div className="brand login-brand">
-        <span className="logo">
-          <Icon nombre="grid" />
-        </span>
-        <span>
-          Lanzadera<small>· Defensa y Seguridad</small>
-        </span>
-      </div>
+      <Marca />
       <h1>He olvidado mi contraseña</h1>
       {pedir.isSuccess ? (
         <p className="note" role="status" tabIndex={-1} ref={mensaje}>
@@ -155,8 +285,8 @@ export function FormularioOlvido({ alVolver }: { alVolver: () => void }) {
       ) : (
         <>
           <p className="hint">
-            Escriba su correo electrónico y le enviaremos un enlace para elegir una contraseña
-            nueva.
+            Escriba su correo electrónico y le enviaremos un enlace para elegir una contraseña nueva
+            de la Lanzadera web.
           </p>
           <div className="fld">
             <label htmlFor={`${id}-email`}>Correo electrónico</label>
@@ -205,6 +335,11 @@ export function Login() {
         <FormularioAcceso
           titulo="Iniciar sesión"
           alOlvidar={conOlvido ? () => setOlvidada(true) : undefined}
+          sinOlvido={
+            opciones.data?.enlacePorCorreo === false
+              ? "Si no recuerda su contraseña, pida a quien administra la Lanzadera un enlace para elegir otra."
+              : undefined
+          }
           alEntrar={() => {
             const vuelta = rutaDeVuelta(window.location.search);
             if (vuelta) window.location.assign(vuelta);

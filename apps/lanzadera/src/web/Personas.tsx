@@ -36,6 +36,7 @@ import {
   registrarPersona,
 } from "./api";
 import { anuncioDeResultados, filtrarPorNombre } from "./buscar";
+import { CambiarContrasena } from "./CambiarContrasena";
 import { DatosFicha } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
 import {
@@ -224,7 +225,7 @@ function DialogoRegistrar({
     <Dialogo
       icono="users"
       titulo="Registrar a una persona"
-      descripcion="La persona entrará por primera vez con un enlace de un solo uso y elegirá ella misma su contraseña."
+      descripcion="La persona entrará por primera vez con un enlace de un solo uso y elegirá ella misma su contraseña de la Lanzadera web."
       onCerrar={onCerrar}
     >
       <form onSubmit={enviar}>
@@ -392,7 +393,7 @@ function DialogoEnlace({
     <Dialogo
       icono="lock"
       titulo={`Enlace de acceso para ${persona.nombre}`}
-      descripcion="Un enlace de un solo uso, válido 24 horas, para que la persona elija su contraseña."
+      descripcion="Un enlace de un solo uso, válido 24 horas, para que la persona elija su contraseña de la Lanzadera web."
       onCerrar={onCerrar}
     >
       <div className="db">
@@ -1231,6 +1232,7 @@ function DialogoFicha({
     gcTime: 0,
   });
   const [modificando, setModificando] = useState(false);
+  const [cambiando, setCambiando] = useState(false);
   const [guardada, setGuardada] = useState(false);
   return (
     <Dialogo
@@ -1255,12 +1257,18 @@ function DialogoFicha({
         <button className="btn" type="button" onClick={onCerrar}>
           Cerrar
         </button>
+        {esPropia && (
+          <button className="btn" type="button" onClick={() => setCambiando(true)}>
+            Cambiar contraseña
+          </button>
+        )}
         {ficha.data && (
           <button className="btn pri" type="button" onClick={() => setModificando(true)}>
             Modificar
           </button>
         )}
       </div>
+      {cambiando && <CambiarContrasena onCerrar={() => setCambiando(false)} />}
       {modificando && (
         <DialogoModificar
           persona={persona}

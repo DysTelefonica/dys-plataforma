@@ -23,13 +23,13 @@ const ESPERA_MAXIMA = "5s";
 export const acotarEsperaDeBloqueos = (trx: Transaction<Database>) =>
   sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
 
-export const ASUNTO_ENLACE = "Enlace para elegir su contraseña de la Lanzadera";
+export const ASUNTO_ENLACE = "Enlace para elegir su contraseña de la Lanzadera web";
 
 function cuerpoDelCorreo(nombre: string, enlace: string): string {
   return [
     `Estimado/a ${nombre || "usuario/a"}:`,
     "",
-    "Se ha pedido un enlace para elegir una contraseña nueva en la Lanzadera de Defensa y Seguridad.",
+    "Se ha pedido un enlace para elegir una contraseña nueva en la Lanzadera web de Defensa y Seguridad.",
     "",
     "Para elegirla, abra el siguiente enlace:",
     "",

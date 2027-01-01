@@ -315,18 +315,25 @@ const DE_LA_PUERTA = [502, 503, 504];
 export class ResultadoDesconocido extends Error {}
 
 /** Un `ApiError` dice que no ha cambiado y por qué; un `ResultadoDesconocido`, que no se sabe. */
-export async function cambiarContrasena(actual: string, nueva: string): Promise<void> {
+async function enviarCambio(url: string, cuerpo: object): Promise<void> {
   if (!navigator.onLine) {
     throw new ApiError(0, "No hay conexión. La contraseña no ha cambiado.");
   }
   try {
     const plazo = AbortSignal.timeout(PLAZO_CONTRASENA_MS);
-    await enviarJson("/api/contrasena", { actual, nueva }, plazo);
+    await enviarJson(url, cuerpo, plazo);
   } catch (error) {
     if (error instanceof ApiError && !DE_LA_PUERTA.includes(error.status)) throw error;
     throw new ResultadoDesconocido();
   }
 }
+
+export const cambiarContrasena = (actual: string, nueva: string) =>
+  enviarCambio("/api/contrasena", { actual, nueva });
+
+/** Sin sesión: elige otra en lugar de la caducada y, si vale, deja la sesión abierta. */
+export const cambiarCaducada = (email: string, actual: string, nueva: string) =>
+  enviarCambio("/api/auth/contrasena-caducada", { email, actual, nueva });
 
 /** Quien usa el enlace no tiene sesión: el servidor responde 204 o el motivo del rechazo. */
 export async function usarEnlaceAcceso(token: string, password: string): Promise<void> {

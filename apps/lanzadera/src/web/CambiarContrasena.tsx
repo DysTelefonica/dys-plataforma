@@ -1,5 +1,6 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { CONTRASENA_MAX, CONTRASENA_MIN } from "../shared/personas";
 import { cambiarContrasena, ResultadoDesconocido } from "./api";
 import { Dialogo } from "./Dialogo";
@@ -35,7 +36,7 @@ function Campo({
         onChange={(e) => onCambio(e.target.value)}
       />
       {error && (
-        <p className="err" id={`${id}-error`}>
+        <p className="err" id={`${id}-error`} role="alert">
           {error}
         </p>
       )}
@@ -43,15 +44,80 @@ function Campo({
   );
 }
 
-/** Cada persona cambia su contraseña. Esta sesión sigue abierta; el servidor cierra las demás. */
-export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
-  const [actual, setActual] = useState("");
+/**
+ * La contraseña nueva y su repetición, con sus reglas: las comparten cambiarla desde dentro y elegir otra al entrar con
+ * la caducada. `revisar` señala lo que falla, lleva el foco al primer campo con error y dice si se puede enviar.
+ */
+export function useContrasenaNueva(actual: string) {
   const [nueva, setNueva] = useState("");
   const [repetida, setRepetida] = useState("");
   const [intentado, setIntentado] = useState(false);
+  const [rechazo, setRechazo] = useState<string>();
+  const errorNueva =
+    nueva.trim().length === 0 || nueva.length < CONTRASENA_MIN
+      ? `La contraseña debe tener entre ${CONTRASENA_MIN} y ${CONTRASENA_MAX} caracteres.`
+      : nueva === actual && "La contraseña nueva debe ser distinta de la actual.";
+  const errorRepetida = nueva !== repetida && "Las dos contraseñas no coinciden.";
+  const enfocarError = (formulario: HTMLFormElement | null) =>
+    formulario?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+
+  return {
+    nueva,
+    intentado,
+    revisar(formulario: HTMLFormElement | null): boolean {
+      flushSync(() => {
+        setRechazo(undefined);
+        setIntentado(true);
+      });
+      enfocarError(formulario);
+      return !errorNueva && !errorRepetida;
+    },
+    /** El servidor no admite la nueva: su mensaje sale en el campo. */
+    rechazar(mensaje: string, formulario: HTMLFormElement | null) {
+      flushSync(() => setRechazo(mensaje));
+      enfocarError(formulario);
+    },
+    campos: (
+      <>
+        <Campo
+          etiqueta="Contraseña nueva"
+          nueva
+          valor={nueva}
+          error={(intentado && errorNueva) || rechazo}
+          onCambio={(valor) => {
+            setRechazo(undefined);
+            setNueva(valor);
+          }}
+        />
+        <Campo
+          etiqueta="Repita la contraseña nueva"
+          nueva
+          valor={repetida}
+          error={intentado && errorRepetida}
+          onCambio={setRepetida}
+        />
+        <p className="hint">
+          Entre {CONTRASENA_MIN} y {CONTRASENA_MAX} caracteres. Evite palabras comunes, secuencias,
+          repeticiones, su correo y el nombre de la aplicación.
+        </p>
+      </>
+    ),
+  };
+}
+
+/** Cada persona cambia su contraseña. Esta sesión sigue abierta; el servidor cierra las demás. */
+export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
+  const [actual, setActual] = useState("");
+  const eleccion = useContrasenaNueva(actual);
   const formulario = useRef<HTMLFormElement>(null);
+  const queryClient = useQueryClient();
   const cambiar = useMutation({
-    mutationFn: () => cambiarContrasena(actual, nueva),
+    mutationFn: () => cambiarContrasena(actual, eleccion.nueva),
+    // Los días que le quedan han cambiado en «Mi perfil» y en su ficha.
+    onSuccess: () => {
+      for (const clave of ["perfil", "ficha"])
+        void queryClient.invalidateQueries({ queryKey: [clave] });
+    },
   });
   const sinSaber = cambiar.error instanceof ResultadoDesconocido;
 
@@ -63,19 +129,9 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
     if (dialogo && !dialogo.open) dialogo.showModal();
   }
 
-  const errores = {
-    actual: !actual && "Escriba su contraseña actual.",
-    nueva:
-      nueva.trim().length === 0 || nueva.length < CONTRASENA_MIN
-        ? `La contraseña debe tener entre ${CONTRASENA_MIN} y ${CONTRASENA_MAX} caracteres.`
-        : nueva === actual && "La contraseña nueva debe ser distinta de la actual.",
-    repetida: nueva !== repetida && "Las dos contraseñas no coinciden.",
-  };
-
   function enviar(e: FormEvent) {
     e.preventDefault();
-    setIntentado(true);
-    if (!errores.actual && !errores.nueva && !errores.repetida) cambiar.mutate();
+    if (eleccion.revisar(formulario.current) && actual) cambiar.mutate();
   }
 
   return (
@@ -98,6 +154,8 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
                 <div>
                   <b>Contraseña cambiada</b>
                   <br />
+                  Es la de la Lanzadera web. La de la Lanzadera de Access no cambia.
+                  <br />
                   Sigue dentro en esta ventana. Si tenía la sesión abierta en otro sitio, se ha
                   cerrado.
                 </div>
@@ -116,27 +174,10 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
             <Campo
               etiqueta="Contraseña actual"
               valor={actual}
-              error={intentado && errores.actual}
+              error={eleccion.intentado && !actual && "Escriba su contraseña actual."}
               onCambio={setActual}
             />
-            <Campo
-              etiqueta="Contraseña nueva"
-              nueva
-              valor={nueva}
-              error={intentado && errores.nueva}
-              onCambio={setNueva}
-            />
-            <Campo
-              etiqueta="Repita la contraseña nueva"
-              nueva
-              valor={repetida}
-              error={intentado && errores.repetida}
-              onCambio={setRepetida}
-            />
-            <p className="hint">
-              Entre {CONTRASENA_MIN} y {CONTRASENA_MAX} caracteres. Evite palabras comunes,
-              secuencias, repeticiones, su correo y el nombre de la aplicación.
-            </p>
+            {eleccion.campos}
             {cambiar.isError && (
               <p className="err" role="alert">
                 {cambiar.error.message}

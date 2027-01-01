@@ -384,7 +384,7 @@ function ConfirmarContrasena({
     <Dialogo
       icono="lock"
       titulo="Confirme que es usted"
-      descripcion="Escriba su contraseña para crear el token."
+      descripcion="Escriba su contraseña de la Lanzadera web para crear el token."
       onCerrar={onCerrar}
     >
       <form onSubmit={enviar} noValidate>

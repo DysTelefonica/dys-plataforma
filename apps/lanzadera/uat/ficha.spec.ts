@@ -50,9 +50,9 @@ const menu = (p: Page) => p.getByRole("navigation", { name: "Lanzadera" });
 const enlacePerfil = (p: Page) => p.getByRole("banner").getByRole("link", { name: "Mi perfil" });
 const sobra = (p: Page) =>
   p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** Lo que solo existe en Access: la ficha de la Lanzadera no lo muestra. «Contraseña: nunca caduca» vale para las dos. */
+/** Lo que solo existe en Access: la ficha de la Lanzadera no lo muestra. «Contraseña: nunca caduca» vale para las dos, y «Cambiar contraseña» es la de la web. */
 const MECANICAS_DE_ACCESS =
-  /contraseña(?!: nunca caduca)|(?<!contraseña: nunca )caduca|imborrable|mantener la lanzadera abierta/i;
+  /(?<!cambiar )contraseña(?!: nunca caduca)|(?<!contraseña: nunca )caduca|imborrable|mantener la lanzadera abierta/i;
 
 caso("UAT-12", async ({ browser }) => {
   const pagina = await entrar(browser, "ADMIN", "/admin/personas");

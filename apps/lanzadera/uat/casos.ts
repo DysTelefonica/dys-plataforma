@@ -628,10 +628,40 @@ export const CASOS: readonly Caso[] = [
       "DADA una administradora global con los datos de una persona cambiados en el formulario, CUANDO pulsa «Guardar» sin conexión, ENTONCES el formulario dice que no se ha podido guardar y conserva lo escrito; al volver la conexión no se envía nada hasta que pulsa «Guardar» de nuevo.",
   },
   {
+    id: "UAT-110",
+    titulo: "Con la contraseña caducada, elegir otra y entrar",
+    criterio:
+      "DADA una persona con la contraseña caducada, CUANDO la escribe y pulsa «Entrar», ENTONCES la pantalla le pide otra, con su correo a la vista, sin pedirle otra vez la anterior y con el foco en el primer campo; al guardarla entra en la página a la que iba, y la contraseña no queda en la dirección ni en el navegador; lo mismo cuando la sesión caduca con la página abierta; y si está exenta, entra sin cambiarla.",
+  },
+  {
+    id: "UAT-111",
+    titulo: "Lo que puede fallar al elegir otra contraseña",
+    criterio:
+      "DADA la pantalla que pide otra contraseña, CUANDO la nueva es corta, no coincide con su repetición, es la misma o es fácil de adivinar, ENTONCES el error sale en su campo, con el foco en él; sin conexión, con el límite de intentos agotado o con un error del servidor lo dice y se puede seguir, y al volver la red no se envía nada; y si ya no ha caducado, si la anterior ya no vale o si no se sabe qué ha pasado, vuelve al inicio de sesión con el motivo, el correo escrito y la contraseña vacía.",
+  },
+  {
+    id: "UAT-112",
+    titulo: "Con la contraseña caducada y sin recordarla",
+    criterio:
+      "DADA una persona con la contraseña caducada que no la recuerda, CUANDO abre el inicio de sesión, ENTONCES ve «He olvidado mi contraseña» si la instalación envía enlaces por correo y, si no, a quién pedir uno; y con un enlace elige otra y entra.",
+  },
+  {
+    id: "UAT-113",
+    titulo: "Volver sin cambiar la contraseña caducada",
+    criterio:
+      "DADA la pantalla que pide otra contraseña con algo escrito, CUANDO se pulsa «Volver a iniciar sesión» o se recarga, ENTONCES no se envía nada, el inicio de sesión sale con la contraseña vacía y lo escrito se ha olvidado.",
+  },
+  {
+    id: "UAT-114",
+    titulo: "Cambiar la contraseña desde «Mi perfil» y desde la ficha propia",
+    criterio:
+      "DADA una persona en «Mi perfil», o una administradora global en su propia ficha, CUANDO pulsa «Cambiar contraseña», ENTONCES se abre el mismo diálogo que desde la cabecera, y al cambiarla dice que la de la Lanzadera de Access no cambia; en la ficha de otra persona y al ver como otra persona el botón no sale.",
+  },
+  {
     id: "UAT-109",
     titulo: "Cuántos días le quedan a la contraseña de la web",
     criterio:
-      "DADA una instalación con CONTRASENA_CADUCA_DIAS=90, CUANDO se abren la ficha de una persona y su «Mi perfil», ENTONCES las dos dicen los días que faltan, que caduca hoy el último día, cuántos hace que caducó o que nunca caduca si está exenta, de usted en «Mi perfil» y de «esta persona» en la ficha, y la sesión que ya tenía abierta no se corta al caducar, pero al iniciar otra se le dice que ha caducado; en una instalación sin plazo no se dice nada; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+      "DADA una instalación con CONTRASENA_CADUCA_DIAS=90, CUANDO se abren la ficha de una persona y su «Mi perfil», ENTONCES las dos dicen los días que faltan, que caduca hoy el último día, cuántos hace que caducó o que nunca caduca si está exenta, de usted en «Mi perfil» y de «esta persona» en la ficha, y la sesión que ya tenía abierta no se corta al caducar; en una instalación sin plazo no se dice nada; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
   },
   {
     id: "UAT-108",

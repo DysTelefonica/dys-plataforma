@@ -305,6 +305,14 @@ describe("POST /api/auth/contrasena-caducada", () => {
     await login(app, LUCIA);
     await cambiar({ actual: "no-es-esta-1", nueva });
     expect((await cambiar({ nueva })).statusCode).toBe(204);
+    const avisos = lineas.map((l) => JSON.parse(l)).filter((l) => l.event.action === "app.log");
+    expect(avisos).toMatchObject([
+      {
+        log: { level: "INFO" },
+        message: "sign-in stopped: the web password has expired",
+        details: { usuarioId: id },
+      },
+    ]);
     const texto = lineas.join("");
     expect(texto).toContain("/api/auth/contrasena-caducada");
     for (const dato of ["no-es-esta-1", nueva, contrasenaDe(LUCIA), LUCIA])

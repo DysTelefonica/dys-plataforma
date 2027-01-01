@@ -641,7 +641,9 @@ describe("S3 · usar el enlace", () => {
       db.selectFrom("avisos_usuario").selectAll().where("usuario_id", "=", lucia).execute(),
     );
     expect(avisos.at(-1)).toMatchObject({ leido: false, momento: ahora });
-    expect(avisos.at(-1)?.texto).toContain("Se ha fijado su contraseña con un enlace de acceso");
+    expect(avisos.at(-1)?.texto).toContain(
+      "Se ha fijado su contraseña de la Lanzadera web con un enlace de acceso",
+    );
     const texto = JSON.stringify(filas);
     for (const secreto of [LUCIA, token, sha(token), password, cuenta?.password_hash ?? "?"]) {
       expect(texto).not.toContain(secreto);

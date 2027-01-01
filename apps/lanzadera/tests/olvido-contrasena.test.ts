@@ -116,7 +116,7 @@ describe("S1, S12, S14 · el correo y el enlace", () => {
       // La instalación tiene copia oculta, pero este correo no la lleva: quien lea el enlace puede usarlo.
       destinatariosconcopiaoculta: null,
       cuerpohtml: 0,
-      asunto: "Enlace para elegir su contraseña de la Lanzadera",
+      asunto: "Enlace para elegir su contraseña de la Lanzadera web",
     });
     const token = tokenDe(fila?.cuerpo ?? null);
 
@@ -718,7 +718,7 @@ describe("S13 · usar el enlace del correo hace lo de siempre", () => {
     ).toEqual({ fallos_login: 0, bloqueado_hasta: null });
     const avisos = await conBd((db) => db.selectFrom("avisos_usuario").select("texto").execute());
     expect(avisos.map((x) => x.texto)).toEqual([
-      "Se ha fijado su contraseña con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
+      "Se ha fijado su contraseña de la Lanzadera web con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
     ]);
     expect(await legacy()).toEqual(antesLegacy);
     expect((await login(a, LUCIA, clave)).statusCode).toBe(204);

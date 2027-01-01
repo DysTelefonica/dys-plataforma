@@ -79,7 +79,8 @@ export function Acceso() {
         </div>
         <h1>Elija su contraseña</h1>
         <p className="hint">
-          Este enlace solo sirve una vez. La contraseña lleva entre {CONTRASENA_MIN} y{" "}
+          Este enlace solo sirve una vez y es para la contraseña de la Lanzadera web: la de la
+          Lanzadera de Access no cambia. La contraseña lleva entre {CONTRASENA_MIN} y{" "}
           {CONTRASENA_MAX} caracteres. Evite palabras comunes, secuencias, repeticiones, su correo y
           el nombre de la aplicación.
         </p>

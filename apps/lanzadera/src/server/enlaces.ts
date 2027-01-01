@@ -170,7 +170,7 @@ export async function usarEnlace(
           usuario_id: enlace.usuario_id,
           momento: ahora,
           texto:
-            "Se ha fijado su contraseña con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
+            "Se ha fijado su contraseña de la Lanzadera web con un enlace de acceso. Si no ha sido usted, avise a su administrador.",
         })
         .execute();
       return enlace.usuario_id;

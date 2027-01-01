@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import type { Me } from "../shared/auth";
 import { ApiError, fetchPerfil } from "./api";
+import { CambiarContrasena } from "./CambiarContrasena";
 import { DatosFicha } from "./DatosFicha";
 import { permisosLegibles } from "./ficha";
 import { Icon } from "./Icon";
@@ -13,6 +15,7 @@ export function Perfil({ me }: { me: Me }) {
     queryFn: fetchPerfil,
     gcTime: 0,
   });
+  const [cambiando, setCambiando] = useState(false);
 
   return (
     <>
@@ -25,7 +28,15 @@ export function Perfil({ me }: { me: Me }) {
             editar.
           </p>
         </div>
+        {/* Viendo o actuando como otra persona no se cambia ninguna contraseña. */}
+        {!me.suplantacion && (
+          <button className="btn" type="button" onClick={() => setCambiando(true)}>
+            <Icon nombre="lock" />
+            Cambiar contraseña
+          </button>
+        )}
       </div>
+      {cambiando && <CambiarContrasena onCerrar={() => setCambiando(false)} />}
       {perfil.isPending && <p className="hint">Cargando…</p>}
       {perfil.isError && (
         <p className="degbox" role="alert">

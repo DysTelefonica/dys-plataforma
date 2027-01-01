@@ -327,7 +327,14 @@ export function registrarAuth(
 
     if (resultado.tipo === "incorrecto") return rechazarAcceso(request, reply, resultado);
     limite.devolver(request.ip);
-    if (resultado.caducada) return reply.code(401).send(CONTRASENA_CADUCADA);
+    if (resultado.caducada) {
+      // Nunca el correo: solo el id de la cuenta.
+      request.log.info(
+        { usuarioId: resultado.usuario.id },
+        "sign-in stopped: the web password has expired",
+      );
+      return reply.code(401).send(CONTRASENA_CADUCADA);
+    }
     await iniciarSesion(
       db,
       request,
