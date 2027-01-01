@@ -1,4 +1,4 @@
-import type { FichaPersona } from "../shared/personas";
+import type { FichaConCuenta } from "../shared/personas";
 import { filasDeFicha } from "./ficha";
 
 /** Pares «dato, valor», uno por línea, de solo lectura. */
@@ -16,6 +16,6 @@ export function ListaDeDatos({ filas }: { filas: { etiqueta: string; valor: stri
 }
 
 /** Los datos de una persona, de solo lectura: un par «dato, valor» por línea. */
-export function DatosFicha({ ficha }: { ficha: FichaPersona }) {
-  return <ListaDeDatos filas={filasDeFicha(ficha)} />;
+export function DatosFicha({ ficha, propia }: { ficha: FichaConCuenta; propia?: boolean }) {
+  return <ListaDeDatos filas={filasDeFicha(ficha, propia)} />;
 }

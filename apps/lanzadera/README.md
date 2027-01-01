@@ -105,6 +105,10 @@ El enlace por correo está apagado salvo que se encienda con `ENLACE_POR_CORREO=
 
 El rol de la aplicación necesita los permisos sobre la cola que da `config/permisos-rol.sql`. Sin ellos, la cuenta se bloquea igual y el fallo queda en el registro.
 
+## Caducidad de la contraseña
+
+`CONTRASENA_CADUCA_DIAS`: cuántos días vale la contraseña de la web desde la última vez que se fijó (en las cuentas que ya existían, desde la migración `0015`), en días naturales de Madrid; el último todavía vale. Vacía o sin definir, no caduca. Admite de 30 a 365: cualquier otro valor impide arrancar. Se aplica al reiniciar y al arrancar el registro dice el plazo (`contrasena.plazo`, INFO). Con ella, la ficha y «Mi perfil» enseñan los días que faltan, salvo a quien no está activado; por ahora no impide entrar. No afecta a la contraseña de Access ni a quien tiene marcada «Contraseña: nunca caduca».
+
 ## Registro de personas
 
 `DOMINIO_CORREO`: dominio corporativo, sin arroba (por ejemplo, `ejemplo.test`). Con ella, para registrar a una persona que no está en la tabla de Access, su correo debe ser de ese dominio exacto y llevar al menos un punto delante de la arroba. Sin definir no se comprueba y al arrancar queda un aviso (WARN) en el registro. Un valor mal escrito impide arrancar. **En una instalación con datos reales es obligatorio definir `DOMINIO_CORREO`.** No se aplica a `alta-admin`, a la siembra ni a quien ya está en la tabla de Access.

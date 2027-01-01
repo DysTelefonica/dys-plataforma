@@ -28,6 +28,8 @@ export type AuthDeps = {
   db: Kysely<Database>;
   ahora: () => Date;
   plazos: PlazosSesion;
+  /** Cuántos días vale la contraseña de la web; sin él, no caduca. */
+  contrasenaCaducaDias?: number;
   correo: CorreoLanzadera;
   cookieSegura?: boolean;
   /** El dominio que se exige al correo de una persona nueva; sin él, no se comprueba. */

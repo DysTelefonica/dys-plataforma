@@ -24,7 +24,9 @@ import {
   edicionPersonaSchema,
   enlaceAccesoSchema,
   envioEnlaceSchema,
+  type FichaConCuenta,
   type FichaPersona,
+  fichaConCuentaSchema,
   fichaPersonaSchema,
   type OpcionesAlta,
   opcionesAltaSchema,
@@ -166,8 +168,8 @@ export async function fetchPersonas(): Promise<Persona[]> {
   return personasSchema.parse(await (await enviar("/api/personas")).json()).personas;
 }
 
-export async function fetchFicha(personaId: number): Promise<FichaPersona> {
-  return fichaPersonaSchema.parse(
+export async function fetchFicha(personaId: number): Promise<FichaConCuenta> {
+  return fichaConCuentaSchema.parse(
     await (await enviar(`/api/admin/personas/${personaId}/ficha`)).json(),
   );
 }

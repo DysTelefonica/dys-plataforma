@@ -1,5 +1,7 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import {
   type APIRequestContext,
@@ -183,13 +185,55 @@ export async function entrarPorLaPagina(
   return { contexto, pagina };
 }
 
+/** Arranca otra instalación sobre la misma base y las mismas cuentas, solo con las variables dadas, y la para al acabar. */
+export async function conOtraInstalacion(
+  variables: Record<string, string>,
+  prueba: (url: string) => Promise<void>,
+): Promise<void> {
+  const arranque = JSON.parse(process.env.UAT_ARRANQUE ?? "{}") as {
+    raiz: string;
+    baseDeDatos: string;
+    secreto: string;
+  };
+  const libre = createServer();
+  await new Promise<void>((r) => libre.listen(0, "127.0.0.1", r));
+  const puerto = (libre.address() as AddressInfo).port;
+  await new Promise((r) => libre.close(r));
+  const url = `http://127.0.0.1:${puerto}`;
+  const proceso = spawn(process.execPath, ["dist/server/index.js"], {
+    cwd: arranque.raiz,
+    env: {
+      PATH: process.env.PATH,
+      NODE_ENV: "production",
+      PORT: String(puerto),
+      DATABASE_URL: arranque.baseDeDatos,
+      SESSION_SECRET: arranque.secreto,
+      ENTORNO_PRUEBAS: "1",
+      ...variables,
+    },
+    stdio: "ignore",
+  });
+  try {
+    const responde = () =>
+      fetch(`${url}/api/healthz`).then(
+        (r) => r.ok,
+        () => false,
+      );
+    await expect.poll(responde, { timeout: 30_000 }).toBe(true);
+    await prueba(url);
+  } finally {
+    proceso.kill();
+  }
+}
+
 /** Una página con la sesión ya abierta (sin pasar por el formulario), en la ruta dada. */
 export async function paginaConSesion(
   navegador: Browser,
   quien: { email: string; password: string },
   ruta = "/",
+  baseURL = base(),
 ) {
-  const contexto = await navegador.newContext({ baseURL: base() });
+  const contexto = await navegador.newContext({ baseURL });
   const r = await contexto.request.post("/api/auth/login", {
     data: { email: quien.email, password: quien.password },
     headers: { "sec-fetch-site": "same-origin" },

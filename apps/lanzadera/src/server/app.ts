@@ -64,6 +64,8 @@ export type AppOptions = {
   entorno?: Entorno;
   /** Por defecto, 60 minutos sin actividad y 8 horas como máximo. */
   plazosSesion?: PlazosSesion;
+  /** Cuántos días vale la contraseña de la web; sin él, no caduca. */
+  contrasenaCaducaDias?: number;
   /** Cómo se envían los correos. Por defecto, en pruebas: a nadie que no sea quien los provoca. */
   correo?: AjustesCorreo;
   /** Con él, la función de enviar por correo el enlace de acceso está encendida; sin él, no existe. */
@@ -112,6 +114,7 @@ export async function buildApp({
   cookieSegura = false,
   entorno = { aplicacionesWeb: new Map(), entornoPruebas: false },
   plazosSesion = PLAZOS_POR_DEFECTO,
+  contrasenaCaducaDias,
   correo = leerAjustesCorreo({}),
   enlaceCorreo,
   correoErrores,
@@ -174,6 +177,7 @@ export async function buildApp({
     db,
     ahora,
     plazos: plazosSesion,
+    contrasenaCaducaDias,
     correo: { ajustes: correo, log: logger },
     cookieSegura,
     dominioCorreo,

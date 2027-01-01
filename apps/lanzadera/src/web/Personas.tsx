@@ -1105,8 +1105,8 @@ function FormularioDatos({
             {NUNCA_CADUCA}
           </label>
           <p className="hint" id={`${id}-nunca-caduca-ayuda`}>
-            Vale para las dos Lanzaderas, la web y la de Access. Por ahora, la contraseña de la web
-            no caduca.
+            Vale para las dos Lanzaderas, la web y la de Access: si está marcada, la contraseña no
+            caduca en ninguna.
           </p>
         </div>
         {aviso && (
@@ -1249,7 +1249,7 @@ function DialogoFicha({
             {mensajeDe(ficha.error, "No se ha podido cargar la ficha.")}
           </p>
         )}
-        {ficha.data && <DatosFicha ficha={ficha.data} />}
+        {ficha.data && <DatosFicha ficha={ficha.data} propia={esPropia} />}
       </div>
       <div className="dfoot">
         <button className="btn" type="button" onClick={onCerrar}>

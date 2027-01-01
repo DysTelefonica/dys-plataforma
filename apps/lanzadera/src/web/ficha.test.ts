@@ -82,6 +82,32 @@ describe("filasDeFicha", () => {
   });
 });
 
+describe("caducidad de la contraseña de la web", () => {
+  const texto = (diasContrasena: number | null | undefined, propia: boolean) =>
+    filasDeFicha({ ...ficha, diasContrasena }, propia).find(
+      (f) => f.etiqueta === "Caducidad de la contraseña",
+    )?.valor;
+  const SUYA = "contraseña de la Lanzadera web";
+  const DE_OTRA = "contraseña de la Lanzadera web de esta persona";
+
+  it.each([
+    [30, `Faltan 30 días para que caduque su ${SUYA}.`],
+    [1, `Falta 1 día para que caduque su ${SUYA}.`],
+    [0, `Su ${SUYA} caduca hoy.`],
+    [-1, `Su ${SUYA} caducó hace 1 día.`],
+    [-12, `Su ${SUYA} caducó hace 12 días.`],
+    [null, `Su ${SUYA} nunca caduca.`],
+  ])("con %s días, de usted en la propia y en tercera persona en la ajena", (dias, propia) => {
+    expect(texto(dias, true)).toBe(propia);
+    const ajena = propia.replace(SUYA, DE_OTRA).replace("Su ", "La ").replace(" su ", " la ");
+    expect(texto(dias, false)).toBe(ajena);
+  });
+
+  it("sin el dato no hay fila", () => {
+    expect(texto(undefined, true)).toBeUndefined();
+  });
+});
+
 describe("filasDeFicha de una persona bloqueada", () => {
   it("dice desde cuándo está bloqueada, sin quitar la fila de la fecha de bloqueo", () => {
     const filas = Object.fromEntries(

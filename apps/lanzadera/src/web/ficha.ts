@@ -1,5 +1,5 @@
 import type { PermisosAplicacion } from "../shared/permisos";
-import type { FichaPersona } from "../shared/personas";
+import type { FichaConCuenta } from "../shared/personas";
 
 export const SIN_DATOS = "Sin datos";
 export const NUNCA_CADUCA = "Contraseña: nunca caduca";
@@ -12,11 +12,26 @@ export function fechaLegible(fecha: string): string {
 
 const siNo = (valor: boolean) => (valor ? "Sí" : "No");
 
+/** El aviso del Access («Faltan N días para que su Pass expire»), para la contraseña de la web. `null`: nunca caduca. */
+function textoCaducidad(dias: number | null, propia: boolean): string {
+  const resto = `contraseña de la Lanzadera web${propia ? "" : " de esta persona"}`;
+  const sujeto = `${propia ? "Su" : "La"} ${resto}`;
+  if (dias === null) return `${sujeto} nunca caduca.`;
+  if (dias === 0) return `${sujeto} caduca hoy.`;
+  const cuantos = Math.abs(dias) === 1 ? "1 día" : `${Math.abs(dias)} días`;
+  if (dias < 0) return `${sujeto} caducó hace ${cuantos}.`;
+  return `${dias === 1 ? "Falta" : "Faltan"} ${cuantos} para que caduque ${propia ? "su" : "la"} ${resto}.`;
+}
+
 /**
  * Los datos de una ficha tal como se enseñan, en orden. «Administrador global» es la marca de la persona; el
  * permiso de una aplicación se llama de otra forma (`permisosLegibles`). No incluye nada propio de Access.
+ * `propia`: quien la ve es esa persona.
  */
-export function filasDeFicha(f: FichaPersona): { etiqueta: string; valor: string }[] {
+export function filasDeFicha(
+  f: FichaConCuenta,
+  propia = false,
+): { etiqueta: string; valor: string }[] {
   const texto = (valor: string | null) => valor ?? SIN_DATOS;
   const fecha = (valor: string | null) => (valor ? fechaLegible(valor) : SIN_DATOS);
   return [
@@ -36,6 +51,14 @@ export function filasDeFicha(f: FichaPersona): { etiqueta: string; valor: string
           : siNo(f.activado),
     },
     { etiqueta: NUNCA_CADUCA, valor: siNo(f.nuncaCaduca) },
+    ...(f.diasContrasena === undefined
+      ? []
+      : [
+          {
+            etiqueta: "Caducidad de la contraseña",
+            valor: textoCaducidad(f.diasContrasena, propia),
+          },
+        ]),
     { etiqueta: "Fecha de alta", valor: fecha(f.fechaAlta) },
     { etiqueta: "Fecha de baja", valor: fecha(f.fechaBaja) },
     { etiqueta: "Fecha de bloqueo", valor: fecha(f.fechaBloqueo) },

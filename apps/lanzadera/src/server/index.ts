@@ -22,6 +22,11 @@ if (config.dominioCorreo === undefined) {
     "DOMINIO_CORREO is not set: the e-mail domain of new people is not checked",
   );
 }
+const plazo = config.contrasenaCaducaDias;
+logger.info(
+  "contrasena.plazo",
+  `Web password lifetime: ${plazo === undefined ? "no limit" : `${plazo} days`}`,
+);
 const webRoot =
   process.env.NODE_ENV === "production" ? join(import.meta.dirname, "..", "web") : undefined;
 
@@ -65,6 +70,7 @@ const app = await buildApp({
   cookieSegura: config.cookieSegura,
   entorno: config.entorno,
   plazosSesion: config.plazosSesion,
+  contrasenaCaducaDias: config.contrasenaCaducaDias,
   correo: config.correo,
   enlaceCorreo: config.enlaceCorreo,
   correoErrores: config.correoErrores,

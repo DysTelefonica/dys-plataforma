@@ -43,7 +43,7 @@ export function Perfil({ me }: { me: Me }) {
             <h2 id="perfil-datos" className="sr">
               Datos personales
             </h2>
-            <DatosFicha ficha={perfil.data} />
+            <DatosFicha ficha={perfil.data} propia />
           </section>
           <section className="card panel" aria-labelledby="perfil-permisos">
             <h2 id="perfil-permisos" className="ficha-titulo">

@@ -1,6 +1,3 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { expect, type Page, test } from "@playwright/test";
 import {
   admin,
@@ -11,6 +8,7 @@ import {
   claveNueva,
   clienteDeApi,
   conAcceso,
+  conOtraInstalacion,
   MENSAJE_ENLACE,
   modificarFila,
   type Persona,
@@ -356,47 +354,13 @@ caso("UAT-68", async ({ browser }) => {
 });
 
 caso("UAT-69", async ({ browser }) => {
-  const arranque = JSON.parse(process.env.UAT_ARRANQUE ?? "{}") as {
-    raiz: string;
-    baseDeDatos: string;
-    secreto: string;
-  };
-  const libre = createServer();
-  await new Promise<void>((r) => libre.listen(0, "127.0.0.1", r));
-  const puerto = (libre.address() as AddressInfo).port;
-  await new Promise((r) => libre.close(r));
-  const url = `http://127.0.0.1:${puerto}`;
   const yo = gente.apagada;
-  let proceso: ChildProcess | undefined;
-  try {
-    // La misma base y las mismas cuentas, pero sin ENLACE_POR_CORREO.
-    proceso = spawn(process.execPath, ["dist/server/index.js"], {
-      cwd: arranque.raiz,
-      env: {
-        PATH: process.env.PATH,
-        NODE_ENV: "production",
-        PORT: String(puerto),
-        DATABASE_URL: arranque.baseDeDatos,
-        SESSION_SECRET: arranque.secreto,
-        ENTORNO_PRUEBAS: "1",
-        CORREO_DESTINATARIOS: "reales",
-        CORREO_COPIA_OCULTA: "copia@ejemplo.invalid",
-      },
-      stdio: "ignore",
-    });
-    await expect
-      .poll(
-        async () => {
-          try {
-            return (await fetch(`${url}/api/healthz`)).ok;
-          } catch {
-            return false;
-          }
-        },
-        { timeout: 30_000 },
-      )
-      .toBe(true);
-
+  // Sin ENLACE_POR_CORREO.
+  const variables = {
+    CORREO_DESTINATARIOS: "reales",
+    CORREO_COPIA_OCULTA: "copia@ejemplo.invalid",
+  };
+  await conOtraInstalacion(variables, async (url) => {
     const contexto = await browser.newContext({ baseURL: url });
     const pagina = await contexto.newPage();
     const opciones = pagina.waitForResponse((r) => r.url().endsWith("/api/auth/opciones"));
@@ -417,20 +381,12 @@ caso("UAT-69", async ({ browser }) => {
     expect(entra.status()).toBe(204);
     expect((await quien.post(`/api/admin/personas/${yo.id}/enlace-correo`)).status()).toBe(404);
 
-    const { pagina: ficha, contexto: c2 } = await (async () => {
-      const c = await browser.newContext({ baseURL: url });
-      expect(
-        (
-          await c.request.post("/api/auth/login", {
-            data: { email: admin().email, password: admin().password },
-            headers: { "sec-fetch-site": "same-origin" },
-          })
-        ).status(),
-      ).toBe(204);
-      const p = await c.newPage();
-      await p.goto("/admin/personas");
-      return { pagina: p, contexto: c };
-    })();
+    const { pagina: ficha, contexto: c2 } = await paginaConSesion(
+      browser,
+      admin(),
+      "/admin/personas",
+      url,
+    );
     const d = await abrirDialogoDelEnlace(ficha, yo.nombre);
     await expect(d.getByRole("button", { name: "Crear enlace" })).toBeVisible();
     await expect(d.getByRole("button", { name: "Enviar enlace por correo" })).toHaveCount(0);
@@ -443,9 +399,7 @@ caso("UAT-69", async ({ browser }) => {
     expect(envios(yo.id)).toBe(0);
     await c2.close();
     await contexto.close();
-  } finally {
-    proceso?.kill();
-  }
+  });
 });
 
 caso("UAT-70", async () => {

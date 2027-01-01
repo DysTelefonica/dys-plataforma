@@ -29,13 +29,14 @@ const puertoLibre = () =>
   });
 
 /** Arranca el servidor real y espera a que conteste o termine, lo que pase antes. */
-async function arrancar(databaseUrl: string) {
+async function arrancar(databaseUrl: string, extra: Record<string, string> = {}) {
   const puerto = await puertoLibre();
   const proceso = spawn(process.execPath, orden("index.ts"), {
     cwd: RAIZ,
     env: {
       ...process.env,
       ...{ DATABASE_URL: databaseUrl, PORT: String(puerto), SESSION_SECRET, PASE_CLAVES: "" },
+      ...extra,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -115,6 +116,15 @@ describe("comprobación de las migraciones antes de escuchar", () => {
     expect(r.escucha, r.salida).toBe(true);
     expect(r.lineas).toEqual([]);
     expect(await estado()).toEqual(antes);
+  });
+
+  it.each([
+    ["90", "Web password lifetime: 90 days"],
+    ["", "Web password lifetime: no limit"],
+  ])("con CONTRASENA_CADUCA_DIAS=«%s» el registro dice el plazo", LIMITE, async (dias, message) => {
+    const { salida } = await arrancar(url.href, { CONTRASENA_CADUCA_DIAS: dias });
+    const lineas = salida.split("\n").filter((l) => l.includes("contrasena.plazo"));
+    expect(lineas.map((l) => JSON.parse(l))).toMatchObject([{ log: { level: "INFO" }, message }]);
   });
 
   it("si faltan, no escucha, las nombra, sale con 1 y no cambia la base", LIMITE, async () => {

@@ -67,9 +67,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Esta ayuda solo enseña lo que su perfil puede abrir. Que un artículo esté oculto no da ni quita ningún permiso: quien decide es el servidor.",
     ],
     revisado: {
-      "src/web/Perfil.tsx": "bf25a45f1558",
+      "src/web/Perfil.tsx": "27dbb79b30e5",
       "src/web/SinAcceso.tsx": "2d9e0d015a91",
-      "src/web/ficha.ts": "89fbaa38b844",
+      "src/web/ficha.ts": "be33a26009cd",
       "src/server/menu.ts": "0401423402a1",
     },
   },
@@ -89,7 +89,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Login.tsx": "65e7a2323a4e",
-      "src/server/auth.ts": "361dc56d111d",
+      "src/server/auth.ts": "955b51882c95",
       "src/server/sesiones.ts": "19e59ae53d2c",
     },
   },
@@ -150,7 +150,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
       "src/server/enlaces.ts": "a82f2aec3127",
-      "src/shared/personas.ts": "d5018c761130",
+      "src/shared/personas.ts": "e49d76de5971",
     },
   },
   {
@@ -245,19 +245,20 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     resumen: "Sus datos y sus permisos por aplicación, de solo lectura.",
     categoria: "referencia",
     rutas: ["/perfil"],
-    palabrasClave: ["perfil", "datos", "permisos", "cuenta", "ficha"],
+    palabrasClave: ["perfil", "datos", "permisos", "cuenta", "ficha", "caducidad"],
     pasos: [
       "Entre en «Mi perfil» desde «Mi cuenta» del menú lateral, o con el botón «Mi perfil» de la cabecera.",
     ],
     contenido: [
       "Los datos se muestran bloqueados para que no se puedan editar: «Nombre», «Correo electrónico», «Matrícula», «Teléfono», «Móvil», «Usuario de red», «Administrador global», «Activado», «Contraseña: nunca caduca», las fechas de alta, de baja y de bloqueo, y «Responsable». Lo que no tiene valor sale como «Sin datos». Si necesita corregir algo, pídalo a quien administra la Lanzadera.",
+      "Si la instalación tiene un plazo para las contraseñas, «Caducidad de la contraseña» dice cuántos días faltan para que caduque la de la Lanzadera web, o cuántos hace que caducó. Cuenta desde la última vez que la cambió y el último día todavía vale. Por ahora es solo un aviso: caducada, se puede seguir usando. Es distinta de la contraseña de la Lanzadera anterior.",
       "«Permisos por aplicación» lista cada aplicación con el nombre de sus permisos o «Sin permisos». Si es administrador global lo indica, porque ve todas las aplicaciones tenga o no permisos guardados en ellas. Si no se puede cargar, la pantalla dice el motivo o, si no lo conoce, «No se ha podido cargar el perfil.»; recargue la página.",
       "Con «Ver como», la persona administradora ve aquí el perfil de la persona vista.",
     ],
     revisado: {
-      "src/web/Perfil.tsx": "bf25a45f1558",
-      "src/web/DatosFicha.tsx": "cc90adc14846",
-      "src/web/ficha.ts": "89fbaa38b844",
+      "src/web/Perfil.tsx": "27dbb79b30e5",
+      "src/web/DatosFicha.tsx": "da84e28b5db9",
+      "src/web/ficha.ts": "be33a26009cd",
     },
   },
   {
@@ -361,7 +362,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para dar de alta a alguien, pulse «Registrar a una persona». Si no se puede cargar la lista, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/web/PersonasSinCuenta.tsx": "f5630c72f45a",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
@@ -389,9 +390,9 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin guardar, pulse «Cancelar» o Escape. Si no se puede registrar, el diálogo dice el motivo; si no lo conoce, dice «No se ha podido registrar a la persona»: inténtelo de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/web/editar.ts": "b8976e722a13",
-      "src/shared/personas.ts": "d5018c761130",
+      "src/shared/personas.ts": "e49d76de5971",
     },
   },
   {
@@ -424,14 +425,14 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Puede cambiar «Nombre», «Matrícula», «Usuario de red», «Teléfono», «Móvil», «Responsable», «Administrador global», «Activado» y «Contraseña: nunca caduca». El correo no se puede modificar. El «Usuario de red», una vez asignado, no se puede cambiar ni vaciar. El nombre, la matrícula y el usuario de red son obligatorios: si alguno estaba sin valor, hay que indicarlo para guardar cualquier cambio. Para solo desactivar a la persona no se exigen la matrícula ni el usuario de red.",
       "Se pide confirmación al cambiar el nombre, «Administrador global» o «Activado». Desactivar a alguien cierra sus sesiones abiertas y no podrá entrar hasta que se la reactive. Quitar la administración global le deja solo con las aplicaciones en las que tenga permisos. Darla le permite ver todas las aplicaciones, gestionar personas y permisos y ver la Lanzadera como otra persona.",
       "En su propia ficha, «Administrador global» y «Activado» están bloqueados. Si una persona tiene fecha de baja, también se reactiva poniendo «Activado» en «Sí»: la confirmación enseña esa fecha y avisa de que volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones. Al confirmar, la fecha de baja se quita y queda registrada. Reactivar no cambia la contraseña ni los permisos. Si una persona está bloqueada, la ficha dice «Bloqueada desde el …», y al pulsar «Modificar» se explica que no puede entrar; se desbloquea poniendo «Activado» en «Sí» y guardando.",
-      "«Contraseña: nunca caduca» vale para las dos Lanzaderas, la web y la anterior. Por ahora, la contraseña de la web no caduca, esté o no marcada. Si al guardar se le dice que la pantalla está desactualizada, no se ha guardado nada: recargue la página y repita el cambio.",
+      "«Contraseña: nunca caduca» vale para las dos Lanzaderas, la web y la anterior. Si está marcada, la contraseña no caduca en ninguna. Sin marcar, la de la web solo caduca si la instalación tiene un plazo: entonces la ficha enseña «Caducidad de la contraseña», con los días que faltan o que han pasado. Por ahora es solo un aviso: caducada, se puede seguir usando. Si al guardar se le dice que la pantalla está desactualizada, no se ha guardado nada: recargue la página y repita el cambio.",
       "Si otra persona ha cambiado los datos mientras usted editaba, el formulario muestra los nuevos y un aviso: revise y vuelva a guardar. Los cambios quedan registrados con su usuario.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/web/ReactivarConBaja.tsx": "c07ff1b0668d",
       "src/web/editar.ts": "b8976e722a13",
-      "src/web/ficha.ts": "89fbaa38b844",
+      "src/web/ficha.ts": "be33a26009cd",
     },
   },
   {
@@ -464,7 +465,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Si otra persona cambió los permisos mientras usted editaba, las casillas se actualizan a lo guardado: revise y guarde de nuevo.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/web/PermisosLectura.tsx": "6f35868b00d4",
       "src/web/personas-lista.ts": "285200551a89",
       "src/server/rutas-personas.ts": "5c8443e065c9",
@@ -491,7 +492,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para las personas administradoras globales no se crean enlaces desde la web: deben usar la orden de administración en el servidor. En un entorno de pruebas no se envían correos: el diálogo lo dice y puede crear el enlace y mostrarlo en pantalla. La persona lo usa en «Elija su contraseña».",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/server/enlaces.ts": "a82f2aec3127",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
@@ -526,7 +527,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Durante la sesión no se cambia ninguna contraseña. La franja tiene dos pestañas: «Vista de …» y «Historial de suplantaciones». La ayuda de esta pantalla, mientras tanto, es la de la persona vista. Toda sesión, con su motivo, queda en el historial.",
     ],
     revisado: {
-      "src/web/Personas.tsx": "e43f0ad0b6e1",
+      "src/web/Personas.tsx": "8e7c124d3640",
       "src/web/Banner.tsx": "cf15324a657b",
       "src/web/DialogoSalida.tsx": "286995a8fc18",
       "src/web/FormularioMotivo.tsx": "031f78af4a0e",

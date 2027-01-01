@@ -1064,7 +1064,7 @@ caso("UAT-108", async ({ browser }) => {
     const marcar = await modificar(pagina, ficha, p.nombre);
     await expect(casilla(marcar)).not.toBeChecked();
     await expect(casilla(marcar)).toHaveAccessibleDescription(
-      "Vale para las dos Lanzaderas, la web y la de Access. Por ahora, la contraseña de la web no caduca.",
+      "Vale para las dos Lanzaderas, la web y la de Access: si está marcada, la contraseña no caduca en ninguna.",
     );
     await casilla(marcar).check();
     await foto("marcar", marcar);

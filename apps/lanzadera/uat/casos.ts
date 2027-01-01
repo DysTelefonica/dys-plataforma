@@ -628,9 +628,15 @@ export const CASOS: readonly Caso[] = [
       "DADA una administradora global con los datos de una persona cambiados en el formulario, CUANDO pulsa «Guardar» sin conexión, ENTONCES el formulario dice que no se ha podido guardar y conserva lo escrito; al volver la conexión no se envía nada hasta que pulsa «Guardar» de nuevo.",
   },
   {
+    id: "UAT-109",
+    titulo: "Cuántos días le quedan a la contraseña de la web",
+    criterio:
+      "DADA una instalación con CONTRASENA_CADUCA_DIAS=90, CUANDO se abren la ficha de una persona y su «Mi perfil», ENTONCES las dos dicen los días que faltan, que caduca hoy el último día, cuántos hace que caducó o que nunca caduca si está exenta, de usted en «Mi perfil» y de «esta persona» en la ficha, y la persona sigue entrando aunque haya caducado; en una instalación sin plazo no se dice nada; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+  },
+  {
     id: "UAT-108",
     titulo: "Contraseña: nunca caduca",
     criterio:
-      "DADA una administradora global en la ficha de una persona, CUANDO marca o quita «Contraseña: nunca caduca» en «Modificar» y guarda, ENTONCES el Access guarda -1 o 0, y la ficha y «Mi perfil» dicen «Sí» o «No»; el formulario explica que vale para las dos Lanzaderas y que la contraseña de la web no caduca por ahora; si otra persona cambió la casilla mientras tanto, no se guarda y se enseñan los valores actuales; tras guardar, el aviso queda separado de la primera línea de la ficha; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
+      "DADA una administradora global en la ficha de una persona, CUANDO marca o quita «Contraseña: nunca caduca» en «Modificar» y guarda, ENTONCES el Access guarda -1 o 0, y la ficha y «Mi perfil» dicen «Sí» o «No»; el formulario explica que vale para las dos Lanzaderas; si otra persona cambió la casilla mientras tanto, no se guarda y se enseñan los valores actuales; tras guardar, el aviso queda separado de la primera línea de la ficha; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
   },
 ];

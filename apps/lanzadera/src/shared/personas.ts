@@ -156,9 +156,18 @@ const datosDeFicha = {
 export const fichaPersonaSchema = z.object(datosDeFicha);
 export type FichaPersona = z.infer<typeof fichaPersonaSchema>;
 
+/**
+ * Los días que le quedan a la contraseña de la web: 0, hoy es el último; negativo, caducada; `null`, nunca caduca. Solo
+ * llega si la instalación tiene un plazo y la persona está activada. No es parte de `fichaPersonaSchema` a propósito.
+ */
+const caducidad = { diasContrasena: z.number().int().nullable().optional() };
+export const fichaConCuentaSchema = fichaPersonaSchema.extend(caducidad);
+export type FichaConCuenta = z.infer<typeof fichaConCuentaSchema>;
+
 /** `permisos` es `null` si la persona no tiene fila en esa aplicación. */
 export const perfilSchema = z.object({
   ...datosDeFicha,
+  ...caducidad,
   aplicaciones: z.array(
     z.object({
       clave: z.string(),

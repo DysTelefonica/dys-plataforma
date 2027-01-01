@@ -189,6 +189,28 @@ const tokensVersionMinimaSchema = z
     return texto;
   });
 
+/**
+ * Cuántos días vale la contraseña de la web. Vacía o sin definir: no caduca. De un mes a un año: fuera de ahí lo más
+ * probable es un dígito de más o de menos (9 o 900 por 90), y un plazo corto haría caducar a casi todos a la vez.
+ */
+const contrasenaCaducaSchema = z
+  .string()
+  .optional()
+  .transform((valor, ctx): number | undefined => {
+    const texto = valor?.trim();
+    if (!texto) return undefined;
+    const dias = /^\d{2,3}$/.test(texto) ? Number(texto) : 0;
+    if (dias < 30 || dias > 365) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "CONTRASENA_CADUCA_DIAS: un número entero de días, de 30 a 365; vacía, la contraseña no caduca",
+      });
+      return z.NEVER;
+    }
+    return dias;
+  });
+
 /** Minutos enteros, o el valor por defecto. Al menos 15: la última actividad se guarda con 5 minutos de margen. */
 const minutos = (porDefecto: number) =>
   z.coerce.number().int().min(15).max(1440).default(porDefecto);
@@ -218,6 +240,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
   SESION_INACTIVIDAD_MINUTOS: minutos(60),
   SESION_MAXIMO_MINUTOS: minutos(480),
+  CONTRASENA_CADUCA_DIAS: contrasenaCaducaSchema,
   /** Carpeta de las claves del pase. Sin ella, la Lanzadera no da pases. */
   PASE_CLAVES: z.string().optional(),
   /** Solo con `si` (tal cual) se envía por correo el enlace de acceso. */
@@ -248,6 +271,8 @@ export type Config = {
   /** La versión mínima de la CLI que se anuncia con los tokens. */
   tokensVersionMinima: string;
   plazosSesion: PlazosSesion;
+  /** `CONTRASENA_CADUCA_DIAS`: cuántos días vale la contraseña de la web; sin definir, no caduca. */
+  contrasenaCaducaDias: number | undefined;
   /** `CORREO_COPIA_OCULTA` y `CORREO_DESTINATARIOS`: solo con «reales» los correos van a sus destinatarios. */
   correo: AjustesCorreo;
   /** Con `ENLACE_POR_CORREO=si` y su `DIRECCION_PUBLICA`; sin definir, la función está apagada. */
@@ -296,6 +321,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       inactividadMs: parsed.SESION_INACTIVIDAD_MINUTOS * 60_000,
       maximoMs: parsed.SESION_MAXIMO_MINUTOS * 60_000,
     },
+    contrasenaCaducaDias: parsed.CONTRASENA_CADUCA_DIAS,
     carpetaClavesPase: parsed.PASE_CLAVES || undefined,
     tokensPersonas: parsed.TOKENS_PERSONAS,
     tokensAmbitosApagados: parsed.TOKENS_AMBITOS_APAGADOS,
