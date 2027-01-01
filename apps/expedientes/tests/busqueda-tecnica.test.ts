@@ -166,7 +166,7 @@ describe("GET /api/expedientes/tecnica: universo, orden y columnas", () => {
   });
 
   it("cada fila lleva Nº Exp (CodExp), título y las tres fechas", async () => {
-    const fila = (await lista("?q=zzt-0002")).filas[0];
+    const fila = (await lista("?q=zt/02")).filas[0];
     expect(fila).toEqual({
       id: 9102,
       tipo: "L",
@@ -177,7 +177,7 @@ describe("GET /api/expedientes/tecnica: universo, orden y columnas", () => {
       finGarantia: "2028-01-01",
       estado: "Ejecución",
     });
-    expect((await lista("?q=zzt-0005")).filas[0]).toMatchObject({
+    expect((await lista("?q=zt/05")).filas[0]).toMatchObject({
       inicio: null,
       fin: null,
       finGarantia: null,
@@ -194,7 +194,7 @@ describe("GET /api/expedientes/tecnica: criterios", () => {
       "?q=ávila%20zzt%20marco",
       [9101],
     ],
-    ["palabra clave: palabras en campos distintos", "?q=zztn3%20zzt-0003", [9103]],
+    ["palabra clave: palabras en campos distintos", "?q=zztn3%20zt/03", [9103]],
     ["palabra clave: nemotécnico", "?q=zztn4", [9104]],
     ["palabra clave: id", "?q=9105", [9105]],
     ["palabra clave: una palabra que falta lo excluye", "?q=zzt%20inexistente", []],
@@ -268,6 +268,41 @@ describe("GET /api/expedientes/tecnica: criterios", () => {
       const res = await pedir(query);
       expect(res.statusCode, query).toBe(400);
       expect(res.json().error).toMatch(/^Parámetros no válidos: /);
+    }
+  });
+});
+
+describe("GET /api/expedientes/tecnica: Nº Exp e ID completos, sobre CodExp (docs#264)", () => {
+  it.each([
+    ["el código 12 no es el 412", "q", "12", [9121]],
+    ["un trozo del código no basta", "q", "41", []],
+    ["un código con espacios, escrito entero", "q", "ab 12 c", [9123]],
+    ["las palabras, en cualquier orden", "q", "costa radar", [9121]],
+    ["con tilde", "q", "instalación", [9122]],
+    ["sin tilde y en mayúsculas", "q", "INSTALACION", [9122]],
+    ["una palabra del título y el código exacto", "q", "412 zzcod", [9122]],
+    ["el código largo no se mira", "q", "ZZLARGO-0021", []],
+    ["un trozo del id no basta", "q", "912", []],
+    ["criterio Nº Exp: con espacios", "codexp", "ab 12 c", [9123]],
+  ])("%s, en la lista y en el Excel", async (_nombre, criterio, valor, esperado) => {
+    try {
+      await sql`INSERT INTO expedientes_legacy.tbexpedientes
+          (idexpediente, titulo, codexp, codexplargo, esexpediente)
+        VALUES (9121, 'Zzcod Radar de costa', '12', 'ZZLARGO-0021', 'Sí'),
+               (9122, 'Zzcod Instalación', '412', '12', 'Sí'),
+               (9123, 'Zzcod Mantenimiento', 'AB 12 C ', NULL, 'Sí')`.execute(bd.db);
+      const propios = (xs: number[]) => xs.filter((id) => id >= 9121 && id <= 9123);
+      const query = `?${criterio}=${encodeURIComponent(valor)}`;
+      expect(propios(await ids(query))).toEqual(esperado);
+      const res = await pedir(`/exportar.xlsx${query}`);
+      expect(res.statusCode).toBe(200);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+      const columna = libro.worksheets[0]?.getColumn(1).values ?? [];
+      expect(propios(columna.map(Number))).toEqual(esperado);
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente BETWEEN 9121 AND 9123`.execute(bd.db);
     }
   });
 });

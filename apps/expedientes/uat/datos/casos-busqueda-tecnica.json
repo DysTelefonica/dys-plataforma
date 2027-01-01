@@ -53,7 +53,7 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "La palabra clave busca por palabras sueltas, sin mayúsculas ni tildes, con Intro o tras una pausa",
-    "criterio": "DADO expedientes «UAT técnica», CUANDO se escriben palabras sueltas en «Palabra clave» y se pulsa Intro (o se espera un momento), ENTONCES la lista queda con los expedientes que contienen todas las palabras en título, nemotécnico, Nº Exp o id, sin distinguir mayúsculas ni tildes.",
+    "criterio": "DADO expedientes «UAT técnica», CUANDO se escriben palabras sueltas en «Palabra clave» y se pulsa Intro (o se espera un momento), ENTONCES la lista queda con los expedientes en los que cada palabra está en el título o el nemotécnico, o es el Nº Exp o el id completos, sin distinguir mayúsculas ni tildes.",
     "pasos": [
       "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Pulsa «Abrir como técnico» en el menú lateral ((dirección del entorno)/expedientes/tecnico).",

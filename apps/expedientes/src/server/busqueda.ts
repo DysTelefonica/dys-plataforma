@@ -22,7 +22,6 @@ import { dia, errorDeConsulta, plegar } from "./expedientes.js";
 import { CADENA_CONTRATISTAS, DESDE_EXPEDIENTE_ENTIDADES, INFORMES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { PERSONAS } from "./nombres-personas.js";
-import { CODIGO } from "./tareas.js";
 import { textoUltimoCambio } from "./ultimo-cambio.js";
 
 /** Tope de coincidencias de una búsqueda; por encima, 400 y se pide acotarla. */
@@ -34,8 +33,14 @@ export const TIPO_NODO = sql`CASE WHEN lower(e.esam) = 'sí' THEN 'AM'
   WHEN lower(e.esbasado) = 'sí' THEN 'B'
   ELSE 'C' END`;
 
+/**
+ * El «Nº Exp» de las búsquedas es `CodExp`, como en el Access; `CodExpLargo` no se mira. Sin los espacios de los
+ * extremos, que tampoco llevan ni la palabra clave ni los desplegables.
+ */
+const CODEXP = sql`btrim(e.codexp)`;
+
 /** Los campos de un nodo que no dependen de la búsqueda (todos menos `padre` y `coincide`). */
-const CAMPOS_NODO = sql`${TIPO_NODO} AS tipo, ${CODIGO} AS codigo, coalesce(e.titulo, '') AS titulo,
+const CAMPOS_NODO = sql`${TIPO_NODO} AS tipo, nullif(${CODEXP}, '') AS codigo, coalesce(e.titulo, '') AS titulo,
   e.nemotecnico AS nemotecnico, e.ordinal AS ordinal, e.estado AS estado,
   o.organocontratacion AS organo, nullif(j.ejercito, '') AS ejercito,
   ${dia(sql`e.fechainiciocontrato`)} AS inicio, ${dia(sql`e.fechafincontrato`)} AS fin,
@@ -47,9 +52,17 @@ export const contiene = (columna: RawBuilder<unknown>, texto: string) =>
 const igual = (columna: RawBuilder<unknown>, texto: string) =>
   sql<SqlBool>`lower(${columna}) = lower(${texto})`;
 
-/** Cada palabra (hasta 10) debe aparecer en el título, el nemotécnico, el Nº Exp o el id. */
+/** El Nº Exp es ese texto entero, sin distinguir mayúsculas ni tildes. */
+export const esCodExp = (texto: string) =>
+  sql<SqlBool>`${plegar(CODEXP)} = ${plegar(sql`btrim(${texto}::text)`)}`;
+
+/**
+ * Encuentra todo lo que encuentra el Access con el mismo texto (`FUNCIONES UTILES.bas:868-875`), y puede encontrar
+ * más: cada palabra (hasta 10) debe estar contenida en el título o el nemotécnico, o ser igual al Nº Exp o al id.
+ * El Access compara el Nº Exp con el texto entero; aquí también, porque un Nº Exp con espacios no es ninguna palabra.
+ */
 export function condicionesPalabraClave(q: string | undefined): RawBuilder<SqlBool>[] {
-  return (q ?? "")
+  const palabras = (q ?? "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 10)
@@ -57,9 +70,11 @@ export function condicionesPalabraClave(q: string | undefined): RawBuilder<SqlBo
       (palabra) => sql<SqlBool>`(
       ${contiene(sql`e.titulo`, palabra)}
       OR ${contiene(sql`e.nemotecnico`, palabra)}
-      OR ${contiene(CODIGO, palabra)}
-      OR ${contiene(sql`e.idexpediente::text`, palabra)})`,
+      OR ${esCodExp(palabra)}
+      OR e.idexpediente::text = ${palabra})`,
     );
+  if (!q || palabras.length === 0) return [];
+  return [sql<SqlBool>`(${esCodExp(q)} OR (${sql.join(palabras, sql` AND `)}))`];
 }
 
 /**
@@ -80,7 +95,7 @@ function condicionesDe(c: Omit<CriteriosBusqueda, "estado">): RawBuilder<SqlBool
   if (c.pecal) cond.push(sql<SqlBool>`lower(e.pecal) = ${c.pecal === "con" ? "sí" : "no"}`);
   if (c.seguridad) cond.push(igual(sql`g.gradoclasificacion`, c.seguridad));
   if (c.ambito) cond.push(igual(sql`e.ambito`, c.ambito));
-  if (c.codigo) cond.push(igual(CODIGO, c.codigo));
+  if (c.codigo) cond.push(esCodExp(c.codigo));
   if (c.idexp !== undefined) cond.push(sql<SqlBool>`e.idexpediente = ${c.idexp}`);
   if (c.tecnico) {
     cond.push(sql<SqlBool>`(EXISTS (
@@ -205,7 +220,7 @@ export function registrarBusqueda(
              e.idexpediente IN (SELECT id FROM coincidencias) AS coincide
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE e.idexpediente IN (SELECT id FROM arbol)
-      ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
+      ORDER BY ${CODEXP}, e.idexpediente`.execute(db);
 
     const recuentos = { am: 0, individuales: 0, lotes: 0, basados: 0 };
     const clave = { AM: "am", C: "individuales", L: "lotes", B: "basados" } as const;
@@ -223,7 +238,7 @@ export function registrarBusqueda(
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}
       WHERE e.idexpedientepadre = ${parsed.data.id} AND e.idexpediente <> ${parsed.data.id}
         AND ${TIPO_NODO} IN ('L', 'B')
-      ORDER BY ${CODIGO}, e.idexpediente`.execute(db);
+      ORDER BY ${CODEXP}, e.idexpediente`.execute(db);
     return { nodos: rows };
   });
 
@@ -249,7 +264,7 @@ export function registrarBusqueda(
         JOIN expedientes_legacy.tbgradosclasificacion g
           ON g.idgradoclasificacion = e.idgradoclasificacion`),
       texto(sql`SELECT e.ambito AS v FROM expedientes_legacy.tbexpedientes e`),
-      texto(sql`SELECT ${CODIGO} AS v FROM expedientes_legacy.tbexpedientes e`),
+      texto(sql`SELECT e.codexp AS v FROM expedientes_legacy.tbexpedientes e`),
       sql<{ id: number }>`SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
         ORDER BY idexpediente`.execute(db),
     ]);
@@ -317,7 +332,7 @@ export function registrarBusqueda(
     // Con `ids`, las filas van en el orden de la lista que se exporta (el legacy conserva el de la lista).
     const orden = ids
       ? sql`array_position(${ids}::int[], e.idexpediente)`
-      : sql`${CODIGO}, e.idexpediente`;
+      : sql`${CODEXP}, e.idexpediente`;
     const { rows } = await sql<Record<string, string | number | null>>`
       SELECT ${informe.select}
       FROM ${DESDE_EXPEDIENTE_ENTIDADES}

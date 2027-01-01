@@ -7,6 +7,9 @@ import type { NodoBusqueda } from "../shared/busqueda";
 export type Lista = "am" | "lo" | "ba";
 export const LISTAS: readonly Lista[] = ["am", "lo", "ba"];
 
+/** El Nº Exp o, si el expediente no tiene, su id (como «Seleccionado» en la Búsqueda Simplificada). */
+export const codigoDe = (n: NodoBusqueda): string => n.codigo ?? `id ${n.id}`;
+
 /** Filas resaltadas en cada lista; las que el legacy reconstruye al pulsar pierden la suya. */
 export type Seleccion = { am: number | null; lo: number | null; ba: number | null };
 
@@ -82,8 +85,8 @@ export function pulsar(
       ba: hijos.filter((h) => h.tipo === "B"),
       titulos: {
         ...e.titulos,
-        lo: `Lotes del Acuerdo Marco: ${n.codigo}`,
-        ba: `Basados del Acuerdo Marco: ${n.codigo}`,
+        lo: `Lotes del Acuerdo Marco: ${codigoDe(n)}`,
+        ba: `Basados del Acuerdo Marco: ${codigoDe(n)}`,
       },
       loCalculado: false,
       sel: { am: n.id, lo: null, ba: null },
@@ -106,8 +109,8 @@ export function pulsar(
   const abuelo =
     padre?.tipo === "L" && padre.padre !== null ? conocidos.get(padre.padre) : undefined;
   const am = padre?.tipo === "AM" ? padre : abuelo?.tipo === "AM" ? abuelo : undefined;
-  const titulos = { ...e.titulos, lo: `Lotes del CB: ${n.codigo}` };
-  if (am) titulos.am = `Acuerdo Marco del CB: ${n.codigo}`;
+  const titulos = { ...e.titulos, lo: `Lotes del CB: ${codigoDe(n)}` };
+  if (am) titulos.am = `Acuerdo Marco del CB: ${codigoDe(n)}`;
   return {
     ...e,
     am: am ? [am] : [],

@@ -42,15 +42,15 @@ test(titulo("BU06"), async ({ page }) => {
   await kw.press("Enter");
   await expect(page).toHaveURL(/q=municion/);
   await expect.poll(async () => await page.locator(".bq-lc-am tbody tr").count()).toBeLessThan(10);
-  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2026-0038");
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("26/0038");
   const filasAm = await page.locator(".bq-lc-am tbody tr").count();
   expect(filasAm).toBeGreaterThanOrEqual(1);
   await foto(page, "BU06", "varias-palabras-sin-tildes");
 
-  await kw.fill("EXP-2025-0004");
+  await kw.fill("25/0004");
   await kw.press("Enter");
   await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
-  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("EXP-2025-0004");
+  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("25/0004");
   await foto(page, "BU06", "busqueda-por-codigo");
 });
 
@@ -64,7 +64,7 @@ test(titulo("BU07"), async ({ page }) => {
   // Identificación: IDExp exacto
   await page.getByLabel("IDExp").selectOption("38");
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("1");
-  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("EXP-2026-0038");
+  await expect(page.locator(".bq-lc-am tbody tr")).toContainText("26/0038");
   await foto(page, "BU07", "filtro-idexp");
   await page.getByLabel("IDExp").selectOption("");
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText("150");
@@ -112,7 +112,7 @@ test(titulo("BU08"), async ({ page }) => {
   await grupo(page, "Enlazado a E2E").getByLabel("Sí", { exact: true }).click();
   await expect(page).toHaveURL(/e2e=si/);
   await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
-  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2024-0134");
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("24/0134");
   const si = await total(page);
   expect(si).toBe(1);
   await foto(page, "BU08", "e2e-si");
@@ -120,7 +120,7 @@ test(titulo("BU08"), async ({ page }) => {
   await grupo(page, "Enlazado a E2E").getByLabel("No", { exact: true }).click();
   await expect(page).toHaveURL(/e2e=no/);
   await expect(page.locator(".bq-tally .bq-tot b")).toHaveText(String(todos - si));
-  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("EXP-2024-0134");
+  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("24/0134");
   const no = await total(page);
   expect(si + no).toBe(todos);
   await foto(page, "BU08", "e2e-no");
@@ -165,23 +165,23 @@ test(titulo("BU09"), async ({ page }) => {
   await page.getByLabel("Estado").selectOption("Cerrado");
   await grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true }).click();
   const kw = page.getByLabel("Palabra clave");
-  await kw.fill("EXP-2024");
-  const buscada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Cerrado");
+  await kw.fill("24/0095");
+  const buscada = respuestaDeBusqueda(page, "q=24%2F0095", "pecal=con", "estado=Cerrado");
   await kw.press("Enter");
 
   await expect(page).toHaveURL(/estado=Cerrado/);
   await expect(page).toHaveURL(/pecal=con/);
-  await expect(page).toHaveURL(/q=EXP-2024/);
+  await expect(page).toHaveURL(/q=24%2F0095/);
   const antes = await totalTrasRespuesta(page, await buscada);
   expect(antes).toBeGreaterThan(0);
   await foto(page, "BU09", "antes-de-recargar");
 
-  const recargada = respuestaDeBusqueda(page, "q=EXP-2024", "pecal=con", "estado=Cerrado");
+  const recargada = respuestaDeBusqueda(page, "q=24%2F0095", "pecal=con", "estado=Cerrado");
   await page.reload();
   await expect(page.locator(".bq-trio")).toBeVisible();
   await expect(page.getByLabel("Estado")).toHaveValue("Cerrado");
   await expect(grupo(page, "PECAL").getByLabel("Con PECAL", { exact: true })).toBeChecked();
-  await expect(page.getByLabel("Palabra clave")).toHaveValue("EXP-2024");
+  await expect(page.getByLabel("Palabra clave")).toHaveValue("24/0095");
   expect(await totalTrasRespuesta(page, await recargada)).toBe(antes);
   await foto(page, "BU09", "despues-de-recargar");
 
@@ -289,15 +289,15 @@ test(titulo("BU35"), async ({ page }) => {
   expect(inicial).toBeGreaterThan(1);
 
   const selector = page.getByLabel("Nº Exp");
-  await expect(selector.locator('option[value="EXP-2026-0038"]')).toHaveCount(1);
+  await expect(selector.locator('option[value="26/0038"]')).toHaveCount(1);
 
-  const buscada = respuestaDeBusqueda(page, "codigo=EXP-2026-0038");
-  await selector.selectOption("EXP-2026-0038");
-  await expect.poll(() => new URL(page.url()).searchParams.get("codigo")).toBe("EXP-2026-0038");
+  const buscada = respuestaDeBusqueda(page, "codigo=26%2F0038");
+  await selector.selectOption("26/0038");
+  await expect.poll(() => new URL(page.url()).searchParams.get("codigo")).toBe("26/0038");
   expect(await totalTrasRespuesta(page, await buscada)).toBe(1);
   await expect(page.locator(".bq-lc-am tbody tr")).toHaveCount(1);
-  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2026-0038");
-  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("EXP-2025-0004");
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("26/0038");
+  await expect(page.locator(".bq-lc-am tbody")).not.toContainText("25/0004");
   await foto(page, "BU35", "filtro-codigo");
 
   const restaurada = page.waitForResponse(
@@ -306,7 +306,7 @@ test(titulo("BU35"), async ({ page }) => {
   await selector.selectOption("");
   await expect.poll(() => new URL(page.url()).searchParams.get("codigo")).toBeNull();
   expect(await totalTrasRespuesta(page, await restaurada)).toBe(inicial);
-  await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2025-0004");
+  await expect(page.locator(".bq-lc-am tbody")).toContainText("25/0004");
 });
 
 test(titulo("BU36"), async ({ page }) => {
@@ -336,20 +336,20 @@ test(titulo("BU42"), async ({ page }) => {
 
   // Se encuentra por el estado calculado (Perdido) y la columna enseña el guardado (Oferta).
   await page.getByLabel("Estado").selectOption("Perdido");
-  const perdidos = respuestaDeBusqueda(page, "q=EXP-2026-0061", "estado=Perdido");
+  const perdidos = respuestaDeBusqueda(page, "q=26%2F0061", "estado=Perdido");
   const kw = page.getByLabel("Palabra clave");
-  await kw.fill("EXP-2026-0061");
+  await kw.fill("26/0061");
   await kw.press("Enter");
   expect(await totalTrasRespuesta(page, await perdidos)).toBe(1);
   await expect(filas).toHaveCount(1);
-  await expect(filas).toContainText("EXP-2026-0061");
+  await expect(filas).toContainText("26/0061");
   await expect(filas).toContainText("Oferta");
   await foto(page, "BU42", "encontrado-por-el-estado-calculado");
 
   // Por el guardado no se encuentra.
-  const ofertas = respuestaDeBusqueda(page, "q=EXP-2026-0061", "estado=Oferta");
+  const ofertas = respuestaDeBusqueda(page, "q=26%2F0061", "estado=Oferta");
   await page.getByLabel("Estado").selectOption("Oferta");
   expect(await totalTrasRespuesta(page, await ofertas)).toBe(0);
-  await expect(page.locator(".bq-lc-am")).not.toContainText("EXP-2026-0061");
+  await expect(page.locator(".bq-lc-am")).not.toContainText("26/0061");
   await foto(page, "BU42", "no-se-encuentra-por-el-guardado");
 });

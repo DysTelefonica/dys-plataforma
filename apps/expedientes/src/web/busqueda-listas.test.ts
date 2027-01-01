@@ -109,6 +109,13 @@ describe("pulsar un AM", () => {
     expect(e.sel).toEqual({ am: 1, lo: null, ba: null });
     expect(e.ultimo).toBe(1);
   });
+  it("sin Nº Exp, los títulos lo nombran por su id", () => {
+    const sinCodigo = nodo(6, "AM", null, { codigo: null });
+    expect(pulsa(ESTADO_INICIAL, "am", 6, [sinCodigo]).titulos).toEqual({
+      lo: "Lotes del Acuerdo Marco: id 6",
+      ba: "Basados del Acuerdo Marco: id 6",
+    });
+  });
   it("volver a pulsarlo repite el efecto, no lo deselecciona", () => {
     expect(pulsa(e, "am", 1)).toEqual(e);
   });

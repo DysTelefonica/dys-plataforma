@@ -20,7 +20,7 @@ export const OPCIONES_E2E = ["si", "no"] as const;
  * (Ámbito = DEFENSA, Post-AGEDO = Sólo) los pone el cliente, no el servidor.
  */
 export const criteriosBusquedaSchema = z.strictObject({
-  /** Palabra clave: título, nemotécnico, Nº Exp o ID; cada palabra debe aparecer. */
+  /** Palabra clave: cada palabra, en el título o el nemotécnico, o igual al Nº Exp o al ID. */
   q: z.string().trim().max(200).optional(),
   estado: z.string().min(1).max(100).optional(),
   contratista: z.string().min(1).max(255).optional(),
@@ -28,7 +28,7 @@ export const criteriosBusquedaSchema = z.strictObject({
   /** Grado de clasificación (`tbgradosclasificacion.gradoclasificacion`). */
   seguridad: z.string().min(1).max(255).optional(),
   ambito: z.string().min(1).max(50).optional(),
-  /** Nº Exp: el código largo que muestra la web (EXP-…). */
+  /** Nº Exp: `CodExp` igual (sin distinguir mayúsculas ni tildes). */
   codigo: z.string().min(1).max(255).optional(),
   idexp: z.coerce.number().int().positive().optional(),
   tecnico: z.string().min(1).max(255).optional(),
@@ -99,7 +99,8 @@ export const nodoBusquedaSchema = z.object({
   /** Id del nodo padre si también viene en `nodos`; null en las raíces (AM o C). */
   padre: z.number().int().nullable(),
   tipo: z.enum(TIPOS_NODO),
-  codigo: z.string(),
+  /** Nº Exp (`CodExp`); `null` si no tiene. */
+  codigo: z.string().nullable(),
   titulo: z.string(),
   nemotecnico: z.string().nullable(),
   /** Nº del lote o del basado dentro de su padre (`ordinal`). */

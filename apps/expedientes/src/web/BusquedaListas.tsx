@@ -87,7 +87,7 @@ const COLUMNAS: Record<ClaveColumna, Definicion> = {
     ancho: 108,
     celda: (n) => (
       <span className="num bq-tx" title={n.titulo}>
-        {n.codigo}
+        {n.codigo ?? <span className="nul">—</span>}
       </span>
     ),
   },

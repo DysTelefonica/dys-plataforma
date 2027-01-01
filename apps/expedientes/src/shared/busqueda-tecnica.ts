@@ -9,11 +9,11 @@ export const MAX_EMPRESAS_BUSQUEDA_TECNICA = 20;
  * en AND y una lista plana de todos los expedientes. Solo lectura. Ausente = «Todos».
  */
 export const criteriosTecnicosSchema = z.strictObject({
-  /** Palabra clave: cada palabra en título, nemotécnico, Nº Exp o id, sin mayúsculas ni tildes. */
+  /** Palabra clave: la misma regla que la búsqueda completa (`condicionesPalabraClave`). */
   q: z.string().trim().max(200).optional(),
   /** Título del estado calculado (`ESTADOS_TITULO`), el valor del combo del legacy. */
   estado: z.string().min(1).max(100).optional(),
-  /** Nº Exp: `CodExp` igual (sin distinguir mayúsculas). */
+  /** Nº Exp: `CodExp` igual (sin distinguir mayúsculas ni tildes). */
   codexp: z.string().min(1).max(255).optional(),
   /** Miembro del proyecto: jefe de proyecto con ese nombre. */
   miembro: z.string().min(1).max(255).optional(),

@@ -87,14 +87,14 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "La palabra clave busca varias palabras sin distinguir mayúsculas ni tildes y aplica al pulsar Enter",
-    "criterio": "DADO el buscador abierto, CUANDO se escriben varias palabras sin tildes o con distinta capitalización en «Palabra clave» y se pulsa Enter, ENTONCES se filtra de inmediato exigiendo que todas las palabras aparezcan en título, nemotécnico, Nº Exp o identificador.",
+    "criterio": "DADO el buscador abierto, CUANDO se escriben varias palabras sin tildes o con distinta capitalización en «Palabra clave» y se pulsa Enter, ENTONCES se filtra de inmediato exigiendo que cada palabra aparezca en el título o el nemotécnico, o sea el Nº Exp o el identificador completos.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Escribe «municion artilleria armada» (sin tildes ni mayúsculas) en «Palabra clave» y pulsa Enter.",
-      "Comprueba que aparece el expediente EXP-2026-0038 («Mantenimiento integral de munición de artillería de 155 mm para la Armada»).",
-      "Escribe «EXP-2025-0004» en «Palabra clave» y pulsa Enter."
+      "Comprueba que aparece el expediente 26/0038 («Mantenimiento integral de munición de artillería de 155 mm para la Armada»).",
+      "Escribe «25/0004» en «Palabra clave» y pulsa Enter."
     ],
-    "esperado": "La primera búsqueda encuentra EXP-2026-0038 ignorando mayúsculas y tildes, y solo muestra filas que contienen todas las palabras. La segunda búsqueda encuentra el Acuerdo Marco EXP-2025-0004.",
+    "esperado": "La primera búsqueda encuentra 26/0038 ignorando mayúsculas y tildes, y solo muestra filas que contienen todas las palabras. La segunda búsqueda encuentra el Acuerdo Marco 25/0004.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (filtro palabra clave) · src/server/busqueda.ts · src/web/Busqueda.tsx"
   },
   {
@@ -106,11 +106,11 @@
     "criterio": "DADO el buscador abierto, CUANDO se aplican filtros de Identificación (Estado, Nº Exp, IDExp), Empresa y responsables (Contratista, Comercial, Jefe de proyecto, RAC, Técnico de seguridad, Calidad) y Clasificación (PECAL, Seguridad, Post-AGEDO), ENTONCES las listas se acotan a las coincidencias exactas.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de administradora (la única que ve «Post-AGEDO», en «Sólo» al abrir) y pulsa «Quitar todos».",
-      "En Identificación, filtra por «IDExp» = 38 y comprueba que solo aparece EXP-2026-0038; después devuelve «IDExp» a «Todos».",
+      "En Identificación, filtra por «IDExp» = 38 y comprueba que solo aparece 26/0038; después devuelve «IDExp» a «Todos».",
       "Filtra por «Estado» = «Cerrado» y luego añade «PECAL» = «Con PECAL» y un valor concreto de «Seguridad».",
       "Filtra por un «Contratista» y por «Post-AGEDO» = «No» y comprueba que los contadores cambian en coherencia con cada criterio."
     ],
-    "esperado": "Cada desplegable y grupo de opciones acota el resultado al instante; con «IDExp» = 38 aparece exactamente 1 resultado (EXP-2026-0038); al combinar Estado, PECAL, Seguridad, Contratista y Post-AGEDO las listas y los contadores reflejan los criterios activos.",
+    "esperado": "Cada desplegable y grupo de opciones acota el resultado al instante; con «IDExp» = 38 aparece exactamente 1 resultado (26/0038); al combinar Estado, PECAL, Seguridad, Contratista y Post-AGEDO las listas y los contadores reflejan los criterios activos.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (15 criterios) · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts"
   },
   {
@@ -123,10 +123,10 @@
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
       "Anota el total con «Enlazado a E2E» = «Todos».",
-      "Selecciona «Sí» en «Enlazado a E2E» y comprueba que aparece EXP-2024-0134.",
-      "Selecciona «No» en «Enlazado a E2E» y comprueba que EXP-2024-0134 desaparece y que la suma de «Sí» más «No» coincide con «Todos»."
+      "Selecciona «Sí» en «Enlazado a E2E» y comprueba que aparece 24/0134.",
+      "Selecciona «No» en «Enlazado a E2E» y comprueba que 24/0134 desaparece y que la suma de «Sí» más «No» coincide con «Todos»."
     ],
-    "esperado": "En «Sí» aparece el expediente EXP-2024-0134 (preparado enlazado a E2E); en «No» no aparece; la suma de resultados de «Sí» y «No» equivale al total en «Todos».",
+    "esperado": "En «Sí» aparece el expediente 24/0134 (preparado enlazado a E2E); en «No» no aparece; la suma de resultados de «Sí» y «No» equivale al total en «Todos».",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (combo Enlazado a E2E) · uat/datos/preparacion-busqueda.sql · src/server/busqueda.ts"
   },
   {
@@ -138,7 +138,7 @@
     "criterio": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados; y si se cambian dos criterios muy seguidos, se aplican los dos.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona «Estado» = «Cerrado», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
+      "Selecciona «Estado» = «Cerrado», «PECAL» = «Con PECAL» y escribe «24/0095» en «Palabra clave» pulsando Enter.",
       "Espera a que la lista se refresque y anota el contador «TOT» (mayor que cero). Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
       "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga.",
       "Cambia dos criterios lo más seguido posible. Repítelo quitando dos filtros en la bandeja y pulsando dos «Ver Todos» en la búsqueda simplificada."
@@ -184,14 +184,14 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Pulsar un Acuerdo Marco carga todos sus lotes y basados directos sin filtrar por los criterios",
-    "criterio": "DADO el buscador con los criterios iniciales (Ámbito DEFENSA, entre los posteriores a AGEDO), CUANDO se pulsa el Acuerdo Marco EXP-2025-0004, ENTONCES la lista de Lotes muestra sus tres lotes directos (incluidos los que no cumplen los criterios activos) y los títulos pasan a nombrar el Acuerdo Marco.",
+    "criterio": "DADO el buscador con los criterios iniciales (Ámbito DEFENSA, entre los posteriores a AGEDO), CUANDO se pulsa el Acuerdo Marco 25/0004, ENTONCES la lista de Lotes muestra sus tres lotes directos (incluidos los que no cumplen los criterios activos) y los títulos pasan a nombrar el Acuerdo Marco.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Pulsa la fila del Acuerdo Marco EXP-2025-0004 en la primera lista.",
+      "Pulsa la fila del Acuerdo Marco 25/0004 en la primera lista.",
       "Comprueba el título y las filas de «Lotes» y el título de «Basados».",
-      "Pulsa después el Acuerdo Marco EXP-2024-0008 y comprueba que «Basados» carga sus dos basados directos (EXP-2026-0101 y EXP-2026-0142, aunque el segundo sea de ámbito HPS)."
+      "Pulsa después el Acuerdo Marco 24/0008 y comprueba que «Basados» carga sus dos basados directos (26/0101 y 26/0142, aunque el segundo sea de ámbito HPS)."
     ],
-    "esperado": "Al pulsar EXP-2025-0004, los títulos pasan a «Lotes del Acuerdo Marco: EXP-2025-0004» y «Basados del Acuerdo Marco: EXP-2025-0004» y aparecen sus 3 lotes (20, 21 y 22). Al pulsar EXP-2024-0008, «Basados del Acuerdo Marco: EXP-2024-0008» muestra sus 2 basados directos (EXP-2026-0101 y EXP-2026-0142).",
+    "esperado": "Al pulsar 25/0004, los títulos pasan a «Lotes del Acuerdo Marco: 25/0004» y «Basados del Acuerdo Marco: 25/0004» y aparecen sus 3 lotes (20, 21 y 22). Al pulsar 24/0008, «Basados del Acuerdo Marco: 24/0008» muestra sus 2 basados directos (26/0101 y 26/0142).",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (ListaAMEIndividual_Click) · src/web/busqueda-listas.ts"
   },
   {
@@ -200,14 +200,14 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Pulsar un lote cuyo Acuerdo Marco ya está seleccionado no estrecha la lista de Acuerdos Marco",
-    "criterio": "DADO que el Acuerdo Marco EXP-2025-0004 está seleccionado en la primera lista (con más de un expediente visible en ella), CUANDO se pulsa su lote número 22, ENTONCES la primera lista no se estrecha ni cambia su título, mientras que Basados muestra los basados del lote.",
+    "criterio": "DADO que el Acuerdo Marco 25/0004 está seleccionado en la primera lista (con más de un expediente visible en ella), CUANDO se pulsa su lote número 22, ENTONCES la primera lista no se estrecha ni cambia su título, mientras que Basados muestra los basados del lote.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Anota cuántas filas hay en la lista «Acuerdos Marco y los Expedientes individuales» y pulsa EXP-2025-0004.",
-      "En la lista de Lotes, pulsa el lote número 22 (hijo de EXP-2025-0004).",
-      "Comprueba que la primera lista conserva todas sus filas y su título, que EXP-2025-0004 sigue seleccionado y que Basados se titula «Basados del Lote: 22»."
+      "Anota cuántas filas hay en la lista «Acuerdos Marco y los Expedientes individuales» y pulsa 25/0004.",
+      "En la lista de Lotes, pulsa el lote número 22 (hijo de 25/0004).",
+      "Comprueba que la primera lista conserva todas sus filas y su título, que 25/0004 sigue seleccionado y que Basados se titula «Basados del Lote: 22»."
     ],
-    "esperado": "La lista de Acuerdos Marco mantiene el mismo número de filas y su título original (corrección del defecto del legacy que siempre estrechaba la lista al comparar con la columna Tipo), y la lista de Basados muestra «Basados del Lote: 22» con el basado EXP-2025-0122.",
+    "esperado": "La lista de Acuerdos Marco mantiene el mismo número de filas y su título original (corrección del defecto del legacy que siempre estrechaba la lista al comparar con la columna Tipo), y la lista de Basados muestra «Basados del Lote: 22» con el basado 25/0122.",
     "ref": "docs/defectos-legacy.md («Al pulsar un lote, compara IDExpedientePadre con la columna 1») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3024 · src/web/busqueda-listas.ts"
   },
   {
@@ -216,14 +216,14 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Pulsar un lote de otro Acuerdo Marco estrecha Acuerdos Marco con «Acuerdo Marco del Lote: …» y titula Basados",
-    "criterio": "DADO que el Acuerdo Marco padre del lote no está seleccionado, CUANDO se pulsa el lote número 11, ENTONCES la primera lista queda solo con su Acuerdo Marco padre (EXP-2024-0001) titulada «Acuerdo Marco del Lote: 11» y Basados se titula «Basados del Lote: 11».",
+    "criterio": "DADO que el Acuerdo Marco padre del lote no está seleccionado, CUANDO se pulsa el lote número 11, ENTONCES la primera lista queda solo con su Acuerdo Marco padre (24/0001) titulada «Acuerdo Marco del Lote: 11» y Basados se titula «Basados del Lote: 11».",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora (sin seleccionar ningún Acuerdo Marco).",
       "En la lista «Lotes», pulsa el lote número 11.",
       "Comprueba el título y la fila única de la primera lista.",
       "Comprueba el título y las filas de la lista de Basados."
     ],
-    "esperado": "La primera lista pasa a titularse «Acuerdo Marco del Lote: 11» (corrigiendo la errata «Acuerdo Mardo del Lote» del legacy) con una única fila: EXP-2024-0001. La tercera lista se titula «Basados del Lote: 11» (corrigiendo la falta de título del legacy) con sus dos basados (EXP-2026-0114 y EXP-2025-0150).",
+    "esperado": "La primera lista pasa a titularse «Acuerdo Marco del Lote: 11» (corrigiendo la errata «Acuerdo Mardo del Lote» del legacy) con una única fila: 24/0001. La tercera lista se titula «Basados del Lote: 11» (corrigiendo la falta de título del legacy) con sus dos basados (26/0114 y 25/0150).",
     "ref": "docs/defectos-legacy.md («Acuerdo Mardo del Lote» y «no actualiza el título de la lista de Basados») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3024-3050 · src/web/busqueda-listas.ts"
   },
   {
@@ -232,13 +232,13 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "Pulsar un basado de un lote muestra su lote y también el Acuerdo Marco del lote",
-    "criterio": "DADO el buscador cargado, CUANDO se pulsa un basado que cuelga de un lote (EXP-2026-0148, hijo del lote 14 y nieto del Acuerdo Marco EXP-2024-0002), ENTONCES la lista de Lotes muestra el lote 14 y la de Acuerdos Marco muestra el Acuerdo Marco EXP-2024-0002.",
+    "criterio": "DADO el buscador cargado, CUANDO se pulsa un basado que cuelga de un lote (26/0148, hijo del lote 14 y nieto del Acuerdo Marco 24/0002), ENTONCES la lista de Lotes muestra el lote 14 y la de Acuerdos Marco muestra el Acuerdo Marco 24/0002.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "En la lista «Basados», pulsa EXP-2026-0148.",
+      "En la lista «Basados», pulsa 26/0148.",
       "Comprueba el título y el contenido de «Lotes» y de «Acuerdos Marco»."
     ],
-    "esperado": "La lista de Lotes se titula «Lotes del CB: EXP-2026-0148» con el lote número 14, y la lista de Acuerdos Marco se titula «Acuerdo Marco del CB: EXP-2026-0148» con EXP-2024-0002 (en el legacy quedaba vacía).",
+    "esperado": "La lista de Lotes se titula «Lotes del CB: 26/0148» con el lote número 14, y la lista de Acuerdos Marco se titula «Acuerdo Marco del CB: 26/0148» con 24/0002 (en el legacy quedaba vacía).",
     "ref": "docs/defectos-legacy.md («Al pulsar un basado que cuelga de un lote, la lista de Acuerdos Marco queda vacía») · 00_EXPEDIENTES classes/ExpedienteCompleto.cls:239-262 · src/web/busqueda-listas.ts"
   },
   {
@@ -250,11 +250,11 @@
     "criterio": "DADO una fila seleccionada en el buscador, CUANDO se consulta la franja «Elemento seleccionado», ENTONCES se muestra su ruta jerárquica y resumen; doble clic, Enter y «Detalle» abren su ficha; pulsar Esc limpia la selección.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Pulsa EXP-2026-0148 en Basados y comprueba en la franja inferior la ruta «EXP-2024-0002 › Lote NN › Basado EXP-2026-0148» (NN es el número de lote que consta en la ficha del lote: «14» con los datos iniciales y «02» si antes se ha ejecutado U12) y los botones «Abrir ficha» y «Quitar selección».",
+      "Pulsa 26/0148 en Basados y comprueba en la franja inferior la ruta «24/0002 › Lote NN › Basado 26/0148» (NN es el número de lote que consta en la ficha del lote: «14» con los datos iniciales y «02» si antes se ha ejecutado U12) y los botones «Abrir ficha» y «Quitar selección».",
       "Pulsa la tecla Escape sobre la fila seleccionada y comprueba que se limpia la selección y vuelven los títulos y filas iniciales.",
-      "Vuelve a pulsar EXP-2025-0004 y abre su ficha primero con «Detalle», vuelve atrás, ábrela con doble clic, vuelve atrás y ábrela pulsando Enter sobre la fila."
+      "Vuelve a pulsar 25/0004 y abre su ficha primero con «Detalle», vuelve atrás, ábrela con doble clic, vuelve atrás y ábrela pulsando Enter sobre la fila."
     ],
-    "esperado": "La franja inferior muestra la ruta completa del elemento seleccionado (Acuerdo Marco EXP-2024-0002, lote con el número de su ficha y Basado EXP-2026-0148) y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4.",
+    "esperado": "La franja inferior muestra la ruta completa del elemento seleccionado (Acuerdo Marco 24/0002, lote con el número de su ficha y Basado 26/0148) y su resumen; Escape restaura el estado inicial sin selección; «Detalle», doble clic y Enter navegan a /expedientes/4.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (doble clic y Detalle) · src/web/BusquedaSeleccion.tsx · src/web/BusquedaListas.tsx"
   },
   {
@@ -265,7 +265,7 @@
     "titulo": "Cambiar criterios limpia la selección y los separadores entre listas redimensionan y restablecen",
     "criterio": "DADO una selección sincronizada entre listas, CUANDO se cambia un criterio de búsqueda, ENTONCES la selección y la sincronía se limpian; además, los separadores verticales permiten redimensionar las columnas y restablecer sus anchos.",
     "pasos": [
-      "Abre (dirección del entorno)/expedientes con sesión de tramitadora y pulsa el Acuerdo Marco EXP-2025-0004.",
+      "Abre (dirección del entorno)/expedientes con sesión de tramitadora y pulsa el Acuerdo Marco 25/0004.",
       "Cambia el criterio «Estado» a «Ejecución» y comprueba que la selección se borra y las listas recuperan sus títulos originales.",
       "Enfoca el separador entre «Acuerdos Marco y Lotes», pulsa la flecha derecha varias veces para ensanchar la primera columna y comprueba que cambia su valor.",
       "Pulsa la tecla Inicio (Home) o haz doble clic sobre el separador para restablecer los anchos iniciales."
@@ -298,10 +298,10 @@
     "criterio": "DADO «Mostrar estado» en «Sí» y sin ningún Acuerdo Marco seleccionado, CUANDO se pulsa un lote para estrechar la lista de Acuerdos Marco, ENTONCES la fila añadida en Acuerdos Marco sigue mostrando la columna «Estado» y no las fechas.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora y comprueba que «Mostrar estado» está en «Sí».",
-      "Pulsa el lote número 11 en la lista de Lotes para estrechar la lista de Acuerdos Marco a EXP-2024-0001.",
-      "Comprueba las columnas y la celda de estado de la fila EXP-2024-0001 en la primera lista."
+      "Pulsa el lote número 11 en la lista de Lotes para estrechar la lista de Acuerdos Marco a 24/0001.",
+      "Comprueba las columnas y la celda de estado de la fila 24/0001 en la primera lista."
     ],
-    "esperado": "La lista «Acuerdo Marco del Lote: 11» mantiene la columna «Estado» (con «En ejecución» para EXP-2024-0001) y no cambia a fechas, corrigiendo el defecto del legacy.",
+    "esperado": "La lista «Acuerdo Marco del Lote: 11» mantiene la columna «Estado» (con «En ejecución» para 24/0001) y no cambia a fechas, corrigiendo el defecto del legacy.",
     "ref": "docs/defectos-legacy.md («Al estrechar la lista de AM tras pulsar un lote, las filas añadidas muestran las fechas aunque Mostrar estado sea Sí») · 00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3034-3047"
   },
   {
@@ -329,12 +329,12 @@
     "criterio": "DADO un expediente individual seleccionado (EXP-2026-0116), CUANDO se abre «Cambiar Tipo», se elige «Convertir a Basado», se localiza el Acuerdo Marco EXP-2025-0004 con «Buscar padre» y se pulsa «Registrar», ENTONCES el buscador enseña todas las coincidencias con su tipo, códigos, título y fechas de inicio, fin y fin de garantía, y el expediente pasa a ser un contrato basado, aparece el aviso de éxito y las listas se refrescan.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona EXP-2026-0116 en la primera lista y pulsa «Cambiar Tipo».",
+      "Selecciona 26/0116 en la primera lista y pulsa «Cambiar Tipo».",
       "Comprueba que «Tipo actual» indica «Expediente individual», elige «Convertir a Basado» y pulsa «Buscar padre».",
       "Busca «EXP-20» y cuenta las filas; son más de cincuenta.",
       "Busca «EXP-2025-0004» y comprueba los datos de la fila, también con la ventana a 360 px de ancho.",
       "Selecciona la fila encontrada y pulsa «Registrar».",
-      "Comprueba el mensaje de éxito y que EXP-2026-0116 aparece ahora en la lista «Basados»."
+      "Comprueba el mensaje de éxito y que 26/0116 aparece ahora en la lista «Basados»."
     ],
     "esperado": "«EXP-20» da todos los expedientes que lo contienen. La fila de EXP-2025-0004 enseña su tipo (AM), el código largo con el Nº Exp. entre paréntesis, el título y las fechas «Inicio», «Fin» y «Fin de garantía», sin desplazamiento horizontal a 360 px. Al registrar se cierra el diálogo, aparece el mensaje «Tipo cambiado: ahora es un Contrato basado.», se limpia la selección y EXP-2026-0116 pasa de la primera lista a la lista de Basados (bajo EXP-2025-0004).",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls · src/web/CambiarTipo.tsx · src/server/cambiar-tipo.ts"
@@ -345,12 +345,12 @@
     "audiencia": "usuario",
     "origen": "derivado",
     "titulo": "«Convertir a Lote» sin indicar padre convierte el expediente en un lote sin padre",
-    "criterio": "DADO un expediente individual seleccionado (EXP-2025-0119), CUANDO se elige «Convertir a Lote» dejando vacío el campo «ID padre» y se pulsa «Registrar», ENTONCES el expediente se convierte realmente en un lote sin padre y pasa a la lista de Lotes.",
+    "criterio": "DADO un expediente individual seleccionado (25/0119), CUANDO se elige «Convertir a Lote» dejando vacío el campo «ID padre» y se pulsa «Registrar», ENTONCES el expediente se convierte realmente en un lote sin padre y pasa a la lista de Lotes.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona EXP-2025-0119 en la primera lista y pulsa «Cambiar Tipo».",
+      "Selecciona 25/0119 en la primera lista y pulsa «Cambiar Tipo».",
       "Elige «Convertir a Lote», deja «ID padre» vacío y pulsa «Registrar».",
-      "Comprueba el mensaje de éxito y que EXP-2025-0119 aparece en la lista de Lotes."
+      "Comprueba el mensaje de éxito y que 25/0119 aparece en la lista de Lotes."
     ],
     "esperado": "Aparece «Tipo cambiado: ahora es un Lote.» y el expediente pasa a la lista de Lotes (corrigiendo el defecto del legacy, que no modificaba el registro pero daba el cambio por hecho).",
     "ref": "docs/defectos-legacy.md («Convertir a Lote sin ID padre no cambia nada») · 00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls:92-111 · src/server/cambiar-tipo.ts"
@@ -361,10 +361,10 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Se bloquea «Cambiar Tipo» en un Acuerdo Marco o un Lote que tiene derivados con el mensaje literal",
-    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos (lote número 11), CUANDO se pulsa «Cambiar Tipo», ENTONCES no se abre el diálogo y se muestra el mensaje literal del legacy.",
+    "criterio": "DADO un Acuerdo Marco con hijos (25/0004) o un Lote con hijos (lote número 11), CUANDO se pulsa «Cambiar Tipo», ENTONCES no se abre el diálogo y se muestra el mensaje literal del legacy.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona el Acuerdo Marco EXP-2025-0004 y pulsa «Cambiar Tipo».",
+      "Selecciona el Acuerdo Marco 25/0004 y pulsa «Cambiar Tipo».",
       "Comprueba el aviso mostrado en pantalla.",
       "Selecciona el lote número 11 en la lista de Lotes y pulsa «Cambiar Tipo».",
       "Comprueba el aviso mostrado en pantalla."
@@ -395,12 +395,12 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Enlazar y desvincular desde Acuerdos Marco o Lotes opera sobre toda la familia, alterna el botón y refresca",
-    "criterio": "DADO el Acuerdo Marco EXP-2024-0008 (familia de 3 expedientes: él y sus 2 basados directos), CUANDO se pulsa «Enlazar a E2E», ENTONCES vincula los 3 expedientes, vuelve a filtrar y al seleccionarlo de nuevo el botón dice «Desvincular de E2E»; al pulsarlo desvincula los 3.",
+    "criterio": "DADO el Acuerdo Marco 24/0008 (familia de 3 expedientes: él y sus 2 basados directos), CUANDO se pulsa «Enlazar a E2E», ENTONCES vincula los 3 expedientes, vuelve a filtrar y al seleccionarlo de nuevo el botón dice «Desvincular de E2E»; al pulsarlo desvincula los 3.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona el Acuerdo Marco EXP-2024-0008 y comprueba que el botón dice «Enlazar a E2E».",
+      "Selecciona el Acuerdo Marco 24/0008 y comprueba que el botón dice «Enlazar a E2E».",
       "Pulsa «Enlazar a E2E» y comprueba el mensaje y que la selección se limpia al volver a filtrar.",
-      "Vuelve a seleccionar EXP-2024-0008, comprueba que el botón dice ahora «Desvincular de E2E» y púlsalo."
+      "Vuelve a seleccionar 24/0008, comprueba que el botón dice ahora «Desvincular de E2E» y púlsalo."
     ],
     "esperado": "Al enlazar aparece «3 expedientes vinculados a E2E» y la búsqueda se refresca limpiando la selección. Al seleccionarlo de nuevo el botón muestra «Desvincular de E2E»; al pulsarlo aparece «3 expedientes desvinculados de E2E» y vuelve a refrescar.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls:3737-3893 (EnlazarDesvincular y Filtrar en AM/Lotes) · src/web/Busqueda.tsx · src/shared/e2e.ts"
@@ -411,11 +411,11 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Enlazar y desvincular desde Basados muestra el recuento y no vuelve a filtrar",
-    "criterio": "DADO un basado seleccionado en la lista de Basados (EXP-2026-0065, familia de 3 expedientes), CUANDO se pulsa «Enlazar a E2E», ENTONCES muestra el recuento de expedientes vinculados, mantiene la selección sin volver a filtrar y el botón cambia a «Desvincular de E2E»; al volver a pulsarlo desvincula la familia sin volver a filtrar.",
+    "criterio": "DADO un basado seleccionado en la lista de Basados (26/0065, familia de 3 expedientes), CUANDO se pulsa «Enlazar a E2E», ENTONCES muestra el recuento de expedientes vinculados, mantiene la selección sin volver a filtrar y el botón cambia a «Desvincular de E2E»; al volver a pulsarlo desvincula la familia sin volver a filtrar.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona EXP-2026-0065 en la lista de Basados y pulsa «Enlazar a E2E».",
-      "Comprueba el mensaje de resultado, que EXP-2026-0065 sigue seleccionado y que el botón ha cambiado a «Desvincular de E2E».",
+      "Selecciona 26/0065 en la lista de Basados y pulsa «Enlazar a E2E».",
+      "Comprueba el mensaje de resultado, que 26/0065 sigue seleccionado y que el botón ha cambiado a «Desvincular de E2E».",
       "Pulsa «Desvincular de E2E» y comprueba el mensaje y que el botón vuelve a «Enlazar a E2E» sin perder la selección."
     ],
     "esperado": "Aparece «3 expedientes vinculados a E2E», la selección en Basados se mantiene intacta y el botón cambia a «Desvincular de E2E». Al desvincular aparece «3 expedientes desvinculados de E2E» y el botón vuelve a «Enlazar a E2E» sin perder la selección.",
@@ -443,14 +443,14 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Confirmar Eliminar borra el expediente, vuelve a filtrar y selecciona a su padre",
-    "criterio": "DADO un lote sin derivados (lote número 20, hijo del Acuerdo Marco EXP-2025-0004), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES el lote desaparece, la búsqueda vuelve a filtrar y selecciona automáticamente a su Acuerdo Marco padre.",
+    "criterio": "DADO un lote sin derivados (lote número 20, hijo del Acuerdo Marco 25/0004), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES el lote desaparece, la búsqueda vuelve a filtrar y selecciona automáticamente a su Acuerdo Marco padre.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Pulsa el Acuerdo Marco EXP-2025-0004 para ver sus lotes (20, 21 y 22).",
+      "Pulsa el Acuerdo Marco 25/0004 para ver sus lotes (20, 21 y 22).",
       "Selecciona el lote número 20 en la lista de Lotes, pulsa «Eliminar» y confirma pulsando «Sí».",
-      "Comprueba que el lote 20 ya no aparece y que EXP-2025-0004 queda seleccionado automáticamente mostrando los dos lotes restantes (21 y 22)."
+      "Comprueba que el lote 20 ya no aparece y que 25/0004 queda seleccionado automáticamente mostrando los dos lotes restantes (21 y 22)."
     ],
-    "esperado": "El lote 20 se elimina; la búsqueda se refresca y vuelve a seleccionar el Acuerdo Marco EXP-2025-0004, cuya lista de lotes muestra únicamente los lotes 21 y 22.",
+    "esperado": "El lote 20 se elimina; la búsqueda se refresca y vuelve a seleccionar el Acuerdo Marco 25/0004, cuya lista de lotes muestra únicamente los lotes 21 y 22.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedientesGestion.cls (Eliminar y reselección del padre) · src/web/Busqueda.tsx (eliminar) · src/server/eliminar.ts"
   },
   {
@@ -459,11 +459,11 @@
     "audiencia": "usuario",
     "origen": "solicitado",
     "titulo": "Se rechaza eliminar un Acuerdo Marco o un Lote con derivados y el aviso dice todos los motivos",
-    "criterio": "DADO un Acuerdo Marco con hijos (EXP-2025-0004) o un Lote con hijos que además usa AGEDYS (lote número 11), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con todos los motivos a la vez, primero los derivados, y el expediente no se borra.",
+    "criterio": "DADO un Acuerdo Marco con hijos (25/0004) o un Lote con hijos que además usa AGEDYS (lote número 11), CUANDO se pulsa «Eliminar» y se confirma con «Sí», ENTONCES se rechaza la operación con todos los motivos a la vez, primero los derivados, y el expediente no se borra.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona EXP-2025-0004, pulsa «Eliminar» y confirma con «Sí».",
-      "Comprueba el mensaje de error y que EXP-2025-0004 sigue en la lista.",
+      "Selecciona 25/0004, pulsa «Eliminar» y confirma con «Sí».",
+      "Comprueba el mensaje de error y que 25/0004 sigue en la lista.",
       "Selecciona el lote número 11, pulsa «Eliminar» y confirma con «Sí».",
       "Comprueba el mensaje de error y que el lote 11 sigue en la lista."
     ],
@@ -553,10 +553,10 @@
     "pasos": [
       "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "Abre (dirección del entorno)/expedientes y anota el total inicial.",
-      "En el desplegable «Nº Exp» elige «EXP-2026-0038».",
+      "En el desplegable «Nº Exp» elige «26/0038».",
       "Vuelve a elegir «Todos» en «Nº Exp»."
     ],
-    "esperado": "Al elegir «EXP-2026-0038», la dirección refleja `codigo=EXP-2026-0038`, el total pasa a 1, aparece «EXP-2026-0038» y desaparece «EXP-2025-0004». Al volver a «Todos» desaparece el parámetro y se recupera el total inicial.",
+    "esperado": "Al elegir «26/0038», la dirección refleja `codigo=26%2F0038`, el total pasa a 1, aparece «26/0038» y desaparece «25/0004». Al volver a «Todos» desaparece el parámetro y se recupera el total inicial.",
     "ref": "EXP-017 · src/web/BusquedaCriterios.tsx · src/server/busqueda.ts (condicionesDe: codigo)"
   },
   {
@@ -666,11 +666,11 @@
     "titulo": "El filtro «Estado» busca por el estado calculado de las fechas, aunque el guardado sea otro",
     "criterio": "DADO un expediente cuyo estado guardado (Oferta) no coincide con el que resulta de sus fechas (Perdido), CUANDO se filtra por «Estado», ENTONCES aparece con el calculado y no con el guardado, y la columna «Estado» sigue mostrando el guardado, como en el Access.",
     "pasos": [
-      "Abre (dirección del entorno)/expedientes con sesión de tramitadora, escribe «EXP-2026-0061» en «Palabra clave» y elige «Estado» = «Perdido».",
-      "Comprueba que aparece EXP-2026-0061 y que su columna «Estado» muestra «Oferta».",
-      "Cambia «Estado» a «Oferta» y comprueba que EXP-2026-0061 no aparece."
+      "Abre (dirección del entorno)/expedientes con sesión de tramitadora, escribe «26/0061» en «Palabra clave» y elige «Estado» = «Perdido».",
+      "Comprueba que aparece 26/0061 y que su columna «Estado» muestra «Oferta».",
+      "Cambia «Estado» a «Oferta» y comprueba que 26/0061 no aparece."
     ],
-    "esperado": "Con «Perdido» hay exactamente 1 resultado, EXP-2026-0061, con «Oferta» en la columna «Estado»; con «Oferta» no hay ninguno.",
+    "esperado": "Con «Perdido» hay exactamente 1 resultado, 26/0061, con «Oferta» en la columna «Estado»; con «Oferta» no hay ninguno.",
     "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:846-866 (ColPasanCriterioBusqueda) y :4800-4870 (GetESTADOCalculado) · EXP-016 · uat/datos/preparacion-busqueda.sql (P5) · src/server/estado-calculado.ts"
   },
   {

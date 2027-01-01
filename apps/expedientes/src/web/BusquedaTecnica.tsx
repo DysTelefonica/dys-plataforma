@@ -258,7 +258,7 @@ export function BusquedaTecnica({ me }: { me: Me }) {
                   />
                 </div>
                 <p className="bt-hint" id="bt-hq">
-                  Palabras sueltas, sin mayúsculas ni tildes
+                  Palabras sueltas, sin tildes; Nº Exp e id, completos
                 </p>
               </div>
               <Desplegable

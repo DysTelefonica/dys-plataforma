@@ -1,4 +1,5 @@
 import type { NodoBusqueda } from "../shared/busqueda";
+import { codigoDe } from "./busqueda-listas";
 import { estadoClase, estadoTexto } from "./etiquetas";
 import { fechaNumerica } from "./fechas";
 import { Icon } from "./Icon";
@@ -9,8 +10,8 @@ const NOMBRE = { AM: "AM", C: "Individual", L: "Lote", B: "Basado" } as const;
 /** Cómo se nombra un elemento de la ruta: el lote por su número, el basado por su Nº Exp. */
 export function etiquetaDe(n: NodoBusqueda): string {
   if (n.tipo === "L") return `Lote ${n.ordinal ?? ""}`.trim();
-  if (n.tipo === "B") return `Basado ${n.codigo}`;
-  return n.codigo;
+  if (n.tipo === "B") return `Basado ${codigoDe(n)}`;
+  return codigoDe(n);
 }
 
 function vigencia(n: NodoBusqueda) {

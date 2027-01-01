@@ -10,7 +10,7 @@ import {
   type ResultadoTecnico,
 } from "../shared/busqueda-tecnica.js";
 import { ESTADOS_TITULO } from "../shared/estados.js";
-import { condicionesPalabraClave, TIPO_NODO } from "./busqueda.js";
+import { condicionesPalabraClave, esCodExp, TIPO_NODO } from "./busqueda.js";
 import type { Database } from "./db.js";
 import { COLUMNAS_ESTADO, estadoDe, type FilaEstado } from "./estado-calculado.js";
 import { errorDeConsulta, plegar } from "./expedientes.js";
@@ -45,7 +45,7 @@ const NOMBRE_SUMINISTRADOR = sql`coalesce(nullif(s.nemotecnico, ''), s.nombre)`;
 function condiciones(c: CriteriosTecnicos): RawBuilder<SqlBool> {
   const cond: RawBuilder<SqlBool>[] = [...condicionesPalabraClave(c.q)];
   // `m_ExpC.CodExp <> p_ExpBusqueda.CodExp` (`FUNCIONES UTILES.bas:1120-1124`): igual, sin mayúsculas.
-  if (c.codexp) cond.push(sql<SqlBool>`lower(e.codexp) = lower(${c.codexp})`);
+  if (c.codexp) cond.push(esCodExp(c.codexp));
   // `BV_Ejecutar`: `EsJefeProyecto = 'Sí' AND UJ.Nombre = [pJP]` (`modBusquedaVivo.bas:200-207`).
   if (c.miembro) {
     cond.push(sql<SqlBool>`EXISTS (

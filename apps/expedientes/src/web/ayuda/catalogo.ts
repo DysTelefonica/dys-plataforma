@@ -188,6 +188,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Pulse «Informe Unificado» o el botón de exportación de una lista y elija «Consulta Simple» o «Consulta Completa» en «Tipo de consulta», seguido de «Ejecutar consulta».",
     ],
     contenido: [
+      "«Palabra clave» busca cada palabra en el título y en el nemotécnico, en cualquier orden y sin distinguir mayúsculas ni tildes. El número de expediente (Nº Exp) y el ID deben escribirse completos: «12» no encuentra el expediente «412».",
       "Con permiso de tramitación (fuera de «Ver como»), cada lista ofrece además acciones sobre la fila seleccionada: alta derivada, «Cambio de tipo», «Eliminar» y enlace o desvinculación con E2E.",
       "No se puede cambiar el tipo de un expediente que tenga derivados, ni eliminar un expediente que esté referenciado en otras aplicaciones o tenga derivados; el aviso indica todos los motivos. En «Cambio de tipo», «Buscar padre» muestra todos los expedientes que contienen la palabra clave, con su tipo, código, título y fechas. En la parte inferior, las personas tramitadoras ven quién realizó la última modificación.",
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
@@ -195,8 +196,8 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
     revisado: {
       "src/web/Busqueda.tsx": "b6534f93b6b5",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
-      "src/web/BusquedaListas.tsx": "3a3076261526",
-      "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
+      "src/web/BusquedaListas.tsx": "c534d15b628b",
+      "src/web/BusquedaSeleccion.tsx": "a6cc640cbf73",
       "src/web/CambiarTipo.tsx": "aa3d2921964c",
       "src/web/DialogoConsulta.tsx": "93c6a5c5c71d",
     },
@@ -223,11 +224,12 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Pulse «Exportar» y elija «Consulta Simple» o «Consulta Completa» para descargar el Excel de las filas mostradas.",
     ],
     contenido: [
+      "«Palabra clave» busca cada palabra en el título y en el nemotécnico, en cualquier orden y sin distinguir mayúsculas ni tildes. El número de expediente (Nº Exp) y el ID deben escribirse completos: «12» no encuentra el expediente «412».",
       "«Búsqueda Simplificada» está disponible para cualquier perfil y es siempre de solo lectura.",
       "Los criterios elegidos permanecen en la dirección del navegador, de modo que «Volver a la búsqueda simplificada» en la ficha recupera exactamente la lista anterior.",
     ],
     revisado: {
-      "src/web/BusquedaTecnica.tsx": "43b24ff8c06a",
+      "src/web/BusquedaTecnica.tsx": "4e867e0559e1",
       "src/web/BusquedaTecnicaLista.tsx": "44f0c3b58f1f",
     },
   },

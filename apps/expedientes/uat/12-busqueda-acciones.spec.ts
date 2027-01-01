@@ -275,9 +275,7 @@ test(titulo("BU28"), async ({ page }) => {
 
   // Vuelve a filtrar y reselecciona el padre AM 4, mostrando solo sus 2 lotes restantes (21 y 22).
   await expect(filaId(page, "am", 4)).toHaveAttribute("aria-selected", "true");
-  await expect(lista(page, "lo").locator("h2")).toHaveText(
-    "Lotes del Acuerdo Marco: EXP-2025-0004",
-  );
+  await expect(lista(page, "lo").locator("h2")).toHaveText("Lotes del Acuerdo Marco: 25/0004");
   await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(2);
   await expect(filaId(page, "lo", 20)).toHaveCount(0);
   await foto(page, "BU28", "lote-eliminado-y-padre-seleccionado");

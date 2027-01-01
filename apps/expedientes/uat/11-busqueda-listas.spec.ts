@@ -42,12 +42,8 @@ test(titulo("BU12"), async ({ page }) => {
 
   // AM 4 (EXP-2025-0004) tiene 3 lotes: 20 (HPS), 21 (FUERA/null) y 22 (DEFENSA/Sí).
   await filaId(page, "am", 4).click();
-  await expect(lista(page, "lo").locator("h2")).toHaveText(
-    "Lotes del Acuerdo Marco: EXP-2025-0004",
-  );
-  await expect(lista(page, "ba").locator("h2")).toHaveText(
-    "Basados del Acuerdo Marco: EXP-2025-0004",
-  );
+  await expect(lista(page, "lo").locator("h2")).toHaveText("Lotes del Acuerdo Marco: 25/0004");
+  await expect(lista(page, "ba").locator("h2")).toHaveText("Basados del Acuerdo Marco: 25/0004");
   await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(3);
   await expect(filaId(page, "lo", 20)).toBeVisible();
   await expect(filaId(page, "lo", 21)).toBeVisible();
@@ -56,9 +52,7 @@ test(titulo("BU12"), async ({ page }) => {
 
   // AM 8 (EXP-2024-0008) tiene 2 basados directos: 101 (DEFENSA) y 142 (HPS).
   await filaId(page, "am", 8).click();
-  await expect(lista(page, "ba").locator("h2")).toHaveText(
-    "Basados del Acuerdo Marco: EXP-2024-0008",
-  );
+  await expect(lista(page, "ba").locator("h2")).toHaveText("Basados del Acuerdo Marco: 24/0008");
   await expect(lista(page, "ba").locator("tbody tr")).toHaveCount(2);
   await expect(filaId(page, "ba", 101)).toBeVisible();
   await expect(filaId(page, "ba", 142)).toBeVisible();
@@ -109,10 +103,10 @@ test(titulo("BU15"), async ({ page }) => {
 
   // Basado 148 cuelga del Lote 14, cuyo AM es el 2 (EXP-2024-0002).
   await filaId(page, "ba", 148).click();
-  await expect(lista(page, "lo").locator("h2")).toHaveText("Lotes del CB: EXP-2026-0148");
+  await expect(lista(page, "lo").locator("h2")).toHaveText("Lotes del CB: 26/0148");
   await expect(lista(page, "lo").locator("tbody tr")).toHaveCount(1);
   await expect(filaId(page, "lo", 14)).toBeVisible();
-  await expect(lista(page, "am").locator("h2")).toHaveText("Acuerdo Marco del CB: EXP-2026-0148");
+  await expect(lista(page, "am").locator("h2")).toHaveText("Acuerdo Marco del CB: 26/0148");
   await expect(lista(page, "am").locator("tbody tr")).toHaveCount(1);
   await expect(filaId(page, "am", 2)).toBeVisible();
   await foto(page, "BU15", "basado-muestra-lote-y-am-del-lote");
@@ -124,11 +118,11 @@ test(titulo("BU16"), async ({ page }) => {
 
   await filaId(page, "ba", 148).click();
   const strip = page.locator(".bq-strip");
-  await expect(strip.locator(".bq-cad")).toContainText("EXP-2024-0002");
+  await expect(strip.locator(".bq-cad")).toContainText("24/0002");
   // La franja nombra el lote por el número que consta en su ficha: 14 en la semilla y 02 desde que U12
   // le asigna el número «02» (la ficha se ejecuta antes que el buscador).
   await expect(strip.locator(".bq-cad")).toContainText(/Lote (02|14)/);
-  await expect(strip.locator(".bq-cad")).toContainText("Basado EXP-2026-0148");
+  await expect(strip.locator(".bq-cad")).toContainText("Basado 26/0148");
   await expect(strip.getByRole("button", { name: "Abrir ficha" })).toBeEnabled();
   await foto(page, "BU16", "franja-ruta-seleccion");
 
@@ -166,9 +160,7 @@ test(titulo("BU17"), async ({ page }) => {
   await abrirBusqueda(page);
 
   await filaId(page, "am", 4).click();
-  await expect(lista(page, "lo").locator("h2")).toHaveText(
-    "Lotes del Acuerdo Marco: EXP-2025-0004",
-  );
+  await expect(lista(page, "lo").locator("h2")).toHaveText("Lotes del Acuerdo Marco: 25/0004");
 
   // Cambiar criterio limpia selección y sincronía
   await page.getByLabel("Estado").selectOption("Ejecución");
