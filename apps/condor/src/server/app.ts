@@ -23,6 +23,7 @@ import { registrarExpedientes } from "./expedientes.js";
 import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarPeticiones } from "./peticiones.js";
+import { registrarRegistros } from "./registros.js";
 import { registrarRequisitos } from "./requisitos.js";
 import { registrarSolicitud } from "./solicitud.js";
 import { registrarSolicitudes } from "./solicitudes.js";
@@ -163,6 +164,7 @@ export async function buildApp(
   registrarRequisitos(app, db);
   registrarPeticiones(app, db, almacen);
   registrarExpedientes(app, db);
+  registrarRegistros(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });

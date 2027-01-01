@@ -153,7 +153,7 @@
     },
     "CON-020": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogCambios.cls:9 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogCambios.cls:9 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/frmVerLogCambios.cls:36 @ 26be0a2", "pendiente": 448 }
       }
     },

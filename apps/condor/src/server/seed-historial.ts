@@ -65,6 +65,68 @@ const LOG_ESTADOS = filasDe(
   ],
 );
 
+/** Samples, not the whole trail. The Access stores '' when nobody impersonates; the column also allows null. */
+const LOG_CAMBIOS = filasDe(
+  [
+    "idlogcambio",
+    "fechahora",
+    "usuario",
+    "suplantadopor",
+    "tabla",
+    "registro",
+    "campo",
+    "valoranterior",
+    "valornuevo",
+    "tipooperacion",
+  ],
+  [
+    [
+      "2026-12-21 10:00:00",
+      PERSONA,
+      "",
+      "tbSolicitudes",
+      1001,
+      "idEstadoInterno",
+      "1 (PRE-REGISTRO)",
+      "2 (REGISTRO)",
+      "TRANSICIÓN_WF",
+    ],
+    [
+      "2026-12-18 09:00:00",
+      PERSONA,
+      "Persona Prueba01",
+      "tbSolicitudes",
+      1004,
+      "idEstadoInterno",
+      "4 (MODIFICACIÓN)",
+      "3 (DESARROLLO TÉCNICO)",
+      "RECHAZO CALIDAD: Falta actualizar el plano de la placa",
+    ],
+    [
+      "2026-12-20 09:00:00",
+      TECNICO,
+      "",
+      "tbDatosCDCASUB",
+      1004,
+      "impactoCoste",
+      "...",
+      "Actualizado",
+      "EDICION_TECNICA",
+    ],
+    [
+      "2026-12-28 12:00:00",
+      "Persona Prueba09",
+      null,
+      "tbDatosCDCA",
+      1002,
+      "observacionesRAC",
+      `<b>Falta</b> el ensayo.\r\n${"Observación larga inventada. ".repeat(100)}`,
+      "",
+      "DESHACER RECHAZO",
+    ],
+  ],
+);
+
 const RECHAZOS: readonly Fila[] = [
   {
     idrechazo: 1,
@@ -135,6 +197,7 @@ const PETICIONES_SUB_ADJUNTOS: readonly Fila[] = [
 export const TABLAS_HISTORIAL: readonly TablaSemilla[] = [
   { tabla: "condor_legacy.tbadjuntos", filas: ADJUNTOS, identidad: "idadjunto" },
   { tabla: "condor_legacy.tblogestados", filas: LOG_ESTADOS, identidad: "idlogestado" },
+  { tabla: "condor_legacy.tblogcambios", filas: LOG_CAMBIOS, identidad: "idlogcambio" },
   { tabla: "condor_legacy.tbrechazos", filas: RECHAZOS, identidad: "idrechazo" },
   { tabla: "condor_legacy.tbcancelaciones", filas: CANCELACIONES, identidad: "idcancelacion" },
   { tabla: "condor_legacy.tbvalidacionrevision", filas: VALIDACIONES, identidad: "id" },

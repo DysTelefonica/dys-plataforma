@@ -44,6 +44,7 @@ it("siembra todas las tablas de prueba, y repetirla no cambia nada", async () =>
     "condor_legacy.tbdatospc": 2,
     "condor_legacy.tbdatospcsub": 1,
     "condor_legacy.tbestados": 9,
+    "condor_legacy.tblogcambios": 4,
     "condor_legacy.tblogestados": 24,
     "condor_legacy.tbpeticionessub": 3,
     "condor_legacy.tbpeticionessubadjuntos": 1,

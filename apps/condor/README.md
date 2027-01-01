@@ -38,6 +38,8 @@ La carpeta se indica con `ANEXOS_ALMACEN=fs` y `ANEXOS_FS_RAIZ`: las dos o ningu
 
 `GET /api/expedientes/:id` da la ficha de un expediente, en solo lectura. Administración y Calidad abren los que tienen PECAL o alguna petición de sub-suministrador; el Técnico, solo los que tienen alguna petición. Cualquier otro responde 404, igual que si no existiera. Los valores van como están guardados: lo que falta va nulo, y `contratistas` y `subcontratistas`, como lista vacía. Con varios jefes de proyecto o varios RAC, da el de menor número. Si el número no es válido responde 400, y sin `DATABASE_URL`, 503.
 
+`GET /api/registros/cambios` lista el registro de cambios del Access, en solo lectura y del más reciente al más antiguo. Es solo para Administración: a los demás perfiles les responde 403. Admite `usuario` y `tabla`, que tienen que coincidir enteros, sin distinguir mayúsculas pero sí tildes; `registro` (el número de la fila cambiada), `pagina` y `porPagina`. Cualquier otro parámetro o valor responde 400, y sin `DATABASE_URL`, 503. Cada fila lleva ya todo el detalle, con los textos enteros, como están guardados y sin escapar: escápelos al mostrarlos. `suplantadoPor` es quien suplantaba a `usuario`, y va vacío o nulo si nadie lo hacía. `GET /api/registros/cambios/opciones` da los valores guardados de `usuarios` y `tablas`, con el mismo acceso.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:

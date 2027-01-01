@@ -65,6 +65,13 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   });
   expect(expedientes.statusCode, expedientes.body).toBe(200);
   expect(expedientes.json().total).toBe(1);
+  for (const url of [
+    "/api/registros/cambios?usuario=x&tabla=x&registro=1",
+    "/api/registros/cambios/opciones",
+  ]) {
+    const leida = await app.inject({ url, headers: { [CABECERA_PASE]: admin } });
+    expect(leida.statusCode, leida.body).toBe(200);
+  }
   for (const headers of [deCalidad, { [CABECERA_PASE]: pase }]) {
     const ficha = await app.inject({ url: "/api/expedientes/412", headers });
     expect(ficha.statusCode, ficha.body).toBe(200);
@@ -154,6 +161,8 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbdatospcsub":
       "cambioafectaamaterial decisionfinal denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio firmaoficinatecnicasubsuministradornombre firmarepsubsuministradornombre iddatospcsub idsolicitud impactoclasificacion incidenciacoste incidenciafiabilidad incidenciafuncionamientofuncion incidenciaintercambiabilidad incidenciamantenibilidad incidenciaplazo incidenciaseguridad incidenciavidautilalmacen motivoaumentarnacionalizacion motivocorregirdeficiencias motivomejorarcapacidad motivomejorarcosteeficacia motivomejorarfiabilidad motivomejorarseguridad motivootros motivootrosdetalle nombreautoridaddiseno nombrefirmantefinal numplanoespecificacion objetocontrato obsaprobacionautoridaddiseno obsdecisionfinal observacionesrac observacionesracdelegador raccodigo racnombre racnombredelegador refcontratoinspeccionoficial refsubsuministrador subsuministradornombredir",
     "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
+    "SELECT condor_legacy.tblogcambios":
+      "campo fechahora idlogcambio registro suplantadopor tabla tipooperacion usuario valoranterior valornuevo",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":
