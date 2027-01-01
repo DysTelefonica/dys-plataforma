@@ -18,7 +18,12 @@ const alFallar = (error: unknown) => {
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: alFallar }),
   mutationCache: new MutationCache({ onError: alFallar }),
-  defaultOptions: { queries: { retry: (fallos, error) => !esSinSesion(error) && fallos < 3 } },
+  defaultOptions: {
+    queries: { retry: (fallos, error) => !esSinSesion(error) && fallos < 3 },
+    // Sin red, lo que escribe falla al momento: en pausa, se enviaría solo al volver la conexión, sin que la persona lo
+    // supiera.
+    mutations: { networkMode: "always" },
+  },
 });
 const root = document.getElementById("root");
 if (!root) throw new Error("Falta #root");
