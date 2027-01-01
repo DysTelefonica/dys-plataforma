@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { captura, respuestaDeMe, test, titulo } from "./ayudas.js";
 
 const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de Condor" });
-const grupoGestion = (p: Page) => menu(p).getByRole("list", { name: "Gestión", exact: true });
+const grupo = (p: Page, name: string) => menu(p).getByRole("list", { name, exact: true });
 
 test(titulo("MU01"), async ({ page: p, abrir }) => {
   const perfiles = [
@@ -10,21 +10,21 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
       abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
-      visibles: ["Administración"],
+      administracion: ["Registro de cambios", "Registro de errores"],
       ocultas: ["Mis solicitudes"],
     },
     {
       sufijo: "-b-calidad",
       permisos: { EsUsuarioCalidad: true },
       abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
-      visibles: [],
+      administracion: [],
       ocultas: ["Mis solicitudes", "Administración"],
     },
     {
       sufijo: "-c-tecnico",
       permisos: { EsUsuarioTecnico: true },
       abiertas: ["Mis solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
-      visibles: [],
+      administracion: [],
       ocultas: ["Solicitudes", "Administración"],
     },
   ] as const;
@@ -39,27 +39,18 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       "page",
     );
 
-    await expect(grupoGestion(p).getByRole("link")).toHaveText([...perfil.abiertas]);
-    for (const nombre of perfil.abiertas) {
+    await expect(grupo(p, "Gestión").getByRole("link")).toHaveText([...perfil.abiertas]);
+    await expect(grupo(p, "Administración").getByRole("link")).toHaveText([
+      ...perfil.administracion,
+    ]);
+    for (const nombre of [...perfil.abiertas, ...perfil.administracion]) {
       await expect(
         p.getByRole("main").getByRole("link", { name: new RegExp(`^${nombre}`) }),
       ).toBeVisible();
     }
 
-    for (const nombre of perfil.visibles) {
-      const entrada = grupoGestion(p).getByRole("button", {
-        name: `${nombre} Próximamente`,
-        exact: true,
-      });
-      await expect(entrada).toBeVisible();
-      await expect(entrada).toHaveAttribute("aria-disabled", "true");
-      const tarjeta = p.getByRole("main").getByRole("button", { name: new RegExp(nombre) });
-      await expect(tarjeta).toBeVisible();
-      await expect(tarjeta).toHaveAttribute("aria-disabled", "true");
-    }
-
     for (const oculta of perfil.ocultas) {
-      await expect(grupoGestion(p).getByText(oculta, { exact: true })).toHaveCount(0);
+      await expect(menu(p).getByText(oculta, { exact: true })).toHaveCount(0);
       await expect(p.getByRole("main").getByText(oculta, { exact: true })).toHaveCount(0);
     }
 

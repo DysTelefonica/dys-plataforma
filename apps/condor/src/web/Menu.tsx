@@ -4,49 +4,31 @@ import { useEffect } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
-import { type Entrada, esActual, seccionesParaRol } from "./secciones";
+import { administracionParaRol, type Entrada, esActual, seccionesParaRol } from "./secciones";
 
 /** Served by `servicios-comunes` on the same domain, outside `/condor/`. */
 const CATALOGO = "/desarrollo/catalogo/condor";
 const TABLERO = "/desarrollo/tareas/condor";
 
-/** Focusable so keyboard users can read why an upcoming section is not yet active. */
-function Pendiente({ entrada }: { entrada: Entrada }) {
-  return (
-    <li>
-      <button className="nv" type="button" aria-disabled="true">
-        <Icon nombre={entrada.icono} />
-        <span className="nm">
-          {entrada.nombre}
-          <small className="pd">Próximamente</small>
-        </span>
-      </button>
-    </li>
-  );
-}
-
 function Entradas({ entradas }: { entradas: readonly Entrada[] }) {
   const { pathname, search } = useLocation();
-  return entradas.map((entrada) =>
-    entrada.ruta ? (
-      <li key={entrada.nombre}>
-        <Link
-          to={entrada.ruta}
-          aria-current={esActual(entrada.ruta, pathname, search) ? "page" : undefined}
-        >
-          <Icon nombre={entrada.icono} />
-          <span className="nm">{entrada.nombre}</span>
-        </Link>
-      </li>
-    ) : (
-      <Pendiente key={entrada.nombre} entrada={entrada} />
-    ),
-  );
+  return entradas.map((entrada) => (
+    <li key={entrada.nombre}>
+      <Link
+        to={entrada.ruta}
+        aria-current={esActual(entrada.ruta, pathname, search) ? "page" : undefined}
+      >
+        <Icon nombre={entrada.icono} />
+        <span className="nm">{entrada.nombre}</span>
+      </Link>
+    </li>
+  ));
 }
 
 export function Menu({ me }: { me: Me }) {
   const { pathname, search } = useLocation();
   const secciones = seccionesParaRol(me.rol);
+  const administracion = administracionParaRol(me.rol);
 
   // On narrow screens each list scrolls horizontally: keep the active entry in view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-center when the active entry changes.
@@ -72,6 +54,14 @@ export function Menu({ me }: { me: Me }) {
       <SeccionLateral titulo="Gestión" id="gestion">
         <Entradas entradas={secciones} />
       </SeccionLateral>
+      {administracion.length > 0 && (
+        <>
+          <div className="sep" aria-hidden="true" />
+          <SeccionLateral titulo="Administración" id="administracion">
+            <Entradas entradas={administracion} />
+          </SeccionLateral>
+        </>
+      )}
       <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Ayuda">
         <li>

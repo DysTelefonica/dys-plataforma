@@ -44,6 +44,8 @@ La carpeta se indica con `ANEXOS_ALMACEN=fs` y `ANEXOS_FS_RAIZ`: las dos o ningu
 
 `GET /api/registros/errores` lista el registro de errores del Access, con el mismo acceso, orden, paginación y errores que el de cambios. Admite `usuario` y `modulo`, que se comparan igual que allí, y `procedimiento`, que basta con que esté contenido; `%` y `_` no son comodines. Cada fila lleva todo el detalle, con los textos como están guardados y sin escapar. `descripcionError` puede contener rutas de ficheros o de servidores y, como en el Access, solo se enseña a Administración. `suplantadoPor` puede faltar aunque alguien suplantara: el Access no lo guarda en todos los errores. `GET /api/registros/errores/opciones` da los valores guardados de `usuarios` y `modulos`, también solo a Administración.
 
+Las pantallas `/registros/cambios` y `/registros/errores` son la misma, con los filtros y las columnas de cada registro. El menú solo las ofrece al Administrador; a quien escriba la dirección con otro perfil le enseñan la respuesta del servidor. Guardan sus filtros en la dirección con los nombres de la API y paginan de 25 en 25. Un `registro` que no vale se conserva y se explica, sin consultar. El detalle se abre en un diálogo con lo que ya trae la fila, sin dirección propia: los textos guardados no llegan a la dirección, a la consola ni al almacenamiento del navegador.
+
 ## Desarrollo y pruebas
 
 Desde la raíz del monorepo:

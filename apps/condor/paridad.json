@@ -153,13 +153,13 @@
     },
     "CON-020": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogCambios.cls:9 @ 26be0a2", "pruebas": ["servidor"] },
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogCambios.cls:9 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "por-desglosar": { "legacy": "src/forms/frmVerLogCambios.cls:36 @ 26be0a2", "pendiente": 448 }
       }
     },
     "CON-021": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogErrores.cls:9 @ 26be0a2", "pruebas": ["servidor"] },
+        "consulta-en-lectura": { "legacy": "src/forms/frmVerLogErrores.cls:9 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "por-desglosar": { "legacy": "src/forms/frmVerLogErrores.cls:38 @ 26be0a2", "pendiente": 448 }
       }
     },
