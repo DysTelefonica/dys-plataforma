@@ -14,7 +14,7 @@ const CALIDAD: Me = { nombre: "Persona Prueba03", rol: "calidad", tablero: true 
 const persona = { id: 3, valor: "Persona Prueba03", nombre: "Persona Prueba03" };
 const OPCIONES: OpcionesAlta = { tipos: [], calidad: [persona], jefes: [] };
 const INICIO: InicioVinculada = {
-  original: { id: 4, codigo: "NC0004", fechaApertura: "2026-02-01" },
+  original: { id: 4, codigo: "NC0004", fechaApertura: "2026-02-01", borrada: false },
   valores: {
     idExpediente: 1,
     descripcion: "Descripción de prueba",
@@ -53,10 +53,12 @@ const leido = (html: string) =>
 function pintar({
   me = CALIDAD,
   error,
+  inicio = INICIO,
   entrada = "/proyecto/4/vinculada",
 }: {
   me?: Me;
   error?: Error;
+  inicio?: InicioVinculada;
   entrada?: string | { pathname: string; state: unknown };
 } = {}): string {
   const cliente = new QueryClient({
@@ -69,7 +71,7 @@ function pintar({
       .getQueryCache()
       .build(cliente, { queryKey: ["vinculada-nc", "4"] })
       .setState({ status: "error", error });
-  } else cliente.setQueryData(["vinculada-nc", "4"], INICIO);
+  } else cliente.setQueryData(["vinculada-nc", "4"], inicio);
   const router = createMemoryRouter([{ path: "*", element: createElement(App) }], {
     initialEntries: [entrada],
   });
@@ -88,6 +90,16 @@ describe("las reglas del alta vinculada", () => {
     const { alta, errores } = comprobarVinculada(valoresVinculada(INICIO), INICIO);
     expect(errores).toEqual({});
     expect(alta).toEqual(INICIO.valores);
+  });
+
+  it("la descripción se envía tal cual, aunque sea solo un apóstrofo", () => {
+    for (const descripcion of [" L'avería; sigue ", "'"]) {
+      const { alta, errores } = comprobarVinculada(
+        { ...valoresVinculada(INICIO), descripcion },
+        INICIO,
+      );
+      expect([alta?.descripcion, errores]).toEqual([descripcion, {}]);
+    }
   });
 
   it("dice lo que falta de los cuatro, y la apertura no puede ser anterior a la de la original", () => {
@@ -142,8 +154,17 @@ describe("la pantalla", () => {
     expect(texto).toContain("Valor antiguo (valor actual)");
   });
 
-  it("si la original está borrada lo dice, con el enlace para volver y sin reintentar", () => {
-    const motivo = "NC0004 está borrada. Para vincularle otra, primero hay que habilitarla.";
+  it("si la original está borrada lo dice antes de los datos, y se puede grabar", () => {
+    const aviso = "La original, NC0004, está borrada.";
+    const original = { ...INICIO.original, borrada: true };
+    const html = pintar({ inicio: { ...INICIO, original } });
+    expect(html.split("Datos de la nueva")[0]).toContain(aviso);
+    expect(html).toContain("Grabar</button>");
+    expect(pintar()).not.toContain("está borrada");
+  });
+
+  it("un rechazo al abrirla se dice, con el enlace para volver y sin reintentar", () => {
+    const motivo = "No existe o ya no está.";
     const html = pintar({ error: new ErrorApi(409, undefined, motivo) });
     expect(html).toContain(`<b>${motivo}</b>`);
     expect(html).toMatch(/<a [^>]*href="\/proyecto\/4"[^>]*>Volver a la no conformidad/);

@@ -4,6 +4,7 @@ import { type EstadoE2e, MENSAJES_E2E, type RespuestaE2e } from "../shared/e2e.j
 import { idExpedienteSchema } from "../shared/ficha.js";
 import { esTramitador } from "../shared/perfil.js";
 import type { Database } from "./db.js";
+import type { FilaColaE2E } from "./e2e-exportacion/exportar.js";
 import { ahoraEnMadrid } from "./ultimo-cambio.js";
 
 /*
@@ -28,70 +29,22 @@ import { ahoraEnMadrid } from "./ultimo-cambio.js";
  */
 
 /**
- * PUERTO «cola de exportación E2E» — REQUISITO PREVIO DE LA CONVIVENCIA.
+ * PUERTO «cola de exportación E2E».
  *
- * Tras enlazar, el legacy encola en TbE2ECola una instantánea de la familia
- * (`E2EQueue_EnqueueFamilySnapshot`, ManualE2EExport.bas:71-155 y :172-208): construye el JSON
- * canónico de la familia, calcula su hash (`E2EHashService`) y escribe IDExpediente = raíz, OrdinalE2E =
- * MAX(TbE2ECola.OrdinalE2E)+1, HashDetectado, FechaDeteccion, TipoOrigen = 'Auto', Estado y
- * EstadoImportacion = 'Pendiente', IDUsuarioOrigen y JSONGenerado. La web lo hace con el contrato
- * acordado con SANEAMIENTO (fila ya «Enviado», ordinal de secuencia y entrega del fichero).
- * Desvincular no encola.
- *
- * Hay dos adaptadores. El real (`crearAdaptadorColaE2E`, `src/server/e2e-exportacion/`) construye el JSON
- * con `generarJsonE2E`, inserta la fila ya «Enviado» con el ordinal de la secuencia de la cola, entrega
- * el fichero a la carpeta de entrada de E2E por `PuertoEntregaE2E` y anota `HashUltimaExportacion`; se
- * activa con `E2E_CARPETA_ENTRADA`. El del MVP (`adaptadorColaMvp`) NO escribe nada y NO vale contra
- * datos reales: un enlace sin su fila de cola no se exportaría a E2E. Se elige en `buildApp`.
- *
- * Se llama dentro de la transacción de Enlazar y solo si se enlazó algún miembro; si falla, se
- * deshace todo, como el legacy.
+ * Tras enlazar, el legacy encola en `TbE2ECola` una instantánea de la familia
+ * (`E2EQueue_EnqueueFamilySnapshot`, ManualE2EExport.bas:78-160) y la entrega el proceso de Automatización.
+ * El adaptador real (`crearAdaptadorColaE2E`, `src/server/e2e-exportacion/`) hace lo mismo; las pruebas
+ * ponen otro. Se llama dentro de la transacción de Enlazar y solo si se enlazó algún miembro; si falla, se
+ * deshace todo, como el legacy. Desvincular no encola.
  */
-export type SolicitudColaE2E = {
-  /** El primero de la familia: la raíz, a la que se asocia la fila de la cola. */
-  raiz: number;
-  /** La familia en el orden del legacy, con el ordinal que tiene cada miembro tras enlazar. */
-  miembros: { id: number; ordinal: number | null; nuevo: boolean }[];
-  tipoOrigen: "Auto";
-  /** IDUsuarioOrigen: el id de la Lanzadera del sujeto. */
-  idUsuario: number;
-  /**
-   * El usuario que consta en el `meta` del JSON (el `Environ("USERNAME")` del legacy): el usuario de red
-   * del sujeto o, si no consta, su nombre en la web.
-   */
-  usuario: string;
-  log: {
-    info: (objeto: object, mensaje: string) => void;
-    error: (objeto: object, mensaje: string) => void;
-  };
-};
-
 export interface PuertoColaExportacionE2E {
-  encolar(trx: Transaction<Database>, solicitud: SolicitudColaE2E): Promise<void>;
+  encolar(trx: Transaction<Database>, fila: FilaColaE2E): Promise<void>;
 }
-
-/** Adaptador del MVP: no escribe en TbE2ECola (nadie la consume) y deja una traza. NO vale contra datos reales. */
-export const adaptadorColaMvp: PuertoColaExportacionE2E = {
-  async encolar(_trx, solicitud) {
-    solicitud.log.info(
-      {
-        raiz: solicitud.raiz,
-        miembros: solicitud.miembros.length,
-        nuevos: solicitud.miembros.filter((m) => m.nuevo).length,
-      },
-      "Cola de exportación E2E sin escribir: adaptador del MVP (requisito previo de la convivencia)",
-    );
-  },
-};
-
-/** Respuesta 502 cuando falla la entrega del JSON a la carpeta de entrada de E2E: todo se deshace. */
-export const MENSAJE_FALLO_ENTREGA =
-  "No se ha podido entregar el fichero a E2E. No se ha cambiado nada: vuelva a intentarlo y, si persiste, avise a soporte.";
 
 /** Una operación rechazada: deshace la transacción y responde con este estado. */
 export class Rechazo extends Error {
   constructor(
-    readonly estado: 404 | 409 | 502,
+    readonly estado: 404 | 409,
     mensaje: string,
   ) {
     super(mensaje);
@@ -310,20 +263,9 @@ export function registrarE2E(
           cantidad++;
         }
         if (cantidad > 0) {
-          const ordinales = new Map(
-            (
-              await sql<{ id: number; o: number | null }>`SELECT idexpediente AS id, ordinale2e AS o
-                FROM expedientes_legacy.tbexpedientes
-                WHERE idexpediente = ANY(${familia}::int[])`.execute(trx)
-            ).rows.map((r) => [r.id, r.o]),
-          );
           await cola.encolar(trx, {
             raiz: familia[0] as number,
-            miembros: familia.map((m) => ({
-              id: m,
-              ordinal: ordinales.get(m) ?? null,
-              nuevo: !vivos.has(m),
-            })),
+            ids: familia,
             tipoOrigen: "Auto",
             idUsuario: usuario,
             usuario: identidad.usuarioRed ?? identidad.nombre,

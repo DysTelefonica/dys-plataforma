@@ -1,10 +1,12 @@
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
+import type { FastifyBaseLogger } from "fastify";
 import { type Kysely, type RawBuilder, sql, type Transaction } from "kysely";
 import type { Database } from "./db.js";
 import { CARPETAS, DE_AUDITORIA, SIN_ALMACEN } from "./documentos.js";
 import type { Respuesta } from "./edicion-proyecto.js";
 import {
   borrarFichero,
+  type Carpeta,
   type ClaseDocumentos,
   COLUMNA,
   claveDe,
@@ -14,12 +16,13 @@ import {
   estaMontada,
   falloDelAlmacen,
   partesDe,
+  titulosDeAuditoria,
 } from "./fichero-proyecto.js";
 
 /*
  * Dónde está el fichero de un documento de auditoría, quién más lo usa y cómo pasa a la carpeta de la NC el de una tarea
- * que se borra. La carpeta es la misma que al descargarlo: `CARPETAS`, de documentos.ts. Las citas `fichero:línea` son del
- * código del Access.
+ * que se borra, o a la del número nuevo los de la NC que lo cambia. La carpeta es la misma que al descargarlo:
+ * `CARPETAS`, de documentos.ts. Las citas `fichero:línea` son del código del Access.
  */
 
 /** La carpeta como la entiende Windows: sin distinguir mayúsculas ni los puntos y espacios del final de cada nombre. */
@@ -62,10 +65,14 @@ async function leerCarpetas(trx: Transaction<Database>, id: number): Promise<str
 
 const NO_COPIADO =
   "No se ha podido copiar un fichero a la carpeta de la no conformidad. No se ha borrado nada.";
+const NO_MOVIDO =
+  "No se han podido pasar los documentos a la carpeta del número nuevo. No se ha guardado nada.";
 const SIN_FICHERO =
   "Estos documentos se conservan, pero no se ha encontrado su fichero en la carpeta de anexos";
 const NO_QUITADO =
   "El fichero de estos documentos se ha copiado a la carpeta de la no conformidad, pero no se ha podido quitar de la de su tarea";
+const NO_QUITADO_DEL_ANTERIOR =
+  "El fichero de estos documentos se ha copiado a la carpeta del número nuevo, pero no se ha podido quitar de la del anterior";
 
 /**
  * Copia el fichero del documento `id` a `carpetas`, con el nombre que tendría allí si se añadiera ahora, y comprueba que
@@ -114,31 +121,39 @@ export async function copiarFichero(
   }
 }
 
-type Copia = Escrito & { titulo: string; origen: { nombre: string; subcarpeta: string[] } };
+type Origen = { nombre: string; subcarpeta: string[] };
+type Copia = Escrito & { titulo: string; origen: Origen };
+/** Con su fila ya cambiada: copia el fichero del documento desde `origen` a la carpeta que le toca ahora. */
+type Mover = (
+  trx: Transaction<Database>,
+  documento: { id: number; titulo: string },
+  origen: Origen,
+) => Promise<void>;
 
 /**
- * Cada documento pasa a ser solo de la NC (D-61): la clave ajena borraría el que siguiera nombrando a su tarea. Como su
- * carpeta es otra, primero se copia el fichero; si algo falla, también al confirmar, se quitan las copias y nunca los
- * originales. Estos se quitan ya confirmado, si no los usa nadie más.
+ * Una escritura que cambia de carpeta documentos: primero se copia cada fichero; si algo falla, también al confirmar, se
+ * quitan las copias y nunca los originales. Estos se quitan ya confirmado, si no los usa nadie más. El 200 lleva en
+ * `aviso` los que no tenían fichero y los originales que no se han podido quitar.
  */
-const trasladando: ClaseDocumentos["trasladando"] = async (carpeta, db, log, escritura) => {
+async function moviendo(
+  carpeta: Carpeta | undefined,
+  db: Kysely<Database>,
+  log: FastifyBaseLogger,
+  noCopiado: string,
+  noQuitado: string,
+  escritura: (mover: Mover) => Promise<Respuesta>,
+): Promise<Respuesta> {
   const copias: Copia[] = [];
   const sinFichero: string[] = [];
+  const sinQuitar: string[] = [];
   let respuesta: Respuesta;
   try {
-    respuesta = await escritura(async (trx, nc, { id, titulo }) => {
-      const deTarea = await leerCarpetas(trx, id);
-      const { rows } = await sql<{ nombre: string }>`
-        UPDATE noconformidades_legacy.tbdocumentosauditorias
-        SET idnoconformidad = ${nc}, idaccionrealizada = NULL, documento = ${titulo}
-        WHERE iddocumento = ${id} RETURNING coalesce(nombreanexo, '') AS nombre`.execute(trx);
-      const nombre = rows[0]?.nombre;
-      if (!nombre) return;
+    respuesta = await escritura(async (trx, { id, titulo }, origen) => {
+      if (!origen.nombre) return;
       if (!carpeta || !(await estaMontada(carpeta))) {
         throw new ErrorAlmacenAnexos("raiz-inexistente", SIN_ALMACEN);
       }
       const subcarpeta = await leerCarpetas(trx, id);
-      const origen = { nombre, subcarpeta: deTarea };
       const nuevo = await copiarFichero(carpeta.almacen, id, origen, subcarpeta, (copiado) => {
         copias.push({ id, nombre: copiado, subcarpeta, titulo, origen });
       });
@@ -153,11 +168,10 @@ const trasladando: ClaseDocumentos["trasladando"] = async (carpeta, db, log, esc
     if (carpeta) {
       for (const copia of copias) await deshacer(carpeta, db, log, "tbdocumentosauditorias", copia);
     }
-    return falloDelAlmacen(error, log, NO_COPIADO);
+    return falloDelAlmacen(error, log, noCopiado);
   }
   if (respuesta.estado !== 200) return respuesta;
 
-  const sinQuitar: string[] = [];
   for (const { id, titulo, origen } of copias) {
     try {
       // Se mira ahora, uno a uno: el Access no espera a la web. Queda un instante entre mirar y borrar que no se puede
@@ -173,10 +187,50 @@ const trasladando: ClaseDocumentos["trasladando"] = async (carpeta, db, log, esc
   }
   const avisos = [
     ...(sinFichero.length > 0 ? [`${SIN_FICHERO}: ${sinFichero.join(", ")}.`] : []),
-    ...(sinQuitar.length > 0 ? [`${NO_QUITADO}: ${sinQuitar.join(", ")}.`] : []),
+    ...(sinQuitar.length > 0 ? [`${noQuitado}: ${sinQuitar.join(", ")}.`] : []),
   ];
   return { estado: 200, cuerpo: { ...respuesta.cuerpo, aviso: avisos.join(" ") || null } };
-};
+}
+
+/** Cada documento pasa a ser solo de la NC (D-61): la clave ajena borraría el que siguiera nombrando a su tarea. */
+const trasladando: ClaseDocumentos["trasladando"] = (carpeta, db, log, escritura) =>
+  moviendo(carpeta, db, log, NO_COPIADO, NO_QUITADO, (mover) =>
+    escritura(async (trx, nc, { id, titulo }) => {
+      const deTarea = await leerCarpetas(trx, id);
+      const { rows } = await sql<{ nombre: string }>`
+        UPDATE noconformidades_legacy.tbdocumentosauditorias
+        SET idnoconformidad = ${nc}, idaccionrealizada = NULL, documento = ${titulo}
+        WHERE iddocumento = ${id} RETURNING coalesce(nombreanexo, '') AS nombre`.execute(trx);
+      const nombre = rows[0]?.nombre ?? "";
+      await mover(trx, { id, titulo }, { nombre, subcarpeta: deTarea });
+    }),
+  );
+
+/** Hace `cambio`, que da otro número a la NC, y pasa a su carpeta nueva sus ficheros y los de sus tareas. */
+export type CambiarCarpeta = <T>(
+  trx: Transaction<Database>,
+  nc: number,
+  cambio: () => Promise<T>,
+) => Promise<T>;
+
+/** El que no tenía fichero sigue igual. */
+export const cambiandoCarpeta = (
+  carpeta: Carpeta | undefined,
+  db: Kysely<Database>,
+  log: FastifyBaseLogger,
+  escritura: (cambiarCarpeta: CambiarCarpeta) => Promise<Respuesta>,
+): Promise<Respuesta> =>
+  moviendo(carpeta, db, log, NO_MOVIDO, NO_QUITADO_DEL_ANTERIOR, (mover) =>
+    escritura(async (trx, nc, cambio) => {
+      const { rows } = await sql<{ id: number; titulo: string } & Origen>`
+        SELECT d.iddocumento AS id, coalesce(d.documento, '') AS titulo,
+          coalesce(d.nombreanexo, '') AS nombre, array_replace(${CARPETAS}, NULL, '') AS subcarpeta
+        ${DE_AUDITORIA} WHERE n.id = ${nc} ORDER BY d.iddocumento`.execute(trx);
+      const hecho = await cambio();
+      for (const { id, titulo, ...origen } of rows) await mover(trx, { id, titulo }, origen);
+      return hecho;
+    }),
+  );
 
 export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
   tabla: "tbdocumentosauditorias",
@@ -201,6 +255,10 @@ export const DOCUMENTOS_AUDITORIA: ClaseDocumentos = {
     // carpeta: `NC01_w7`, `AR01_w8`.
     return { id, nombre: `${subcarpeta.at(-1)}_w${id}`, subcarpeta };
   },
+  // Form_FormNCAuditoriaDocumentos.cls:386 y DocumentoAuditoriaOperaciones.cls:222. Al añadir uno no los mira (:123).
+  otrosAlCambiar: (nc) =>
+    titulosDeAuditoria(sql`(SELECT n.idauditoria
+      FROM noconformidades_legacy.tbnoconformidadesauditoria n WHERE n.id = ${nc})`),
   ubicar: leerCarpetas,
   estaCompartido: async (db, nombre, carpetas) =>
     (await leerCompartidos(db, carpetas, [nombre])).length > 0,

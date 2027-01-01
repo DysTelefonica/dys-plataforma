@@ -7,7 +7,10 @@ import {
   expedienteElegibleSchema,
 } from "./alta-proyecto.js";
 
-/** Lo que se cambia en una vinculada; lo demás es de su original y el jefe de proyecto lo pone el expediente. */
+/**
+ * Lo que se cambia en una vinculada; lo demás es de su original y el jefe de proyecto lo pone el expediente: al elegir
+ * otro o si no tenía.
+ */
 export const CAMPOS_VINCULADA = [
   "idExpediente",
   "descripcion",

@@ -7,6 +7,7 @@ import {
   type GestionResumen,
   type ListaGestiones,
   type OpcionesFiltro,
+  registrarUltimoProyectoBodySchema,
   type UltimoProyecto,
 } from "../shared/gestiones.js";
 import type { Database } from "./db.js";
@@ -50,6 +51,50 @@ async function cargarResponsablesUsuario(
     .where("idusuario", "=", idNum)
     .execute();
   return new Set(filas.map((f) => f.idexpediente));
+}
+
+/**
+ * Keeps the last project opened by a user, one row per network user (`UltimoProyecto.cls:97`).
+ * The table is unique by project and user, so an existing row for the project is reused.
+ */
+async function registrarUltimoProyecto(
+  db: Kysely<Database>,
+  usuarioId: string,
+  idProyecto: number,
+): Promise<void> {
+  await db.transaction().execute(async (trx) => {
+    const persona = await trx
+      .selectFrom("lanzadera_legacy.tbusuariosaplicaciones")
+      .select("usuariored")
+      .where(sql<boolean>`id::text = ${usuarioId}`)
+      .executeTakeFirst();
+    const usuario = persona?.usuariored?.trim();
+    if (!usuario) return;
+    await sql`SELECT pg_advisory_xact_lock(hashtext(${`ultimo-proyecto:${usuario.toLowerCase()}`}))`.execute(
+      trx,
+    );
+    const fila = await trx
+      .selectFrom("gestion_riesgos_legacy.tbultimoproyecto")
+      .select("idultimoproyecto")
+      .where(sql<boolean>`lower(usuario) = lower(${usuario})`)
+      .orderBy(sql`(idproyecto = ${idProyecto}) DESC NULLS LAST`)
+      .orderBy("fecha", (o) => o.desc().nullsLast())
+      .limit(1)
+      .executeTakeFirst();
+    const valores = { idproyecto: idProyecto, fecha: new Date() };
+    if (fila) {
+      await trx
+        .updateTable("gestion_riesgos_legacy.tbultimoproyecto")
+        .set(valores)
+        .where("idultimoproyecto", "=", fila.idultimoproyecto)
+        .execute();
+    } else {
+      await trx
+        .insertInto("gestion_riesgos_legacy.tbultimoproyecto")
+        .values({ ...valores, usuario })
+        .execute();
+    }
+  });
 }
 
 /** Calidad sees every project; a Técnico, only the ones they are authorized for. */
@@ -366,5 +411,31 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
       nombreProyecto: elegido.nombreproyecto,
       fecha: fechaHoraIso(elegido.fecha),
     };
+  });
+
+  app.put("/api/ultimo-proyecto", async (request, reply) => {
+    if (!db) return reply.code(503).send({ error: SIN_BASE });
+    if (!request.identidad) throw new Error("Falta la identidad");
+    const identidad = request.identidad;
+    const body = registrarUltimoProyectoBodySchema.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: "La gestión indicada no es válida." });
+    const { idProyecto } = body.data;
+
+    const proyecto = db
+      .selectFrom("gestion_riesgos_legacy.tbproyectos")
+      .select(["idexpediente", "cadenanombreautorizados"])
+      .where("idproyecto", "=", idProyecto);
+    if ((await proyecto.execute()).length === 0) {
+      return reply
+        .code(404)
+        .send({ error: "No se ha encontrado la gestión de riesgo solicitada." });
+    }
+    if ((await soloVisibles(db, identidad, proyecto.execute())).length === 0) {
+      return reply
+        .code(403)
+        .send({ error: "No tiene permisos para consultar esta gestión de riesgo." });
+    }
+    await registrarUltimoProyecto(db, identidad.usuarioId, idProyecto);
+    return reply.code(204).send();
   });
 }

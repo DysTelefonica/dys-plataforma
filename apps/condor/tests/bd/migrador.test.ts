@@ -99,7 +99,7 @@ describe("con --replica", () => {
     expect(migrar("--replica")).toMatchObject({
       status: 0,
       stdout:
-        "Success: 0001_condor_legacy\nSuccess: 0002_expedientes_legacy\nSuccess: 0003_lanzadera_legacy\nSuccess: 0004_noconformidades_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
+        "Success: 0001_condor_legacy\nSuccess: 0002_expedientes_legacy\nSuccess: 0003_lanzadera_legacy\nSuccess: 0004_noconformidades_legacy\nSuccess: 0005_lanzadera_permisos_legacy\nSuccess: 0006_expedientes_racs_legacy\nSuccess: 0001_esquema\nSuccess: 0002_auditoria\n",
     });
     const antes = await contenido();
     expect(migrar("--replica")).toMatchObject({ status: 0, stdout: "" });
@@ -107,7 +107,7 @@ describe("con --replica", () => {
     expect(await contenido()).toEqual(antes);
   });
 
-  it("crea las 29 tablas de condor_legacy y solo las 6 externas que lee la web", async () => {
+  it("crea las 29 tablas de condor_legacy y solo las 9 externas que lee la web", async () => {
     expect(migrar("--replica").status).toBe(0);
     const { rows } = await sql<{ tabla: string }>`
       SELECT schemaname || '.' || tablename AS tabla FROM pg_tables
@@ -118,10 +118,13 @@ describe("con --replica", () => {
     expect(propias.filter((t) => t.startsWith("condor_legacy.zzbaja_"))).toHaveLength(11);
     expect(tablas.filter((t) => !propias.includes(t))).toEqual([
       "expedientes_legacy.tbexpedientes",
+      "expedientes_legacy.tbexpedientesracs",
       "expedientes_legacy.tbexpedientesresponsables",
       "expedientes_legacy.tbexpedientessuministradores",
+      "expedientes_legacy.tbracs",
       "expedientes_legacy.tbsuministradores",
       "lanzadera_legacy.tbusuariosaplicaciones",
+      "lanzadera_legacy.tbusuariosaplicacionespermisos",
       "noconformidades_legacy.tbnoconformidades",
     ]);
   });
@@ -143,6 +146,14 @@ describe("con --replica", () => {
     expect([status, stdout]).toEqual([1, ""]);
     expect(stderr).toContain(motivo);
     expect(await contenido()).toEqual(antes);
+  });
+
+  it("la marca con valor off no impide crearla", async () => {
+    await marcarComun("off");
+    expect(migrar("--replica")).toMatchObject({
+      status: 0,
+      stdout: expect.stringContaining("Success: 0001_condor_legacy"),
+    });
   });
 
   it("la marca también frena una réplica ya creada", async () => {

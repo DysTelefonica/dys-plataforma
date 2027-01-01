@@ -52,15 +52,17 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
       }
 
       const resultado = await db.transaction().execute(async (trx) => {
+        // Locked: two requests for the same origin check its relations one after the other.
         const origenRes = await sql<{ id: number }>`
           SELECT ${sql.ref(tipoOrigen.pk)}::int AS id
           FROM ${tablaLegacy(tipoOrigen)}
           WHERE ${sql.ref(tipoOrigen.pk)} = ${id}
-          LIMIT 1`.execute(trx);
+          FOR NO KEY UPDATE`.execute(trx);
         if (!origenRes.rows[0]) {
           return { estado: "sin_origen" as const };
         }
 
+        // Locked: it cannot be deleted before this relation is stored.
         const destinoRes = await sql<{
           id: number;
           asunto: string | null;
@@ -71,7 +73,7 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
             ${dia(sql.ref(tipoDestino.fecha))} AS fecha
           FROM ${tablaLegacy(tipoDestino)}
           WHERE ${sql.ref(tipoDestino.pk)} = ${idRegistroDestino}
-          LIMIT 1`.execute(trx);
+          FOR KEY SHARE`.execute(trx);
         const destino = destinoRes.rows[0];
         if (!destino) {
           return { estado: "sin_destino" as const };
@@ -95,6 +97,15 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
         if (duplicadaRes.rows[0]) {
           return { estado: "duplicada" as const };
         }
+
+        // The legacy application tells the related records of an origin apart only by their number.
+        const mismoNumeroRes = await sql`
+          SELECT 1 FROM seguridad_legacy.tb0registrosrelacionados
+          WHERE idtiporegistroarelacionar = ${tipoOrigen.id}
+            AND idregistroarelacionar = ${id}
+            AND idregistrorelacionado = ${idRegistroDestino}
+          LIMIT 1`.execute(trx);
+        if (mismoNumeroRes.rows[0]) return { estado: "mismo_numero" as const };
 
         const insertRes = await sql<{ id: number }>`
           INSERT INTO seguridad_legacy.tb0registrosrelacionados (
@@ -128,6 +139,13 @@ export function registrarRelacionesEscritura(app: FastifyInstance, db?: Kysely<D
       if (resultado.estado === "duplicada") {
         return reply.code(409).send({
           error: RELACION_DUPLICADA,
+          codigo: CODIGO_RELACION_DUPLICADA,
+        });
+      }
+
+      if (resultado.estado === "mismo_numero") {
+        return reply.code(409).send({
+          error: `Este registro ya está relacionado con otro de distinto tipo que también es el n.º ${idRegistroDestino}. No puede tener dos con el mismo número.`,
           codigo: CODIGO_RELACION_DUPLICADA,
         });
       }

@@ -54,6 +54,12 @@ const envSchema = z
       .string()
       .optional()
       .transform((valor) => valor?.trim() || undefined),
+    /** `1` donde los datos no son reales: todas las páginas lo dicen. */
+    ENTORNO_PRUEBAS: z
+      .string()
+      .default("")
+      .transform((valor) => valor.trim() || "0")
+      .pipe(z.enum(["0", "1"])),
   })
   .superRefine((env, ctx) => {
     if (!env.LANZADERA_JWKS && env.NODE_ENV !== "development" && env.NODE_ENV !== "test") {
@@ -80,6 +86,8 @@ export type Config = {
   raizAnexosAuditorias: string | undefined;
   /** Sin ella no hay informes Word. */
   raizPlantillas: string | undefined;
+  /** Los datos no son reales, y todas las páginas lo dicen. No cambia a quién van los correos. */
+  entornoPruebas: boolean;
   correo: AjustesCorreo;
 };
 
@@ -96,6 +104,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     maxBytesAnexos: e.ANEXOS_MAX_MB * 1024 * 1024,
     raizAnexosAuditorias: e.ANEXOS_AUDITORIAS_FS_RAIZ,
     raizPlantillas: e.PLANTILLAS_FS_RAIZ,
+    entornoPruebas: e.ENTORNO_PRUEBAS === "1",
     correo: leerAjustesCorreo(env),
   };
 }

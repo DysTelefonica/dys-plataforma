@@ -394,7 +394,12 @@ const ARBOL_PUBLICADA: ArbolRespuesta = {
 
 test(titulo("AR01"), async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
-  puerta.interceptarApi = (rutaApp) => {
+  const recordados: (string | undefined)[] = [];
+  puerta.interceptarApi = (rutaApp, metodo, cuerpo) => {
+    if (rutaApp === "/api/ultimo-proyecto" && metodo === "PUT") {
+      recordados.push(cuerpo);
+      return { estado: 204, cuerpo: "" };
+    }
     if (rutaApp.startsWith("/api/gestiones/1/arbol")) {
       return { estado: 200, cuerpo: ARBOL_ACTIVA };
     }
@@ -414,6 +419,8 @@ test(titulo("AR01"), async ({ page: p, abrir }) => {
   await expect(p).toHaveURL(`${puerta.url}/riesgos/gestiones/1/arbol`);
   await expect(p.getByRole("tree", { name: "Jerarquía de riesgos de la edición" })).toBeVisible();
   await expect(p.getByRole("heading", { name: /R-001/, level: 2 })).toBeVisible();
+  // Opening the tree records it as the last project of the user.
+  await expect.poll(() => recordados).toEqual(['{"idProyecto":1}']);
 });
 
 test(titulo("AR02"), async ({ page: p, abrir }) => {

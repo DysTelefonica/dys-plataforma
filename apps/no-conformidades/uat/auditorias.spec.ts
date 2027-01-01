@@ -77,6 +77,7 @@ test(titulo("AU02"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(ADMINISTRADOR);
   await p.goto(`${url}/nc/`);
   await p.getByRole("navigation").getByRole("link", { name: "Buscar NC auditorías" }).click();
+  await p.getByRole("button", { name: /^Quitar el filtro Responsable/ }).click();
   await salen(p, [1, 5]);
   await expect(chips(p)).toHaveText(["Estado: Abiertas"]);
   await expect(cuenta(p)).toHaveText(
@@ -173,8 +174,11 @@ test(titulo("AU05"), async ({ page: p, abrir, abrirConBase }) => {
 test(titulo("AU06"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.setViewportSize({ width: 390, height: 800 });
-  for (const ruta of ["auditorias", "nc-auditoria"]) {
-    await p.goto(`${url}/nc/${ruta}`);
+  for (const [ruta, filtro] of [
+    ["auditorias", ""],
+    ["nc-auditoria", "?estado=Abiertas"],
+  ]) {
+    await p.goto(`${url}/nc/${ruta}${filtro}`);
     await expect(filas(p)).toHaveCount(2);
     await sinDesplazamiento(p, 390);
     await captura(p, "AU06", `-${ruta}`);
@@ -243,7 +247,7 @@ test(titulo("AU08"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).getByText("Motivo de que no requiera acción correctiva")).toBeVisible();
   await captura(p, "AU08", "-a-sin-accion");
   await pestana(p, "Acciones y tareas").click();
-  await expect(panel(p)).toContainText("Aun así se pueden añadir.");
+  await expect(panel(p)).toContainText("no se pueden añadir ni cambiar.");
   await expect(panel(p)).toContainText("No tiene acciones correctivas.");
   await pestana(p, "Control de eficacia").click();
   await expect(panel(p)).toHaveText(
@@ -271,4 +275,33 @@ test(titulo("AU09"), async ({ page: p, abrirConBase }) => {
   await expect(campo(p, "Tipo")).toHaveValue(String(tipo));
   await expect(campo(p, "Año")).toHaveValue(String(anio));
   await captura(p, "AU09");
+});
+
+test(titulo("AU10"), async ({ page: p, abrirConBase }) => {
+  // La 2 es responsable de alguna, pero no es de Calidad: no está en la lista.
+  const { url } = await abrirConBase({
+    ...ADMINISTRADOR,
+    cambios: { sub: "2", nombre: "Persona Prueba02" },
+  });
+  await p.goto(`${url}/nc/`);
+  await p.getByRole("navigation").getByRole("link", { name: "Buscar NC auditorías" }).click();
+  await expect(chips(p)).toHaveText([
+    "Estado: Abiertas",
+    "Responsable de implantación: Persona Prueba02",
+  ]);
+  await expect(campo(p, "Responsable de implantación")).toHaveValue("2");
+  await salen(p, [1, 5]);
+  await captura(p, "AU10", "-a-claro");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "AU10", "-b-oscuro");
+  await p.setViewportSize({ width: 390, height: 800 });
+  await sinDesplazamiento(p, 390);
+  await captura(p, "AU10", "-c-390");
+  await p.getByRole("button", { name: "Quitar todos", exact: true }).click();
+  await salen(p, [1, 2, 3, 4, 5]);
+  await p.reload();
+  await salen(p, [1, 2, 3, 4, 5]);
+  await p.goto(`${url}/nc/nc-auditoria?responsable=3`);
+  await salen(p, [2]);
+  await expect(chips(p)).toHaveText(["Responsable de implantación: Persona Prueba03"]);
 });

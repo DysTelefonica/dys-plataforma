@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
-import { insertarPersonaLegacy } from "../src/server/seed-datos.js";
+import { insertarPersonaLegacy, ponerAplicacionesLegacy } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
   conBd,
@@ -17,6 +17,7 @@ import {
   ponerPersona,
   quitarPermisos,
   sesionDe,
+  urlDelRol,
 } from "./helpers.js";
 
 /** La persona que se da de alta: otra en cada prueba, porque su fila del legacy no se borra. */
@@ -28,8 +29,20 @@ beforeEach(() => {
 /** Cada prueba arranca un proceso `tsx`, lento con la máquina cargada. */
 const LIMITE = { timeout: 30_000 };
 const DATOS = {
+  DATABASE_URL: urlDelRol(),
   LANZADERA_ADMIN_NOMBRE: "Persona Administradora",
   LANZADERA_ADMIN_PASSWORD: `${CREDENCIALES.administradores}-alta`,
+};
+
+/** Los siete indicadores de cada fila de permisos que crea la orden. */
+const SIETE_PERMISOS = {
+  esusuarioadministrador: "Sí",
+  esusuariocalidad: "No",
+  esusuarioeconomia: "No",
+  esusuariosecretaria: "No",
+  esusuariotecnico: "No",
+  esusuariosinacceso: "No",
+  esusuariocalidadavisos: "No",
 };
 
 function alta(variables: Record<string, string | undefined> = {}) {
@@ -43,7 +56,9 @@ function alta(variables: Record<string, string | undefined> = {}) {
 async function estado() {
   return conBd(async (db) => ({
     usuarios: await db.selectFrom("usuarios").selectAll().orderBy("id").execute(),
+    aplicaciones: await db.selectFrom("aplicaciones").selectAll().orderBy("id").execute(),
     sesiones: await db.selectFrom("sesiones").selectAll().orderBy("id").execute(),
+    auditoria: await db.selectFrom("auditoria_administracion").selectAll().orderBy("id").execute(),
     personas: (
       await sql<
         Record<string, unknown>
@@ -107,6 +122,7 @@ describe("alta de la persona administradora", () => {
 
       const despues = await estado();
       expect(despues.usuarios.slice(0, -1)).toEqual(antes.usuarios);
+      expect(despues.catalogo).toEqual(antes.catalogo);
       // En el legacy: una fila de persona y una de permisos por aplicación del fichero, y nada más cambia.
       expect(despues.personas.filter((f) => f.correousuario !== nueva)).toEqual(antes.personas);
       expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(antes.permisos);
@@ -117,6 +133,8 @@ describe("alta de la persona administradora", () => {
         activado: -1,
         fechabaja: null,
         fechabloqueo: null,
+        mantenerlanzaderaabierta: -1,
+        observaciones: null,
         password: null,
         passincialplana: null,
       });
@@ -124,9 +142,7 @@ describe("alta de la persona administradora", () => {
       expect(suyos.map((f) => f.idaplicacion).sort()).toEqual(
         APLICACIONES_LEGACY.map((a) => a.idaplicacion).sort(),
       );
-      for (const f of suyos) {
-        expect(f).toMatchObject({ esusuarioadministrador: "Sí", esusuariosinacceso: "No" });
-      }
+      for (const f of suyos) expect(f).toMatchObject(SIETE_PERMISOS);
     },
   );
 
@@ -213,10 +229,7 @@ describe("alta de la persona administradora", () => {
       expect(suyos).toHaveLength(APLICACIONES_LEGACY.length);
       expect(suyos.find((f) => f.idaplicacion === primera?.idaplicacion)).toEqual(previos[0]);
       for (const { idaplicacion } of resto) {
-        expect(suyos.find((f) => f.idaplicacion === idaplicacion)).toMatchObject({
-          esusuarioadministrador: "Sí",
-          esusuariosinacceso: "No",
-        });
+        expect(suyos.find((f) => f.idaplicacion === idaplicacion)).toMatchObject(SIETE_PERMISOS);
       }
       expect(despues.permisos.filter((f) => f.correousuario !== nueva)).toEqual(
         antes.permisos.filter((f) => f.correousuario !== nueva),
@@ -265,6 +278,66 @@ describe("alta de la persona administradora", () => {
     },
   );
 
+  it.each([
+    ["falta una aplicación", [5], ["5 (Gestión de Riesgos)"]],
+    ["faltan dos", [5, 6], ["5 (Gestión de Riesgos)", "6 (BRASS)"]],
+    [
+      "faltan todas",
+      APLICACIONES_LEGACY.map((a) => a.idaplicacion),
+      APLICACIONES_LEGACY.map((a) => `${a.idaplicacion} (`),
+    ],
+  ])(
+    "se niega si en tbaplicaciones %s, dice cuáles y no cambia nada",
+    LIMITE,
+    async (_caso, ids, textos) => {
+      app = await crearApp();
+      await sinAdministradores();
+      await conBd(async (db) => {
+        await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (${sql.join(ids)})`.execute(
+          db,
+        );
+        // El catálogo propio de la web tampoco se registra si el alta se niega.
+        await db.deleteFrom("aplicaciones").where("clave", "=", "nc").execute();
+      });
+      const antes = await estado();
+      const r = alta();
+      expect(r.status).toBe(1);
+      expect(r.stdout).toBe("");
+      expect(r.stderr).toContain("alta-admin: rechazado");
+      expect(r.stderr).toContain("traslado del Access");
+      for (const texto of textos) expect(r.stderr).toContain(texto);
+      expect(r.stderr.match(/\d+ \(/g)).toHaveLength(ids.length);
+      expect(await estado()).toEqual(antes);
+    },
+  );
+
+  it(
+    "se niega sin cambiar nada si faltan filas y, en cuanto se ponen, el alta funciona",
+    LIMITE,
+    async () => {
+      app = await crearApp();
+      await sinAdministradores();
+      await conBd((db) =>
+        sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion IN (5, 6)`.execute(db),
+      );
+      const antes = await estado();
+      expect(alta().status).toBe(1);
+      expect(await estado()).toEqual(antes);
+
+      await conBd((db) => ponerAplicacionesLegacy(db));
+      const r = alta();
+      expect(r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      const me = await yo(app, nueva, DATOS.LANZADERA_ADMIN_PASSWORD);
+      expect(me.esAdmin).toBe(true);
+      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      const despues = await estado();
+      expect(despues.permisos.filter(de(nueva))).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(despues.auditoria.slice(0, -1)).toEqual(antes.auditoria);
+      expect(despues.auditoria.at(-1)).toMatchObject({ accion: "administrador_registrado" });
+    },
+  );
+
   it("queda en la auditoría", LIMITE, async () => {
     app = await crearApp();
     await sinAdministradores();
@@ -273,7 +346,14 @@ describe("alta de la persona administradora", () => {
       db
         .selectFrom("auditoria_administracion as a")
         .innerJoin("usuarios as u", "u.id", "a.sujeto_id")
-        .select(["a.accion", "a.actor_id", "a.detalle", "u.email"])
+        .select([
+          "a.accion",
+          "a.actor_id",
+          "a.detalle",
+          "a.momento",
+          "u.email",
+          "u.contrasena_desde",
+        ])
         .orderBy("a.id", "desc")
         .limit(1)
         .executeTakeFirst(),
@@ -283,6 +363,9 @@ describe("alta de la persona administradora", () => {
       actor_id: null,
       detalle: {},
       email: nueva,
+      momento: expect.any(Date),
+      // El mismo reloj y el mismo momento que la contraseña.
+      contrasena_desde: ultima?.momento,
     });
   });
 

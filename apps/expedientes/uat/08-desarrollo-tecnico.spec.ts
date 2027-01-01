@@ -57,7 +57,7 @@ test(titulo("D13"), async ({ page }) => {
       "0",
       "0",
       "0",
-      "0",
+      "-1",
       "0",
       "0",
       "Usuario dado de alta desde Expedientes por Tramitadora 01",
@@ -193,13 +193,7 @@ test(titulo("D15"), async ({ page }) => {
     data: { sujetoId: tramitadora1, motivo: "Prueba UAT D15", minutos: 15 },
   });
   expect(inicio.status()).toBe(201);
-  await lanzar(
-    page.request,
-    "Ver como",
-    buena,
-    403,
-    "Solo lectura: estás viendo como otra persona",
-  );
+  await lanzar(page.request, "Ver como", buena, 403, "Solo lectura: está viendo como otra persona");
   expect((await page.request.post("/api/suplantacion/salir")).status()).toBe(200);
 
   reg.nota("Paso 5: la tramitadora, con lo que el helper rechaza");

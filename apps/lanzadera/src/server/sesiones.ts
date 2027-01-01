@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import type { Kysely } from "kysely";
+import { expressionBuilder, type Kysely } from "kysely";
 import { CABECERA_DE_FONDO } from "../shared/sesion.js";
-import type { Database } from "./db.js";
+import type { Database, SesionesTable } from "./db.js";
 
 export const COOKIE = "lanzadera_sid";
 
@@ -100,6 +100,15 @@ function tokenDe(request: FastifyRequest): string | null {
   return valid && value ? value : null;
 }
 
+/** La condición de una sesión vigente, sobre `sesiones as s`: ni sin actividad más del plazo, ni pasado el máximo. */
+export function sesionVigente(ahora: Date, { inactividadMs }: PlazosSesion) {
+  const eb = expressionBuilder<{ s: SesionesTable }, "s">();
+  return eb.and([
+    eb("s.expira_en", ">", ahora),
+    eb("s.ultima_actividad", ">", new Date(ahora.getTime() - inactividadMs)),
+  ]);
+}
+
 /**
  * Devuelve la sesión vigente de la petición, o `null` si no hay cookie válida o ha caducado, por inactividad o por
  * llegar al máximo. Si la petición es de la persona y no de fondo, cuenta como actividad, salvo con `renovar` en falso.
@@ -108,7 +117,7 @@ export async function sesionDe(
   db: Kysely<Database>,
   request: FastifyRequest,
   ahora: Date,
-  { inactividadMs }: PlazosSesion,
+  plazos: PlazosSesion,
   renovar = true,
 ): Promise<Sesion | null> {
   const token = tokenDe(request);
@@ -119,8 +128,7 @@ export async function sesionDe(
     .innerJoin("usuarios as u", "u.id", "s.usuario_id")
     .select(["s.usuario_id", "s.suplantacion_id", "s.ultima_actividad", "u.email"])
     .where("s.id", "=", id)
-    .where("s.expira_en", ">", ahora)
-    .where("s.ultima_actividad", ">", new Date(ahora.getTime() - inactividadMs))
+    .where(sesionVigente(ahora, plazos))
     .executeTakeFirst();
   if (!fila) return null;
 

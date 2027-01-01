@@ -1,26 +1,59 @@
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
+import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
+import { Menu } from "./Menu";
+import { SesionCaducada } from "./SesionCaducada";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 export function App() {
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
-  const { estado } = error instanceof ErrorApi ? error : {};
+  const { estado, codigo } = error instanceof ErrorApi ? error : {};
 
   if (me && estado !== 403) {
+    const caducada = estado === 401;
     return (
-      <main id="main">
-        <Routes>
-          <Route path="*" element={<Inicio me={me} />} />
-        </Routes>
-      </main>
+      <>
+        <a className="skip" href="#main">
+          Saltar al contenido
+        </a>
+        <Cabecera me={me} />
+        <div className="shell">
+          <Menu me={me} />
+          <main id="main">
+            {caducada && <SesionCaducada />}
+            <Routes>
+              <Route
+                path="/ayuda"
+                element={
+                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+                    <PaginaAyuda me={me} />
+                  </Suspense>
+                }
+              />
+              <Route path="*" element={<Inicio me={me} />} />
+            </Routes>
+          </main>
+        </div>
+      </>
     );
   }
 
   return (
     <main>
       <h1>APGEDYS</h1>
-      {estado === 403 ? (
+      {estado === 403 && codigo === SUPLANTACION ? (
+        <p className="note amb" role="alert">
+          <b>No se puede entrar en APGEDYS con este modo de ver o actuar como otra persona.</b>{" "}
+          Salga antes de ese modo en la Lanzadera.
+        </p>
+      ) : estado === 403 ? (
         <p className="note amb" role="alert">
           <b>No tiene acceso a APGEDYS.</b> Pídalo a quien administra la Lanzadera.
         </p>

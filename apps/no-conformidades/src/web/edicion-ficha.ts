@@ -48,10 +48,11 @@ type Parte = "acciones" | "eficacia" | "notas" | "documentos";
 
 /** Por qué esa pestaña es solo para leer; `undefined` si se puede cambiar. */
 export function impedimento(
-  { original, estado, general }: Pick<NcAbierta, "original" | "estado" | "general">,
+  nc: Pick<NcAbierta, "original" | "estado" | "general"> & Partial<NcAbierta>,
   rol: Me["rol"],
   parte: Parte,
 ): string | undefined {
+  const { original, estado, general, base, sinAccion } = nc;
   if (rol === "tecnico") {
     if (parte === "acciones") {
       return "Solo Calidad y los administradores cambian las acciones y las tareas.";
@@ -61,7 +62,11 @@ export function impedimento(
     }
     return "Solo Calidad y los administradores pueden cambiarlo.";
   }
-  if (estado === "BORRADA") {
+  if (sinAccion && parte === "acciones") {
+    return "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.";
+  }
+  // Una de auditoría se puede cambiar, menos lo que dice cada pestaña: el servidor pide que se confirme.
+  if (estado === "BORRADA" && base !== "nc-auditoria") {
     return parte === "acciones"
       ? "Está borrada. Para cambiar sus acciones, primero hay que habilitarla."
       : "Está borrada. Para cambiarla, primero hay que habilitarla.";
@@ -69,7 +74,7 @@ export function impedimento(
   if (original) {
     const vinculada = `Está vinculada a ${original.codigo}`;
     if (parte === "acciones") {
-      return `${vinculada}. Sus acciones y tareas se copiaron al darla de alta y no se pueden cambiar.`;
+      return `${vinculada}: las acciones y tareas son las de la original y se cambian allí.`;
     }
     return parte === "eficacia"
       ? `${vinculada}: el control de eficacia es el de la original y se cambia allí.`
@@ -80,6 +85,19 @@ export function impedimento(
   }
   return undefined;
 }
+
+/**
+ * La original de una vinculada, si desde esta se pueden añadir documentos a sus tareas, que es lo único que se cambia sin
+ * ir a ella (Form_FormNCProyectoAcciones.cls:715 y Form_FormARProyectoDocumentos.cls:124-129 y 304). A diferencia del
+ * Access, con la original borrada no: es como si se añadiera en ella.
+ */
+export const originalAbierta = (
+  { original, estado }: Pick<NcAbierta, "original" | "estado">,
+  rol: Me["rol"],
+) =>
+  original && rol !== "tecnico" && estado !== "BORRADA" && !original.borrada && !original.vinculada
+    ? original
+    : undefined;
 
 const CERRADA: EstadoNc = "Cerrada";
 
@@ -107,16 +125,11 @@ export function fraseAlEliminar(guardada: Omit<NcGuardada, "codigo">, base?: Bas
     : frase;
 }
 
-/** Una acción nueva no la reabre hasta que tiene una tarea; si dice que no las requiere, tampoco entonces. */
-export function avisoSigueCerrada(
-  { estado }: Pick<NcGuardada, "estado">,
-  sinAccion = false,
-): string | undefined {
-  if (estado !== CERRADA) return undefined;
-  return sinAccion
-    ? "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas."
-    : "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución.";
-}
+/** Una acción nueva no la reabre hasta que tiene una tarea. */
+export const avisoSigueCerrada = ({ estado }: Pick<NcGuardada, "estado">): string | undefined =>
+  estado === CERRADA
+    ? "La no conformidad sigue cerrada. Añada una tarea a la acción para que vuelva a estar en ejecución."
+    : undefined;
 
 /** Al eliminar un documento. En auditoría, varios pueden usar el mismo fichero. */
 export const preguntaDocumento = (base: Base | "auditorias"): string =>
@@ -214,7 +227,7 @@ export function comprobarDocumento(
   return campos;
 }
 
-/** De quién es un documento. Los de una vinculada son de la original, y aquí no se sabe de qué tarea. */
+/** De quién es un documento. Los de una vinculada son de la original. */
 export function deQuien(
   { acciones, original }: Pick<FichaNc, "acciones" | "original">,
   { id, deTareaEliminada }: FichaNc["documentos"][number],
@@ -259,7 +272,6 @@ export const valoresControl = (e: FichaNc["eficacia"]): ValoresControl => ({
   resultado: e?.resultado ?? "",
   conforme: e?.conforme ?? "",
 });
-export const SIN_RESULTADO = { fecha: "", resultado: "", conforme: "" };
 const DEL_RESULTADO = ["fecha", "resultado", "conforme"] as const;
 export const conResultado = (v: ValoresControl): boolean => DEL_RESULTADO.some((c) => v[c] !== "");
 /** El Access pregunta por nuevas acciones al registrar un resultado no conforme. */

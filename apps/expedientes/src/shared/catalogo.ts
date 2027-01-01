@@ -17,6 +17,13 @@ export const usoSchema = z.enum(["normal", "escaso", "sin_uso"]);
 export const areaSchema = z.object({ id: z.string(), nombre: z.string() });
 export type Area = z.infer<typeof areaSchema>;
 
+/** Lo que le ha pasado a una función desde que se cerró el cuestionario; las demás no llevan marca. */
+export const marcaSchema = z.enum(["retirada", "posterior"]);
+export const ETIQUETA_MARCA: Record<z.infer<typeof marcaSchema>, string> = {
+  retirada: "Ya no existe en el Access 2026-013",
+  posterior: "Añadida después del cierre",
+};
+
 /** Solo los campos que el formulario HTML original enseña a quien responde. */
 export const funcionSchema = z.object({
   id: z.string(),
@@ -25,9 +32,19 @@ export const funcionSchema = z.object({
   descripcion: z.string(),
   donde: z.string(),
   quien: z.string(),
+  marca: marcaSchema.optional(),
+  /** Lo que se preguntó, si después cambió de sentido o de alcance; el nombre, solo si era otro. */
+  preguntada: z.object({ nombre: z.string().optional(), descripcion: z.string() }).optional(),
   uso: usoSchema,
 });
 export type Funcion = z.infer<typeof funcionSchema>;
+
+/** Las añadidas después del cierre no se preguntaron a nadie: no entran en ningún recuento. */
+export const sePregunto = (f: Pick<Funcion, "marca">) => f.marca !== "posterior";
+
+/** El texto que se preguntó, con el nombre de entonces delante si era otro; nada si sigue valiendo el actual. */
+export const textoPreguntado = ({ preguntada }: Funcion) =>
+  preguntada ? [preguntada.nombre, preguntada.descripcion].filter(Boolean).join(". ") : null;
 
 /** El fichero del catálogo: solo lo que se muestra en pantalla. */
 export const datosCatalogoSchema = z.object({

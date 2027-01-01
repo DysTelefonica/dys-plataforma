@@ -19,6 +19,7 @@ export const MENSAJE_ENLACE =
 export type Fila = {
   idcorreo: number;
   aplicacion: string | null;
+  originador: string | null;
   destinatarios: string | null;
   destinatariosconcopia: string | null;
   destinatariosconcopiaoculta: string | null;
@@ -30,7 +31,7 @@ export const cola = () =>
   conBd(
     async (db) =>
       (
-        await sql<Fila>`SELECT idcorreo, aplicacion, destinatarios, destinatariosconcopia,
+        await sql<Fila>`SELECT idcorreo, aplicacion, originador, destinatarios, destinatariosconcopia,
           destinatariosconcopiaoculta, asunto, cuerpo, cuerpohtml
           FROM correos_legacy.tbcorreosenviados ORDER BY idcorreo`.execute(db)
       ).rows,

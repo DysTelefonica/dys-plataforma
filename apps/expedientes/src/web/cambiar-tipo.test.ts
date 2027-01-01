@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   admitePadre,
+  codigoPadre,
+  fechasPadre,
   leerPadre,
   opcionesDe,
   padreElegible,
@@ -68,6 +70,23 @@ describe("padre opcional", () => {
     expect(padreObligatorio("lote-de-acuerdo-marco")).toBe(true);
     expect(padreObligatorio("acuerdo-marco")).toBe(false);
     expect(padreObligatorio("independiente")).toBe(false);
+  });
+});
+
+describe("datos de cada candidato a padre", () => {
+  it("enseña el Nº Exp. junto al código largo, y uno solo si coinciden o falta el corto", () => {
+    expect(codigoPadre({ codigo: "EXP-2026-0001", codexp: "26/0001" })).toBe(
+      "EXP-2026-0001 (26/0001)",
+    );
+    expect(codigoPadre({ codigo: "26/0001", codexp: "26/0001" })).toBe("26/0001");
+    expect(codigoPadre({ codigo: "EXP-2026-0001", codexp: "" })).toBe("EXP-2026-0001");
+  });
+  it("enseña las tres fechas, también las que faltan", () => {
+    expect(fechasPadre({ inicio: "2026-02-01", fin: null, finGarantia: "2028-12-31" })).toEqual([
+      "Inicio: 01/02/2026",
+      "Fin: —",
+      "Fin de garantía: 31/12/2028",
+    ]);
   });
 });
 

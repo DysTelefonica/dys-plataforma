@@ -333,10 +333,6 @@ export type Database = {
     descripcion: string | null;
     ordinal: number | null;
   };
-  "gestion_riesgos_legacy.tbvaloresposiblesmitigacion": {
-    valores: string;
-    explicacion: string | null;
-  };
 };
 
 /** Server code requests `Database`; migrations create tables and use `unknown`. */
@@ -348,6 +344,19 @@ export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLog
     logger.error("dependency.pool_error", "Unexpected idle PostgreSQL pool error", err, {
       category: "dependency",
       dependency: { type: "database", target: "postgresql", operation: "pool" },
+    });
+  });
+  // The pool only handles idle connections: without this, losing one in use would end the server. Whatever was using
+  // it fails on its own.
+  pool.on("connect", (client) => {
+    client.on("error", (err) => {
+      const { code } = err as { code?: string };
+      if (code === "57P01") return;
+      logger.warn("dependency.connection_closed", "PostgreSQL connection lost", {
+        category: "dependency",
+        dependency: { type: "database", target: "postgresql", operation: "connection" },
+        details: { code },
+      });
     });
   });
   return new Kysely<T>({ dialect: new PostgresDialect({ pool }) });

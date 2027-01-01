@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { request } from "node:http";
 import { expect, type Page } from "@playwright/test";
 import { captura, testConBase, titulo } from "./ayudas.js";
 
@@ -219,10 +220,15 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
       mimeType: "application/pdf",
       buffer: contenidoPdf,
     });
-    await expect(modal.getByRole("status")).toContainText(
+    await expect(modal.getByRole("listitem")).toContainText(
       "Ya existe un archivo adjunto con el mismo nombre en este registro.",
     );
+    await expect(modal.getByRole("button", { name: "Subir adjunto", exact: true })).toBeDisabled();
 
+    // Another person attaches one meanwhile: this page does not know, and the server rejects the same name.
+    const repetido = { name: "prueba-a-la-vez.pdf", mimeType: "", buffer: contenidoPdf };
+    await subirAdjuntoApi(p, url, 18, nuevoId, repetido.name, contenidoPdf);
+    await modal.locator('input[type="file"]').setInputFiles(repetido);
     const [respuestaDuplicado] = await Promise.all([
       p.waitForResponse(
         (r) =>
@@ -234,9 +240,10 @@ testConBase(titulo("FA01"), async ({ page: p, abrir }) => {
     expect(respuestaDuplicado.status()).toBe(409);
     const cuerpoDuplicado = (await respuestaDuplicado.json()) as { codigo?: string };
     expect(cuerpoDuplicado.codigo).toBe("adjunto_duplicado");
-    await expect(modal.getByRole("alert")).toContainText(
+    await expect(modal.getByRole("listitem").last()).toContainText(
       "Ya existe un archivo adjunto con el mismo nombre en este registro.",
     );
+    await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeEnabled();
     await p.keyboard.press("Escape");
     await expect(modal).toHaveCount(0);
 
@@ -262,14 +269,14 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   let nuevoId: number | undefined;
   const nombreArchivo = "prueba-fase3-quitar.pdf";
-  const contenidoPdf = Buffer.from("%PDF-1.4\nAdjunto temporal para baja segura\n%%EOF\n", "utf8");
+  const contenidoPdf = Buffer.from("%PDF-1.4\nAdjunto temporal para quitar\n%%EOF\n", "utf8");
 
   try {
     nuevoId = await crearRegistroApi(p, url, 18, {
       asunto: "Prueba UAT quitar adjunto y baja 2026",
       fecha: "2026-04-22",
       juridicas: { tde: true, tme: false, tsol: false, tis: false },
-      notas: "Registro temporal con un adjunto para desbloquear baja segura.",
+      notas: "Registro temporal con un adjunto.",
       camposEspecificos: { referenciacertificado: "CRT-UAT-FA02" },
     });
     const adjunto = await subirAdjuntoApi(p, url, 18, nuevoId, nombreArchivo, contenidoPdf);
@@ -283,35 +290,6 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
       }),
     ).toBeVisible();
     await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
-
-    // Record deletion must be blocked (UI banner + server 409) while the attachment exists.
-    await p.getByRole("button", { name: "Eliminar", exact: true }).click();
-    const modalBloqueado = dialogoEliminarRegistro(p);
-    await expect(modalBloqueado).toBeVisible();
-    await expect(modalBloqueado.getByRole("alert")).toContainText(
-      "No se puede eliminar este registro porque tiene 1 documento adjunto.",
-    );
-    await expect(
-      modalBloqueado.getByRole("button", { name: "Eliminar definitivamente", exact: true }),
-    ).toBeDisabled();
-    await modalBloqueado.getByRole("button", { name: "Cancelar", exact: true }).click();
-    await expect(modalBloqueado).toHaveCount(0);
-
-    const respuestaBloqueo = await p.request.delete(
-      `${url}/seguridad/api/registros/18/${nuevoId}`,
-      { headers: cabecerasBase() },
-    );
-    expect(respuestaBloqueo.status()).toBe(409);
-    const cuerpoBloqueo = (await respuestaBloqueo.json()) as {
-      codigo?: string;
-      adjuntos?: number;
-      relaciones?: number;
-    };
-    expect(cuerpoBloqueo).toMatchObject({
-      codigo: "registro_con_dependencias",
-      adjuntos: 1,
-      relaciones: 0,
-    });
 
     // Remove the attachment from the left panel via the confirmation modal.
     const itemAdjunto = panelContexto(p).locator(".ficha-adjunto-item", {
@@ -341,10 +319,11 @@ testConBase(titulo("FA02"), async ({ page: p, abrir }) => {
     await expect(panelContexto(p)).toContainText("Este registro no tiene documentos adjuntos.");
     await captura(p, "FA02");
 
-    // With zero dependencies left, the record can now be deleted cleanly (204).
+    // Without attachments or relations, the confirmation only speaks of the record.
     await p.getByRole("button", { name: "Eliminar", exact: true }).click();
     const modalConfirmar = dialogoEliminarRegistro(p);
     await expect(modalConfirmar).toBeVisible();
+    await expect(modalConfirmar.getByRole("alert")).not.toContainText("también");
     const botonDefinitivo = modalConfirmar.getByRole("button", {
       name: "Eliminar definitivamente",
       exact: true,
@@ -505,7 +484,8 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
     });
     await expect(botonQuitarCorrespondencia).toBeVisible();
 
-    // Add a second relation (seeded Certificados #1) directly from PanelDetalleRelaciones.
+    // The seeded Certificados #1 has the number of the related Correspondencia #1: rejected, as in the legacy.
+    // Then add Certificados #2 directly from PanelDetalleRelaciones.
     await botonAnadir.click();
     const modalAnadir = dialogoAnadirRelacion(p);
     await expect(modalAnadir).toBeVisible();
@@ -519,6 +499,16 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
       hasText: "#1 · Certificado seguridad sistema prueba 01",
     });
     await expect(candidato).toBeVisible();
+    await candidato.getByRole("button", { name: "Vincular", exact: true }).click();
+    await expect(modalAnadir.getByRole("alert")).toContainText("también es el n.º 1");
+    await captura(p, "FA04", "-mismo-numero");
+
+    await modalAnadir.getByLabel(/^Buscar registro/).fill("Certificado conformidad prueba 02");
+    await modalAnadir.getByRole("button", { name: "Buscar", exact: true }).click();
+    const segundo = modalAnadir.locator(".relacion-candidato-item", {
+      hasText: "#2 · Certificado conformidad prueba 02",
+    });
+    await expect(segundo).toBeVisible();
 
     const [respuestaAnadir] = await Promise.all([
       p.waitForResponse(
@@ -526,7 +516,7 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
           r.request().method() === "POST" &&
           new URL(r.url()).pathname === `/seguridad/api/registros/18/${nuevoId}/relaciones`,
       ),
-      candidato.getByRole("button", { name: "Vincular", exact: true }).click(),
+      segundo.getByRole("button", { name: "Vincular", exact: true }).click(),
     ]);
     expect(respuestaAnadir.status()).toBe(201);
     const relAnadida = (await respuestaAnadir.json()) as { idRelacion: number };
@@ -534,11 +524,11 @@ testConBase(titulo("FA04"), async ({ page: p, abrir }) => {
     await expect(modalAnadir).toHaveCount(0);
     await expect(avisoEstado(p)).toContainText("Relación añadida correctamente.");
     await expect(detalle).toContainText("Registros relacionados (2)");
-    await expect(detalle.locator('a[href="/seguridad/registros/18/1"]')).toBeVisible();
+    await expect(detalle.locator('a[href="/seguridad/registros/18/2"]')).toBeVisible();
     await captura(p, "FA04", "-relaciones");
 
     // Remove the newly added relation via UI (DELETE -> 204).
-    await detalle.getByRole("button", { name: "Quitar relación con Certificados #1" }).click();
+    await detalle.getByRole("button", { name: "Quitar relación con Certificados #2" }).click();
     const modalQuitar = dialogoEliminarRelacion(p);
     await expect(modalQuitar).toBeVisible();
     const [respuestaQuitarSegunda] = await Promise.all([
@@ -892,4 +882,260 @@ testConBase(titulo("FA06"), async ({ page: p, abrir }) => {
   } finally {
     await limpiarDependenciasYRegistroApi(p, puertaActuar.url, 18, nuevoId, true);
   }
+});
+
+testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const pdf = (name: string, texto = "x") => ({ name, mimeType: "", buffer: Buffer.from(texto) });
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT varios adjuntos",
+      fecha: "2026-04-26",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    // The server is busy once for one of the files, and does not answer the first one until it is released.
+    const enviados: string[] = [];
+    let soltar = () => {};
+    const retenido = new Promise<void>((listo) => {
+      soltar = listo;
+    });
+    await p.route(`**/api/registros/18/${id}/adjuntos`, async (ruta) => {
+      const nombre = ruta.request().headers()["x-nombre-archivo"] ?? "";
+      const ocupado = nombre === "dos.pdf" && !enviados.includes(nombre);
+      enviados.push(nombre);
+      if (nombre === "uno.pdf") await retenido;
+      if (ocupado) return ruta.fulfill({ status: 503, json: { error: "Ocupado de prueba." } });
+      return ruta.continue();
+    });
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    const filas = modal.getByRole("listitem");
+    const entrada = modal.getByLabel(/Seleccionar archivos/);
+    const quitar = (nombre: string) =>
+      modal.getByRole("button", { name: `Quitar ${nombre}`, exact: true });
+    await expect(modal.locator(".zona-soltar")).toContainText("hasta 50 MB cada uno");
+
+    // Removing the last one leaves the focus in the one before, and in the file input when none is left.
+    await entrada.setInputFiles([pdf("a.pdf"), pdf("b.pdf")]);
+    await quitar("b.pdf").press("Enter");
+    await expect(quitar("a.pdf")).toBeFocused();
+    await quitar("a.pdf").press("Enter");
+    await expect(entrada).toBeFocused();
+
+    // With many files only the content scrolls: the header and the buttons are always there.
+    const largo = "nombre-largo-de-prueba-".repeat(5);
+    await entrada.setInputFiles(
+      Array.from({ length: 12 }, (_, i) => pdf(`${largo}${i}.pdf`, i % 2 ? "x" : "")),
+    );
+    for (const [width, height, tema] of [
+      [390, 844, "oscuro"],
+      [1366, 768, "claro"],
+    ] as const) {
+      await p.setViewportSize({ width, height });
+      await p.evaluate((t) => {
+        document.documentElement.dataset.tema = t;
+      }, tema);
+      await filas.first().scrollIntoViewIfNeeded();
+      await expect(modal.getByRole("button", { name: "Cancelar", exact: true })).toBeInViewport({
+        ratio: 1,
+      });
+      await filas.last().scrollIntoViewIfNeeded();
+      await expect(modal.getByRole("button", { name: /^Cerrar ventana/ })).toBeInViewport({
+        ratio: 1,
+      });
+      const sobra = await modal.evaluate((m) =>
+        [document.documentElement, ...m.querySelectorAll(".modal-caja, .modal-cuerpo-eliminar")]
+          .map((e) => e.scrollWidth - e.clientWidth)
+          .filter((ancho) => ancho > 0),
+      );
+      expect(sobra).toEqual([]);
+      await captura(p, "FA07", `-muchos-${tema}`);
+    }
+    await modal.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+
+    await entrada.setInputFiles([pdf("uno.pdf"), pdf("vacio.pdf", ""), pdf("dos.pdf")]);
+    await entrada.setInputFiles([pdf("DOS.pdf")]);
+    const soltados = await p.evaluateHandle(() => {
+      const datos = new DataTransfer();
+      datos.items.add(new File([new Uint8Array(50 * 1024 * 1024 + 1)], "grande.pdf"));
+      datos.items.add(new File(["Prueba"], "tres.pdf"));
+      return datos;
+    });
+    await modal.locator(".zona-soltar").dispatchEvent("drop", { dataTransfer: soltados });
+    await expect(filas).toHaveText([
+      /^uno\.pdf.*En espera$/,
+      /^vacio\.pdf.*No se subiráEl archivo está vacío\.$/,
+      /^dos\.pdf.*En espera$/,
+      /^DOS\.pdf.*No se subiráYa ha elegido otro archivo con el mismo nombre\.$/,
+      /^grande\.pdf.*No se subiráEl archivo supera el tamaño máximo permitido de 50 MB\.$/,
+      /^tres\.pdf.*En espera$/,
+    ]);
+    await captura(p, "FA07", "-claro");
+    // A file dropped beside the zone does not make the browser open it; text can still be dragged.
+    const fuera = await modal.evaluate((m) => {
+      const sigue = (tipo: string, dataTransfer: DataTransfer) =>
+        m.dispatchEvent(new DragEvent(tipo, { bubbles: true, cancelable: true, dataTransfer }));
+      const [archivo, texto] = [new DataTransfer(), new DataTransfer()];
+      archivo.items.add(new File(["Prueba"], "fuera.pdf"));
+      texto.setData("text/plain", "Prueba");
+      return ["dragover", "drop"].map((tipo) => [sigue(tipo, archivo), sigue(tipo, texto)]);
+    });
+    expect(fuera).toEqual([
+      [false, true],
+      [false, true],
+    ]);
+    await expect(filas).toHaveCount(6);
+    await expect(quitar("vacio.pdf")).toHaveAccessibleDescription("El archivo está vacío.");
+
+    // Removing with the keyboard leaves the focus in the next one.
+    for (const [nombre, siguiente] of [
+      ["vacio.pdf", "dos.pdf"],
+      ["DOS.pdf", "grande.pdf"],
+      ["grande.pdf", "tres.pdf"],
+    ] as const) {
+      await quitar(nombre).press("Enter");
+      await expect(quitar(siguiente)).toBeFocused();
+    }
+
+    // Meanwhile nobody leaves: the files still waiting would be lost without a word.
+    await modal.getByRole("button", { name: "Subir 3 adjuntos", exact: true }).click();
+    await expect(modal.getByRole("button", { name: "Subiendo…", exact: true })).toBeDisabled();
+    await expect(filas.first()).toContainText("Subiendo…");
+    // The router holds it just after painting: nobody clicks that fast, but this test does.
+    await p.evaluate(() => new Promise((listo) => requestIdleCallback(listo)));
+    await p.getByRole("link", { name: "Inicio", exact: true }).dispatchEvent("click");
+    p.once("dialog", (aviso) => aviso.dismiss());
+    await p.evaluate(() => window.location.reload());
+    await expect(modal).toBeVisible();
+
+    // One is refused: the rest go on, and it stays open with what has happened to each one.
+    soltar();
+    await expect(filas).toHaveText([
+      /^uno\.pdf.*Subido$/,
+      /^dos\.pdf.*No consta como subidoOcupado de prueba\.$/,
+      /^tres\.pdf.*Subido$/,
+    ]);
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (2)");
+    await captura(p, "FA07");
+
+    // Trying again only uploads the one that failed.
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await expect(avisoEstado(p)).toContainText("Se han subido 3 documentos adjuntos.");
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (3)");
+    expect(enviados).toEqual(["uno.pdf", "dos.pdf", "tres.pdf", "dos.pdf"]);
+  } finally {
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
+  }
+});
+
+testConBase(titulo("FA08"), async ({ page: p, abrir }) => {
+  const { url } = await abrir({});
+  const abiertas: ReturnType<typeof request>[] = [];
+  let terminada = false;
+  let id: number | undefined;
+  try {
+    id = await crearRegistroApi(p, url, 18, {
+      asunto: "Prueba UAT servidor ocupado",
+      fecha: "2026-04-28",
+      juridicas: { tde: true, tme: false, tsol: false, tis: false },
+    });
+    const ruta = `${url}/seguridad/api/registros/18/${id}/adjuntos`;
+    const cabeceras = (nombre: string) => ({
+      "content-type": "application/octet-stream",
+      "x-nombre-archivo": nombre,
+      ...cabecerasBase(),
+    });
+    const ocupar = (sitio: number) => {
+      if (terminada) return;
+      const headers = cabeceras(`otra${sitio}.pdf`);
+      const peticion = request(ruta, { method: "POST", headers });
+      peticion
+        .on("error", () => undefined)
+        .on("response", (r) => {
+          r.resume();
+          // The probe below also takes a place for a moment: whoever lost it to the probe asks again.
+          if (r.statusCode === 503) setTimeout(ocupar, 100, sitio);
+        });
+      peticion.write("primera ");
+      abiertas[sitio] = peticion;
+    };
+    for (const sitio of [0, 1, 2]) ocupar(sitio);
+    // An empty file is never stored: its answer only tells whether there is a place.
+    const sonda = async () =>
+      (await p.request.post(ruta, { headers: cabeceras("vacio.pdf"), data: "" })).status();
+    await expect.poll(sonda).toBe(503);
+
+    await p.goto(`${url}/seguridad/registros/18/${id}`);
+    await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+    const modal = dialogoSubirAdjunto(p);
+    const subir = modal.getByRole("button", { name: "Subir adjunto", exact: true });
+    await modal.locator('input[type="file"]').setInputFiles({
+      name: "prueba-ocupado.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.alloc(20 * 1024 * 1024, 1),
+    });
+    await subir.click();
+    await expect(modal.getByRole("listitem").locator(".campo-error")).toHaveText(
+      "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.",
+    );
+    await expect(modal.locator(".archivo-seleccionado-nombre")).toHaveText("prueba-ocupado.pdf");
+    await captura(p, "FA08", "-claro");
+    await p.evaluate(() => {
+      document.documentElement.dataset.tema = "oscuro";
+    });
+    await p.setViewportSize({ width: 390, height: 844 });
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await captura(p, "FA08", "-oscuro-movil");
+
+    abiertas[0]?.end("segunda");
+    await expect.poll(sonda).toBe(400);
+    await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+    await expect(modal).toHaveCount(0);
+    await expect(avisoEstado(p)).toContainText("Documento adjunto subido correctamente.");
+    await expect(panelContexto(p)).toContainText("prueba-ocupado.pdf");
+    for (const peticion of abiertas) peticion.end();
+    await expect
+      .poll(async () => {
+        const ficha = await p.request.get(`${url}/seguridad/api/registros/18/${id}`);
+        return ((await ficha.json()) as { adjuntos: unknown[] }).adjuntos.length;
+      })
+      .toBe(4);
+  } finally {
+    terminada = true;
+    for (const peticion of abiertas) peticion.destroy();
+    await limpiarDependenciasYRegistroApi(p, url, 18, id);
+  }
+});
+
+testConBase(titulo("FA09"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({});
+  await p.clock.install();
+  await p.goto(`${puerta.url}/seguridad/registros/18/1`);
+  await panelContexto(p).getByRole("button", { name: "Subir adjunto", exact: true }).click();
+  const modal = dialogoSubirAdjunto(p);
+  await modal.locator('input[type="file"]').setInputFiles({
+    name: "prueba-sin-respuesta.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("contenido"),
+  });
+  const subir = modal.getByRole("button", { name: "Subir adjunto", exact: true });
+  puerta.apiCaida = true;
+  await subir.click();
+  await expect(modal.locator(".archivo-seleccionado .campo-error")).toHaveText(
+    "No se ha recibido respuesta del servidor y no se sabe si el archivo se ha guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo.",
+  );
+  await captura(p, "FA09", "-sin-respuesta");
+  await p.route("**/adjuntos", async (ruta) => {
+    await p.clock.fastForward("05:00");
+    await ruta.continue();
+  });
+  await modal.getByRole("button", { name: "Reintentar", exact: true }).click();
+  await expect(modal.locator(".archivo-seleccionado .campo-error")).toHaveText(
+    "La subida ha tardado demasiado y el servidor no ha confirmado que el archivo se haya guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.",
+  );
+  await captura(p, "FA09", "-tarde");
 });

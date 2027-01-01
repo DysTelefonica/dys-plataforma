@@ -1,4 +1,15 @@
+import { datosSolicitudSchema } from "../shared/datos-solicitud";
+import { fichaExpedienteSchema } from "../shared/expedientes";
+import { historialSolicitudSchema } from "../shared/historial";
 import { type Me, meSchema } from "../shared/me";
+import {
+  fichaPeticionSchema,
+  opcionesPeticionesSchema,
+  respuestaPeticionesSchema,
+} from "../shared/peticiones";
+import { requisitosSolicitudSchema } from "../shared/requisitos";
+import { resumenSolicitudSchema } from "../shared/solicitud";
+import { opcionesFiltrosSchema, respuestaSolicitudesSchema } from "../shared/solicitudes";
 
 /** An API error response. */
 export class ErrorApi extends Error {
@@ -34,3 +45,35 @@ export const pedir = async <T>(
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
+
+export const fetchSolicitudes = (ruta: string, signal?: AbortSignal) =>
+  pedir(ruta, respuestaSolicitudesSchema, signal);
+
+export const fetchOpcionesSolicitudes = (signal?: AbortSignal) =>
+  pedir("/api/solicitudes/opciones", opcionesFiltrosSchema, signal);
+
+export const fetchPeticiones = (ruta: string, signal?: AbortSignal) =>
+  pedir(ruta, respuestaPeticionesSchema, signal);
+
+export const fetchOpcionesPeticiones = (signal?: AbortSignal) =>
+  pedir("/api/peticiones/opciones", opcionesPeticionesSchema, signal);
+
+export const fetchPeticion = (id: string, signal?: AbortSignal) =>
+  pedir(`/api/peticiones/${encodeURIComponent(id)}`, fichaPeticionSchema, signal);
+
+export const fetchExpediente = (id: string, signal?: AbortSignal) =>
+  pedir(`/api/expedientes/${encodeURIComponent(id)}`, fichaExpedienteSchema, signal);
+
+const rutaSolicitud = (id: string) => `/api/solicitudes/${encodeURIComponent(id)}`;
+
+export const fetchResumen = (id: string, signal?: AbortSignal) =>
+  pedir(rutaSolicitud(id), resumenSolicitudSchema, signal);
+
+export const fetchRequisitos = async (id: string, signal?: AbortSignal) =>
+  (await pedir(`${rutaSolicitud(id)}/requisitos`, requisitosSolicitudSchema, signal)).requisitos;
+
+export const fetchDatos = (id: string, signal?: AbortSignal) =>
+  pedir(`${rutaSolicitud(id)}/datos`, datosSolicitudSchema, signal);
+
+export const fetchHistorial = (id: string, signal?: AbortSignal) =>
+  pedir(`${rutaSolicitud(id)}/historial`, historialSolicitudSchema, signal);
