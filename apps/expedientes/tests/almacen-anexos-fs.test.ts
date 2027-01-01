@@ -137,6 +137,19 @@ describe("adaptador de carpeta", () => {
       await expect(leerTodo(flujo)).rejects.toThrow("red caída");
     });
 
+    it("si desaparece antes de la primera lectura, es «no-existe» y no deja nada abierto", async () => {
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      const fichero = await real.open(join(raiz, CLAVE));
+      vi.spyOn(fichero, "read").mockRejectedValue(
+        Object.assign(new Error("ya no está"), { code: "ENOENT" }),
+      );
+      vi.mocked(open).mockResolvedValueOnce(fichero);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({ causa: "no-existe" });
+      expect(fichero.fd).toBe(-1);
+    });
+
     it("si falla justo antes de poner el nombre final, no escribe ni deja el temporal", async () => {
       const reparar = await fallar("EIO", 2);
       await expect(
