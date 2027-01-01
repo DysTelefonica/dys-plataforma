@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyReply } from "fastify";
 
@@ -19,14 +20,19 @@ const RESERVADO = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\..*)?$/i;
 /** The port refuses any other name that is not a plain file name, and does not follow links. */
 async function leer(almacen: AlmacenAdjuntos, fichero: string) {
   if (RESERVADO.test(fichero)) throw new ErrorAlmacenAnexos("clave-invalida", "Reserved name.");
-  return almacen.leer(`ANEXOS/${fichero}`);
+  const leido = await almacen.leer(fichero);
+  // A locked file opens but fails at its first read: wait for it, while the answer can still be an error.
+  await once(leido.flujo, "readable").catch((cause) => {
+    throw new ErrorAlmacenAnexos("error-lectura", "First read failed.", { cause });
+  });
+  return leido;
 }
 
 /** RFC 5987: everything outside `attr-char` is encoded, so no name can break the header. */
 const codificar = (nombre: string) =>
   encodeURIComponent(nombre).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 
-/** Sends a document of the only folder of Condor, `ANEXOS` (`Entorno.cls:316` at 26be0a2), always as a download. */
+/** Sends a document of the only folder of Condor (`Entorno.cls:316` at 26be0a2), always as a download. */
 export async function descargar(
   reply: FastifyReply,
   almacen: AlmacenAdjuntos | undefined,
