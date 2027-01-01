@@ -35,6 +35,7 @@ import { registrarIndicadores } from "./indicadores.js";
 import { registrarInformes } from "./informes.js";
 import { registrarNcProyecto } from "./nc-proyecto.js";
 import { registrarNotasBorradoProyecto } from "./notas-borrado-proyecto.js";
+import { registrarRiesgosProyecto } from "./riesgos-proyecto.js";
 import { registrarSeguimiento } from "./seguimiento.js";
 import { registrarTareasProyecto } from "./tareas-proyecto.js";
 import { registrarTiposProyecto } from "./tipos-proyecto.js";
@@ -184,6 +185,7 @@ export async function buildApp(
   });
   registrarNcProyecto(app, db);
   registrarFichaProyecto(app, db);
+  registrarRiesgosProyecto(app, db);
   registrarAltaProyecto(app, db);
   registrarVinculadaProyecto(app, db);
   registrarEdicionProyecto(app, db);
