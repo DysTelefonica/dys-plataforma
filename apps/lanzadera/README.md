@@ -24,6 +24,29 @@ Para comprobar identidades cuando las respuestas del catálogo pasan de una apli
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego, en la raíz del monorepo, `pnpm install` y `pnpm --filter lanzadera-web dev`
 (variables `DATABASE_URL` y `SESSION_SECRET`; migraciones con `MIGRAR_REPLICA=1 pnpm --filter lanzadera-web db:migrate`, solo en una base desechable; datos con `pnpm --filter lanzadera-web db:seed` y las variables de la siembra).
 
+## Migraciones
+
+El servidor comprueba siempre, antes de escuchar, que la base tenga todas las migraciones de su versión. Solo lee `lanzadera.kysely_migration`: no aplica ni crea nada.
+
+| Variable             | Para qué                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MIGRAR_AL_ARRANCAR` | Sin definir o con `1`, la imagen migra y después arranca el servidor. Con `0`, arranca el servidor sin migrar. Con cualquier otro valor, o si está vacía, no arranca y lo dice en la salida. |
+
+| Estado de la base                                     | Qué hace el servidor                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Al día                                                | Arranca.                                                                                 |
+| Le falta alguna migración                             | No arranca (código 1): `migraciones.pendientes` (FATAL) en el registro, con sus nombres. |
+| Tiene migraciones que esta versión no conoce          | Arranca: `migraciones.desconocidas` (WARN), con sus nombres.                             |
+| No se puede leer la tabla (no existe, permiso, caída) | No arranca (código 1): `migraciones.sin_comprobar` (FATAL), sin datos de la conexión.    |
+
+Para migrar aparte basta `DATABASE_URL`, que puede ser la de otro rol; las demás variables del servidor no hacen falta. Termina con código 0, o con 1 si falla:
+
+```sh
+docker run --rm -e DATABASE_URL --entrypoint node <imagen> dist/server/migrate.js
+```
+
+Volver a una versión anterior sobre una base ya actualizada exige `MIGRAR_AL_ARRANCAR=0`: si no, la imagen intenta migrar, la orden falla al encontrar migraciones que no conoce y el servidor no llega a arrancar.
+
 ## Compilar y probar
 
 Desde la raíz del monorepo:

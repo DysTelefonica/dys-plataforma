@@ -6,7 +6,7 @@ import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
 import { migrarReplica } from "../../src/server/migrator.js";
-import type { RespuestaExpedientes } from "../../src/shared/expedientes.js";
+import type { FichaExpediente, RespuestaExpedientes } from "../../src/shared/expedientes.js";
 import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.js";
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
@@ -168,6 +168,142 @@ it("responde 401 sin pase, 403 sin acceso a Condor y 503 sin base de datos", asy
   expect((await pedir("", firmarPase(claves, {}))).statusCode).toBe(403);
   const sinBd = await buildApp(config(), { logger });
   const res = await pedir("", admin(), sinBd);
+  await sinBd.close();
+  const error = "Ahora no se pueden consultar los expedientes porque no hay base de datos.";
+  expect([res.statusCode, res.json()]).toEqual([503, { error }]);
+});
+
+const pedirFicha = (id: number | string, pase = admin(), servidor = app) =>
+  pedir(`/${id}`, pase, servidor);
+
+async function ficha(id: number, pase = admin()): Promise<FichaExpediente> {
+  const res = await pedirFicha(id, pase);
+  expect(res.statusCode, res.body).toBe(200);
+  return res.json();
+}
+
+const NO_ENCONTRADO = { error: "No se ha encontrado el expediente." };
+
+it("[CON-019/ficha-del-expediente] da los datos de la ficha del Access, y ninguno más", async () => {
+  await ejecutarSql(`UPDATE expedientes_legacy.tbexpedientes SET codexplargo = 'EXP-LARGO-0412',
+    codigoactividad = 'ACT-PRUEBA-1', fechafingarantia = '2029-12-31 10:30:00'
+    WHERE idexpediente = 412`);
+  expect(await ficha(412)).toEqual({
+    id: 412,
+    titulo: "Suministro de conectores de alimentación (datos inventados)",
+    nemotecnico: "NEMO-PRUEBA-412",
+    codigo: "EXP-2026-0412",
+    codigoLargo: "EXP-LARGO-0412",
+    codigoActividad: "ACT-PRUEBA-1",
+    contratistas: ["SUM-A"],
+    subcontratistas: ["SUB-C"],
+    responsableCalidad: "Persona Prueba02",
+    responsableTecnico: "Persona Prueba03",
+    rac: "RAC-PRUEBA-A",
+    fechaInicio: "2026-01-15T00:00:00",
+    fechaFin: "2027-12-31T00:00:00",
+    fechaFinGarantia: "2029-12-31T10:30:00",
+  });
+});
+
+it("[CON-019/ficha-del-expediente] Administración y Calidad abren los que tienen PECAL o petición; el Técnico, solo con petición; lo demás responde como si no existiera", async () => {
+  await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal)
+    VALUES (501, 'No'), (502, NULL)`);
+  // PECAL and petition, only PECAL, only petition, neither (two) and missing.
+  const ids = [412, 398, 210, 501, 502, 999];
+  for (const [pase, abiertos] of [
+    [admin, [412, 398, 210]],
+    [calidad, [412, 398, 210]],
+    [tecnico, [412, 210]],
+  ] as const) {
+    const cuerpos = new Set<string>();
+    const vistos: number[] = [];
+    for (const id of ids) {
+      const res = await pedirFicha(id, pase());
+      if (res.statusCode === 200) vistos.push(res.json().id);
+      else cuerpos.add(`${res.statusCode} ${res.body}`);
+    }
+    expect(vistos).toEqual(abiertos);
+    expect([...cuerpos]).toEqual([`404 ${JSON.stringify(NO_ENCONTRADO)}`]);
+  }
+});
+
+it("[CON-019/ficha-del-expediente] al ver como un Técnico, cuenta el perfil de esa persona, y queda anotado", async () => {
+  const suplantacion = {
+    actor_id_lanzadera: "900001",
+    actor_nombre: "Persona Prueba01",
+    modo: "ver",
+  };
+  expect((await pedirFicha(398, tecnico({ suplantacion }))).json()).toEqual(NO_ENCONTRADO);
+  expect((await pedirFicha(210, tecnico({ suplantacion }))).statusCode).toBe(200);
+  const { rows } = await sql`SELECT actor_id, sujeto_id, ruta FROM condor.auditoria
+    ORDER BY ruta`.execute(bd.db);
+  expect(rows).toEqual(
+    [210, 398].map((id) => ({
+      actor_id: 900001,
+      sujeto_id: 900003,
+      ruta: `/api/expedientes/${id}`,
+    })),
+  );
+});
+
+it("[CON-019/ficha-del-expediente] con varios, da el jefe de proyecto y el RAC de menor número, y todos los suministradores", async () => {
+  await insertarResponsables("(398, 900001, 'SÍ'), (398, 900004, 'Sí'), (412, 900001, 'No')");
+  await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
+    VALUES (398, 1), (398, 3)`);
+  // The same company can have both roles; without nemotécnico, its name is shown.
+  await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientessuministradores
+    (idexpediente, idsuministrador, contratistaprincipal, subcontratista)
+    VALUES (398, 1, 'SÍ', 'Sí'), (398, 3, 'No', 'Sí'), (398, 4, NULL, 'No')`);
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET nemotecnico = ''
+    WHERE idsuministrador = 3`);
+  expect(await ficha(398)).toMatchObject({
+    responsableTecnico: "Persona Prueba01",
+    rac: "RAC-PRUEBA-A",
+    contratistas: ["SUM-B", "SUM-A"],
+    subcontratistas: ["SUM-A", "Subcontratista Prueba C"],
+  });
+  expect((await ficha(412)).responsableTecnico).toBe("Persona Prueba03");
+});
+
+it("[CON-019/ficha-del-expediente] lo que falta va nulo o como lista vacía, y los textos, sin tocar", async () => {
+  const titulo = "<b>Título</b> & «prueba»; ";
+  await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal, titulo, codexplargo)
+    VALUES (501, 'Sí', NULL, NULL), (502, 'Sí', ${titulo}, '')`.execute(bd.db);
+  const vacia = {
+    id: 501,
+    titulo: null,
+    nemotecnico: null,
+    codigo: null,
+    codigoLargo: null,
+    codigoActividad: null,
+    contratistas: [],
+    subcontratistas: [],
+    responsableCalidad: null,
+    responsableTecnico: null,
+    rac: null,
+    fechaInicio: null,
+    fechaFin: null,
+    fechaFinGarantia: null,
+  };
+  expect(await ficha(501)).toEqual(vacia);
+  expect(await ficha(502)).toEqual({ ...vacia, id: 502, titulo, codigoLargo: "" });
+});
+
+it.each(["0", "-1", "1e3", "abc", "2147483648", "%00", "412%20"])(
+  "rechaza el número de expediente «%s» con 400",
+  async (id) => {
+    const res = await pedirFicha(id);
+    const error = "El número de expediente no es válido.";
+    expect([res.statusCode, res.json()]).toEqual([400, { error }]);
+  },
+);
+
+it("la ficha responde 401 sin pase, 403 sin acceso a Condor y 503 sin base de datos", async () => {
+  expect((await app.inject({ url: "/api/expedientes/412" })).statusCode).toBe(401);
+  expect((await pedirFicha(412, firmarPase(claves, {}))).statusCode).toBe(403);
+  const sinBd = await buildApp(config(), { logger });
+  const res = await pedirFicha(412, admin(), sinBd);
   await sinBd.close();
   const error = "Ahora no se pueden consultar los expedientes porque no hay base de datos.";
   expect([res.statusCode, res.json()]).toEqual([503, { error }]);
