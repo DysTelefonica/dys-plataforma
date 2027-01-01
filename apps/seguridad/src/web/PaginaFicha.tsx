@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { Link, type Location, useLocation, useNavigate, useParams } from "react-router";
 import type { CuerpoEdicionRegistro } from "../shared/escritura";
+import { sanearNombreLocalAdjunto } from "../shared/fase3";
 import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
 import { formatearFecha, JURIDICAS } from "./buscador/formato";
+import type { ArchivoFallido } from "./ficha/AdjuntosElegidos";
 import { DatosFicha } from "./ficha/DatosFicha";
 import { FormularioRegistro } from "./ficha/FormularioRegistro";
 import { ModalEliminarRegistro } from "./ficha/ModalEliminarRegistro";
@@ -45,6 +47,8 @@ export function PaginaFicha({ me }: { me: Me }) {
   const [copiarAbierto, setCopiarAbierto] = useState(false);
   const [eliminarAbierto, setEliminarAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  /** Files chosen when creating the record that are not known to be attached. */
+  const [fallidos, setFallidos] = useState<readonly ArchivoFallido[]>([]);
 
   const fichaQuery = useQuery({
     queryKey: ["registro-ficha", idTipo, id],
@@ -81,16 +85,30 @@ export function PaginaFicha({ me }: { me: Me }) {
     setEditando(false);
     setCopiarAbierto(false);
     setEliminarAbierto(false);
+    setAviso(null);
+    setFallidos([]);
     reiniciarEdicion();
   }, [idTipo, id, reiniciarEdicion]);
 
   useEffect(() => {
-    const estado = location.state as { aviso?: string } | null;
+    const estado = location.state as { aviso?: string; fallidos?: ArchivoFallido[] } | null;
     if (estado?.aviso) {
       setAviso(estado.aviso);
+      setFallidos(estado.fallidos ?? []);
       navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
     }
   }, [location.pathname, location.search, location.state, navigate]);
+
+  // Those that were sent and are attached are not missing, whatever was known when sending them.
+  const adjuntos = fichaQuery.data?.adjuntos;
+  useEffect(() => {
+    const nombres = new Set(adjuntos?.map((a) => a.nombreLocal));
+    const falta = ({ nombre, rechazado }: ArchivoFallido) => {
+      const saneado = sanearNombreLocalAdjunto(nombre);
+      return rechazado || !saneado.ok || !nombres.has(saneado.nombre);
+    };
+    setFallidos((prev) => (prev.every(falta) ? prev : prev.filter(falta)));
+  }, [adjuntos]);
 
   if (!parametrosValidos) {
     return (
@@ -112,6 +130,45 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
+  // Also when the record cannot be read: otherwise, nobody would know that it has been created.
+  const avisos = (
+    <>
+      {aviso && (
+        <div className="note grn aviso-estado" role="status">
+          <span>{aviso}</span>
+          <button
+            type="button"
+            className="btn-icono-sutil"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+          >
+            <Icon nombre="x" tam="sm" />
+          </button>
+        </div>
+      )}
+
+      {fallidos.length > 0 && (
+        <div className="note amb" role="alert">
+          <p>
+            Estos archivos no constan como adjuntados. Puede subir los que falten con «Subir
+            adjunto», en «Documentos adjuntos».
+          </p>
+          <ul className="ficha-lista">
+            {fallidos.map(({ nombre, motivo }, indice) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: names may be repeated and the rows have no state.
+              <li key={indice}>
+                <b>{nombre}</b>: {motivo}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-compacto" onClick={() => setFallidos([])}>
+            Cerrar
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   if (fichaQuery.isPending) {
     return (
       <div className="ficha-pagina">
@@ -120,6 +177,7 @@ export function PaginaFicha({ me }: { me: Me }) {
             Buscador unificado
           </Link>
         </nav>
+        {avisos}
         <p className="intro" role="status">
           Cargando ficha del registro…
         </p>
@@ -135,6 +193,7 @@ export function PaginaFicha({ me }: { me: Me }) {
             Buscador unificado
           </Link>
         </nav>
+        {avisos}
         <p className="note red" role="alert">
           {mensajeError(fichaQuery.error)}
         </p>
@@ -184,19 +243,7 @@ export function PaginaFicha({ me }: { me: Me }) {
         </div>
       )}
 
-      {aviso && (
-        <div className="note grn aviso-estado" role="status">
-          <span>{aviso}</span>
-          <button
-            type="button"
-            className="btn-icono-sutil"
-            onClick={() => setAviso(null)}
-            aria-label="Cerrar aviso"
-          >
-            <Icon nombre="x" tam="sm" />
-          </button>
-        </div>
-      )}
+      {avisos}
 
       <header className="ficha-cabecera">
         <div className="ficha-cabecera-top">

@@ -26,6 +26,8 @@ type Elegido = {
   estado: keyof typeof ESTADOS;
   motivo?: string | undefined;
 };
+/** `rechazado`: it did not even pass the checks here, so it was not sent. */
+export type ArchivoFallido = { nombre: string; motivo: string; rechazado?: boolean };
 
 const MAX_MB = Math.round(MAX_BYTES_ADJUNTO / (1024 * 1024));
 let ultimaClave = 0;
@@ -62,6 +64,10 @@ function rechazar(
   return rechazos;
 }
 
+/** Whether what was sent may have been saved: no answer, or one that is not from the application. */
+export const sinRespuesta = (error: unknown): boolean =>
+  !(error instanceof ErrorApi) || (error.estado >= 500 && !error.texto);
+
 /** The files chosen to be attached to a record, and their upload one after another. */
 export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[]) {
   const [elegidos, setElegidos] = useState<readonly Elegido[]>([]);
@@ -77,12 +83,15 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[]) {
   const quitar = (clave: number) => setElegidos((prev) => prev.filter((e) => e.clave !== clave));
   const vaciar = useCallback(() => setElegidos([]), []);
 
-  /** Uploads what is not uploaded yet. It never throws: a failure does not stop the rest, and is counted at the end. */
+  /** Uploads what is not uploaded yet. It never throws: a failure does not stop the rest, and is told at the end. */
   const subir = async (idTipo: number, idRegistro: number, confirmado: boolean) => {
     const marcar = (clave: number, estado: Elegido["estado"], motivo?: string) =>
       setElegidos((prev) => prev.map((e) => (e.clave === clave ? { ...e, estado, motivo } : e)));
     let subidos = elegidos.filter((e) => e.estado === "subido").length;
-    let fallidos = rechazos.size;
+    const fallidos = elegidos.flatMap(({ clave, archivo }): ArchivoFallido[] => {
+      const motivo = rechazos.get(clave);
+      return motivo ? [{ nombre: archivo.name, motivo, rechazado: true }] : [];
+    });
     for (const { clave, archivo } of pendientes) {
       marcar(clave, "subiendo");
       try {
@@ -91,10 +100,10 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[]) {
         marcar(clave, "subido");
       } catch (error) {
         const motivo =
-          error instanceof ErrorApi
+          error instanceof ErrorApi && !sinRespuesta(error)
             ? (error.texto ?? "No se ha podido subir el documento adjunto. Inténtelo de nuevo.")
             : "Se ha perdido la conexión y no se sabe si el archivo ha llegado. Compruébelo en «Documentos adjuntos».";
-        fallidos += 1;
+        fallidos.push({ nombre: archivo.name, motivo });
         marcar(clave, "fallido", motivo);
       }
     }
@@ -103,6 +112,8 @@ export function useAdjuntosElegidos(existentes: readonly AdjuntoFicha[]) {
 
   return { elegidos, rechazos, pendientes, anadir, quitar, vaciar, subir };
 }
+
+export type AdjuntosElegidos = ReturnType<typeof useAdjuntosElegidos>;
 
 /** Only there while uploading: nobody leaves, because what is waiting would be lost. The router admits one at a time. */
 export function RetenerSubida() {
@@ -123,7 +134,7 @@ export function ListaAdjuntosElegidos({
   adjuntos: { elegidos, rechazos, anadir, quitar },
   bloqueado,
 }: {
-  adjuntos: ReturnType<typeof useAdjuntosElegidos>;
+  adjuntos: AdjuntosElegidos;
   bloqueado: boolean;
 }) {
   const id = useId();
