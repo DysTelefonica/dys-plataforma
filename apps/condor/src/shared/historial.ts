@@ -7,6 +7,8 @@ export type DetalleEstado = {
   cerradoPor: string | null;
   /** Rejections in Desarrollo Técnico and Modificación, last RAC round in Validación and Revisión. */
   vueltas: number | null;
+  /** Last attachment whose stage is the name of the state. Null without one. */
+  idAdjunto: number | null;
 };
 
 export type EstadoHistorial = {
@@ -41,7 +43,7 @@ export type EnvioRac = {
   usuario: string | null;
   resultado: "APROBADO" | "COMENTARIOS" | "PENDIENTE";
   observaciones: string | null;
-  /** Null without a document. */
+  /** Null without a document. That attachment may no longer exist: in the Access, the link does nothing. */
   idAdjunto: number | null;
 };
 

@@ -7,6 +7,7 @@ import type {
   RechazoCalidad,
 } from "../shared/historial.js";
 import { numero } from "../shared/solicitudes.js";
+import { MAS_RECIENTES } from "./adjuntos.js";
 import type { Database } from "./db.js";
 import { leerCambios } from "./rechazo.js";
 import {
@@ -44,6 +45,8 @@ export type DatosHistorial = {
   ultimaVueltaRac: number | null;
   rechazos: (Omit<RechazoCalidad, "cambios"> & { cambiosTecnico: string | null })[];
   enviosRac: EnvioRac[];
+  /** Newest first. */
+  adjuntos: { id: number; etapa: string | null }[];
 };
 
 /** Clock time in Madrid, in the format of the stored dates, whatever the time zone of the server. */
@@ -58,6 +61,13 @@ function cambiosDe(cambiosTecnico: string | null) {
   const { hayCambios, cambios } = leerCambios(cambiosTecnico);
   return hayCambios || cambios.ilegible ? cambios : null;
 }
+
+/**
+ * «Abrir Word» (`WorkflowServicio.cls:470` and `:4315` at 26be0a2): only by the name of the state, never by its number
+ * or by an old name such as «Cierre». Like the Access database, it ignores case but not accents.
+ */
+const documentoDe = (estado: string, adjuntos: DatosHistorial["adjuntos"]) =>
+  adjuntos.find((a) => a.etapa?.toLowerCase() === estado.toLowerCase())?.id ?? null;
 
 /** Same rules as `SolicitudServicio.cls:327` and `WorkflowServicio.cls:378` and `:3190` at 26be0a2. */
 export function calcularHistorial(datos: DatosHistorial, ahora: string): HistorialSolicitud {
@@ -74,7 +84,7 @@ export function calcularHistorial(datos: DatosHistorial, ahora: string): Histori
   });
   if (enCurso) sumar(idEstado, ultimoCambio, ahora);
 
-  const detalle = (id: number): DetalleEstado => {
+  const detalle = ({ id, nombre }: Estado): DetalleEstado => {
     const entrada = transiciones.findLast((t) => t.nuevo === id);
     const salida = transiciones.findLast((t) => t.anterior === id);
     const conRechazos = id === DESARROLLO_TECNICO || id === MODIFICACION;
@@ -85,6 +95,7 @@ export function calcularHistorial(datos: DatosHistorial, ahora: string): Histori
       fin: salida?.fecha ?? null,
       cerradoPor: salida?.usuario ?? null,
       vueltas: vueltas || null,
+      idAdjunto: documentoDe(nombre, datos.adjuntos),
     };
   };
   const esAnterior = ({ id, orden }: Estado) =>
@@ -101,7 +112,7 @@ export function calcularHistorial(datos: DatosHistorial, ahora: string): Histori
       nombre: e.nombre,
       descripcion: e.descripcion,
       minutos: Math.max(0, minutos.get(e.id) ?? 0),
-      detalle: esAnterior(e) ? detalle(e.id) : null,
+      detalle: esAnterior(e) ? detalle(e) : null,
     })),
     rechazos: datos.rechazos.map(({ cambiosTecnico, ...rechazo }) => ({
       ...rechazo,
@@ -145,7 +156,10 @@ async function leerDatos(db: Kysely<Database>, id: number): Promise<DatosHistori
           'idAdjunto', CASE WHEN v.idadjunto > 0 THEN v.idadjunto END)
           ORDER BY v.ordinal DESC NULLS LAST, v.id DESC), '[]')
         FROM condor_legacy.tbvalidacionrevision v
-        WHERE v.idsolicitud = s.idsolicitud) AS "enviosRac"
+        WHERE v.idsolicitud = s.idsolicitud) AS "enviosRac",
+      (SELECT coalesce(json_agg(json_build_object('id', a.idadjunto, 'etapa', a.etapawf)
+          ${MAS_RECIENTES}), '[]')
+        FROM condor_legacy.tbadjuntos a WHERE a.idsolicitud = s.idsolicitud) AS adjuntos
     FROM condor_legacy.tbsolicitudes s
     JOIN expedientes_legacy.tbexpedientes e ON e.idexpediente = s.idexpediente
     WHERE s.idsolicitud = ${id}`.execute(db);
