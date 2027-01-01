@@ -12,20 +12,31 @@ const TABLAS = {
     id: sql`iddatospc`,
     referencia: sql`refsuministrador`,
     nombreDir: sql`suministradornombredir`,
+    firmaOficinaTecnica: sql`firmaoficinatecnicanombre`,
+    firmaRepresentante: sql`firmarepsuministradornombre`,
+    racDelegador: sql``,
   },
   PC_SUB: {
     tabla: sql`condor_legacy.tbdatospcsub`,
     id: sql`iddatospcsub`,
     referencia: sql`refsubsuministrador`,
     nombreDir: sql`subsuministradornombredir`,
+    firmaOficinaTecnica: sql`firmaoficinatecnicasubsuministradornombre`,
+    firmaRepresentante: sql`firmarepsubsuministradornombre`,
+    racDelegador: sql`, 'observacionesRacDelegador', observacionesracdelegador,
+        'racNombreDelegador', racnombredelegador`,
   },
 };
+
+/** Stored as -1 or 0, and unchecked without stored data. */
+export const casilla = (columna: string) => sql`${sql.ref(columna)} IS NOT DISTINCT FROM -1`;
 
 export const esTipoPc = (tipo: string): tipo is Tipo => Object.hasOwn(TABLAS, tipo);
 
 /**
  * Companies of the expediente `e` in the format of the Access. Not the ones of `suministradores`: here it takes the
- * full name, and a company with both roles only counts as main contractor.
+ * full name, and a company with both roles only counts as main contractor. Blank names are skipped: the Access joins
+ * them too, and shows a gap.
  */
 const nombres = (condicion: RawBuilder<unknown>) => sql`(SELECT
     CASE WHEN count(*) > 1 THEN 'UNION TEMPORAL DE EMPRESAS: ' ELSE '' END
@@ -33,8 +44,8 @@ const nombres = (condicion: RawBuilder<unknown>) => sql`(SELECT
   FROM expedientes_legacy.tbexpedientessuministradores es
   JOIN expedientes_legacy.tbsuministradores su ON su.idsuministrador = es.idsuministrador
   WHERE es.idexpediente = e.idexpediente AND btrim(su.nombre) <> '' AND ${condicion})`;
-const PRINCIPALES = nombres(sql`lower(es.contratistaprincipal) = 'sí'`);
-const SUBCONTRATISTAS = nombres(sql`lower(es.subcontratista) = 'sí'
+export const PRINCIPALES = nombres(sql`lower(es.contratistaprincipal) = 'sí'`);
+export const SUBCONTRATISTAS = nombres(sql`lower(es.subcontratista) = 'sí'
   AND lower(es.contratistaprincipal) IS DISTINCT FROM 'sí'`);
 
 /** `DatosPCServicio.cls:1016` and `DatosPCSUBServicio.cls:80` at 26be0a2: a PC only gets its two references. */
@@ -62,10 +73,33 @@ export async function leerDatosPc(
         'nombreDir', ${t.nombreDir}, 'objetoContrato', objetocontrato) AS general,
       json_build_object('descripcionMaterialAfectado', descripcionmaterialafectado,
         'numPlanoEspecificacion', numplanoespecificacion,
-        'descripcionPropuestaCambio', descripcionpropuestacambio) AS detalle
+        'descripcionPropuestaCambio', descripcionpropuestacambio) AS detalle,
+      json_build_object('motivoCorregirDeficiencias', ${casilla("motivocorregirdeficiencias")},
+        'motivoMejorarCapacidad', ${casilla("motivomejorarcapacidad")},
+        'motivoAumentarNacionalizacion', ${casilla("motivoaumentarnacionalizacion")},
+        'motivoMejorarSeguridad', ${casilla("motivomejorarseguridad")},
+        'motivoMejorarFiabilidad', ${casilla("motivomejorarfiabilidad")},
+        'motivoMejorarCosteEficacia', ${casilla("motivomejorarcosteeficacia")},
+        'motivoOtros', ${casilla("motivootros")}, 'motivoOtrosDetalle', motivootrosdetalle,
+        'incidenciaCoste', incidenciacoste, 'incidenciaPlazo', incidenciaplazo,
+        'incidenciaSeguridad', ${casilla("incidenciaseguridad")},
+        'incidenciaFiabilidad', ${casilla("incidenciafiabilidad")},
+        'incidenciaMantenibilidad', ${casilla("incidenciamantenibilidad")},
+        'incidenciaIntercambiabilidad', ${casilla("incidenciaintercambiabilidad")},
+        'incidenciaVidaUtilAlmacen', ${casilla("incidenciavidautilalmacen")},
+        'incidenciaFuncionamientoFuncion', ${casilla("incidenciafuncionamientofuncion")},
+        'impactoClasificacion', impactoclasificacion,
+        'cambioAfectaAMaterial', cambioafectaamaterial) AS motivos,
+      json_build_object('firmaOficinaTecnicaNombre', ${t.firmaOficinaTecnica},
+        'firmaRepresentanteNombre', ${t.firmaRepresentante}) AS aprobacion,
+      json_build_object('racCodigo', raccodigo, 'racNombre', racnombre,
+        'observacionesRac', observacionesrac${t.racDelegador}) AS rac,
+      json_build_object('obsAprobacionAutoridadDiseno', obsaprobacionautoridaddiseno,
+        'nombreAutoridadDiseno', nombreautoridaddiseno, 'decisionFinal', decisionfinal,
+        'obsDecisionFinal', obsdecisionfinal, 'nombreFirmanteFinal', nombrefirmantefinal) AS autoridad
     FROM (SELECT min(${t.id}) AS primera FROM ${t.tabla} WHERE idsolicitud = ${id}) p
     LEFT JOIN ${t.tabla} ON ${t.id} = p.primera`.execute(db);
-  const datos = { tipo, ...(rows[0] as Omit<DatosPc, "tipo"> & { guardados: boolean }) };
+  const datos = { tipo, ...(rows[0] as object) } as DatosPc & { guardados: boolean };
   if (datos.guardados) return datos;
   const iniciales = await sql<Partial<DatosPc["general"]>>`SELECT ${INICIALES[tipo]}
     ${desdeSolicitud(id)}`.execute(db);
