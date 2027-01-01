@@ -1735,7 +1735,7 @@ a.item-relacion-btn {
   color: var(--blu);
 }
 
-.pill-check input[type="checkbox"] {
+.pill-check input {
   width: 15px;
   height: 15px;
   margin: 0;
@@ -1974,6 +1974,15 @@ a.item-relacion-btn {
   align-items: end;
 }
 
+.relacion-buscador-form .campo-juridicas-grupo {
+  grid-column: 1 / -1;
+}
+
+.modal-relacion .paginacion {
+  margin-right: auto;
+  padding-top: 0;
+}
+
 .relacion-buscador-boton {
   display: flex;
   align-items: flex-end;
@@ -2017,6 +2026,7 @@ a.item-relacion-btn {
 
 .relacion-candidato-accion {
   display: flex;
+  gap: 8px;
   align-items: center;
   flex: none;
 }

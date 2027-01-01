@@ -344,6 +344,12 @@ export const CASOS: readonly CasoUat[] = [
       "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
   },
   {
+    id: "FA10",
+    titulo: "Elegir el registro que se relaciona entre varias páginas",
+    criterio:
+      "Filtra por una entidad jurídica, sola o con tipo y texto; recorre todas las páginas; abre un candidato en otra pestaña sin perder el diálogo; exporta a Excel todos los resultados y vincula uno de la segunda página. El foco entra en el diálogo y vuelve al botón al cerrarlo con Escape.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
