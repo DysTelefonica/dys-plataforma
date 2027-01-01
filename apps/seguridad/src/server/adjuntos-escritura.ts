@@ -21,7 +21,7 @@ import {
 } from "../shared/ficha.js";
 import { type DefinicionTipo, obtenerTipo } from "../shared/tipos.js";
 import { dia, errorDeConsulta, SIN_BD } from "./buscador.js";
-import type { Database } from "./db.js";
+import { type Database, ESPERA_MAXIMA, sinBloqueo } from "./db.js";
 
 export const SIN_ALMACEN = "El almacén de documentos no está disponible temporalmente.";
 const REGISTRO_NO_ENCONTRADO = "No se ha encontrado el registro.";
@@ -44,6 +44,10 @@ const MAX_SUBIDAS = 3;
 const DEMASIADAS_SUBIDAS =
   "En este momento se están subiendo otros archivos y este no se ha guardado. Espere unos segundos y vuelva a intentarlo.";
 let subidas = 0;
+const GUARDANDO_A_LA_VEZ =
+  "No se ha guardado el archivo: en este momento alguien está guardando este registro o eliminando cualquier otro, y hay que esperar a que termine. Inténtelo de nuevo en unos segundos.";
+/** For a commit whose answer was lost, once the person has been answered. It keeps a connection, so not for ever. */
+const ESPERA_CONFIRMACION = "1min";
 
 /** Original `Content-Type` header before normalizing to `application/octet-stream` for streaming. */
 const tipoRecibido = new WeakMap<FastifyRequest, string>();
@@ -275,9 +279,25 @@ export function registrarAdjuntosEscritura(
           recepcion = recibida;
           if (recibida.bytes === 0) throw new Rechazo(400, ARCHIVO_VACIO);
 
+          // D106: Audit log with opaque IDs and byte size only; never log filenames or paths.
+          const auditar = () =>
+            observability.audit({
+              action: "seguridad.adjunto.create",
+              outcome: "success",
+              resource: { type: "adjunto", id: String(idAdjunto) },
+              message: "Seguridad attachment created",
+              details: {
+                tipo_id: tipo.id,
+                registro_id: id,
+                adjunto_id: idAdjunto,
+                bytes: recibida.bytes,
+              },
+            });
+
           let fecha: string | null = null;
           let confirmada = false;
           const guardar = db.transaction().execute(async (trx) => {
+            await sql.raw(`SET LOCAL lock_timeout = '${ESPERA_MAXIMA}'`).execute(trx);
             await exigirSitio(trx, tipo, id, nombreLocal, sql`FOR NO KEY UPDATE`);
             const { rows } = await sql<{ fecha: string | null }>`
               INSERT INTO seguridad_legacy.tb0adjuntos (
@@ -309,21 +329,25 @@ export function registrarAdjuntosEscritura(
             if (!confirmada) throw error;
             const identificadores = { tipo_id: tipo.id, registro_id: id, adjunto_id: idAdjunto };
             // The commit may have gone through and only its answer be lost: then the file has its row.
-            let tieneFila = null as boolean | null;
-            await db
-              .transaction()
-              .execute(async (trx) => {
-                // Or still be going through: it holds the record until it ends, so wait for it, but not for ever.
-                await sql`SET LOCAL lock_timeout = '3s'`.execute(trx);
-                await sql`SELECT 1 FROM ${tablaLegacy(tipo)}
-                  WHERE ${sql.ref(tipo.pk)} = ${id} FOR NO KEY UPDATE`.execute(trx);
-                const { rows } = await sql`
-                  SELECT 1 FROM seguridad_legacy.tb0adjuntos WHERE idadjunto = ${idAdjunto}`.execute(
-                  trx,
-                );
-                tieneFila = rows.length > 0;
-              })
-              .catch(() => undefined);
+            const buscarFila = async (espera: string) => {
+              let encontrada = null as boolean | null;
+              await db
+                .transaction()
+                .execute(async (trx) => {
+                  // Or still be going through: it holds the record until it ends, so wait for it, but not for ever.
+                  await sql.raw(`SET LOCAL lock_timeout = '${espera}'`).execute(trx);
+                  await sql`SELECT 1 FROM ${tablaLegacy(tipo)}
+                    WHERE ${sql.ref(tipo.pk)} = ${id} FOR NO KEY UPDATE`.execute(trx);
+                  const { rows } = await sql`
+                    SELECT 1 FROM seguridad_legacy.tb0adjuntos WHERE idadjunto = ${idAdjunto}`.execute(
+                    trx,
+                  );
+                  encontrada = rows.length > 0;
+                })
+                .catch(() => undefined);
+              return encontrada;
+            };
+            const tieneFila = await buscarFila(ESPERA_MAXIMA);
             if (tieneFila) {
               request.log.warn(
                 { event_code: "seguridad.adjunto.confirmacion_perdida", ...identificadores },
@@ -337,25 +361,17 @@ export function registrarAdjuntosEscritura(
               // Nobody can tell: a file without a row does less harm than a row without a file.
               request.log.warn(
                 { event_code: "seguridad.adjunto.fichero_huerfano", ...identificadores },
-                "Kept an attachment file that may have no DB row",
+                "Kept an attachment file without knowing if it has a DB row; if it has, its audit entry may be missing",
               );
+              // Not awaited: the person gets the answer and the upload place is given back.
+              void buscarFila(ESPERA_CONFIRMACION).then((guardado) => {
+                if (guardado) auditar();
+              });
             }
             throw error;
           });
 
-          // D106: Audit log with opaque IDs and byte size only; never log filenames or paths.
-          observability.audit({
-            action: "seguridad.adjunto.create",
-            outcome: "success",
-            resource: { type: "adjunto", id: String(idAdjunto) },
-            message: "Seguridad attachment created",
-            details: {
-              tipo_id: tipo.id,
-              registro_id: id,
-              adjunto_id: idAdjunto,
-              bytes: recibida.bytes,
-            },
-          });
+          auditar();
 
           const respuesta: AdjuntoFicha = {
             id: idAdjunto,
@@ -380,6 +396,7 @@ export function registrarAdjuntosEscritura(
             }
             return responderRechazo(reply, rechazo);
           }
+          if (sinBloqueo(error)) return reply.code(503).send({ error: GUARDANDO_A_LA_VEZ });
           throw error;
         } finally {
           if (ocupaSitio) subidas -= 1;

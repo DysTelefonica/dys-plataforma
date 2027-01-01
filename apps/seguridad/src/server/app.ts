@@ -12,6 +12,7 @@ import {
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
 import type { Kysely } from "kysely";
+import { PLAZO_PETICION_MS, SUBIDA_AGOTADA } from "../shared/fase3.js";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAdjuntosEscritura } from "./adjuntos-escritura.js";
@@ -33,11 +34,6 @@ const SIN_ACCESO = "No tiene acceso a Seguridad. Pídalo a quien administra la L
 const SUPLANTANDO =
   "No se puede entrar en Seguridad con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.";
 const PETICION_NO_VALIDA = "La petición no es válida.";
-/**
- * For a whole request to arrive: 50 MB need 1.4 Mbit/s, and 25 MB half of that. It stops whoever sends a byte now and
- * then from holding one of the few upload places for ever.
- */
-const PLAZO_PETICION_MS = 5 * 60 * 1000;
 const CSP_HTML =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
@@ -68,6 +64,17 @@ export async function buildApp(
     requestTimeout: PLAZO_PETICION_MS,
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
+  });
+
+  // Node cuts the connection by itself when the time runs out, and Fastify answers in English. Only an upload is large
+  // enough to get here. The other connection errors go on to the listener of Fastify.
+  app.server.prependListener("clientError", (error: NodeJS.ErrnoException, socket) => {
+    if (error.code !== "ERR_HTTP_REQUEST_TIMEOUT" || !socket.writable) return;
+    const cuerpo = JSON.stringify({ error: SUBIDA_AGOTADA });
+    socket.write(
+      `HTTP/1.1 408 Request Timeout\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${Buffer.byteLength(cuerpo)}\r\n\r\n${cuerpo}`,
+    );
+    socket.destroy(error);
   });
 
   if (db) app.addHook("onClose", () => db.destroy());
