@@ -321,15 +321,15 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "FA07",
-    titulo: "Subir varios adjuntos a la vez y volver a enviar solo el que falla",
+    titulo: "Subir varios adjuntos a la vez y reintentar solo el que falla",
     criterio:
-      "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás; mientras suben no se sale de la página, y si el servidor rechaza uno sigue con el resto y al volver a subir no repite los ya subidos.",
+      "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás; mientras suben no se sale de la página, y si el servidor rechaza uno sigue con el resto y al reintentar no repite los ya subidos. Al quitar uno el foco pasa a otro, soltar un archivo fuera de la zona no abre nada y con muchos archivos la cabecera y los botones siguen a la vista.",
   },
   {
     id: "FA08",
     titulo: "Subida con el servidor ocupado por otras tres",
     criterio:
-      "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al volver a pulsar «Subir adjunto».",
+      "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al pulsar «Reintentar».",
   },
   {
     id: "FA09",
