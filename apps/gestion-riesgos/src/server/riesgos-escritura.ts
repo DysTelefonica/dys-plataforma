@@ -16,7 +16,7 @@ import type { Database } from "./db.js";
 import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { puedeModificarGestion } from "./permisos.js";
-import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
+import { esRiesgoRetirado, esSi, fechaIso } from "./publicabilidad.js";
 import {
   calcularCodigoUnico,
   calcularEstadoRetipificacion,
@@ -100,10 +100,10 @@ type ContextoProyecto =
       responsablesAutorizados: string[];
       puedeModificar: boolean;
     }
-  | { estado: 403 | 404; error: string };
+  | { estado: 404; error: string };
 
-/** Verifies who may consult the project and loads it, with whether the person may write in it. */
-async function cargarContextoAutorizado(
+/** Loads the project with its editions and whether the person may write in it. */
+async function cargarContexto(
   db: Kysely<Database>,
   identidad: Identidad,
   idProyecto: number,
@@ -138,19 +138,6 @@ async function cargarContextoAutorizado(
           .orderBy("r.idusuario", "asc")
           .execute()
       : [];
-
-  if (!esDeCalidad(identidad)) {
-    const autorizado =
-      responsablesRows.length > 0
-        ? responsablesRows.some((r) => String(r.idusuario) === identidad.usuarioId)
-        : tecnicoAutorizadoEnProyecto(identidad, {
-            responsablesExpedienteIds: [],
-            cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-          });
-    if (!autorizado) {
-      return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
-    }
-  }
 
   const nombresResponsables = Array.from(
     new Set(responsablesRows.map((r) => r.nombre?.trim() ?? "").filter((n) => n.length > 0)),
@@ -269,8 +256,8 @@ async function cargarOpcionesRiesgo(
   db: Kysely<Database>,
   identidad: Identidad,
   idProyecto: number,
-): Promise<{ estado: 200; datos: OpcionesRiesgoRespuesta } | { estado: 403 | 404; error: string }> {
-  const ctx = await cargarContextoAutorizado(db, identidad, idProyecto);
+): Promise<{ estado: 200; datos: OpcionesRiesgoRespuesta } | { estado: 404; error: string }> {
+  const ctx = await cargarContexto(db, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
@@ -500,7 +487,7 @@ async function guardarRiesgoDb(
   | { estado: 200 | 201; datos: RiesgoMutadoResponse }
   | { estado: 400 | 403 | 404 | 409; error: string }
 > {
-  const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
+  const ctx = await cargarContexto(trx, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
   if (!ctx.puedeModificar) return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;

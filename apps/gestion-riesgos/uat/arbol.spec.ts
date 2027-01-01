@@ -360,6 +360,7 @@ const ARBOL_ACTIVA: ArbolRespuesta = {
     planesIncompletos: 1,
   },
   totalAnexosProyecto: 4,
+  puedeModificar: true,
 };
 
 const ARBOL_PUBLICADA: ArbolRespuesta = {

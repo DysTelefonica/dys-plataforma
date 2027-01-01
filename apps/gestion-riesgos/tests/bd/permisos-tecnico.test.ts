@@ -13,9 +13,9 @@ import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.j
 import { conectarConRolRestringido } from "./permisos-rol.js";
 import { type BdTemporal, crearBd } from "./pg.js";
 
-/* A Técnico writes only where responsible of the expediente. */
+/* A Técnico reads every project and writes only where responsible of the expediente. */
 
-const { tecnico1, tecnico2, calidad1, calidad2 } = REPARTO_PROPIO;
+const { tecnico1, calidad1, calidad2 } = REPARTO_PROPIO;
 const RESPONSABLE = { sub: String(tecnico1.id), nombre: tecnico1.nombre };
 const AJENO = { sub: "999", nombre: "Persona Prueba99" };
 /** Named in `cadenanombreautorizados`, but not among the responsibles of the expediente. */
@@ -167,29 +167,29 @@ it("«Ver como» consulta las opciones, pero no modifica nada", async () => {
   expect(await datos()).toEqual(antes);
 });
 
-it("las opciones de riesgo conservan quién las consulta y dicen quién puede modificar", async () => {
-  for (const persona of [AJENO, SOLO_EN_CADENA]) {
-    const res = await pedir(persona, "GET", OPCIONES);
-    expect([res.statusCode, res.json()]).toEqual([403, { error: ERROR_SIN_PERMISO_RIESGO }]);
-  }
-  // The names in the chain only open the options when the expediente has no responsibles.
-  await quitarResponsables();
-  expect((await pedir(AJENO, "GET", OPCIONES)).statusCode).toBe(403);
-  const res = await pedir(SOLO_EN_CADENA, "GET", OPCIONES);
-  expect(res.statusCode).toBe(200);
-  expect(res.json()).toMatchObject({ puedeEditar: false, riesgosEliminablesIds: [] });
-});
-
-describe("consulta de las gestiones según quién la pide", () => {
-  /** Responsible only by id: the name is not in `cadenanombreautorizados`. */
-  const POR_ID = { ...RESPONSABLE, nombre: "Persona Prueba97" };
+describe("consulta de las gestiones: todo el que entra en la aplicación lee todas", () => {
   const DE_CALIDAD = {
     sub: String(calidad1.id),
     nombre: calidad1.nombre,
     permisos: { ...NINGUN_PERMISO, EsUsuarioCalidad: true },
   };
+  const LECTURAS = [
+    "/api/gestiones",
+    "/api/gestiones/excel",
+    "/api/gestiones/opciones-filtro",
+    "/api/gestiones/1/arbol",
+    "/api/gestiones/1/excel",
+    "/api/gestiones/1/riesgos/3",
+    "/api/gestiones/1/riesgos/opciones",
+    "/api/gestiones/1/anexos",
+    "/api/gestiones/1/cambios",
+    "/api/gestiones/1/proyecto",
+    "/api/gestiones/2/proyecto",
+    "/api/cambios",
+    "/api/ultimo-proyecto",
+  ];
 
-  /** Project 2 is open to Calidad only, and it is the last one everybody opened. */
+  /** Nobody is responsible of project 2, and it is the last one everybody opened. */
   beforeEach(async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbproyectos
@@ -209,66 +209,65 @@ describe("consulta de las gestiones según quién la pide", () => {
            (VALUES (1, '2026-12-27'), (2, '2026-12-28')) AS p (id, fecha)`.execute(bd.db);
   });
 
-  it.each(["arbol", "excel", "riesgos/3", "anexos", "cambios"])(
-    "GET /api/gestiones/:id/%s",
-    async (ruta) => {
-      const leer = async (persona: Record<string, unknown>, id = 1) => {
-        const res = await pedir(persona, "GET", `/api/gestiones/${id}/${ruta}`);
-        const tipo = String(res.headers["content-type"]);
-        return [res.statusCode, tipo.includes("json") ? res.json() : tipo];
-      };
-      const completo = await leer(DE_CALIDAD);
-      expect(completo[0]).toBe(200);
-      expect(await leer(POR_ID)).toEqual(completo);
-      expect(await leer(SOLO_EN_CADENA)).toEqual(completo);
-      const error = "No tiene permisos para consultar esta gestión de riesgo.";
-      expect(await leer(AJENO)).toEqual([403, { error }]);
-      expect(await leer(POR_ID, 2)).toEqual([403, { error }]);
-    },
-  );
-
-  const PROYECTO_1 = {
-    gestiones: [1],
-    opciones: { responsables: [tecnico1.nombre, tecnico2.nombre], calidad: [calidad1.nombre] },
-    cambios: [1],
-    ultimo: 1,
-    registrar: [403, 204],
-  };
-  const NADA = {
-    gestiones: [],
-    opciones: { responsables: [], calidad: [] },
-    cambios: [],
-    ultimo: null,
-    registrar: [403, 403],
-  };
-  const TODO = {
-    gestiones: [1, 2],
-    opciones: { ...PROYECTO_1.opciones, calidad: [calidad1.nombre, calidad2.nombre] },
-    cambios: [1, 2],
-    ultimo: 2,
-    registrar: [204, 204],
+  /** Every answer, with what depends on the person taken apart. */
+  const leerTodo = async (persona: Record<string, unknown>) => {
+    const lecturas: Record<string, unknown> = {};
+    const puede: Record<string, unknown> = {};
+    for (const url of LECTURAS) {
+      const res = await pedir(persona, "GET", url);
+      const tipo = String(res.headers["content-type"]);
+      const { puedeModificar, puedeEditar, puedeCrearOferta, riesgosEliminablesIds, ...cuerpo } =
+        tipo.includes("json") ? res.json() : { tipo };
+      lecturas[url] = [res.statusCode, cuerpo];
+      if (url.endsWith("/arbol")) puede.arbol = puedeModificar;
+      if (url.endsWith("/1/proyecto")) puede.proyecto = puedeModificar;
+      if (url.endsWith("/opciones"))
+        puede.riesgos = [puedeEditar, riesgosEliminablesIds.length > 0];
+    }
+    return { lecturas, puede };
   };
 
   it.each([
-    ["Técnico ajeno", AJENO, NADA],
-    ["Técnico responsable", POR_ID, PROYECTO_1],
-    ["Técnico que solo consta en la cadena", SOLO_EN_CADENA, PROYECTO_1],
-    ["Calidad", DE_CALIDAD, TODO],
-  ])("listas y último proyecto: %s", async (_caso, persona, esperado) => {
-    const leer = async (url: string) => (await pedir(persona, "GET", url)).json();
-    const ids = (filas: { idProyecto: number }[]) =>
-      [...new Set(filas.map((f) => f.idProyecto))].sort();
-    const visto = {
-      gestiones: ids((await leer("/api/gestiones")).gestiones),
-      opciones: await leer("/api/gestiones/opciones-filtro"),
-      cambios: ids((await leer("/api/cambios")).elementos),
-      ultimo: (await leer("/api/ultimo-proyecto")).idProyecto,
-      registrar: [] as number[],
-    };
-    for (const idProyecto of [2, 1]) {
-      const res = await pedir(persona, "PUT", "/api/ultimo-proyecto", { idProyecto });
-      visto.registrar.push(res.statusCode);
-    }
-    expect(visto).toEqual(esperado);
+    ["Técnico ajeno", AJENO, false],
+    ["Técnico que solo consta en la cadena", SOLO_EN_CADENA, false],
+    ["Técnico responsable", RESPONSABLE, true],
+    ["«Ver como» un Técnico responsable", suplantado("ver"), false],
+    ["«Actuar como» un Técnico ajeno", { ...suplantado("actuar"), ...AJENO }, false],
+  ])("%s lee lo mismo que Calidad y sabe si puede modificar", async (_caso, persona, puede) => {
+    const calidad = await leerTodo(DE_CALIDAD);
+    expect(calidad.puede).toEqual({ arbol: true, proyecto: true, riesgos: [true, true] });
+    expect(Object.values(calidad.lecturas)).toEqual(LECTURAS.map(() => [200, expect.anything()]));
+    expect(calidad.lecturas).toMatchObject({
+      "/api/gestiones": [200, { total: 2 }],
+      "/api/cambios": [200, { total: 2 }],
+      "/api/ultimo-proyecto": [200, { idProyecto: 2 }],
+    });
+    // The main data of a project stay with Calidad and Administrador, also for its responsible.
+    expect(await leerTodo(persona)).toEqual({
+      lecturas: calidad.lecturas,
+      puede: { arbol: puede, proyecto: false, riesgos: [puede, puede] },
+    });
+  });
+
+  it("«Ver como» Calidad lee los datos del proyecto sin poder modificarlos", async () => {
+    const { suplantacion } = suplantado("ver");
+    const { puede } = await leerTodo({ ...DE_CALIDAD, suplantacion });
+    expect(puede).toEqual({ arbol: false, proyecto: false, riesgos: [false, false] });
+  });
+
+  it("un Técnico ajeno registra cualquier proyecto como el último abierto", async () => {
+    const res = await pedir(AJENO, "PUT", "/api/ultimo-proyecto", { idProyecto: 1 });
+    expect(res.statusCode).toBe(204);
+    expect((await pedir(AJENO, "GET", "/api/ultimo-proyecto")).json().idProyecto).toBe(1);
+  });
+
+  it("quien no tiene acceso a la aplicación recibe 403 en todas las lecturas", async () => {
+    const sinAcceso = { ...RESPONSABLE, permisos: NINGUN_PERMISO };
+    const estados = [
+      (await pedir(sinAcceso, "PUT", "/api/ultimo-proyecto", { idProyecto: 1 })).statusCode,
+    ];
+    for (const url of LECTURAS) estados.push((await pedir(sinAcceso, "GET", url)).statusCode);
+    expect(estados).toEqual([403, ...LECTURAS.map(() => 403)]);
+    expect((await pedir(RESPONSABLE, "GET", "/api/ultimo-proyecto")).json().idProyecto).toBe(2);
   });
 });

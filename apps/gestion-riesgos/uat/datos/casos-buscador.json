@@ -12,7 +12,7 @@
     "area": "Gestiones",
     "audiencia": "usuario",
     "titulo": "Filtro inicial del perfil Técnico",
-    "criterio": "DADA una persona con perfil Técnico, CUANDO abre el buscador, ENTONCES empieza filtrado por ella como responsable del expediente y puede quitar el filtro para ver el resto de sus gestiones autorizadas.",
+    "criterio": "DADA una persona con perfil Técnico, CUANDO abre el buscador, ENTONCES empieza filtrado por ella como responsable del expediente y puede quitar el filtro para ver todas las gestiones.",
     "ref": "src/web/BuscadorGestiones.tsx, src/web/filtros-gestiones.ts"
   },
   {

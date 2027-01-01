@@ -3,8 +3,8 @@
     "id": "PR01",
     "area": "Datos del proyecto",
     "audiencia": "usuario",
-    "titulo": "Consulta de datos generales y responsables para Calidad y bloqueo para Técnico",
-    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO consulta Datos generales y Responsables, ENTONCES visualiza los datos del proyecto y responsables; y si accede un perfil Técnico, ENTONCES recibe un mensaje claro de acceso restringido.",
+    "titulo": "Consulta de datos generales y responsables para Calidad y Técnico",
+    "criterio": "DADA una persona de Calidad en /gestiones/1/proyecto, CUANDO consulta Datos generales y Responsables, ENTONCES visualiza los datos del proyecto y responsables; y si accede un perfil Técnico, ENTONCES consulta los mismos datos.",
     "ref": "src/web/DatosProyecto.tsx, src/web/App.tsx"
   },
   {

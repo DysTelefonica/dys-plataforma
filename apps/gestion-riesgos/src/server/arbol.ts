@@ -17,7 +17,7 @@ import type {
 } from "../shared/arbol.js";
 import type { Database } from "./db.js";
 import type { Identidad } from "./identidad.js";
-import { puedeConsultarGestion } from "./permisos.js";
+import { puedeModificarGestion } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import {
@@ -66,10 +66,7 @@ const LIBRO_RIESGOS: LibroXlsx = {
   ],
 };
 
-type ResultadoCarga =
-  | { estado: 200; datos: ArbolRespuesta }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string };
+type ResultadoCarga = { estado: 200; datos: ArbolRespuesta } | { estado: 404; error: string };
 
 /** Groups rows by a numeric key, keeping their order. */
 function agruparPor<T>(filas: readonly T[], clave: (fila: T) => number): Map<number, T[]> {
@@ -90,7 +87,7 @@ async function cargarArbol(
   edicionSolicitada?: number,
   edicionIdSolicitada?: number,
 ): Promise<ResultadoCarga> {
-  // Batch 1: project header, editions list, and expediente responsibles (for Técnico authorization).
+  // Batch 1: project header and editions list.
   const [proyecto, ediciones] = await Promise.all([
     db
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
@@ -108,13 +105,6 @@ async function cargarArbol(
 
   if (!proyecto) {
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
-  }
-
-  if (!(await puedeConsultarGestion(db, identidad, proyecto))) {
-    return {
-      estado: 403,
-      error: "No tiene permisos para consultar esta gestión de riesgo.",
-    };
   }
 
   const edicionActiva =
@@ -532,6 +522,7 @@ async function cargarArbol(
       riesgos,
       publicabilidad,
       totalAnexosProyecto: anexosProyecto.length,
+      puedeModificar: await puedeModificarGestion(db, identidad, proyecto.idexpediente),
       firmantes,
     },
   };

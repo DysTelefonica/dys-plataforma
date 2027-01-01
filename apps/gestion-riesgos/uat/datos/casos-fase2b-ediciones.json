@@ -38,5 +38,13 @@
     "titulo": "«Ver como» no ofrece ninguna escritura sobre la edición",
     "criterio": "DADA una persona administradora que ve la aplicación como otra, CUANDO abre la edición activa, ENTONCES no se le ofrece editarla, eliminarla ni cambiar la marca de última publicación.",
     "ref": "src/web/ArbolRiesgos.tsx"
+  },
+  {
+    "id": "F210",
+    "area": "Permisos del Técnico",
+    "audiencia": "usuario",
+    "titulo": "Un Técnico consulta un proyecto ajeno sin ninguna acción de escritura",
+    "criterio": "DADO un Técnico que no es responsable del expediente, CUANDO quita su filtro y abre el árbol y los datos principales de ese proyecto, ENTONCES los consulta completos y no se le ofrece ninguna acción de escritura; tampoco a quien actúa en su nombre.",
+    "ref": "src/web/BuscadorGestiones.tsx, src/web/ArbolRiesgos.tsx, src/web/DatosProyecto.tsx, src/server/permisos.ts"
   }
 ]

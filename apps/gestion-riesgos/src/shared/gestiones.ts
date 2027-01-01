@@ -12,7 +12,7 @@ export const filtrosGestionesSchema = z.object({
 });
 export type FiltrosGestiones = z.infer<typeof filtrosGestionesSchema>;
 
-/** Names offered by the search filters, taken from the projects the user can see. */
+/** Names offered by the search filters, taken from the projects. */
 export const opcionesFiltroSchema = z.object({
   responsables: z.array(z.string()),
   calidad: z.array(z.string()),

@@ -121,8 +121,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
         <div>
           <h1>Gestiones de riesgo</h1>
           <p className="sub">
-            Consulte las gestiones de riesgo disponibles para su perfil y acceda a su árbol de
-            riesgos por edición.
+            Consulte las gestiones de riesgo y acceda a su árbol de riesgos por edición.
           </p>
         </div>
         <div className="page-actions">
@@ -270,7 +269,7 @@ export function BuscadorGestiones({ me }: { me: Me }) {
           </p>
           <p className="sub">
             Pruebe a modificar el texto de búsqueda, cambiar los filtros o pulsar «Limpiar» para ver
-            todas las gestiones disponibles para su perfil.
+            todas las gestiones.
           </p>
         </div>
       ) : (
