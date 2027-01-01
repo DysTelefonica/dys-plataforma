@@ -43,8 +43,8 @@ export function escribirFiltros(filtros: Filtros): URLSearchParams {
   return params;
 }
 
-export const hayFiltros = (filtros: Filtros): boolean =>
-  escribirFiltros({ ...filtros, pagina: 1 }).size > 0;
+export const numeroDeFiltros = (filtros: Filtros): number =>
+  escribirFiltros({ ...filtros, pagina: 1 }).size;
 
 export function rutaSolicitudes(filtros: Filtros): string {
   const params = escribirFiltros(filtros);

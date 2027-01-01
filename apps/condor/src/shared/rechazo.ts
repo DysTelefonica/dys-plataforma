@@ -1,21 +1,25 @@
+import { z } from "zod";
+
 /** Texts as stored, without escaping. Null where the Access writes «(Vacío)». */
-export type CampoCambiado = {
+const campoCambiadoSchema = z.object({
   /** Label of the Access or, if it has none, the stored name. */
-  campo: string;
-  antes: string | null;
-  despues: string | null;
+  campo: z.string(),
+  antes: z.string().nullable(),
+  despues: z.string().nullable(),
   /** Last person who changed this field, and when. */
-  modificadoPor: string | null;
-  fecha: string | null;
-};
+  modificadoPor: z.string().nullable(),
+  fecha: z.string().nullable(),
+});
+export type CampoCambiado = z.infer<typeof campoCambiadoSchema>;
 
 /** `GET /api/solicitudes/:id/cambios-rechazo`: what the técnico changed after the last rejection by Calidad. Those of the previous ones are in the history. */
-export type CambiosRechazo = {
+export const cambiosRechazoSchema = z.object({
   /** Person and date of the latest of the changes below. The Access gives the first one (D-CON-47). */
-  modificadoPor: string | null;
-  fecha: string | null;
+  modificadoPor: z.string().nullable(),
+  fecha: z.string().nullable(),
   /** Always the two of the Access, in its order, even without changes. */
-  bloques: { nombre: string; campos: CampoCambiado[] }[];
+  bloques: z.array(z.object({ nombre: z.string(), campos: z.array(campoCambiadoSchema) })),
   /** There is a stored record, but it cannot be read. */
-  ilegible: boolean;
-};
+  ilegible: z.boolean(),
+});
+export type CambiosRechazo = z.infer<typeof cambiosRechazoSchema>;
