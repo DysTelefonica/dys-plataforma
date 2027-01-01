@@ -6,6 +6,7 @@ import {
   DEFAULT_MIGRATION_TABLE,
   type Migration,
   type MigrationProvider,
+  type MigrationResult,
   type MigrationResultSet,
   Migrator,
 } from "kysely/migration";
@@ -27,9 +28,34 @@ const provider: MigrationProvider = {
   },
 };
 
-/** Aplica las migraciones pendientes; la tabla de control también vive en el esquema de la app. */
-export async function migrateToLatest<T>(db: Kysely<T>) {
-  return new Migrator({ db, migrationTableSchema: SCHEMA, provider }).migrateToLatest();
+/**
+ * Aplica las migraciones pendientes, cada una en su propia transacción: si una falla, las anteriores quedan aplicadas y
+ * al repetir se sigue por ella. Cada `migrateUp()` toma el bloqueo de Kysely y vuelve a leer la tabla de control, así que
+ * dos ejecuciones a la vez se reparten las pendientes. Esa tabla también vive en el esquema de la app.
+ */
+export async function migrateToLatest<T>(
+  db: Kysely<T>,
+  migraciones = provider,
+): Promise<MigrationResultSet> {
+  const migrator = new Migrator({ db, migrationTableSchema: SCHEMA, provider: migraciones });
+  const results: MigrationResult[] = [];
+  for (;;) {
+    const paso = await migrator.migrateUp();
+    results.push(...(paso.results ?? []));
+    if (paso.error) {
+      const fallida = paso.results?.[0]?.migrationName;
+      if (fallida === undefined) return { error: paso.error, results };
+      // Las siguientes ni se intentan, y el resultado lo dice.
+      const siguientes = Object.keys(await migraciones.getMigrations())
+        .sort()
+        .filter((m) => m > fallida);
+      for (const migrationName of siguientes) {
+        results.push({ migrationName, direction: "Up", status: "NotExecuted" });
+      }
+      return { error: paso.error, results };
+    }
+    if (!paso.results?.length) return { results };
+  }
 }
 
 /**

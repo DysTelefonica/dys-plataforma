@@ -45,6 +45,8 @@ Para migrar aparte basta `DATABASE_URL`, que puede ser la de otro rol; las demá
 docker run --rm -e DATABASE_URL --entrypoint node <imagen> dist/server/migrate.js
 ```
 
+Cada migración se confirma por separado y en orden. Si una falla, las anteriores quedan aplicadas, de ella no queda nada y al repetir la orden se sigue por ella.
+
 ### Dos roles de PostgreSQL
 
 En una instalación, el rol que migra es dueño del esquema `lanzadera` y solo se usa al instalar y al actualizar; el que atiende no es dueño de nada, y por eso no puede cambiar ni borrar la auditoría. Los dos los crea, con su contraseña, quien administra la base: la aplicación no crea roles.
