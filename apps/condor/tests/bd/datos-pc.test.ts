@@ -68,16 +68,88 @@ const DETALLE = {
   numPlanoEspecificacion: "numplanoespecificacion",
   descripcionPropuestaCambio: "descripcionpropuestacambio",
 };
+const MOTIVOS = {
+  motivoOtrosDetalle: "motivootrosdetalle",
+  incidenciaCoste: "incidenciacoste",
+  incidenciaPlazo: "incidenciaplazo",
+  impactoClasificacion: "impactoclasificacion",
+  cambioAfectaAMaterial: "cambioafectaamaterial",
+};
+const CASILLAS = {
+  motivoCorregirDeficiencias: "motivocorregirdeficiencias",
+  motivoMejorarCapacidad: "motivomejorarcapacidad",
+  motivoAumentarNacionalizacion: "motivoaumentarnacionalizacion",
+  motivoMejorarSeguridad: "motivomejorarseguridad",
+  motivoMejorarFiabilidad: "motivomejorarfiabilidad",
+  motivoMejorarCosteEficacia: "motivomejorarcosteeficacia",
+  motivoOtros: "motivootros",
+  incidenciaSeguridad: "incidenciaseguridad",
+  incidenciaFiabilidad: "incidenciafiabilidad",
+  incidenciaMantenibilidad: "incidenciamantenibilidad",
+  incidenciaIntercambiabilidad: "incidenciaintercambiabilidad",
+  incidenciaVidaUtilAlmacen: "incidenciavidautilalmacen",
+  incidenciaFuncionamientoFuncion: "incidenciafuncionamientofuncion",
+};
+const APROBACION_PC = {
+  firmaOficinaTecnicaNombre: "firmaoficinatecnicanombre",
+  firmaRepresentanteNombre: "firmarepsuministradornombre",
+};
+const APROBACION_SUB = {
+  firmaOficinaTecnicaNombre: "firmaoficinatecnicasubsuministradornombre",
+  firmaRepresentanteNombre: "firmarepsubsuministradornombre",
+};
+const RAC_PC = {
+  racCodigo: "raccodigo",
+  racNombre: "racnombre",
+  observacionesRac: "observacionesrac",
+};
+const RAC_SUB = {
+  ...RAC_PC,
+  observacionesRacDelegador: "observacionesracdelegador",
+  racNombreDelegador: "racnombredelegador",
+};
+const AUTORIDAD = {
+  obsAprobacionAutoridadDiseno: "obsaprobacionautoridaddiseno",
+  nombreAutoridadDiseno: "nombreautoridaddiseno",
+  decisionFinal: "decisionfinal",
+  obsDecisionFinal: "obsdecisionfinal",
+  nombreFirmanteFinal: "nombrefirmantefinal",
+};
+const cadaUno = <T>(campos: object, valor: T): Record<string, T> =>
+  Object.fromEntries(Object.keys(campos).map((campo) => [campo, valor]));
+
+/** Checks only this box, or none. */
+const marcar = ({ id, tabla }: typeof PC, marcada?: string) => {
+  const casillas = Object.values(CASILLAS).map(
+    (columna) => sql`${sql.ref(columna)} = ${columna === marcada ? -1 : 0}`,
+  );
+  return sql`UPDATE ${sql.table(tabla)} SET ${sql.join(casillas)} WHERE idsolicitud = ${id}`.execute(
+    bd.db,
+  );
+};
 const OBLIGATORIAS = ["refcontratoinspeccionoficial", "refsuministrador"];
 
-it.each([
+/** Text columns by tab. In Motivos, the values tried are also unknown options. */
+const TEXTOS = [
   ["[CON-024/consulta-en-lectura]", PC, "general", { ...GENERAL, ...GENERAL_PC }],
   ["[CON-025/consulta-en-lectura]", PC, "detalle", DETALLE],
+  ["[CON-026/consulta-en-lectura]", PC, "motivos", MOTIVOS],
+  ["[CON-027/consulta-en-lectura]", PC, "aprobacion", APROBACION_PC],
+  ["[CON-028/consulta-en-lectura]", PC, "rac", RAC_PC],
+  ["[CON-029/consulta-en-lectura]", PC, "autoridad", AUTORIDAD],
   ["General de PC_SUB:", PC_SUB, "general", { ...GENERAL, ...GENERAL_SUB }],
   ["[CON-033/consulta-en-lectura]", PC_SUB, "detalle", DETALLE],
-] as const)(
+  ["[CON-034/consulta-en-lectura]", PC_SUB, "motivos", MOTIVOS],
+  ["[CON-035/consulta-en-lectura]", PC_SUB, "aprobacion", APROBACION_SUB],
+  ["[CON-036/consulta-en-lectura]", PC_SUB, "rac", RAC_SUB],
+  ["[CON-037/consulta-en-lectura]", PC_SUB, "autoridad", AUTORIDAD],
+] as const;
+
+it.each(TEXTOS)(
   "%s da los textos guardados de la pestaña sin tocar, y distingue vacío de nulo",
   async (_, tipo, pestana, columnas) => {
+    await marcar(tipo);
+    const casillas = pestana === "motivos" ? cadaUno(CASILLAS, false) : {};
     for (const valorDe of [
       (columna: string) => `<b>${columna}</b>\r\n`,
       () => "",
@@ -87,19 +159,33 @@ it.each([
       for (const [, columna] of campos) await guardar(tipo, columna, valorDe(columna));
       const leidos = await datos(tipo.id);
       const esperados = Object.fromEntries(campos.map(([campo, c]) => [campo, valorDe(c)]));
-      expect([leidos.guardados, leidos[pestana]]).toEqual([true, esperados]);
+      expect([leidos.guardados, leidos[pestana]]).toEqual([true, { ...casillas, ...esperados }]);
     }
   },
 );
 
-it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va vacío", async () => {
+it.each([
+  ["[CON-026/consulta-en-lectura]", PC],
+  ["[CON-034/consulta-en-lectura]", PC_SUB],
+] as const)("%s da cada casilla de Motivos de su propia columna", async (_, tipo) => {
+  for (const [campo, columna] of Object.entries(CASILLAS)) {
+    await marcar(tipo, columna);
+    const esperadas = { ...cadaUno(CASILLAS, false), [campo]: true };
+    expect((await datos(tipo.id)).motivos).toMatchObject(esperadas);
+  }
+});
+
+it("sin datos guardados calcula lo mismo que el Access en General, y las demás pestañas van vacías", async () => {
   await ejecutarSql(`UPDATE expedientes_legacy.tbexpedientes
     SET codexplargo = 'LARGO-412', titulo = 'Título', objetocontrato = 'Objeto'`);
   for (const { tabla } of [PC, PC_SUB]) await ejecutarSql(`DELETE FROM ${tabla}`);
   const comun = {
     guardados: false,
     rechazoCalidad: null,
-    detalle: Object.fromEntries(Object.keys(DETALLE).map((campo) => [campo, null])),
+    detalle: cadaUno(DETALLE, null),
+    motivos: { ...cadaUno(CASILLAS, false), ...cadaUno(MOTIVOS, null) },
+    aprobacion: cadaUno(APROBACION_PC, null),
+    autoridad: cadaUno(AUTORIDAD, null),
   };
   expect(await datos(PC.id)).toEqual({
     ...comun,
@@ -112,6 +198,7 @@ it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va 
       nombreDir: null,
       objetoContrato: null,
     },
+    rac: cadaUno(RAC_PC, null),
   });
   expect(await datos(PC_SUB.id)).toEqual({
     ...comun,
@@ -124,6 +211,7 @@ it("sin datos guardados calcula lo mismo que el Access en General, y Detalle va 
       nombreDir: "SUBCONTRATISTA PRUEBA C",
       objetoContrato: "Objeto",
     },
+    rac: cadaUno(RAC_SUB, null),
   });
 });
 
@@ -163,8 +251,11 @@ it("abre la pestaña de cada estado, y solo en Modificación da los comentarios 
     for (const { id } of [PC, PC_SUB])
       expect(await datos(id)).toMatchObject({ pestanaInicial, rechazoCalidad });
   }
+  // Rejected without comments: the banner has no text, but there is a banner.
   await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes
-    SET idestadointerno = 4, revisioncalidadestado = 'APROBADO'`);
+    SET idestadointerno = 4, revisioncalidadcomentarios = NULL`);
+  for (const { id } of [PC, PC_SUB]) expect((await datos(id)).rechazoCalidad).toBe("");
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET revisioncalidadestado = 'APROBADO'");
   expect((await datos(1001)).rechazoCalidad).toBeNull();
 });
 
@@ -183,6 +274,44 @@ it("da lo mismo a todos los perfiles, y viendo como otra persona queda anotado",
     { actor_id: 900001, sujeto_id: 900003, ruta: "/api/solicitudes/1001/datos" },
   ]);
 });
+
+it.each([
+  ["PC", PC],
+  ["PC_SUB", PC_SUB],
+] as const)(
+  "los textos de un %s no llegan al registro, ni siquiera con un 500",
+  async (_, tipo) => {
+    const columnas = TEXTOS.filter((caso) => caso[1] === tipo).flatMap((c) => Object.values(c[3]));
+    for (const [i, columna] of columnas.entries()) await guardar(tipo, columna, `centinela-${i}`);
+    await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 4,
+    revisioncalidadestado = 'RECHAZADO', revisioncalidadcomentarios = 'centinela-rechazo'`);
+    const lineas: string[] = [];
+    const sink = { write: (linea: string) => void lineas.push(linea) };
+    const registro = createLogger({
+      serviceName: "prueba",
+      environment: "test",
+      level: "DEBUG",
+      stdout: sink,
+      stderr: sink,
+    });
+    const db = createDb<Database>(bd.url, registro);
+    const conRegistro = await buildApp(config(), { logger: registro, db });
+    const bien = await pedir(tipo.id, undefined, {}, conRegistro);
+    expect(new Set(bien.body.match(/centinela-\w+/g)).size).toBe(columnas.length + 1);
+    // The message of PostgreSQL quotes the text that it cannot convert.
+    await ejecutarSql(`ALTER TABLE ${tipo.tabla} RENAME TO otra`);
+    await ejecutarSql("ALTER TABLE condor_legacy.otra RENAME racnombre TO original");
+    await ejecutarSql(`CREATE VIEW ${tipo.tabla} AS SELECT *, original::integer AS racnombre
+    FROM condor_legacy.otra WHERE idsolicitud = ${tipo.id}`);
+    const leer = ejecutarSql(`SELECT racnombre FROM ${tipo.tabla}`);
+    await expect(leer).rejects.toThrow("centinela-");
+    const mal = await pedir(tipo.id, undefined, {}, conRegistro);
+    await conRegistro.close();
+    expect([bien.statusCode, mal.statusCode]).toEqual([200, 500]);
+    expect(lineas.join("")).toContain("Unhandled error");
+    expect(lineas.join("") + mal.body).not.toContain("centinela");
+  },
+);
 
 it("responde 501 a los tipos que todavía no tiene, y a los errores igual que el resumen", async () => {
   const sinTipo =
