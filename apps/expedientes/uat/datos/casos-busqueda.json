@@ -62,7 +62,7 @@
       "Cambia «Mostrar estado» a «No», recarga la página para comprobar que persiste para Tramitadora 01 y vuelve a dejarlo en «Sí».",
       "Pulsa «Salir» en el aviso superior."
     ],
-    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» y las tres listas muestran «Cambiar Tipo», «Enlazar a E2E» / «Enlazar E2E» y «Eliminar». El cambio de «Mostrar estado» persiste tras recargar la página.",
+    "esperado": "Aparece el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» y las tres listas muestran «Cambiar Tipo», «Enlazar a E2E» / «Enlazar E2E» y «Eliminar». El cambio de «Mostrar estado» persiste tras recargar la página.",
     "ref": "AGENTS.md «Identidad» («Actuar como») · src/web/Busqueda.tsx · src/web/busqueda-mostrar-estado.ts"
   },
   {

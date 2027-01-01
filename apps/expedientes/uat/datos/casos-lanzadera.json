@@ -179,13 +179,13 @@
     "titulo": "El botón de aplicaciones enseña las aplicaciones y lleva a ellas",
     "audiencia": "usuario",
     "origen": "solicitado",
-    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO abre Expedientes y pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y «Tus aplicaciones» con Expedientes marcada como abierta, y al elegir otra va a esa aplicación.",
+    "criterio": "DADA una persona que ha entrado por la Lanzadera, CUANDO abre Expedientes y pulsa el botón de la cabecera, ENTONCES ve «Inicio de la Lanzadera» y «Sus aplicaciones» con Expedientes marcada como abierta, y al elegir otra va a esa aplicación.",
     "pasos": [
       "Entra en la Lanzadera de prueba como técnico y abre Expedientes.",
       "Pulsa el botón de la cabecera.",
       "Elige «No Conformidades»."
     ],
-    "esperado": "Antes de pulsar no hay «Volver a la Lanzadera» ni marca enlazada, y el botón dice «Expedientes». El panel muestra «Inicio de la Lanzadera», «Tus aplicaciones», «Expedientes» con «Abierta», «No Conformidades» como enlace y «Riesgos» con «En Access» y sin enlace. El menú lateral no cambia. Elegir «No Conformidades» abre otra página, no cambia la pantalla por dentro.",
+    "esperado": "Antes de pulsar no hay «Volver a la Lanzadera» ni marca enlazada, y el botón dice «Expedientes». El panel muestra «Inicio de la Lanzadera», «Sus aplicaciones», «Expedientes» con «Abierta», «No Conformidades» como enlace y «Riesgos» con «En Access» y sin enlace. El menú lateral no cambia. Elegir «No Conformidades» abre otra página, no cambia la pantalla por dentro.",
     "ref": "src/web/Cabecera.tsx · @dys/ui SelectorAplicaciones"
   },
   {

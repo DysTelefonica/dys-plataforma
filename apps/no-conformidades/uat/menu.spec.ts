@@ -383,7 +383,7 @@ async function ayudaConFranja(p: Page, puerta: Puerta) {
   });
   try {
     await entrar(p, puerta);
-    await expect(p.getByText(/Estás viendo como/)).toBeVisible();
+    await expect(p.getByText(/Está viendo como/)).toBeVisible();
     for (const tamano of [
       { width: 1366, height: 720 },
       { width: 390, height: 844 },

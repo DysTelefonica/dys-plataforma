@@ -42,7 +42,7 @@ const LISTA = {
   "tokens_personales SI": "ambitos caduca_en creado_en huella id nombre principio usuario_id",
   "tokens_personales SIU": "retirado_en retirado_por ultimo_uso ultimo_uso_ip",
   "usuarios SI": "cargo email es_admin id",
-  "usuarios SIU": "bloqueado_hasta fallos_login nombre password_hash",
+  "usuarios SIU": "bloqueado_hasta contrasena_desde fallos_login nombre password_hash",
 };
 const SOLO_EL_FICHERO = { tablas: LISTA, secuencias: 0, funciones: 0, usar: true, crear: false };
 
