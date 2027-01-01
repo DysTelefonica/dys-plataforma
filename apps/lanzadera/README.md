@@ -111,7 +111,9 @@ El rol de la aplicación necesita los permisos sobre la cola que da `config/perm
 
 ## Personas sin cuenta en la web
 
-`GET /api/admin/personas-sin-cuenta` da a la administración global las personas que figuran en Access y no tienen cuenta en la web, en cualquier estado, y `GET /api/admin/personas-sin-cuenta/:id/ficha`, la ficha de una. `:id` es el de su fila de Access, no el de una cuenta. Solo leen, nunca devuelven contraseñas y no se dan con un token personal (403).
+`GET /api/admin/personas-sin-cuenta` da a la administración global las personas que figuran en Access y no tienen cuenta en la web, en cualquier estado, y `GET /api/admin/personas-sin-cuenta/:id/ficha`, la ficha de una. `:id` es el de su fila de Access, no el de una cuenta. Nunca devuelven contraseñas y no se dan con un token personal (403).
+
+`POST /api/admin/personas-sin-cuenta/:id/reactivar` reactiva en Access a una de esas personas: activada, sin fecha de baja ni de bloqueo. El cuerpo es `{ "anterior": … }` con la ficha que se mostró; si ya no es la misma, 409 y no se escribe nada. También se rechaza si ya tiene cuenta en la web, si ya está activa o si le falta el usuario de red o la matrícula. Solo con la sesión propia de la administración global: nunca con un token ni con «Ver como» o «Actuar como». No crea la cuenta ni cambia la contraseña o los permisos. Los valores anteriores quedan en `lanzadera.auditoria_personas_access`, en la misma transacción, con el `id` de la fila de Access y sin nombre ni correo.
 
 `GET /api/admin/personas-sin-cuenta/:id/permisos` y `GET /api/admin/personas/:id/permisos-guardados` dan, solo para verlos, los permisos guardados de una persona en cualquier estado: la primera, de quien no tiene cuenta en la web (`:id` de su fila de Access); la segunda, de quien la tiene (`:id` de su cuenta), también si está desactivada, de baja o es administradora global. Con un token personal se rechazan. Para cambiar permisos sigue valiendo solo la pantalla de permisos, con sus reglas.
 

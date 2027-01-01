@@ -100,7 +100,8 @@ async function exigirBaseDesechable(db: Kysely<unknown>): Promise<void> {
 export async function exigirReplica(db: Kysely<unknown>): Promise<void> {
   await rechazarBaseComun(db);
   const aplicadas = await replicaAplicada(db);
-  if (!Object.values(CREADO_POR).every((migracion) => aplicadas.includes(migracion))) {
+  const necesarias = Object.keys(await proveedor("replica").getMigrations());
+  if (!necesarias.every((migracion) => aplicadas.includes(migracion))) {
     throw new MigracionRechazada(
       "En esta base no consta que la réplica haya creado las tablas legacy: la semilla solo sirve para bases desechables y no se ejecuta aquí.",
     );

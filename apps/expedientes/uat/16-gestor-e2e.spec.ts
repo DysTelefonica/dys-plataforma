@@ -442,7 +442,7 @@ test(titulo("EU13"), async ({ page }) => {
   await dialogo.getByLabel("Motivo para actuar").fill("Prueba UAT del Gestor E2E");
   await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await abrirGestor(page);
   await buscar(page, "UATGE01");
@@ -469,7 +469,7 @@ test(titulo("EU14"), async ({ page }) => {
   await foto(page, "EU14", "menu-tecnico");
   await page.goto("/e2e");
   await expect(page.getByRole("alert")).toContainText(
-    "Solo para personas tramitadoras Esta página no está disponible con tu perfil.",
+    "Solo para personas tramitadoras Esta página no está disponible con su perfil.",
   );
   await expect(tabla(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "COLA DE EXPORTACIÓN E2E" })).toHaveCount(0);

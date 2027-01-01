@@ -35,6 +35,7 @@ export type Puerta = {
     rutaApp: string,
     metodo: string,
     cuerpo?: string,
+    cabeceras?: IncomingMessage["headers"],
   ) => RespuestaSimuladaApi | undefined;
   enviado: string | undefined;
   cerrar: () => void;
@@ -103,6 +104,7 @@ export async function abrirPuerta(
         rutaApp,
         metodo,
         cuerpoBuf ? cuerpoBuf.toString("utf8") : undefined,
+        req.headers,
       );
       if (simulada) {
         res.writeHead(simulada.estado, {

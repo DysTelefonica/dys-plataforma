@@ -303,7 +303,7 @@
       "Abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
       "Abre (dirección del entorno)/entidades/empresas."
     ],
-    "esperado": "La cabecera indica «Solo lectura», la lista muestra las empresas, no hay «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo lectura: estás viendo como otra persona».",
+    "esperado": "La cabecera indica «Solo lectura», la lista muestra las empresas, no hay «Nuevo», «Editar» ni «Eliminar», y un alta por la API responde 403 «Solo lectura: está viendo como otra persona».",
     "ref": "src/server/entidades-escritura.ts (hook de suplantación) · uat/datos/casos-catalogos.json GU18"
   },
   {
@@ -381,7 +381,7 @@
       "Por la API, con cada una de las tres identidades: POST, PUT y DELETE sobre /api/entidades/empresas.",
       "Compara la huella de las tablas antes y después."
     ],
-    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las entidades.», la petición sin sesión 401 «Sesión no iniciada.» y «Ver como» 403 «Solo lectura: estás viendo como otra persona». La huella no cambia.",
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las entidades.», la petición sin sesión 401 «Sesión no iniciada.» y «Ver como» 403 «Solo lectura: está viendo como otra persona». La huella no cambia.",
     "ref": "forms/Form_FormSuministrador.cls:218 · src/server/entidades-escritura.ts"
   },
   {
@@ -567,7 +567,7 @@
       "Abre (dirección del entorno)/expedientes/99720?pestana=suministradores, selecciona «UAT emp ficha detalle» y pulsa «Ver detalle».",
       "Intenta escribir en los campos y busca «Registrar»; pulsa «Cerrar»."
     ],
-    "esperado": "La pestaña indica «Solo lectura en «Ver como».», la ventana «Detalle de la empresa» muestra los campos de MU23 sin poder editarlos y sin «Registrar»; una edición por la API responde 403 «Solo lectura: estás viendo como otra persona» y la empresa no cambia.",
+    "esperado": "La pestaña indica «Solo lectura en «Ver como».», la ventana «Detalle de la empresa» muestra los campos de MU23 sin poder editarlos y sin «Registrar»; una edición por la API responde 403 «Solo lectura: está viendo como otra persona» y la empresa no cambia.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:584-594 (cmdVerDetalle_Click abre FormSuministrador con la empresa del nodo) y :608 (se habilita con un nodo que no es la raíz, para cualquiera) · forms/Form_FormSuministrador.cls:159 (título «EDICIÓN DE SUMINISTRADOR») y :218 (Registrar solo con EsAdministrador) · EXP-112 · skill identidad-suplantacion"
   },
   {
@@ -651,7 +651,7 @@
       "Cierra la sesión e inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "En «Personas» pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora». Abre otra vez (dirección del entorno)/expedientes/99725?pestana=suministradores."
     ],
-    "esperado": "En los dos casos se ve el árbol con «UAT emp ficha alta previa», no hay botón «Nuevo suministrador» ni buscador de empresas, y el alta por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: estás viendo como otra persona»); no se crea ninguna empresa.",
+    "esperado": "En los dos casos se ve el árbol con «UAT emp ficha alta previa», no hay botón «Nuevo suministrador» ni buscador de empresas, y el alta por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: está viendo como otra persona»); no se crea ninguna empresa.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteSuministradores.cls:709-728 (cmdNuevoSuministrador_Click abre FormSuministrador en alta) y :730-751 (m_FormAltaSuministrador_Alta: desmarca «Nuestras empresas», pone el nombre en el filtro y recarga la lista; no añade la empresa al árbol); :98 (se habilita con puedeEditar) · EXP-113"
   },
   {
@@ -700,7 +700,7 @@
       "Pulsa «Editar UAT actuar empresa», escribe «Cádiz» en «Ciudad» y «Registrar».",
       "Pulsa «Eliminar UAT actuar empresa» y confirma con «Eliminar»."
     ],
-    "esperado": "Aparecen «Registro «UAT actuar empresa» dado de alta.», «Registro «UAT actuar empresa» guardado.» (la fila muestra «Cádiz» al reabrir la edición) y «Registro «UAT actuar empresa» eliminado.»; la fila desaparece y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "esperado": "Aparecen «Registro «UAT actuar empresa» dado de alta.», «Registro «UAT actuar empresa» guardado.» (la fila muestra «Cádiz» al reabrir la edición) y «Registro «UAT actuar empresa» eliminado.»; la fila desaparece y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible.",
     "ref": "docs/estado-mvp.md (Identidad y suplantación) · skill identidad-suplantacion · tests/empresas-escritura.test.ts «permisos y suplantación»"
   },
   {
@@ -840,7 +840,7 @@
       "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores.",
       "Compara la huella de las no conformidades (valor y `xmin`) y de los vínculos antes y después."
     ],
-    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: está viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
     "ref": "src/server/suministradores.ts (exigirTramitacion) · src/server/identidad/provisional/suplantacion.ts · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
   },
   {

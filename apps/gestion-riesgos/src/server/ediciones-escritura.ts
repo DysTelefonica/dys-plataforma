@@ -26,7 +26,8 @@ import {
   valorPropuestaUltimaEdicionSql,
 } from "./ediciones-escritura-logica.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
+import { puedeModificarGestion } from "./permisos.js";
+import { esSi, fechaIso } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -60,26 +61,6 @@ function rechazarSiVerComo(request: FastifyRequest, reply: FastifyReply): boolea
   return false;
 }
 
-async function verificarAutorizacionEnProyecto(
-  db: Kysely<Database>,
-  identidad: Identidad,
-  proyecto: { idexpediente: number | null; cadenanombreautorizados: string | null },
-): Promise<boolean> {
-  if (esDeCalidad(identidad)) return true;
-  const responsables =
-    proyecto.idexpediente != null
-      ? await db
-          .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-          .select("idusuario")
-          .where("idexpediente", "=", proyecto.idexpediente)
-          .execute()
-      : [];
-  return tecnicoAutorizadoEnProyecto(identidad, {
-    responsablesExpedienteIds: responsables.map((r) => r.idusuario),
-    cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-  });
-}
-
 async function actualizarEdicionDb(
   trx: Transaction<Database>,
   identidad: Identidad,
@@ -109,7 +90,7 @@ async function actualizarEdicionDb(
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
   }
 
-  const autorizado = await verificarAutorizacionEnProyecto(trx, identidad, proyecto);
+  const autorizado = await puedeModificarGestion(trx, identidad, proyecto.idexpediente);
   if (!autorizado) {
     return { estado: 403, error: SIN_AUTORIZACION_PROYECTO };
   }
@@ -147,7 +128,6 @@ async function actualizarEdicionDb(
     }
   }
 
-  const ahora = new Date();
   const entregadoFinal =
     body.entregadoACliente === undefined
       ? edicion.entregadoaclienteorac
@@ -175,8 +155,6 @@ async function actualizarEdicionDb(
       comentarios: comentariosFinal,
       fechamaxproximapublicacion: fechaMaxFinal,
       propuestaesultimaedicion: propuestaFinal,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -218,7 +196,7 @@ async function marcarUltimaPublicacionDb(
   const [proyecto, ediciones] = await Promise.all([
     trx
       .selectFrom("gestion_riesgos_legacy.tbproyectos")
-      .select(["idproyecto", "idexpediente", "cadenanombreautorizados"])
+      .select(["idproyecto", "idexpediente"])
       .where("idproyecto", "=", idProyecto)
       .executeTakeFirst(),
     trx
@@ -240,7 +218,7 @@ async function marcarUltimaPublicacionDb(
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
   }
 
-  const autorizado = await verificarAutorizacionEnProyecto(trx, identidad, proyecto);
+  const autorizado = await puedeModificarGestion(trx, identidad, proyecto.idexpediente);
   if (!autorizado) {
     return { estado: 403, error: SIN_AUTORIZACION_PROYECTO };
   }
@@ -268,8 +246,6 @@ async function marcarUltimaPublicacionDb(
     .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
     .set({
       propuestaesultimaedicion: valorSql,
-      fechaultimocambio: new Date(),
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -434,8 +410,6 @@ async function reabrirEdicionDb(
       iddocumentoagedo: null,
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -592,8 +566,6 @@ async function eliminarEdicionDb(
       iddocumentoagedo: null,
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", edicionAnterior.idedicion)
     .execute();

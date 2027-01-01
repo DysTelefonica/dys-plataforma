@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
@@ -9,6 +9,7 @@ import type {
   SiNo,
 } from "../shared/proyectos-escritura";
 import { buscarExpedientes, crearGestion, ErrorApi, fetchDatosExpediente } from "./api";
+import { useEscritura } from "./ConfirmarActuar";
 
 type FormularioNuevaGestion = {
   proyecto: string;
@@ -70,7 +71,7 @@ export function NuevaGestion({ me }: { me: Me }) {
     queryFn: ({ signal }) => buscarExpedientes(consultaActiva, signal),
   });
 
-  const mutacionCrear = useMutation({
+  const mutacionCrear = useEscritura({
     mutationFn: crearGestion,
     onSuccess: (respuesta) => {
       setCreada(respuesta);

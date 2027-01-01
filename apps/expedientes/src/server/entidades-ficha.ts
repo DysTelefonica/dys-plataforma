@@ -722,7 +722,7 @@ export function registrarEntidadesFicha(
                     );
                     throw new Rechazo(
                       409,
-                      `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quieres que este pase a ser el principal?`,
+                      `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quiere que este pase a ser el principal?`,
                       { requiereConfirmacion: true, nombrePrincipalActual },
                     );
                   }
@@ -798,7 +798,7 @@ export function registrarEntidadesFicha(
             const nombrePrincipalActual = await nombreDeUsuario(trx, principalActual.idusuario);
             throw new Rechazo(
               409,
-              `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quieres que este pase a ser el principal?`,
+              `Ya hay un responsable principal: ${nombrePrincipalActual}. ¿Quiere que este pase a ser el principal?`,
               { requiereConfirmacion: true, nombrePrincipalActual },
             );
           }

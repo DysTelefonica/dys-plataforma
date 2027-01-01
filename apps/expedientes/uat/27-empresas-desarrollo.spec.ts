@@ -315,7 +315,7 @@ test(titulo("MD03"), async ({ page, browser }) => {
   const identidades: [string, Page | null, number, string][] = [
     ["técnico", tecnico, 403, "Solo las personas tramitadoras pueden modificar las entidades."],
     ["sin sesión", anonimo, 401, "Sesión no iniciada."],
-    ["«Ver como»", admin, 403, "Solo lectura: estás viendo como otra persona"],
+    ["«Ver como»", admin, 403, "Solo lectura: está viendo como otra persona"],
   ];
   for (const [quien, p, estado, mensaje] of identidades) {
     const contexto = (p as Page).request;

@@ -253,7 +253,7 @@ describe("durante una suplantación", () => {
   };
 
   it.each([
-    ["ver", "Estás viendo como <b>Persona Prueba02</b>", "Salir o actuar desde la Lanzadera"],
+    ["ver", "Está viendo como <b>Persona Prueba02</b>", "Salir o actuar desde la Lanzadera"],
     ["actuar", "Actuando como <b>Persona Prueba02</b>", "Salir desde la Lanzadera"],
   ] as const)(
     "en «%s» la franja común dice a quién se ve y lleva a la Lanzadera",

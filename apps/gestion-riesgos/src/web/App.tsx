@@ -11,6 +11,7 @@ import { BuscadorGestiones } from "./BuscadorGestiones";
 import { Cabecera } from "./Cabecera";
 import { CambiosGestion } from "./CambiosGestion";
 import { CambiosGlobal } from "./CambiosGlobal";
+import { ConfirmarActuar } from "./ConfirmarActuar";
 import { DatosProyecto } from "./DatosProyecto";
 import { FichaRiesgo } from "./FichaRiesgo";
 import { Inicio } from "./Inicio";
@@ -66,6 +67,13 @@ export function App() {
           Saltar al contenido
         </a>
         {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
+        {me.suplantacion?.modo === "actuar" && (
+          <ConfirmarActuar
+            key={`${me.nombre}|${me.suplantacion.actor}`}
+            sujeto={me.nombre}
+            actor={me.suplantacion.actor}
+          />
+        )}
         <Cabecera me={me} />
         <div className="shell">
           <Menu me={me} />

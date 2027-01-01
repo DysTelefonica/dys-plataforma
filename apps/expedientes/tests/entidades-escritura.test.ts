@@ -157,7 +157,7 @@ const FILA = { editar: 1, borrar: 2, otro: 3, enUso: 4, na: 5, sinCambios: 6 } a
 const NA = "Es una opción Estructural que otras herramientas necesitan.No se puede borrar";
 const SIN_CAMBIOS = "No hay cambios que guardar";
 const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
-const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 const LARGO = "El nombre no puede tener más de 255 caracteres.";
 const LARGO_CORREO = "El correo no puede tener más de 255 caracteres.";
 const duplicado = (c: Catalogo) =>

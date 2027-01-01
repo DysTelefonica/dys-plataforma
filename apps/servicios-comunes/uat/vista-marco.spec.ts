@@ -150,7 +150,7 @@ caso("UAT-40", async ({ browser }) => {
   const suplantaciones = [
     [
       "suplantada",
-      "Estás viendo como Persona Prueba02",
+      "Está viendo como Persona Prueba02",
       "Salir o actuar desde la Lanzadera",
       "No se puede crear tareas, comentar, mover ni enviar fichas.",
     ],

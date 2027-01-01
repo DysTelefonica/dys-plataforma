@@ -315,7 +315,7 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
       expect(sinConfirm.statusCode).toBe(409);
       expect(sinConfirm.json()).toEqual({
         error:
-          "Ya hay un responsable principal: Persona Prueba01. ¿Quieres que este pase a ser el principal?",
+          "Ya hay un responsable principal: Persona Prueba01. ¿Quiere que este pase a ser el principal?",
         requiereConfirmacion: true,
         nombrePrincipalActual: "Persona Prueba01",
       });
@@ -363,7 +363,7 @@ describe("responsables múltiples de Calidad y Seguridad (S7–S11, API, sync, b
       expect(promoSinConfirm.statusCode).toBe(409);
       expect(promoSinConfirm.json()).toEqual({
         error:
-          "Ya hay un responsable principal: Persona Prueba03. ¿Quieres que este pase a ser el principal?",
+          "Ya hay un responsable principal: Persona Prueba03. ¿Quiere que este pase a ser el principal?",
         requiereConfirmacion: true,
         nombrePrincipalActual: "Persona Prueba03",
       });

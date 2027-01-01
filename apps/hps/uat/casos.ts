@@ -135,7 +135,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "CO01",
     titulo: "Rail de consultas especializadas, ejecución y tabla de resultados",
     criterio:
-      "Navega a /consultas, muestra los 9 presets, ejecuta consultas con parámetros y presenta filas, contador y distintivos.",
+      "Navega a /consultas, muestra el selector de consultas, ejecuta consultas con parámetros y presenta filas, contador y distintivos.",
   },
   {
     id: "CO02",
@@ -154,6 +154,12 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Caducidades próximas y caducadas en /consultas",
     criterio:
       "Envía 9 meses por defecto y la situación elegida; el enlace de «Caducadas» restaura el formulario y la petición.",
+  },
+  {
+    id: "CO05",
+    titulo: "Personal activo por estado combinado con otro filtro en /consultas",
+    criterio:
+      "Envía solo los filtros elegidos, el enlace copiado restaura formulario y petición, y la tabla ancha no desplaza la página en 390 ni en 1366.",
   },
   {
     id: "CA01",
