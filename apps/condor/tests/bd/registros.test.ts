@@ -295,3 +295,25 @@ it.each([
     expect(lineas.join("") + mal.body).not.toContain("centinela");
   },
 );
+
+it("a quien no es Administrador le responde 403 aunque los parámetros no valgan: no llega a validarlos", async () => {
+  for (const ruta of ["/cambios?registro=x&otro=1", "/errores?porPagina=0&otro=1"])
+    for (const pase of [calidad(), tecnico()]) {
+      const res = await pedir(ruta, pase);
+      expect([res.statusCode, res.body.includes("Parámetros")]).toEqual([403, false]);
+    }
+});
+
+it("[CON-020/consulta-en-lectura] [CON-021/consulta-en-lectura] no recorta los espacios al filtrar y da la hora de la tarde en 24 horas", async () => {
+  const fila = { usuario: "Persona Prueba08 ", fechahora: "2026-12-30 21:05:09" };
+  await insertar(10, fila);
+  await insertar(11);
+  await insertarError(10, { ...fila, procedimiento: " Leer" });
+  await insertarError(11, { usuario: "Persona Prueba08", procedimiento: "Leer" });
+  for (const ver of [listar, listarErrores]) {
+    const { filas } = await ver({ usuario: "persona prueba08 " });
+    expect(filas.map((f) => [f.id, f.fecha])).toEqual([[10, "2026-12-30T21:05:09"]]);
+  }
+  expect(await ids({ usuario: "Persona Prueba08" })).toEqual([11]);
+  expect(await idsErrores({ procedimiento: " leer" })).toEqual([10]);
+});

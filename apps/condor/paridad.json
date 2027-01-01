@@ -4,8 +4,8 @@
     "CON-002": {
       "comportamientos": {
         "contador-pendientes": { "legacy": "src/forms/frm0Ppal.cls:292 @ 26be0a2", "pendiente": 445 },
-        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0Ppal.cls:85 @ 26be0a2", "pendiente": 445 },
-        "abrir-buscador": { "legacy": "src/forms/frm0Ppal.cls:48 @ 26be0a2", "pendiente": 445 },
+        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0Ppal.cls:85 @ 26be0a2", "pruebas": ["navegador"] },
+        "abrir-buscador": { "legacy": "src/forms/frm0Ppal.cls:48 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-peticiones": { "legacy": "src/forms/frm0Ppal.cls:380 @ 26be0a2", "pendiente": 445 },
         "nueva-solicitud": { "legacy": "src/forms/frm0Ppal.cls:103 @ 26be0a2", "pendiente": 446 },
         "opciones-administracion-solo-administrador": { "legacy": "src/forms/frm0Ppal.cls:160 @ 26be0a2", "pendiente": 448 }
@@ -27,8 +27,8 @@
     "CON-006": {
       "comportamientos": {
         "contador-pendientes-propias": { "legacy": "src/forms/frm0PpalTecnico.cls:155 @ 26be0a2", "pendiente": 445 },
-        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0PpalTecnico.cls:11 @ 26be0a2", "pendiente": 445 },
-        "abrir-mis-solicitudes": { "legacy": "src/forms/frm0PpalTecnico.cls:80 @ 26be0a2", "pendiente": 445 },
+        "abrir-tareas-pendientes": { "legacy": "src/forms/frm0PpalTecnico.cls:11 @ 26be0a2", "pruebas": ["navegador"] },
+        "abrir-mis-solicitudes": { "legacy": "src/forms/frm0PpalTecnico.cls:80 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-peticiones-en-consulta": { "legacy": "src/forms/frm0PpalTecnico.cls:203 @ 26be0a2", "pendiente": 445 }
       }
     },
@@ -48,9 +48,9 @@
         "filtro-suministrador": { "legacy": "src/classes/SolicitudServicio.cls:143 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-tipo": { "legacy": "src/classes/SolicitudServicio.cls:148 @ 26be0a2", "pruebas": ["servidor"] },
         "filtro-estado": { "legacy": "src/classes/SolicitudServicio.cls:113 @ 26be0a2", "pruebas": ["servidor"] },
-        "quitar-filtros": { "legacy": "src/forms/frmBuscarSolicitudes.cls:205 @ 26be0a2", "pendiente": 445 },
-        "columnas-del-listado": { "legacy": "src/forms/frmBuscarSolicitudes.cls:85 @ 26be0a2", "pendiente": 445 },
-        "nombre-del-tipo": { "legacy": "src/classes/SolicitudServicio.cls:767 @ 26be0a2", "pendiente": 445 },
+        "quitar-filtros": { "legacy": "src/forms/frmBuscarSolicitudes.cls:205 @ 26be0a2", "pruebas": ["navegador"] },
+        "columnas-del-listado": { "legacy": "src/forms/frmBuscarSolicitudes.cls:85 @ 26be0a2", "pruebas": ["navegador"] },
+        "nombre-del-tipo": { "legacy": "src/classes/SolicitudServicio.cls:767 @ 26be0a2", "pruebas": ["navegador"] },
         "responsable-tecnico-es-el-jefe-de-proyecto": { "legacy": "src/classes/SolicitudServicio.cls:235 @ 26be0a2", "pruebas": ["servidor"] },
         "mas-recientes-primero": { "legacy": "src/classes/SolicitudServicio.cls:156 @ 26be0a2", "pruebas": ["servidor"] },
         "abrir-solicitud": { "legacy": "src/forms/frmBuscarSolicitudes.cls:286 @ 26be0a2", "pendiente": 445 }
