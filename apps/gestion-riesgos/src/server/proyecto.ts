@@ -5,6 +5,7 @@ import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/p
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
+import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import {
   escaparLike,
   esSi,
@@ -189,7 +190,7 @@ async function cargarDatosProyecto(
         fechaInicioContrato: fechaIso(expediente?.fechainiciocontrato),
         fechaFinContrato: fechaIso(expediente?.fechafincontrato),
         fechaPrevistaCierre: fechaIso(proyecto.fechaprevistacierre),
-        fechaFirmaContrato: proyecto.fechafirmacontrato,
+        fechaFirmaContrato: leerFechaFirma(proyecto.fechafirmacontrato),
         fechaCierre: fechaIso(proyecto.fechacierre),
         fechaMaxProximaPublicacion: fechaIso(
           ultimaEdicion?.fechamaxproximapublicacion ?? proyecto.fechamaxproximapublicacion,

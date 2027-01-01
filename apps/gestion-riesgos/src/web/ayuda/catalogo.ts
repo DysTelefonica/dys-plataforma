@@ -138,9 +138,10 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. La persona que elabora no puede coincidir con la persona que revisa, y el expediente debe contar con al menos un responsable autorizado.",
       "Si el expediente ya dispone de una gestión de riesgo previa, deberá marcar «Para informes y avisos» como «No» para registrar una gestión adicional.",
       "Use el botón «Actualizar desde expediente» si necesita recargar los datos más recientes del contrato antes de guardar.",
+      "La gestión guarda la fecha de firma del contrato que consta en el expediente; si el expediente no la tiene, queda vacía.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "6a6b238fc816",
+      "src/web/NuevaGestion.tsx": "7586815ec71a",
     },
   },
   {
@@ -302,11 +303,12 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     contenido: [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas.",
+      "Al guardar, la fecha de firma del contrato se toma del expediente solo si la gestión aún no la tiene; si el expediente tampoco la tiene, queda vacía.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "70e217cad705",
+      "src/web/DatosProyecto.tsx": "1420cc36bc51",
     },
   },
   {

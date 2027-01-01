@@ -28,6 +28,7 @@ import {
   calcularNombreParaNodo,
   calcularNombreProyecto,
   detectarEnUte,
+  escribirFechaFirma,
   esRiesgoBibliotecaParaRetipificar,
   mismoTextoNormalizado,
   priorizacionPropuesta,
@@ -241,7 +242,7 @@ async function enriquecerExpedientes(
       responsablesAutorizados: responsables,
       fechaInicioContrato: fechaIso(e.fechainiciocontrato),
       fechaFinContrato: fechaIso(e.fechafincontrato),
-      fechaFirmaContrato: fechaIso(e.fechafirmacontrato) ?? fechaIso(e.fechainiciocontrato),
+      fechaFirmaContrato: fechaIso(e.fechafirmacontrato),
       yaTieneGestion: existentes.length > 0,
       idProyectoExistente: existentes[0]?.idproyecto ?? null,
       siguienteOrdinal,
@@ -341,7 +342,7 @@ async function crearGestionDb(
   const [expediente, responsablesRows, proyectosExistentes] = await Promise.all([
     trx
       .selectFrom("expedientes_legacy.tbexpedientes")
-      .select(["idexpediente", "codexp"])
+      .select(["idexpediente", "codexp", "fechafirmacontrato"])
       .where("idexpediente", "=", body.idExpediente)
       .executeTakeFirst(),
     trx
@@ -418,7 +419,7 @@ async function crearGestionDb(
       aprobado: body.aprobado,
       codigodocumento: body.codigoDocumento,
       parainformeavisos: body.paraInformeAvisos,
-      fechafirmacontrato: body.fechaFirmaContrato?.trim() || null,
+      fechafirmacontrato: escribirFechaFirma(expediente.fechafirmacontrato),
       riesgosdelaoferta: "No",
       riesgosdelsubcontratista: "No",
       nombreusuariocalidad: body.nombreUsuarioCalidad,
@@ -503,7 +504,14 @@ async function actualizarGestionDb(
   const idExpediente =
     proyecto.idexpediente != null && proyecto.idexpediente > 0 ? proyecto.idexpediente : null;
 
-  const [responsablesRows, otrosProyectos] = await Promise.all([
+  const [expediente, responsablesRows, otrosProyectos] = await Promise.all([
+    idExpediente != null
+      ? trx
+          .selectFrom("expedientes_legacy.tbexpedientes")
+          .select("fechafirmacontrato")
+          .where("idexpediente", "=", idExpediente)
+          .executeTakeFirst()
+      : Promise.resolve(undefined),
     idExpediente != null
       ? trx
           .selectFrom("expedientes_legacy.tbexpedientesresponsables as r")
@@ -576,10 +584,10 @@ async function actualizarGestionDb(
     body.fechaPrevistaCierre === undefined
       ? proyecto.fechaprevistacierre
       : parsearFechaLocal(body.fechaPrevistaCierre);
-  const fechaFirmaContratoFinal =
-    body.fechaFirmaContrato === undefined
-      ? proyecto.fechafirmacontrato
-      : body.fechaFirmaContrato?.trim() || null;
+  // A stored signature date is never corrected from here; only a missing one is filled in.
+  const fechaFirmaContratoFinal = proyecto.fechafirmacontrato?.trim()
+    ? proyecto.fechafirmacontrato
+    : escribirFechaFirma(expediente?.fechafirmacontrato ?? null);
 
   // Preserve `fecharegistroinicial` and `requiereriesgodebiblioteca` untouched.
   await trx
