@@ -264,7 +264,7 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-44",
     titulo: "Ver y buscar las aplicaciones del catálogo",
     criterio:
-      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que es de solo lectura y de que sus datos los usa la versión de Access, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
+      "DADA una administradora global, CUANDO abre «Fichas de aplicaciones» en «Administración» (junto a «Personas») y escribe parte de un nombre, sin acentos o con otras mayúsculas, ENTONCES ve la lista con el aviso de que sus datos los usa la versión de Access y de que se modifican desde la ficha, el número de resultados se anuncia en una región viva, y si queda una sola aplicación esa queda elegida sin abrirse y su ficha se abre con Intro.",
   },
   {
     id: "UAT-45",
@@ -614,5 +614,11 @@ export const CASOS: readonly Caso[] = [
     titulo: "Reactivar a una persona con fecha de baja",
     criterio:
       "DADA una persona con fecha de baja y además bloqueada, CUANDO una administradora global pone «Activado» en «Sí» y guarda, ENTONCES la confirmación enseña la fecha de baja y avisa de que volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones, con «No» enfocado; con «No» no cambia nada; si la fecha ha cambiado mientras tanto, no se guarda y se enseña la nueva; al confirmar, queda activada, sin fecha de baja ni de bloqueo, la auditoría guarda los tres valores anteriores y la persona entra con su contraseña de siempre; a 1280 y a 390 píxeles la confirmación se ve entera, sin desplazamiento horizontal.",
+  },
+  {
+    id: "UAT-105",
+    titulo: "Modificar la ficha de una aplicación",
+    criterio:
+      "DADA una administradora global en la ficha de una aplicación, CUANDO pulsa «Modificar», ENTONCES ve los 15 datos que se modifican y lo que pasa si alguien tiene la ficha abierta en Access; un dato que falta se dice junto a su campo sin enviar nada; un cambio sin efecto en Access se guarda sin preguntar y la lista y la ficha enseñan lo nuevo; con algún efecto se pide confirmación, con «No» enfocado, el valor anterior, el nuevo y el efecto de cada dato, y marcado con palabras lo que puede dejar de funcionar; con «No» no cambia nada y se conserva lo escrito, igual que con un nombre repetido, un servidor ocupado o sin red; si otra persona ha cambiado los datos, no se guarda y se enseñan los actuales; el nombre de una aplicación protegida no se puede cambiar y se dice por qué, pero lo demás sí; la auditoría guarda el valor anterior y el nuevo; al ver o actuar como otra persona la pantalla no está disponible; y a 1280 y a 390 píxeles no hay desplazamiento horizontal.",
   },
 ];
