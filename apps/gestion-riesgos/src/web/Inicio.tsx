@@ -1,6 +1,7 @@
 import { consultarDespliegueCompartido } from "@dys/ui/despliegue";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { Me } from "../shared/me";
 import type { TareasResumen } from "../shared/tareas";
 import { fetchTareasResumen, fetchUltimoProyecto } from "./api";
@@ -102,11 +103,23 @@ function Area({
 
 /** Entry screen (Direction A): grouped card grid by operational area. */
 export function Inicio({ me }: { me: Me }) {
+  const { key, pathname } = useLocation();
+  const navigate = useNavigate();
   const { data: resumenTareas } = useQuery({
     queryKey: ["tareas-resumen", me.rol],
     queryFn: ({ signal }) => fetchTareasResumen(signal),
     retry: false,
   });
+  // Entering with pending tasks opens them on top of the menu, as the legacy does. Only the first
+  // page of a visit has the "default" key; replacing it keeps "back" and "reload" on this screen.
+  const entrada = key === "default" && pathname === "/";
+  const hayTareas = resumenTareas && resumenTareas.total > 0;
+  useEffect(() => {
+    if (!entrada || !hayTareas) return;
+    navigate("/", { replace: true });
+    navigate("/tareas");
+  }, [entrada, hayTareas, navigate]);
+
   const { data: ultimo } = useQuery({
     queryKey: ["ultimo-proyecto"],
     queryFn: ({ signal }) => fetchUltimoProyecto(signal),

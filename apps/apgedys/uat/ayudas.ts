@@ -105,6 +105,30 @@ export async function respuestaDeMe(
   return { estado: respuesta.status(), cuerpo: await respuesta.text() };
 }
 
+/**
+ * Forces Liberation Sans (Arial metrics), wider than the Roboto that CI pins, so overflows that only
+ * showed with the Windows font also fail in CI. An adopted sheet is used because the CSP blocks inline styles.
+ */
+export async function conLetraAncha(p: Page): Promise<void> {
+  await p.evaluate(() => {
+    const hoja = new CSSStyleSheet();
+    hoja.replaceSync('* { font-family: "Liberation Sans", Arial !important; }');
+    document.adoptedStyleSheets = [hoja];
+  });
+  expect(
+    await p.evaluate(() => {
+      const ancho = (letra: string) => {
+        const c = document.createElement("canvas").getContext("2d");
+        if (!c) return 0;
+        c.font = `100px ${letra}`;
+        return Math.round(c.measureText("APGEDYS Lanzadera").width);
+      };
+      return ancho('"Liberation Sans", Arial, monospace') !== ancho("monospace");
+    }),
+    "falta la letra Liberation Sans o Arial",
+  ).toBe(true);
+}
+
 export async function captura(origen: Page | Locator, id: string, sufijo = ""): Promise<void> {
   await origen.screenshot({
     path: join(EVIDENCIAS, `${id}${sufijo}.webp`),
