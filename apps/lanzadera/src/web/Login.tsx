@@ -18,7 +18,7 @@ function mensaje(error: unknown): string {
 }
 
 const YA_NO_VALE =
-  "La contraseña anterior ya no vale: puede que la haya cambiado en otra ventana. Inicie sesión con la que tenga ahora.";
+  "La contraseña anterior ya no vale para entrar: puede que la haya cambiado en otra ventana o que el acceso esté bloqueado unos minutos. Vuelva a iniciar sesión.";
 const SIN_SABER =
   "No sabemos si la contraseña ha cambiado. Pruebe a entrar con la nueva y, si no funciona, con la anterior.";
 
@@ -165,11 +165,12 @@ function FormularioEntrada({
   const [email, setEmail] = useState(emailInicial);
   const [password, setPassword] = useState("");
   const entrar = useMutation({
-    mutationFn: () => iniciarSesion(email, password),
+    // Lo enviado, no lo que haya ahora en los campos: pueden cambiar mientras se espera.
+    mutationFn: (e: { email: string; password: string }) => iniciarSesion(e.email, e.password),
     gcTime: 0,
     onSuccess: alEntrar,
-    onError: (error) => {
-      if (haCaducado(error)) alCaducar(email, password);
+    onError: (error, e) => {
+      if (haCaducado(error)) alCaducar(e.email, e.password);
     },
   });
 
@@ -185,7 +186,7 @@ function FormularioEntrada({
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    entrar.mutate();
+    entrar.mutate({ email, password });
   }
 
   return (

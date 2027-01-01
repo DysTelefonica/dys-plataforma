@@ -98,7 +98,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "La sesión se cierra sola tras 60 minutos sin actividad, y en todo caso a las 8 horas de haber entrado. Son los plazos habituales; la instalación puede tener otros.",
     ],
     revisado: {
-      "src/web/Login.tsx": "976d02270eaf",
+      "src/web/Login.tsx": "fa485ee66b1e",
       "src/server/auth.ts": "a75fad7e8b73",
       "src/server/sesiones.ts": "1850f391e2b5",
     },
@@ -129,7 +129,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Se envían como mucho tres mensajes por hora y cuenta, y cada enlace nuevo cancela el anterior. Las personas administradoras globales no reciben este correo.",
     ],
     revisado: {
-      "src/web/Login.tsx": "976d02270eaf",
+      "src/web/Login.tsx": "fa485ee66b1e",
       "src/server/rutas-olvido.ts": "644dbf2b19cb",
       "src/server/enlace-correo.ts": "9da94c0852a8",
     },

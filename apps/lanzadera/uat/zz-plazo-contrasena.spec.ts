@@ -309,7 +309,7 @@ caso("UAT-111", async ({ browser }) => {
     expect(cambio.status()).toBe(204);
     await vuelve(
       "ya-no-vale",
-      "La contraseña anterior ya no vale: puede que la haya cambiado en otra ventana. Inicie sesión con la que tenga ahora.",
+      "La contraseña anterior ya no vale para entrar: puede que la haya cambiado en otra ventana o que el acceso esté bloqueado unos minutos. Vuelva a iniciar sesión.",
     );
     expect((await iniciar(pagina, p.email, nueva)).status()).toBe(204);
     await expect(menu(pagina).getByText("Inicio")).toBeVisible();
