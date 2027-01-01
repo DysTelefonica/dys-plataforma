@@ -191,3 +191,56 @@ it("responde a los errores igual que el resumen", async () => {
   expect((await app.inject({ url: "/api/solicitudes/1001/requisitos" })).statusCode).toBe(401);
   expect((await pedir(1001, {})).statusCode).toBe(403);
 });
+
+it("[CON-009/lista-de-requisitos] Preregistro mira General; Desarrollo Técnico y Revisión, la parte técnica", async () => {
+  const tres = async () => [
+    ...(await estados(1005, 1)),
+    ...(await estados(1005, 3)),
+    ...(await estados(1005, 6)),
+  ];
+  const [si, no] = ["cumplido", "pendiente"];
+  await ejecutarSql("UPDATE condor_legacy.tbdatospc SET objetocontrato = ' '");
+  expect(await tres()).toEqual([no, si, si]);
+  await ejecutarSql(
+    "UPDATE condor_legacy.tbdatospc SET objetocontrato = 'Objeto', incidenciaplazo = NULL",
+  );
+  expect(await tres()).toEqual([si, no, no]);
+});
+
+it("[CON-009/lista-de-requisitos] el borrador no mira vueltas de otra solicitud, sin ordinal ni «Importacion» sin tilde", async () => {
+  const borrador = async () => (await estados(1002, 5))[0];
+  const vuelta = (id: number, ordinal: number | null, adjunto: number, texto: string | null) =>
+    sql`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, idadjunto,
+      fecharecepcion, comentarios) VALUES (${id}, ${ordinal}, ${adjunto},
+      ${texto === null ? null : "2026-12-20"}, ${texto})`.execute(bd.db);
+  await vuelta(1001, 9, 3, null);
+  expect(await borrador()).toBe("pendiente");
+  await vuelta(1002, 1, 3, "Importacion Word desde RAC");
+  expect(await borrador()).toBe("pendiente");
+  await vuelta(1002, 2, 3, null);
+  await vuelta(1002, null, 0, null);
+  expect(await borrador()).toBe("cumplido");
+  // Same ordinal: the last one recorded.
+  await vuelta(1002, 2, 0, null);
+  expect(await borrador()).toBe("pendiente");
+});
+
+it("[CON-009/lista-de-requisitos] una etapa que solo empieza por «Cierre» no cuenta", async () => {
+  await ejecutarSql(
+    "UPDATE condor_legacy.tbadjuntos SET idsolicitud = 1001, etapawf = 'Cierre anterior'",
+  );
+  expect(await estados(1001, 7)).toEqual(["pendiente"]);
+});
+
+it("los comentarios del RAC no llegan al registro ni a la respuesta, ni siquiera con un 500", async () => {
+  await poner(1005, 5);
+  await ejecutarSql("UPDATE condor_legacy.tbvalidacionrevision SET comentarios = 'centinela'");
+  await ejecutarSql("ALTER TABLE condor_legacy.tbvalidacionrevision RENAME TO otra");
+  // The error of the database quotes the stored text.
+  await ejecutarSql(`CREATE VIEW condor_legacy.tbvalidacionrevision AS SELECT id, idsolicitud, ordinal,
+    idadjunto, now() AS fecharecepcion, comentarios::int::text AS comentarios FROM condor_legacy.otra`);
+  const res = await pedir(1005);
+  expect(res.statusCode).toBe(500);
+  expect(lineas.join("")).toContain("22P02");
+  expect(lineas.join("") + res.body).not.toContain("centinela");
+});

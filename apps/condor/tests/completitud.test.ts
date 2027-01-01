@@ -103,3 +103,8 @@ it.each(["PC", "PC_SUB"] as const)("%s: vale cualquier motivo, pero hace falta u
     expect(con(motivo), motivo).toBe(true);
   expect(con("incidenciaSeguridad")).toBeFalsy();
 });
+
+it.each(["PC", "PC_SUB"] as const)("%s: «Otros» sin detalle no vale ni con otro motivo", (tipo) => {
+  const cambios = { motivoCorregirDeficiencias: true, motivoOtrosDetalle: " " };
+  expect(partes(tipo, "motivos", cambios).tecnica).toBe(false);
+});

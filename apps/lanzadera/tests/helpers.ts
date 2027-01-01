@@ -88,6 +88,13 @@ export async function construirApp(opciones: AppOptions): Promise<FastifyInstanc
   return conOrigenPropio(await buildApp(opciones));
 }
 
+/** La conexión del rol que atiende (véase `bd-por-fichero.ts`): con ella van el servidor y las órdenes de las pruebas. */
+export function urlDelRol(): string {
+  const url = process.env.DATABASE_URL_ATIENDE;
+  if (!url) throw new Error("Falta la conexión del rol que atiende");
+  return url;
+}
+
 /** App sobre la BD real, con los usuarios sintéticos en su estado inicial. */
 export async function crearApp(
   ahora?: () => Date,
@@ -100,11 +107,10 @@ export async function crearApp(
   enlaceCorreo?: AppOptions["enlaceCorreo"],
   webRoot?: string,
 ): Promise<FastifyInstance> {
-  const db = createDb(loadDatabaseUrl());
-  await sembrar(db, CREDENCIALES);
+  await conBd((db) => sembrar(db, CREDENCIALES));
   return construirApp({
     commit: "test",
-    db,
+    db: createDb(urlDelRol()),
     sessionSecret: SESSION_SECRET,
     ahora,
     trustProxy,

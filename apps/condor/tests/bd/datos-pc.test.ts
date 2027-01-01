@@ -500,3 +500,15 @@ it("dice que un tipo desconocido no tiene datos específicos", async () => {
   const error = "No hay datos específicos para este tipo de solicitud.";
   expect([res.statusCode, res.json()]).toEqual([404, { error }]);
 });
+
+it("con varias filas de datos, CD_CA y CD_CA_SUB dan la primera de su solicitud, como el Access", async () => {
+  for (const [{ id, tabla }, clave] of [
+    [CDCA, "iddatoscdca"],
+    [CDCA_SUB, "iddatoscdcasub"],
+  ] as const) {
+    // The lowest one belongs to another solicitud.
+    await ejecutarSql(`INSERT INTO ${tabla} (${clave}, idsolicitud, causanc)
+      VALUES (90, ${id}, 'última'), (-1, ${id}, 'primera'), (-2, 1001, 'ajena')`);
+    expect((await datos(id)).detalle).toMatchObject({ causaNc: "primera" });
+  }
+});
