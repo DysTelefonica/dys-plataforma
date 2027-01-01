@@ -34,8 +34,9 @@ export const SECCIONES_HPS: readonly Entrada[] = [
     icono: "layers",
   },
   {
-    nombre: "Consultas (9 filtros)",
-    descripcion: "Filtre por grado, ámbito, caducidad, expediente, empresa o curso de seguridad.",
+    nombre: "Consultas especializadas",
+    descripcion:
+      "Filtre por estado, grado, ámbito, caducidad, expediente, empresa o curso de seguridad.",
     icono: "search",
     ruta: "/consultas",
   },
