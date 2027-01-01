@@ -49,7 +49,7 @@ export const pedir = async <T>(
 export async function fetchDocumento(ruta: string): Promise<{ blob: Blob; nombre: string }> {
   const respuesta = await responder(ruta);
   const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
-  const nombre = /filename\*=UTF-8''([^;]+)/.exec(disposicion)?.[1];
+  const nombre = /filename(?:\*=UTF-8''|=")([^;"]+)/.exec(disposicion)?.[1];
   if (!nombre) throw new Error("The answer is not a document.");
   return { blob: await respuesta.blob(), nombre: decodeURIComponent(nombre) };
 }

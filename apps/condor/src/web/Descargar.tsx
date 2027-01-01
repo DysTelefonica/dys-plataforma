@@ -12,8 +12,15 @@ function guardar({ blob, nombre }: { blob: Blob; nombre: string }) {
   URL.revokeObjectURL(url);
 }
 
+type Props = {
+  ruta: string;
+  /** There is nothing to save. */
+  disabled?: boolean;
+  children: ReactNode;
+};
+
 /** Saves a document of the API. If it cannot, it says why here: the page stays and no file is saved. */
-export function Descargar({ ruta, children }: { ruta: string; children: ReactNode }) {
+export function Descargar({ ruta, disabled, children }: Props) {
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => fetchDocumento(ruta),
     onSuccess: guardar,
@@ -26,7 +33,8 @@ export function Descargar({ ruta, children }: { ruta: string; children: ReactNod
       <button
         type="button"
         className="descarga"
-        // Not `disabled`, which would lose the focus.
+        disabled={disabled}
+        // While it is saving, not `disabled`, which would lose the focus.
         aria-disabled={isPending}
         onClick={() => isPending || mutate()}
       >

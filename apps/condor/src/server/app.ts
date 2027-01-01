@@ -20,6 +20,7 @@ import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import { registrarDatosSolicitud } from "./datos-solicitud.js";
 import type { Database } from "./db.js";
 import { registrarExpedientes } from "./expedientes.js";
+import { registrarExportaciones } from "./exportar.js";
 import { registrarHistorial } from "./historial.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { registrarPeticiones } from "./peticiones.js";
@@ -174,6 +175,7 @@ export async function buildApp(
   registrarDatosSolicitud(app, db, config.direccionUte);
   registrarRequisitos(app, db);
   registrarPeticiones(app, db, almacen);
+  registrarExportaciones(app, db);
   registrarExpedientes(app, db);
   registrarRegistros(app, db);
 

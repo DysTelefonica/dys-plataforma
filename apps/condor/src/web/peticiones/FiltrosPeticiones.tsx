@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { OpcionesPeticiones } from "../../shared/peticiones";
+import { type OpcionesPeticiones, RESULTADOS } from "../../shared/peticiones";
 import { PanelFiltros } from "../PanelFiltros";
 import { Selector } from "../solicitudes/FiltrosSolicitudes";
-import { type Filtros, numeroDeFiltros, RESULTADOS, VINCULACIONES } from "./filtros";
+import { type Filtros, numeroDeFiltros, VINCULACIONES } from "./filtros";
 
 const SIN_OPCIONES: OpcionesPeticiones = {
   subsuministradores: [],

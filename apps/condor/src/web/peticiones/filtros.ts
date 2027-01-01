@@ -5,11 +5,7 @@ import { POR_PAGINA } from "../solicitudes/filtros";
 /** What the list shows, kept in the URL with the same names as the API. */
 export type Filtros = Omit<ConsultaPeticiones, "porPagina">;
 
-/** Texts of `PeticionSubBuscadorServicio.cls:80-81` and `:91-92` at 26be0a2. */
-export const RESULTADOS = [
-  { id: "APROBADA", nombre: "Aprobada" },
-  { id: "RECHAZADA", nombre: "Rechazada" },
-];
+/** Texts of `PeticionSubBuscadorServicio.cls:91-92` at 26be0a2. */
 export const VINCULACIONES = [
   { id: "VINCULADA", nombre: "Vinculadas" },
   { id: "PENDIENTE", nombre: "Pendientes" },
@@ -46,6 +42,10 @@ export function rutaPeticiones(filtros: Filtros): string {
   params.set("porPagina", String(POR_PAGINA));
   return `/api/peticiones?${params}`;
 }
+
+/** The whole list, without its page. */
+export const rutaExcelPeticiones = (filtros: Filtros): string =>
+  `/api/peticiones/exportar.xlsx?${escribirFiltros({ ...filtros, pagina: 1 })}`;
 
 /** What the server would answer about the dates. `legibles` is false if the browser does not understand one. */
 export const avisoDeFechas = (

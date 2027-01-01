@@ -87,6 +87,8 @@ test(`${titulo("FI02")} [CON-008/abrir-solicitud]`, async ({ page: p, abrir }) =
   await expect(enlace(p, "PCSUB-2026-0031")).toBeVisible();
   await p.getByRole("button", { name: "Quitar filtros" }).focus();
   await p.keyboard.press("Tab");
+  await expect(p.getByRole("button", { name: "Exportar a Excel" })).toBeFocused();
+  await p.keyboard.press("Tab");
   await expect(enlace(p, "PCSUB-2026-0031")).toBeFocused();
   await p.keyboard.press("Tab");
   await p.keyboard.press("Enter");

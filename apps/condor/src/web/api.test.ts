@@ -13,6 +13,13 @@ it("un documento llega con el nombre que le da el servidor", async () => {
   expect([await blob.text(), nombre]).toEqual(["datos", "Informe año; 'v1' (1) 50%.pdf"]);
 });
 
+it("un Excel llega con el nombre que le da el servidor, que va entre comillas", async () => {
+  const disposicion = 'attachment; filename="solicitudes-condor-20270101.xlsx"';
+  contestar("datos", { headers: { "Content-Disposition": disposicion } });
+  const { blob, nombre } = await fetchDocumento("/api/solicitudes/exportar.xlsx");
+  expect([await blob.text(), nombre]).toEqual(["datos", "solicitudes-condor-20270101.xlsx"]);
+});
+
 it("un error, o una página que no es un documento, no da ningún fichero", async () => {
   contestar('{"error":"No está."}', { status: 404 });
   const error = await fetchDocumento("/x").catch((e: unknown) => e);

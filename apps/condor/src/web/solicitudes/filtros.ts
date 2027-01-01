@@ -52,5 +52,9 @@ export function rutaSolicitudes(filtros: Filtros): string {
   return `/api/solicitudes?${params}`;
 }
 
+/** The whole list, without its page. */
+export const rutaExcelSolicitudes = (filtros: Filtros): string =>
+  `/api/solicitudes/exportar.xlsx?${escribirFiltros({ ...filtros, pagina: 1 })}`;
+
 export const numeroDePaginas = (total: number): number =>
   Math.max(1, Math.ceil(total / POR_PAGINA));

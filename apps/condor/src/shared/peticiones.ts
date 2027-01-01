@@ -47,6 +47,15 @@ const filaPeticionSchema = z.object({
 });
 export type FilaPeticion = z.infer<typeof filaPeticionSchema>;
 
+/** Texts of `PeticionSubBuscadorServicio.cls:80-81` at 26be0a2. */
+export const RESULTADOS = [
+  { id: "APROBADA", nombre: "Aprobada" },
+  { id: "RECHAZADA", nombre: "Rechazada" },
+];
+/** `EtiquetaResultado` (`PeticionSubFormHelper.bas:177` at 26be0a2): any other value is shown as stored. */
+export const nombreResultado = (guardado: string): string =>
+  RESULTADOS.find(({ id }) => id === guardado.trim().toUpperCase())?.nombre ?? guardado;
+
 /** One page of rows; `total` counts every page. */
 export const respuestaPeticionesSchema = z.object({
   filas: z.array(filaPeticionSchema),

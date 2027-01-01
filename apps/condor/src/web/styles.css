@@ -629,6 +629,7 @@ fieldset:disabled {
   text-decoration: underline;
   cursor: pointer;
 }
+.descarga:disabled,
 .descarga[aria-disabled="true"] {
   color: var(--muted);
   cursor: default;

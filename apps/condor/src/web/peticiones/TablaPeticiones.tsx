@@ -1,7 +1,6 @@
 import { Link } from "react-router";
-import type { FilaPeticion } from "../../shared/peticiones";
+import { type FilaPeticion, nombreResultado } from "../../shared/peticiones";
 import { fecha, o } from "../solicitudes/formato";
-import { RESULTADOS } from "./filtros";
 
 const COLUMNAS = [
   "Expediente",
@@ -16,11 +15,11 @@ const COLUMNAS = [
 
 const COLORES: Record<string, string> = { APROBADA: "b-grn", RECHAZADA: "b-red" };
 
-/** `EtiquetaResultado` (`PeticionSubFormHelper.bas:177` at 26be0a2): any other value is shown as stored. */
 export function Resultado({ guardado }: { guardado: string }) {
   const clave = guardado.trim().toUpperCase();
-  const nombre = RESULTADOS.find(({ id }) => id === clave)?.nombre ?? o(guardado);
-  return <span className={`badge ${COLORES[clave] ?? "b-gry"}`}>{nombre}</span>;
+  return (
+    <span className={`badge ${COLORES[clave] ?? "b-gry"}`}>{o(nombreResultado(guardado))}</span>
+  );
 }
 
 export const idEnlace = (id: number | string) => `peticion-${id}`;

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { consultaSolicitudesSchema } from "../../shared/solicitudes";
-import { escribirFiltros, leerFiltros, numeroDeFiltros, rutaSolicitudes } from "./filtros";
+import {
+  escribirFiltros,
+  leerFiltros,
+  numeroDeFiltros,
+  rutaExcelSolicitudes,
+  rutaSolicitudes,
+} from "./filtros";
 
 const leer = (busqueda: string, rol: "calidad" | "tecnico" = "calidad") =>
   leerFiltros(new URLSearchParams(busqueda), rol);
@@ -54,6 +60,12 @@ describe("filtros de la lista en la dirección", () => {
     expect(numeroDeFiltros(leer("pagina=2"))).toBe(0);
     expect(numeroDeFiltros(leer("soloPendientes=true"))).toBe(1);
     expect(numeroDeFiltros(leer(COMPLETA))).toBe(7);
+  });
+
+  it("el Excel se pide con los mismos filtros, sin la página", () => {
+    expect(rutaExcelSolicitudes(leer(COMPLETA))).toBe(
+      `/api/solicitudes/exportar.xlsx?${COMPLETA.replace("&pagina=2", "")}`,
+    );
   });
 
   it.each(["", COMPLETA, "soloPendientes=true"])(

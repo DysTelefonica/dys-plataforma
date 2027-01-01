@@ -481,6 +481,47 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
   },
   {
+    id: "XL01",
+    titulo: "Exportar las solicitudes con cada perfil",
+    criterio:
+      "El fichero se guarda con su nombre y tiene las columnas, los textos y el orden de la pantalla, con las celdas vacías donde pone «N/A». El Técnico solo exporta las suyas.",
+  },
+  {
+    id: "XL02",
+    titulo: "Exportar las peticiones con cada perfil",
+    criterio:
+      "Los tres perfiles exportan todas. Los números y las fechas lo son de verdad, y un texto que parece una fórmula sigue siendo texto.",
+  },
+  {
+    id: "XL03",
+    titulo: "Exportar con filtros y varias páginas",
+    criterio:
+      "El fichero tiene todo lo que cumple los filtros puestos, no solo la página que se ve.",
+  },
+  {
+    id: "XL04",
+    titulo: "Exportar una lista vacía",
+    criterio: "Sin resultados, o con las fechas mal, el botón está desactivado.",
+  },
+  {
+    id: "XL05",
+    titulo: "Fallos al exportar",
+    criterio:
+      "Por encima de 10.000 filas, con un fallo, sin conexión o con la sesión caducada lo dice en la página y no guarda ningún fichero. Al cambiar los filtros el aviso desaparece, y se puede volver a intentar.",
+  },
+  {
+    id: "XL06",
+    titulo: "Exportar con el teclado",
+    criterio:
+      "Se llega con el tabulador e Intro exporta. Mientras descarga lo dice, no pide el fichero dos veces y no pierde el foco.",
+  },
+  {
+    id: "XL07",
+    titulo: "Botón de exportar en cada tamaño y tema",
+    criterio:
+      "A 1366 y 390, en claro y oscuro, el botón y su aviso se leen enteros, sin desplazamiento horizontal. También junto a una ficha abierta.",
+  },
+  {
     id: "FP01",
     titulo: "Abrir y cerrar una petición con el ratón",
     criterio:

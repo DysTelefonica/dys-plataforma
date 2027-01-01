@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../../shared/me";
 import { ErrorApi, fetchOpcionesSolicitudes, fetchSolicitudes } from "../api";
+import { Descargar } from "../Descargar";
 import { SesionCaducada } from "../SesionCaducada";
 import { FichaSolicitud } from "./FichaSolicitud";
 import { FiltrosSolicitudes } from "./FiltrosSolicitudes";
@@ -12,6 +13,7 @@ import {
   leerFiltros,
   numeroDeFiltros,
   numeroDePaginas,
+  rutaExcelSolicitudes,
   rutaSolicitudes,
 } from "./filtros";
 import { idEnlace, TablaSolicitudes } from "./TablaSolicitudes";
@@ -26,6 +28,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
   const filtros = leerFiltros(params, me.rol);
   const consulta = escribirFiltros(filtros).toString();
   const ruta = rutaSolicitudes(filtros);
+  const excel = rutaExcelSolicitudes(filtros);
   const lista = useQuery({
     queryKey: ["solicitudes", ruta],
     queryFn: ({ signal }) => fetchSolicitudes(ruta, signal),
@@ -114,6 +117,12 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
           <p ref={recuento} className="sub" role="status" tabIndex={-1}>
             {textoRecuento()}
           </p>
+          <div>
+            {/* A notice is only about the filters it was asked with. */}
+            <Descargar key={excel} ruta={excel} disabled={!data?.total}>
+              Exportar a Excel
+            </Descargar>
+          </div>
           {data && data.total > 0 && (
             <TablaSolicitudes
               filas={data.filas}

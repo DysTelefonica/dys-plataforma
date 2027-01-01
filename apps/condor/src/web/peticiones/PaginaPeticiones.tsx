@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import { ErrorApi, fetchOpcionesPeticiones, fetchPeticiones } from "../api";
+import { Descargar } from "../Descargar";
 import { SesionCaducada } from "../SesionCaducada";
 import { numeroDePaginas } from "../solicitudes/filtros";
 import { FichaPeticion } from "./FichaPeticion";
@@ -12,6 +13,7 @@ import {
   type Filtros,
   leerFiltros,
   numeroDeFiltros,
+  rutaExcelPeticiones,
   rutaPeticiones,
 } from "./filtros";
 import { idEnlace, TablaPeticiones } from "./TablaPeticiones";
@@ -28,6 +30,7 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
   const aviso = avisoDeFechas(filtros, fechasLegibles);
   const consulta = escribirFiltros(filtros).toString();
   const ruta = rutaPeticiones(filtros);
+  const excel = rutaExcelPeticiones(filtros);
   const lista = useQuery({
     queryKey: ["peticiones", ruta],
     queryFn: ({ signal }) => fetchPeticiones(ruta, signal),
@@ -119,6 +122,12 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
           <p ref={recuento} className="sub" role="status" tabIndex={-1}>
             {textoRecuento()}
           </p>
+          <div>
+            {/* A notice is only about the filters it was asked with. */}
+            <Descargar key={excel} ruta={excel} disabled={!data?.total}>
+              Exportar a Excel
+            </Descargar>
+          </div>
           {data && data.total > 0 && (
             <TablaPeticiones
               filas={data.filas}

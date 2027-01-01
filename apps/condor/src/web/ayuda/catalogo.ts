@@ -110,7 +110,8 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
   {
     id: "buscar-solicitudes",
     titulo: "Buscar solicitudes",
-    resumen: "Cómo usar la lista de solicitudes, sus filtros y las tareas pendientes.",
+    resumen:
+      "Cómo usar la lista de solicitudes, sus filtros y las tareas pendientes, y exportarla a Excel.",
     categoria: "como-hacer",
     rutas: ["/solicitudes"],
     palabrasClave: [
@@ -123,6 +124,9 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "suministrador",
       "responsable",
       "paginas",
+      "exportar",
+      "excel",
+      "descargar",
     ],
     capturas: [
       captura(
@@ -137,6 +141,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Marque o elija los demás filtros: se aplican al momento y se suman. En «Estado» puede marcar varios.",
       "Pulse «Quitar filtros» para volver a la lista completa.",
       "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+      "Pulse «Exportar a Excel», encima de la tabla, para guardar la lista en su equipo.",
     ],
     contenido: [
       "La lista empieza por las solicitudes creadas más recientemente y enseña su código, estado, tipo, nemotécnico, responsable técnico y responsable de calidad. «N/A» indica que falta el dato.",
@@ -144,11 +149,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
       "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "El Excel lleva las columnas de la lista y todas las solicitudes que cumplen los filtros, no solo las de la página que ve. Donde la lista dice «N/A», la celda va vacía. Admite hasta 10.000 solicitudes: si hay más, un aviso lo dice y no se guarda nada; añada algún filtro. Si la lista está vacía, el botón está desactivado.",
       "Para ver una solicitud, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
     ],
     revisado: {
       "src/web/PanelFiltros.tsx": "577221f1c6ac",
-      "src/web/solicitudes/PaginaSolicitudes.tsx": "51f0835c1884",
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "f7f5c5ca5900",
       "src/web/solicitudes/FiltrosSolicitudes.tsx": "8806da1d8626",
       "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
     },
@@ -222,13 +228,13 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "src/web/solicitudes/campos.tsx": "29b585c8adba",
       "src/web/solicitudes/Historial.tsx": "d46a6a31cc18",
       "src/web/solicitudes/Adjuntos.tsx": "78c85538be96",
-      "src/web/Descargar.tsx": "6abc460aed24",
+      "src/web/Descargar.tsx": "34b3f46dd19a",
     },
   },
   {
     id: "buscar-peticiones",
     titulo: "Buscar peticiones de sub-suministradores",
-    resumen: "Cómo usar la lista de peticiones y sus filtros.",
+    resumen: "Cómo usar la lista de peticiones y sus filtros, y exportarla a Excel.",
     categoria: "como-hacer",
     rutas: ["/peticiones"],
     palabrasClave: [
@@ -242,6 +248,9 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "vinculada",
       "pendiente",
       "responsable",
+      "exportar",
+      "excel",
+      "descargar",
     ],
     capturas: [
       captura(
@@ -256,6 +265,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Para buscar por fecha de alta, escriba una fecha o las dos y pulse «Buscar». También se aplican al salir del campo. Los dos días cuentan.",
       "Pulse «Quitar filtros» para volver a la lista completa.",
       "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+      "Pulse «Exportar a Excel», encima de la tabla, para guardar la lista en su equipo.",
     ],
     contenido: [
       "Con cualquier perfil aparecen todas las peticiones, también las de expedientes de los que usted no es responsable. La lista empieza por las más recientes. «N/A» indica que falta el dato.",
@@ -264,14 +274,15 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Sub-suministrador» y «Expediente» solo ofrecen los que tienen alguna petición.",
       "Si la fecha desde es posterior a la fecha hasta, un aviso lo dice junto a las fechas y la lista no sale hasta que las corrija.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "El Excel lleva las columnas de la lista y todas las peticiones que cumplen los filtros, no solo las de la página que ve. Donde la lista dice «N/A», la celda va vacía. Admite hasta 10.000 peticiones: si hay más, un aviso lo dice y no se guarda nada; añada algún filtro. Si la lista está vacía, el botón está desactivado.",
       "Para ver una petición, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
       "La lista es solo de consulta. Todavía no se puede registrar una petición nueva.",
     ],
     revisado: {
       "src/web/PanelFiltros.tsx": "577221f1c6ac",
-      "src/web/peticiones/PaginaPeticiones.tsx": "84d08fe1c849",
-      "src/web/peticiones/FiltrosPeticiones.tsx": "369cbcbfca21",
-      "src/web/peticiones/TablaPeticiones.tsx": "0226a32a42a5",
+      "src/web/peticiones/PaginaPeticiones.tsx": "6bd948d0b2ae",
+      "src/web/peticiones/FiltrosPeticiones.tsx": "65696a99fe41",
+      "src/web/peticiones/TablaPeticiones.tsx": "6830b99e07d6",
     },
   },
   {
@@ -318,7 +329,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     revisado: {
       "src/web/peticiones/FichaPeticion.tsx": "e188c16a9ef4",
       "src/web/peticiones/DatosPeticion.tsx": "ebc6e7dfd702",
-      "src/web/Descargar.tsx": "6abc460aed24",
+      "src/web/Descargar.tsx": "34b3f46dd19a",
       "src/web/Campos.tsx": "9c41e31b0422",
     },
   },
@@ -521,6 +532,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Exportar a Excel",
+    resumen:
+      "Ya puede guardar en Excel la lista de solicitudes y la de peticiones, con los filtros que tenga puestos.",
+  },
   {
     fecha: "2027-01",
     titulo: "Guía general de Condor",

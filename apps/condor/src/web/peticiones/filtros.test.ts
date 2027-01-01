@@ -5,6 +5,7 @@ import {
   escribirFiltros,
   leerFiltros,
   numeroDeFiltros,
+  rutaExcelPeticiones,
   rutaPeticiones,
 } from "./filtros";
 
@@ -68,6 +69,12 @@ describe("filtros de las peticiones en la dirección", () => {
     "no avisa con «%s»",
     (b) => expect(avisoDeFechas(leer(b), true)).toBeUndefined(),
   );
+
+  it("el Excel se pide con los mismos filtros, sin la página", () => {
+    expect(rutaExcelPeticiones(leer(COMPLETA))).toBe(
+      `/api/peticiones/exportar.xlsx?${COMPLETA.replace("&pagina=2", "")}`,
+    );
+  });
 
   it.each(["", COMPLETA])("el servidor admite lo que se pide con «%s»", (b) => {
     const url = new URL(rutaPeticiones(leer(b)), "http://condor.invalid");

@@ -126,6 +126,8 @@ test(titulo("FP02"), async ({ page: p, abrir }) => {
   await expect(enlace(p, 3)).toBeVisible();
   await p.getByRole("button", { name: "Quitar filtros" }).focus();
   await p.keyboard.press("Tab");
+  await expect(p.getByRole("button", { name: "Exportar a Excel" })).toBeFocused();
+  await p.keyboard.press("Tab");
   await expect(enlace(p, 3)).toBeFocused();
   await p.keyboard.press("Tab");
   await p.keyboard.press("Enter");

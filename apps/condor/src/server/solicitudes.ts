@@ -96,7 +96,7 @@ export const RESPONSABLE_TECNICO = sql`(SELECT u.nombre
 export const RESPONSABLE_CALIDAD = sql`(SELECT u.nombre
   FROM lanzadera_legacy.tbusuariosaplicaciones u WHERE u.id = e.idresponsablecalidad)`;
 
-async function listar(
+export async function listarSolicitudes(
   db: Kysely<Database>,
   consulta: ConsultaSolicitudes,
   identidad: Identidad,
@@ -169,7 +169,7 @@ export function registrarSolicitudes(app: FastifyInstance, db?: Kysely<Database>
     const consulta = consultaSolicitudesSchema.safeParse(query);
     if (!consulta.success) return reply.code(400).send({ error: errorDeConsulta(consulta.error) });
     if (!db) return reply.code(503).send({ error: SIN_BD });
-    return listar(db, consulta.data, identidad);
+    return listarSolicitudes(db, consulta.data, identidad);
   });
   app.get("/api/solicitudes/opciones", async ({ identidad }, reply) => {
     if (!identidad?.rol) throw new Error("Falta la identidad: el hook de acceso debe ir antes");

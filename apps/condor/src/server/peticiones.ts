@@ -19,7 +19,7 @@ import {
   RESPONSABLE_CALIDAD,
 } from "./solicitudes.js";
 
-const SIN_BD = "Ahora no se pueden consultar las peticiones porque no hay base de datos.";
+export const SIN_BD = "Ahora no se pueden consultar las peticiones porque no hay base de datos.";
 const ID_NO_VALIDO = "El número de petición no es válido.";
 const NO_ENCONTRADA = "No se ha encontrado la petición.";
 const SIN_EXPEDIENTE = "No se ha encontrado el expediente de la petición.";
@@ -27,7 +27,7 @@ const SIN_EXPEDIENTE = "No se ha encontrado el expediente de la petición.";
 const SIN_DOCUMENTO = "La petición no tiene documento original registrado.";
 
 /** If only the dates are wrong, the notice of the Access; otherwise, the names of the parameters. */
-function errorDePeticiones(error: ZodError): string {
+export function errorDePeticiones(error: ZodError): string {
   const soloFechas = error.issues.every(({ path }) => /^fecha/.test(String(path[0])));
   return (soloFechas && error.issues[0]?.message) || errorDeConsulta(error);
 }
@@ -54,7 +54,7 @@ const PETICIONES = sql`FROM condor_legacy.tbpeticionessub p
 /** Nemotécnico of the supplier or, if blank, its name. */
 const SUBSUMINISTRADOR = sql`coalesce(nullif(btrim(su.nemotecnico), ''), nullif(btrim(su.nombre), ''))`;
 
-async function listar(
+export async function listarPeticiones(
   db: Kysely<Database>,
   consulta: ConsultaPeticiones,
 ): Promise<RespuestaPeticiones> {
@@ -168,7 +168,7 @@ export function registrarPeticiones(
     if (!consulta.success)
       return reply.code(400).send({ error: errorDePeticiones(consulta.error) });
     if (!db) return reply.code(503).send({ error: SIN_BD });
-    return listar(db, consulta.data);
+    return listarPeticiones(db, consulta.data);
   });
   app.get("/api/peticiones/opciones", async (_request, reply) =>
     db ? listarOpciones(db) : reply.code(503).send({ error: SIN_BD }),
