@@ -147,7 +147,6 @@ async function actualizarEdicionDb(
     }
   }
 
-  const ahora = new Date();
   const entregadoFinal =
     body.entregadoACliente === undefined
       ? edicion.entregadoaclienteorac
@@ -175,8 +174,6 @@ async function actualizarEdicionDb(
       comentarios: comentariosFinal,
       fechamaxproximapublicacion: fechaMaxFinal,
       propuestaesultimaedicion: propuestaFinal,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -268,8 +265,6 @@ async function marcarUltimaPublicacionDb(
     .updateTable("gestion_riesgos_legacy.tbproyectosediciones")
     .set({
       propuestaesultimaedicion: valorSql,
-      fechaultimocambio: new Date(),
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -434,8 +429,6 @@ async function reabrirEdicionDb(
       iddocumentoagedo: null,
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", idEdicion)
     .execute();
@@ -592,8 +585,6 @@ async function eliminarEdicionDb(
       iddocumentoagedo: null,
       nombrearchivoinforme: null,
       fechamaxproximapublicacion: fechaMaxDate,
-      fechaultimocambio: ahora,
-      usuarioultimocambio: identidad.nombre,
     })
     .where("idedicion", "=", edicionAnterior.idedicion)
     .execute();
