@@ -49,7 +49,7 @@
       "Comprueba las pestañas General, Fechas, Hitos, Modificados y Suministradores.",
       "Pulsa «Salir» en el aviso superior cuando termines."
     ],
-    "esperado": "Aparece el aviso «Estás viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan …». En la ficha no hay «Editar», ni formularios de hitos o modificados, ni botones de empresas; Suministradores muestra «Solo lectura en «Ver como».» y que las empresas no se pueden modificar mientras se consulta con la identidad de otra persona. Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo lectura: estás viendo como otra persona».",
+    "esperado": "Aparece el aviso «Está viendo como Tramitadora 01 · Motivo: Prueba UAT de la ficha · Solo lectura · quedan …». En la ficha no hay «Editar», ni formularios de hitos o modificados, ni botones de empresas; Suministradores muestra «Solo lectura en «Ver como».» y que las empresas no se pueden modificar mientras se consulta con la identidad de otra persona. Si se intentara guardar por otra vía, el servidor lo rechaza con «Solo lectura: está viendo como otra persona».",
     "ref": "AGENTS.md «Identidad» («Ver como» / «Actuar como»: solo administradores, solo lectura en «ver») · README.md (Ficha, «Ver como») · tests/suplantacion.test.ts · tests/registrar.test.ts ««Ver como» no escribe»"
   },
   {
@@ -67,7 +67,7 @@
       "Pulsa «Editar», escribe «Cambio UAT actuando como Tramitadora» en Observaciones y pulsa «Registrar».",
       "Cuando termines, pulsa «Salir» en el aviso superior."
     ],
-    "esperado": "El cuadro de confirmación dice «Podrá hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
+    "esperado": "El cuadro de confirmación dice «Podrá hacer cambios en su nombre. Necesitamos un segundo motivo.» y advierte de que cada cambio se registra como «hecho por Administradora 01 actuando como Tramitadora 01». Tras confirmar, el aviso pasa a «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario», aparece «Expediente registrado.» y la observación se ve en General. El registro del último cambio a nombre de Tramitadora 01 se comprueba en el caso D04.",
     "ref": "AGENTS.md «Identidad» (auditoría de ambas identidades) · tests/registrar.test.ts ««Actuar como» sin confirmar da 428; confirmando, escribe y registra al sujeto» · tests/ultimo-cambio.test.ts ««Actuar como» registra al sujeto»"
   },
   {
@@ -862,7 +862,7 @@
       "Cierra la sesión, entra como administradora ((usuario de prueba)), abre «Personas», pulsa «Ver como Tramitadora», escribe un motivo y empieza.",
       "Abre otra vez la ficha del expediente 126, pestaña Entidades, e intenta la misma escritura."
     ],
-    "esperado": "Paso 2: «Tramitadora 09» con Preventa, Jefe de proyecto y Avisos por correo como «No» en texto; no hay selector «Persona», ni «Añadir responsable», ni casillas, ni «Quitar». Paso 3: 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.». Paso 5: se ve el aviso «Suplantación activa: solo lectura», el grupo de responsables igual que en el paso 2 y la escritura responde 403 «Solo lectura: estás viendo como otra persona». La lista no cambia en ningún momento.",
+    "esperado": "Paso 2: «Tramitadora 09» con Preventa, Jefe de proyecto y Avisos por correo como «No» en texto; no hay selector «Persona», ni «Añadir responsable», ni casillas, ni «Quitar». Paso 3: 403 «Solo las personas tramitadoras pueden modificar las entidades del expediente.». Paso 5: se ve el aviso «Suplantación activa: solo lectura», el grupo de responsables igual que en el paso 2 y la escritura responde 403 «Solo lectura: está viendo como otra persona». La lista no cambia en ningún momento.",
     "ref": "docs/estado-mvp.md (permisos: Tramitador = EsAdministrador; Técnico, solo lectura) · 00_EXPEDIENTES src/forms/Form_FormExpedientesResponsables.cls:93 (ComandoRegistrar solo con EsAdministrador) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» (quién puede)"
   },
   {
@@ -879,7 +879,7 @@
       "En «Responsables», elige a «Tramitadora 10», marca Jefe de proyecto y pulsa «Añadir responsable».",
       "Pulsa «Salir» del aviso de suplantación."
     ],
-    "esperado": "Paso 3: aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» y el formulario de responsables disponible. Paso 4: «Responsable añadido.» y la lista muestra a «Tramitadora 09» (sin casillas) y a «Tramitadora 10» con solo Jefe de proyecto marcado. El último cambio queda a nombre de Tramitadora 01 (véase `D12`).",
+    "esperado": "Paso 3: aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» y el formulario de responsables disponible. Paso 4: «Responsable añadido.» y la lista muestra a «Tramitadora 09» (sin casillas) y a «Tramitadora 10» con solo Jefe de proyecto marcado. El último cambio queda a nombre de Tramitadora 01 (véase `D12`).",
     "ref": "docs/estado-mvp.md (suplantación) · src/server/entidades-ficha.ts · tests/entidades-ficha.test.ts «Responsables: paridad con el legacy» («Actuar como» 428 y atribución) · skill identidad-suplantacion"
   },
   {
@@ -1089,7 +1089,7 @@
       "Como tramitadora, lanza los POST con: nombre vacío, correo vacío, correo «alguien@otro.example», nombre «Uat Técnica Repetida», matrícula «UAT-REP», matrícula «uat.red.rep» y el correo (correo de prueba).",
       "Repite la huella del paso 1."
     ],
-    "esperado": "Paso 2: 401 «Sesión no iniciada.» en los dos. Paso 3: 403 «Solo las personas tramitadoras pueden dar de alta usuarios técnicos.» en los dos. Paso 4: 403 «Solo lectura: estás viendo como otra persona». Paso 5, por orden: 400 «Ha de indicar el nombre»; 400 «Ha de indicar el correo»; 400 «Ha de indicar el correo con formato válido»; 409 «Ya existe en la base de datos un nombre idéntico»; 409 «Ya existe en la base de datos una Matricula idéntica»; 409 «Ya existe en la base de datos un Usuario de Red idéntico»; 409 «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 6: los md5 y el recuento son idénticos a los del paso 1.",
+    "esperado": "Paso 2: 401 «Sesión no iniciada.» en los dos. Paso 3: 403 «Solo las personas tramitadoras pueden dar de alta usuarios técnicos.» en los dos. Paso 4: 403 «Solo lectura: está viendo como otra persona». Paso 5, por orden: 400 «Ha de indicar el nombre»; 400 «Ha de indicar el correo»; 400 «Ha de indicar el correo con formato válido»; 409 «Ya existe en la base de datos un nombre idéntico»; 409 «Ya existe en la base de datos una Matricula idéntica»; 409 «Ya existe en la base de datos un Usuario de Red idéntico»; 409 «El usuario está de baja en la Lanzadera; pida al administrador que lo reactive». Paso 6: los md5 y el recuento son idénticos a los del paso 1.",
     "ref": "00_EXPEDIENTES src/forms/Form_FormExpedienteEntidades.cls:1138 (ComandoNuevoTecnico_Click) y :1167-1190 (m_FormAltaUsuario_Alta) · src/forms/Form_FormUsuarioRegistradoAlta.cls (ComandoGuardar_Click) · src/modules/modUsuarioRegistradoHelper.bas:419-534 (UsuarioRegistrado_Alta) · odd/tasks/exp-104.md S1-S4 · src/server/identidad/provisional/suplantacion.ts (403 de solo lectura) · tests/usuario-tecnico.test.ts"
   },
   {

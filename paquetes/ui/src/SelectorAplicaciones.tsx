@@ -36,7 +36,7 @@ export function PanelAplicaciones({
       {aplicaciones.length > 0 && (
         <>
           <p className="eyebrow" id="apps-titulo">
-            Tus aplicaciones
+            Sus aplicaciones
           </p>
           <ul aria-labelledby="apps-titulo">
             {aplicaciones.map((app) => {

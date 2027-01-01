@@ -62,7 +62,7 @@ describe("página de inicio", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "ver" } });
     const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
     expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
-      "Estás viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
+      "Está viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
@@ -73,7 +73,7 @@ describe("página de inicio", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "actuar" } });
     const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
     expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
-      "Actuando como Persona Prueba01 · cada acción queda firmada con tu usuario Salir desde la LanzaderaCada cambio se registra como «hecho por Persona Prueba09 actuando como Persona Prueba01»",
+      "Actuando como Persona Prueba01 · cada acción queda firmada con su usuario Salir desde la LanzaderaCada cambio se registra como «hecho por Persona Prueba09 actuando como Persona Prueba01»",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
