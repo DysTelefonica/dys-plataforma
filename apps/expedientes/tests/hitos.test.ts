@@ -49,7 +49,12 @@ async function enPantalla(id: number, dia: string) {
   const res = await app.inject({ method: "GET", url: `/api/expedientes/${id}`, headers: cookie });
   return (res.json() as Ficha).hitos
     .filter((h) => h.instante === `${dia}T00:00:00`)
-    .map(({ id, descripcion, importe }) => ({ id, descripcion, importe }));
+    .map(({ id, descripcion, importe, finGarantia }) => ({
+      id,
+      descripcion,
+      importe,
+      finGarantia,
+    }));
 }
 
 const HITO = {
@@ -316,17 +321,27 @@ describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
   const NUEVO = { descripcion: "El nuevo", fecha: DIA, importe: 9 };
   const MENSAJE =
     "Los hitos de esa fecha no son los que se han confirmado. Revíselos y vuelva a confirmar.";
-  const insertar = (descripcion: string | null, importe: number | null, fecha = DIA) =>
-    sql`INSERT INTO expedientes_legacy.tbexpedienteshitos (idexpediente, descripcion, fechahito, importe)
-      VALUES (${EXP}, ${descripcion}, ${fecha}::timestamp, ${importe})`.execute(bd.db);
+  const PANTALLA_ANTIGUA =
+    "Esta pantalla está desactualizada y no se ha guardado nada. Recargue la página y vuelva a introducir los cambios.";
+  const insertar = (
+    descripcion: string | null,
+    importe: number | null,
+    fecha = DIA,
+    fin: string | null = null,
+  ) =>
+    sql`INSERT INTO expedientes_legacy.tbexpedienteshitos
+        (idexpediente, descripcion, fechahito, importe, fechagarantiahito)
+      VALUES (${EXP}, ${descripcion}, ${fecha}::timestamp, ${importe}, ${fin}::timestamp)`.execute(
+      bd.db,
+    );
 
   /** El 409 no cambia nada, trae los hitos de ahora y, al confirmar esos, el alta se guarda. */
-  async function vuelveAPreguntar(sustituir: unknown) {
+  async function vuelveAPreguntar(sustituir: unknown, mensaje = MENSAJE) {
     const ahora = await enPantalla(EXP, DIA);
     const antes = await instantanea();
     const res = await alta(EXP, { ...NUEVO, sustituir });
     expect(res.statusCode, res.body).toBe(409);
-    expect(res.json()).toEqual({ error: MENSAJE, hitos: ahora });
+    expect(res.json()).toEqual({ error: mensaje, hitos: ahora });
     expect(await instantanea()).toBe(antes);
     expect(avisos).toEqual([]);
 
@@ -339,15 +354,30 @@ describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
   }
 
   beforeEach(async () => {
-    // Como los deja el Access: la misma descripción dos veces, un importe vacío y otro hito con hora ese día.
+    // Como los deja el Access: la misma descripción dos veces, un importe y un fin de garantía vacíos, otro fin de
+    // garantía con hora y otro hito con hora ese día.
     await insertar("Repetido", null);
-    await insertar("Repetido", 0.1);
+    await insertar("Repetido", 0.1, DIA, "2027-09-09 10:30:00");
     await insertar("Con hora", 5, `${DIA} 10:30:00`);
   });
 
-  it("sin decir cuáles se sustituyen no se borra nada", async () => {
-    await vuelveAPreguntar(undefined);
+  it("sin `sustituir`, como lo manda una pestaña antigua, no se borra nada y se pide recargar", async () => {
+    await vuelveAPreguntar(undefined, PANTALLA_ANTIGUA);
     expect(resumen(await hitos(EXP))).toContainEqual(["Con hora", "2026-09-09T10:30:00", null, 5]);
+  });
+
+  it("con `sustituir` sin el fin de garantía (versión anterior) no se borra nada y se pide recargar", async () => {
+    const vistos = await enPantalla(EXP, DIA);
+    const sinFin = vistos.map(({ finGarantia: _, ...resto }) => resto);
+    await vuelveAPreguntar(sinFin, PANTALLA_ANTIGUA);
+  });
+
+  it("un fin de garantía vacío y otro guardado con hora se confirman como día, sin volver a preguntar", async () => {
+    const sustituir = await enPantalla(EXP, DIA);
+    expect(sustituir.map((h) => h.finGarantia)).toEqual([null, "2027-09-09"]);
+    const res = await alta(EXP, { ...NUEVO, sustituir });
+    expect(res.statusCode, res.body).toBe(204);
+    expect((await enPantalla(EXP, DIA)).map((h) => h.descripcion)).toEqual(["El nuevo"]);
   });
 
   it("si aparece un tercero, se vuelve a preguntar con los tres", async () => {
@@ -359,6 +389,8 @@ describe("solo se sustituyen los hitos que la persona ha confirmado", () => {
   it.each([
     ["la descripción", sql`descripcion = 'Otra'`],
     ["el importe, que queda vacío", sql`importe = NULL`],
+    ["el fin de garantía", sql`fechagarantiahito = '2028-01-01'`],
+    ["el fin de garantía, que queda vacío", sql`fechagarantiahito = NULL`],
     ["la fecha: ya no es de ese día", sql`fechahito = '2026-09-10'`],
   ])("si de uno cambia %s, se vuelve a preguntar", async (_que, cambio) => {
     const vistos = await enPantalla(EXP, DIA);

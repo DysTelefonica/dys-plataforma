@@ -326,6 +326,12 @@ export const CASOS: readonly CasoUat[] = [
       "Con tres archivos a medio recibir, el modal dice que se están subiendo otros y que no se ha guardado, conserva el archivo elegido y, cuando termina una, se sube al volver a pulsar «Subir adjunto».",
   },
   {
+    id: "FA09",
+    titulo: "Subida sin respuesta del servidor",
+    criterio:
+      "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

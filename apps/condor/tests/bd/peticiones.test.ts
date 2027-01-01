@@ -320,3 +320,15 @@ it("responde 401 sin pase, 403 sin acceso a Condor y 503 sin base de datos", asy
   }
   await sinBd.close();
 });
+
+it("[CON-015/filtro-resultado] encuentra el resultado aunque esté guardado con otras mayúsculas, como el Access", async () => {
+  await insertar(10, "2026-12-28");
+  await sql`UPDATE condor_legacy.tbpeticionessub SET resultadoevaluacion = 'Aprobada'
+    WHERE idpeticionsub = 10`.execute(bd.db);
+  const { filas } = await listar("?resultado=APROBADA");
+  expect(filas.map((f) => [f.id, f.resultado])).toEqual([
+    [10, "Aprobada"],
+    [2, "APROBADA"],
+    [1, "APROBADA"],
+  ]);
+});
