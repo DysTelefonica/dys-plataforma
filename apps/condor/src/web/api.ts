@@ -1,4 +1,5 @@
 import { type Me, meSchema } from "../shared/me";
+import { opcionesFiltrosSchema, respuestaSolicitudesSchema } from "../shared/solicitudes";
 
 /** An API error response. */
 export class ErrorApi extends Error {
@@ -34,3 +35,9 @@ export const pedir = async <T>(
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
+
+export const fetchSolicitudes = (ruta: string, signal?: AbortSignal) =>
+  pedir(ruta, respuestaSolicitudesSchema, signal);
+
+export const fetchOpcionesSolicitudes = (signal?: AbortSignal) =>
+  pedir("/api/solicitudes/opciones", opcionesFiltrosSchema, signal);

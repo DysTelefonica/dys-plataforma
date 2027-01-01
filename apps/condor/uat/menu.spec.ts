@@ -9,20 +9,23 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
-      visibles: ["Solicitudes", "Peticiones a subcontratistas", "Consultas", "Administración"],
-      ocultas: [],
+      abiertas: ["Solicitudes", "Tareas pendientes"],
+      visibles: ["Peticiones a subcontratistas", "Administración"],
+      ocultas: ["Mis solicitudes"],
     },
     {
       sufijo: "-b-calidad",
       permisos: { EsUsuarioCalidad: true },
-      visibles: ["Solicitudes", "Peticiones a subcontratistas", "Consultas"],
-      ocultas: ["Administración"],
+      abiertas: ["Solicitudes", "Tareas pendientes"],
+      visibles: ["Peticiones a subcontratistas"],
+      ocultas: ["Mis solicitudes", "Administración"],
     },
     {
       sufijo: "-c-tecnico",
       permisos: { EsUsuarioTecnico: true },
-      visibles: ["Solicitudes", "Consultas"],
-      ocultas: ["Peticiones a subcontratistas", "Administración"],
+      abiertas: ["Mis solicitudes", "Tareas pendientes"],
+      visibles: [],
+      ocultas: ["Solicitudes", "Peticiones a subcontratistas", "Administración"],
     },
   ] as const;
 
@@ -35,6 +38,13 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       "aria-current",
       "page",
     );
+
+    await expect(grupoGestion(p).getByRole("link")).toHaveText([...perfil.abiertas]);
+    for (const nombre of perfil.abiertas) {
+      await expect(
+        p.getByRole("main").getByRole("link", { name: new RegExp(`^${nombre}`) }),
+      ).toBeVisible();
+    }
 
     for (const nombre of perfil.visibles) {
       const entrada = grupoGestion(p).getByRole("button", {
@@ -49,9 +59,8 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     }
 
     for (const oculta of perfil.ocultas) {
-      await expect(grupoGestion(p).getByRole("button", { name: new RegExp(oculta) })).toHaveCount(
-        0,
-      );
+      await expect(grupoGestion(p).getByText(oculta, { exact: true })).toHaveCount(0);
+      await expect(p.getByRole("main").getByText(oculta, { exact: true })).toHaveCount(0);
     }
 
     await expect(menu(p).getByRole("link", { name: "Ayuda", exact: true })).toBeVisible();
