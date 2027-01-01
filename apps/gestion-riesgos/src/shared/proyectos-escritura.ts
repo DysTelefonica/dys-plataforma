@@ -119,11 +119,13 @@ export const crearRiesgoOfertaBodySchema = z.object({
   trasladar: siNoSchema.default("Sí"),
   motivoNoIntegrado: z.string().trim().max(2000).nullable().optional(),
   codRiesgoBiblioteca: z.string().trim().max(255).nullable().optional(),
-  origen: z.string().trim().max(255).optional().default("Oferta"),
 });
 export type CrearRiesgoOfertaBody = z.infer<typeof crearRiesgoOfertaBodySchema>;
 
-export const actualizarRiesgoOfertaBodySchema = crearRiesgoOfertaBodySchema;
+/** The detection date is fixed when the offer risk is created. */
+export const actualizarRiesgoOfertaBodySchema = crearRiesgoOfertaBodySchema.omit({
+  fechaDetectado: true,
+});
 export type ActualizarRiesgoOfertaBody = z.infer<typeof actualizarRiesgoOfertaBodySchema>;
 
 export const riesgoOfertaMutadoResponseSchema = z.object({

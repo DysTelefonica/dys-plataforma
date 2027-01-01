@@ -82,15 +82,17 @@ describe("esquemas Zod compartidos de escritura de proyectos y riesgos de oferta
       }).idProyecto,
     ).toBe(5);
 
-    const crearOferta = crearRiesgoOfertaBodySchema.parse({
+    const datosOferta = {
       descripcion: "Riesgo de suministro de prueba.",
       causaRaiz: "Proveedor único.",
       fechaDetectado: "2026-12-20",
       trasladar: "Sí",
       codRiesgoBiblioteca: "BIB-001",
-    });
-    expect(crearOferta.origen).toBe("Oferta");
-    expect(actualizarRiesgoOfertaBodySchema.safeParse(crearOferta).success).toBe(true);
+    };
+    const conOrigen = { ...datosOferta, origen: "Pedido" };
+    expect(crearRiesgoOfertaBodySchema.parse(conOrigen)).toEqual(datosOferta);
+    const { fechaDetectado: _fecha, ...editables } = datosOferta;
+    expect(actualizarRiesgoOfertaBodySchema.parse(conOrigen)).toEqual(editables);
     expect(
       riesgoOfertaMutadoResponseSchema.parse({
         idRiesgoExt: 1,

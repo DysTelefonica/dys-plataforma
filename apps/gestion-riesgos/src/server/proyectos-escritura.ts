@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { type Kysely, sql, type Transaction } from "kysely";
+import { type Kysely, type Selectable, sql, type Transaction } from "kysely";
 import { z } from "zod";
 import {
   type ActualizarGestionBody,
@@ -51,6 +51,7 @@ export const SOLO_CALIDAD_PROYECTOS =
   "Solo los perfiles de Calidad y Administrador pueden gestionar proyectos y riesgos de oferta.";
 const SOLO_EDICION_UNO =
   "Solo se pueden gestionar riesgos de oferta cuando la edición activa es la edición 1 sin publicar.";
+const ERROR_BIBLIOTECA_INACTIVA = "El riesgo de biblioteca seleccionado no está activo.";
 
 const paramsProyectoSchema = z.object({
   id: z.coerce.number().int().positive(),
@@ -730,6 +731,29 @@ async function buscarRiesgoBiblioteca(db: Kysely<Database>, codigo: string | nul
 }
 
 /**
+ * Whether saving changes any editable field (`Form_FormRiesgoExternoDetalle.cls:331`). The library
+ * entry and the root cause only count in projects that use the library.
+ */
+function hayCambiosOferta(
+  actual: Selectable<Database["gestion_riesgos_legacy.tbriesgosaintegrar"]>,
+  body: ActualizarRiesgoOfertaBody,
+  requiereBiblioteca: boolean,
+): boolean {
+  const pares = [
+    [actual.trasladar, body.trasladar],
+    [actual.descripcion, body.descripcion],
+    ...(body.trasladar === "No" ? [[actual.motivonointegrado, body.motivoNoIntegrado]] : []),
+    ...(requiereBiblioteca
+      ? [
+          [actual.codriesgobiblioteca, body.codRiesgoBiblioteca],
+          [actual.causaraiz, body.causaRaiz],
+        ]
+      : []),
+  ];
+  return pares.some(([antes, ahora]) => (antes ?? "").trim() !== (ahora ?? "").trim());
+}
+
+/**
  * Creates the project risk of a transferred offer risk (`RiesgoExterno.cls:996`). For origin
  * "Oferta" the legacy leaves empty who detected it, so it is born incomplete and unpublishable.
  */
@@ -809,6 +833,8 @@ async function crearRiesgoOfertaDb(
   const ctx = await cargarContextoEdicionUnoOferta(trx, idProyecto);
   if (ctx.estado !== 200) return ctx;
   const { proyecto, ediciones, edicion } = ctx;
+  const requiereBiblioteca = esSi(proyecto.requiereriesgodebiblioteca);
+  const codBibLimpio = requiereBiblioteca ? body.codRiesgoBiblioteca?.trim() || null : null;
 
   const [ofertasExistentes, riesgosExistentes, bibliotecaRow] = await Promise.all([
     trx
@@ -817,7 +843,7 @@ async function crearRiesgoOfertaDb(
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
     cargarRiesgosEdicion(trx, edicion.idedicion),
-    buscarRiesgoBiblioteca(trx, body.codRiesgoBiblioteca),
+    buscarRiesgoBiblioteca(trx, codBibLimpio),
   ]);
 
   const usuarioRed = await resolverUsuarioRed(trx, identidad);
@@ -825,8 +851,6 @@ async function crearRiesgoOfertaDb(
 
   const ahora = new Date();
   const hoyIso = fechaIso(ahora) ?? ahora.toISOString().slice(0, 10);
-  const requiereBiblioteca = esSi(proyecto.requiereriesgodebiblioteca);
-  const codBibLimpio = body.codRiesgoBiblioteca?.trim() || null;
 
   const esRetipificar = bibliotecaRow
     ? esRiesgoBibliotecaParaRetipificar(bibliotecaRow)
@@ -837,6 +861,9 @@ async function crearRiesgoOfertaDb(
       estado: 400,
       error: "El código de riesgo de biblioteca seleccionado no existe en el catálogo.",
     };
+  }
+  if (bibliotecaRow && !esRetipificar && !esSi(bibliotecaRow.activo)) {
+    return { estado: 400, error: ERROR_BIBLIOTECA_INACTIVA };
   }
 
   const validacion = validarRiesgoOferta({
@@ -894,7 +921,7 @@ async function crearRiesgoOfertaDb(
     .values({
       codriesgo: codRiesgoOferta,
       idriesgo: idRiesgoTrasladado,
-      origen: body.origen?.trim() || "Oferta",
+      origen: "Oferta",
       idedicion: edicion.idedicion,
       descripcion: body.descripcion,
       causaraiz: causaRaiz,
@@ -958,7 +985,7 @@ async function actualizarRiesgoOfertaDb(
   if (ctx.estado !== 200) return ctx;
   const { proyecto, ediciones, edicion } = ctx;
 
-  const [actual, ofertasExistentes, riesgosExistentes, bibliotecaRow] = await Promise.all([
+  const [actual, ofertasExistentes, riesgosExistentes] = await Promise.all([
     trx
       .selectFrom("gestion_riesgos_legacy.tbriesgosaintegrar")
       .selectAll()
@@ -971,7 +998,6 @@ async function actualizarRiesgoOfertaDb(
       .where("idedicion", "=", edicion.idedicion)
       .execute(),
     cargarRiesgosEdicion(trx, edicion.idedicion),
-    buscarRiesgoBiblioteca(trx, body.codRiesgoBiblioteca),
   ]);
 
   if (!actual) {
@@ -987,7 +1013,14 @@ async function actualizarRiesgoOfertaDb(
   const ahora = new Date();
   const hoyIso = fechaIso(ahora) ?? ahora.toISOString().slice(0, 10);
   const requiereBiblioteca = esSi(proyecto.requiereriesgodebiblioteca);
-  const codBibLimpio = body.codRiesgoBiblioteca?.trim() || null;
+  if (!hayCambiosOferta(actual, body, requiereBiblioteca)) {
+    return { estado: 409, error: "Ningún cambio que guardar." };
+  }
+
+  const fechaDetectado = fechaIso(actual.fechadetectado) ?? "";
+  const codBibActual = actual.codriesgobiblioteca?.trim() || null;
+  const codBibLimpio = requiereBiblioteca ? body.codRiesgoBiblioteca?.trim() || null : null;
+  const bibliotecaRow = await buscarRiesgoBiblioteca(trx, codBibLimpio);
 
   const esRetipificar = bibliotecaRow
     ? esRiesgoBibliotecaParaRetipificar(bibliotecaRow)
@@ -999,13 +1032,23 @@ async function actualizarRiesgoOfertaDb(
       error: "El código de riesgo de biblioteca seleccionado no existe en el catálogo.",
     };
   }
+  // An entry deactivated after it was chosen stays valid: the legacy only checks it when choosing.
+  if (
+    bibliotecaRow &&
+    !esRetipificar &&
+    !esSi(bibliotecaRow.activo) &&
+    codBibLimpio?.toLowerCase() !== codBibActual?.toLowerCase()
+  ) {
+    return { estado: 400, error: ERROR_BIBLIOTECA_INACTIVA };
+  }
 
   const validacion = validarRiesgoOferta({
     esEdicionUnoActiva: true,
     descripcion: body.descripcion,
     causaRaiz: body.causaRaiz,
-    fechaDetectado: body.fechaDetectado,
-    hoyIso,
+    fechaDetectado,
+    // The stored date cannot be corrected here, so a future one must not block the edit.
+    hoyIso: fechaDetectado || hoyIso,
     trasladar: body.trasladar,
     motivoNoIntegrado: body.motivoNoIntegrado,
     requiereRiesgoDeBiblioteca: requiereBiblioteca,
@@ -1046,9 +1089,10 @@ async function actualizarRiesgoOfertaDb(
     }
   }
 
-  const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
   const causaRaiz = requiereBiblioteca ? body.causaRaiz?.trim() || null : null;
-  const codBibFinal = bibliotecaRow?.codigo?.trim() || codBibLimpio;
+  const codBibFinal = requiereBiblioteca
+    ? bibliotecaRow?.codigo?.trim() || codBibLimpio
+    : codBibActual;
 
   let idRiesgoTrasladado: number | null = actual.idriesgo;
   let codigoRiesgoTrasladado: string | null =
@@ -1062,7 +1106,7 @@ async function actualizarRiesgoOfertaDb(
       idProyecto,
       edicion.idedicion,
       riesgosExistentes,
-      body,
+      { ...body, fechaDetectado },
       { requiereBiblioteca, codigo: codBibFinal },
     );
 
@@ -1072,7 +1116,7 @@ async function actualizarRiesgoOfertaDb(
     const cambios = {
       descripcion: body.descripcion,
       ...(requiereBiblioteca && { causaraiz: causaRaiz }),
-      fechadetectado: fechaDetectadoDate,
+      fechadetectado: actual.fechadetectado,
       codriesgobiblioteca: codBibFinal,
     };
     const vinculado = riesgosExistentes.find((r) => r.idriesgo === actual.idriesgo);
@@ -1105,14 +1149,14 @@ async function actualizarRiesgoOfertaDb(
     .updateTable("gestion_riesgos_legacy.tbriesgosaintegrar")
     .set({
       idriesgo: idRiesgoTrasladado,
-      origen: body.origen?.trim() || actual.origen || "Oferta",
+      origen: actual.origen?.trim() || "Oferta",
       descripcion: body.descripcion,
       causaraiz: requiereBiblioteca ? causaRaiz : actual.causaraiz,
-      fechadetectado: fechaDetectadoDate,
       trasladar: body.trasladar,
       usuarioregistra: usuarioRed,
       motivonointegrado: body.trasladar === "No" ? body.motivoNoIntegrado?.trim() || null : null,
-      fechamotivo: body.trasladar === "No" ? ahora : null,
+      // The first date is never replaced (`Form_FormRiesgoExternoDetalle.cls:30`).
+      fechamotivo: actual.fechamotivo ?? (body.trasladar === "No" ? ahora : null),
       codriesgobiblioteca: codBibFinal,
     })
     .where("idriesgoext", "=", idRiesgoExt)

@@ -301,16 +301,18 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     pasos: [
       "Desde el árbol de riesgos o desde el listado de gestiones, acceda a «Datos del proyecto».",
       "En «Datos generales», actualice los campos del proyecto o pulse «Actualizar desde expediente» y confirme con «Guardar cambios».",
-      "En «Riesgos de oferta», cuando la edición activa sea la edición 1 sin publicar, utilice «Nuevo riesgo de oferta», «Editar» o «Eliminar» para gestionar los riesgos y elegir su riesgo tipo desde la biblioteca.",
+      "En «Riesgos de oferta», cuando la edición activa sea la edición 1 sin publicar, utilice «Nuevo riesgo de oferta», «Editar» o «Eliminar» para gestionar los riesgos.",
+      "Si el proyecto requiere biblioteca, elija primero el riesgo tipo: la descripción se rellena con la suya y, desde ese momento, puede ajustarla. Si no la requiere, escriba directamente la descripción; la causa raíz no se solicita.",
       "Pulse «Ir al árbol de riesgos» para regresar a la gestión de riesgo.",
     ],
     contenido: [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. En modo «Ver como» se muestra únicamente para consulta con las acciones de escritura deshabilitadas; en modo «Actuar como» se le pedirá confirmación antes de guardar cada cambio.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
+      "La fecha de detección se indica al crear el riesgo de oferta y no puede cambiarse después; el origen es siempre «Oferta». Si guarda sin haber modificado nada, se le avisa de que no hay ningún cambio que guardar.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "2fb256df9679",
+      "src/web/DatosProyecto.tsx": "a08e4c8840d4",
     },
   },
   {

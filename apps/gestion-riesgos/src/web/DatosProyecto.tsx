@@ -49,7 +49,6 @@ type FormularioRiesgoOferta = {
   trasladar: SiNo;
   motivoNoIntegrado: string;
   codRiesgoBiblioteca: string;
-  origen: string;
 };
 
 function formularioDesdeDatos(dg: DatosGeneralesProyecto): FormularioProyecto {
@@ -118,8 +117,8 @@ export function DatosProyecto({ me }: { me: Me }) {
     trasladar: "Sí",
     motivoNoIntegrado: "",
     codRiesgoBiblioteca: "",
-    origen: "Oferta",
   });
+  const [descripcionBloqueada, setDescripcionBloqueada] = useState(false);
   const [filtroBiblioteca, setFiltroBiblioteca] = useState("");
   const [mensajeOferta, setMensajeOferta] = useState<string | null>(null);
   const [errorOferta, setErrorOferta] = useState<string | null>(null);
@@ -182,17 +181,18 @@ export function DatosProyecto({ me }: { me: Me }) {
       const payload = {
         descripcion: formOferta.descripcion.trim(),
         causaRaiz: formOferta.causaRaiz.trim() || null,
-        fechaDetectado: formOferta.fechaDetectado.trim(),
         trasladar: formOferta.trasladar,
         motivoNoIntegrado:
           formOferta.trasladar === "No" ? formOferta.motivoNoIntegrado.trim() || null : null,
         codRiesgoBiblioteca: formOferta.codRiesgoBiblioteca.trim() || null,
-        origen: formOferta.origen.trim() || "Oferta",
       };
       if (modoOferta?.tipo === "editar") {
         return actualizarRiesgoOferta(idProyecto, modoOferta.riesgo.idRiesgoExt, payload);
       }
-      return crearRiesgoOferta(idProyecto, payload);
+      return crearRiesgoOferta(idProyecto, {
+        ...payload,
+        fechaDetectado: formOferta.fechaDetectado.trim(),
+      });
     },
     onSuccess: (res) => {
       const eraEdicion = modoOferta?.tipo === "editar";
@@ -394,8 +394,8 @@ export function DatosProyecto({ me }: { me: Me }) {
       trasladar: "Sí",
       motivoNoIntegrado: "",
       codRiesgoBiblioteca: "",
-      origen: "Oferta",
     });
+    setDescripcionBloqueada(requiereBiblioteca);
     setModoOferta({ tipo: "crear" });
   };
 
@@ -407,12 +407,12 @@ export function DatosProyecto({ me }: { me: Me }) {
     setFormOferta({
       descripcion: riesgo.descripcion ?? "",
       causaRaiz: riesgo.causaRaiz ?? "",
-      fechaDetectado: riesgo.fechaDetectado ?? fechaHoyIso(),
+      fechaDetectado: riesgo.fechaDetectado ?? "",
       trasladar: riesgo.trasladar ? "Sí" : "No",
       motivoNoIntegrado: riesgo.motivoNoIntegrado ?? "",
       codRiesgoBiblioteca: riesgo.codRiesgoBiblioteca ?? "",
-      origen: riesgo.origen ?? "Oferta",
     });
+    setDescripcionBloqueada(requiereBiblioteca);
     setModoOferta({ tipo: "editar", riesgo });
   };
 
@@ -424,10 +424,12 @@ export function DatosProyecto({ me }: { me: Me }) {
     if (!formOferta.descripcion.trim()) {
       errores.push("La descripción del riesgo de oferta es obligatoria.");
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(formOferta.fechaDetectado.trim())) {
-      errores.push("La fecha de detección es obligatoria.");
-    } else if (formOferta.fechaDetectado.trim() > fechaHoyIso()) {
-      errores.push("La fecha de detección no puede ser posterior a la fecha actual.");
+    if (modoOferta?.tipo === "crear") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(formOferta.fechaDetectado.trim())) {
+        errores.push("La fecha de detección es obligatoria.");
+      } else if (formOferta.fechaDetectado.trim() > fechaHoyIso()) {
+        errores.push("La fecha de detección no puede ser posterior a la fecha actual.");
+      }
     }
     if (formOferta.trasladar === "No" && !formOferta.motivoNoIntegrado.trim()) {
       errores.push("Debe indicar el motivo de no integración cuando el riesgo no se traslada.");
@@ -1025,65 +1027,75 @@ export function DatosProyecto({ me }: { me: Me }) {
                   </h3>
                   <form onSubmit={guardarOferta} className="tareas-grupos">
                     <div className="form-grid two">
-                      <div className="campo">
-                        <label htmlFor="ro-filtro-bib">Filtrar biblioteca de riesgos</label>
-                        <input
-                          id="ro-filtro-bib"
-                          type="search"
-                          value={filtroBiblioteca}
-                          onChange={(e) => setFiltroBiblioteca(e.target.value)}
-                          placeholder="Buscar por código, familia o descripción…"
-                        />
-                      </div>
+                      {requiereBiblioteca && (
+                        <>
+                          <div className="campo">
+                            <label htmlFor="ro-filtro-bib">Filtrar biblioteca de riesgos</label>
+                            <input
+                              id="ro-filtro-bib"
+                              type="search"
+                              value={filtroBiblioteca}
+                              onChange={(e) => setFiltroBiblioteca(e.target.value)}
+                              placeholder="Buscar por código, familia o descripción…"
+                            />
+                          </div>
 
-                      <div className="campo">
-                        <label htmlFor="ro-biblioteca">
-                          Riesgo de biblioteca{requiereBiblioteca ? " (obligatorio)" : ""}
-                        </label>
-                        <select
-                          id="ro-biblioteca"
-                          required={requiereBiblioteca}
-                          value={formOferta.codRiesgoBiblioteca}
-                          onChange={(e) => {
-                            const codigo = e.target.value;
-                            const elegido = bibliotecaElegible.find((b) => b.codigo === codigo);
-                            setFormOferta((prev) => ({
-                              ...prev,
-                              codRiesgoBiblioteca: codigo,
-                              descripcion:
-                                prev.descripcion.trim() || !elegido
-                                  ? prev.descripcion
-                                  : elegido.descripcion,
-                            }));
-                          }}
-                        >
-                          <option value="">Seleccione un riesgo tipo…</option>
-                          {formOferta.codRiesgoBiblioteca &&
-                            !bibliotecaElegible.some(
-                              (b) => b.codigo === formOferta.codRiesgoBiblioteca,
-                            ) && (
-                              <option value={formOferta.codRiesgoBiblioteca}>
-                                {formOferta.codRiesgoBiblioteca}
-                              </option>
-                            )}
-                          {bibliotecaElegible.map((item) => (
-                            <option key={item.idRiesgoTipo} value={item.codigo}>
-                              {item.codigo} — {item.descripcion}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                          <div className="campo">
+                            <label htmlFor="ro-biblioteca">
+                              Riesgo de biblioteca (obligatorio)
+                            </label>
+                            <select
+                              id="ro-biblioteca"
+                              required
+                              value={formOferta.codRiesgoBiblioteca}
+                              onChange={(e) => {
+                                const codigo = e.target.value;
+                                const elegido = bibliotecaElegible.find((b) => b.codigo === codigo);
+                                setDescripcionBloqueada(!elegido);
+                                setFormOferta((prev) => ({
+                                  ...prev,
+                                  codRiesgoBiblioteca: codigo,
+                                  descripcion: elegido?.descripcion ?? prev.descripcion,
+                                }));
+                              }}
+                            >
+                              <option value="">Seleccione un riesgo tipo…</option>
+                              {formOferta.codRiesgoBiblioteca &&
+                                !bibliotecaElegible.some(
+                                  (b) => b.codigo === formOferta.codRiesgoBiblioteca,
+                                ) && (
+                                  <option value={formOferta.codRiesgoBiblioteca}>
+                                    {formOferta.codRiesgoBiblioteca}
+                                  </option>
+                                )}
+                              {bibliotecaElegible.map((item) => (
+                                <option key={item.idRiesgoTipo} value={item.codigo}>
+                                  {item.codigo} — {item.descripcion}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </>
+                      )}
 
                       <div className="campo full">
                         <label htmlFor="ro-descripcion">Descripción</label>
                         <textarea
                           id="ro-descripcion"
                           required
+                          disabled={descripcionBloqueada}
+                          aria-describedby={requiereBiblioteca ? "ro-descripcion-ayuda" : undefined}
                           value={formOferta.descripcion}
                           onChange={(e) =>
                             setFormOferta({ ...formOferta, descripcion: e.target.value })
                           }
                         />
+                        {requiereBiblioteca && (
+                          <span id="ro-descripcion-ayuda" className="campo-ayuda">
+                            Se rellena al elegir un riesgo de la biblioteca; después puede
+                            ajustarla.
+                          </span>
+                        )}
                       </div>
 
                       <div className="campo full">
@@ -1094,6 +1106,7 @@ export function DatosProyecto({ me }: { me: Me }) {
                           id="ro-causa-raiz"
                           type="text"
                           required={requiereBiblioteca}
+                          disabled={!requiereBiblioteca}
                           value={formOferta.causaRaiz}
                           onChange={(e) =>
                             setFormOferta({ ...formOferta, causaRaiz: e.target.value })
@@ -1108,6 +1121,7 @@ export function DatosProyecto({ me }: { me: Me }) {
                           type="date"
                           required
                           max={fechaHoyIso()}
+                          disabled={modoOferta.tipo === "editar"}
                           value={formOferta.fechaDetectado}
                           onChange={(e) =>
                             setFormOferta({ ...formOferta, fechaDetectado: e.target.value })
@@ -1120,8 +1134,10 @@ export function DatosProyecto({ me }: { me: Me }) {
                         <input
                           id="ro-origen"
                           type="text"
-                          value={formOferta.origen}
-                          onChange={(e) => setFormOferta({ ...formOferta, origen: e.target.value })}
+                          disabled
+                          value={
+                            (modoOferta.tipo === "editar" && modoOferta.riesgo.origen) || "Oferta"
+                          }
                         />
                       </div>
 

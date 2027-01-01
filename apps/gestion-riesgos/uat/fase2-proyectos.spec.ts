@@ -253,7 +253,7 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
         codRiesgo,
         idEdicion: 10,
         edicion: 1,
-        origen: String(datos.origen ?? "Oferta"),
+        origen: "Oferta",
         descripcion: String(datos.descripcion ?? ""),
         causaRaiz: String(datos.causaRaiz ?? ""),
         fechaDetectado: String(datos.fechaDetectado ?? "2026-12-20"),
@@ -284,6 +284,17 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
       const actual = estadoProyecto.riesgosOferta[idx];
       if (!actual) return { estado: 404, cuerpo: { error: "No encontrado" } };
       const trasladar = datos.trasladar === "Sí";
+      expect(Object.keys(datos)).not.toContain("fechaDetectado");
+      expect(Object.keys(datos)).not.toContain("origen");
+      if (
+        datos.descripcion === actual.descripcion &&
+        datos.causaRaiz === actual.causaRaiz &&
+        datos.codRiesgoBiblioteca === actual.codRiesgoBiblioteca &&
+        trasladar === actual.trasladar
+      ) {
+        return { estado: 409, cuerpo: { error: "Ningún cambio que guardar." } };
+      }
+      actual.codRiesgoBiblioteca = String(datos.codRiesgoBiblioteca ?? "");
       actual.descripcion = String(datos.descripcion ?? actual.descripcion ?? "");
       actual.causaRaiz = String(datos.causaRaiz ?? actual.causaRaiz ?? "");
       actual.trasladar = trasladar;
@@ -327,7 +338,16 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
 
   // Create offer risk picking from Biblioteca.
   await p.getByRole("button", { name: "Nuevo riesgo de oferta" }).click();
-  await p.getByLabel(/Riesgo de biblioteca/).selectOption("BIB-001");
+  const descripcion = p.getByLabel("Descripción");
+  const selector = p.getByLabel(/Riesgo de biblioteca/);
+  await expect(descripcion).toBeDisabled();
+  await expect(p.getByLabel("Fecha detectado")).toBeEnabled();
+  await expect(p.getByLabel("Origen")).toBeDisabled();
+  await expect(p.getByLabel("Origen")).toHaveValue("Oferta");
+  await selector.selectOption("BIB-002");
+  await selector.selectOption("BIB-001");
+  await expect(descripcion).toBeEnabled();
+  await expect(descripcion).toHaveValue("Retraso en la entrega de componentes de terceros");
   await p.getByLabel(/Causa raíz/).fill("Dependencia de fabricante externo.");
   await p.getByRole("button", { name: "Crear riesgo de oferta" }).click();
   await expect(p.getByText("Riesgo de oferta Re002 creado correctamente.")).toBeVisible();
@@ -335,9 +355,17 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
   // Edit Re002.
   const filaRe002 = p.locator("tr", { hasText: "Re002" });
   await filaRe002.getByRole("button", { name: "Editar" }).click();
-  await p
-    .getByLabel("Descripción")
-    .fill("Retraso en la entrega de componentes de terceros (actualizado)");
+  await expect(descripcion).toBeDisabled();
+  await expect(p.getByLabel("Fecha detectado")).toBeDisabled();
+  await expect(p.getByLabel("Origen")).toBeDisabled();
+  await p.getByRole("button", { name: "Guardar riesgo de oferta" }).click();
+  await expect(p.getByText("Ningún cambio que guardar.")).toBeVisible();
+  await captura(p, "F203", "-sin-cambios");
+  await selector.selectOption("BIB-002");
+  await expect(descripcion).toHaveValue(
+    "Desviación de esfuerzo por cambios de alcance no contemplados",
+  );
+  await descripcion.fill("Desviación de esfuerzo por cambios de alcance (actualizado)");
   await p.getByRole("button", { name: "Guardar riesgo de oferta" }).click();
   await expect(p.getByText("Riesgo de oferta Re002 actualizado correctamente.")).toBeVisible();
 
@@ -348,6 +376,16 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
   await expect(p.getByText("Riesgo de oferta Re001 eliminado correctamente.")).toBeVisible();
   await expect(p.locator("tr", { hasText: "Re001" })).toHaveCount(0);
   await captura(p, "F203", "-riesgos-oferta-crud");
+
+  // A project without library writes the description directly.
+  estadoProyecto.datosGenerales.requiereRiesgoDeBiblioteca = false;
+  await p.reload();
+  await p.getByRole("tab", { name: /Riesgos de oferta/ }).click();
+  await p.getByRole("button", { name: "Nuevo riesgo de oferta" }).click();
+  await expect(descripcion).toBeEnabled();
+  await expect(selector).toHaveCount(0);
+  await expect(p.getByLabel(/Causa raíz/)).toBeDisabled();
+  await captura(p, "F203", "-sin-biblioteca");
 });
 
 test(titulo("F204"), async ({ page: p, abrir }) => {

@@ -1,6 +1,6 @@
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
-import { sql } from "kysely";
+import { type RawBuilder, sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
@@ -59,6 +59,8 @@ const cuerpo = (cambios: Record<string, unknown> = {}) => ({
 });
 const NO_TRASLADAR = { trasladar: "No", motivoNoIntegrado: "Asumido en el contrato" };
 
+const SIN_CAMBIOS = { error: "Ningún cambio que guardar." };
+
 const crear = (cambios?: Record<string, unknown>) =>
   app.inject({ method: "POST", url: RUTA, headers, payload: cuerpo(cambios) });
 const editar = (id: number, cambios?: Record<string, unknown>) =>
@@ -74,6 +76,9 @@ const ofertas = async () =>
       bd.db,
     )
   ).rows;
+
+const modificarOfertas = (cambio: RawBuilder<unknown>) =>
+  sql`UPDATE gestion_riesgos_legacy.tbriesgosaintegrar SET ${cambio}`.execute(bd.db);
 
 const sinBiblioteca = () =>
   sql`UPDATE gestion_riesgos_legacy.tbproyectos SET requiereriesgodebiblioteca = 'No'`.execute(
@@ -160,7 +165,8 @@ describe("riesgos trasladados desde la oferta (BD)", () => {
     await crear({ descripcion: "Riesgo tres" });
     expect((await riesgos()).map((r) => r.priorizacion)).toEqual([1, 2, 2]);
     await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET causaraiz = 'Anterior'`.execute(bd.db);
-    await editar(alta.json().idRiesgoExt, { descripcion: "Riesgo uno", causaRaiz: "Nueva" });
+    const cambio = { descripcion: "Riesgo uno revisado", causaRaiz: "Nueva" };
+    expect((await editar(alta.json().idRiesgoExt, cambio)).statusCode).toBe(200);
     expect((await riesgos())[0]).toMatchObject({ priorizacion: 1, causaraiz: "Anterior" });
   });
 
@@ -200,5 +206,107 @@ describe("riesgos trasladados desde la oferta (BD)", () => {
     );
     expect(respuestas.map((r) => r.statusCode)).toEqual([409, 409, 409]);
     expect([await riesgos(), await ofertas()]).toEqual(antes);
+  });
+
+  it("el origen siempre es «Oferta» y la fecha de detección no cambia al editar", async () => {
+    const { idRiesgoExt } = (await crear({ origen: "Pedido" })).json();
+    const fechadetectado = (await ofertas())[0]?.fechadetectado;
+    expect(await ofertas()).toMatchObject([{ origen: "Oferta" }]);
+
+    const ajenos = { origen: "Suministrador", fechaDetectado: "2026-11-01" };
+    expect((await editar(idRiesgoExt, { ...ajenos, causaRaiz: "Otra" })).statusCode).toBe(200);
+    const esperado = [{ origen: "Oferta", fechadetectado, causaraiz: "Otra" }];
+    expect(await ofertas()).toMatchObject(esperado);
+    expect(await riesgos()).toMatchObject(esperado);
+
+    const antes = [await riesgos(), await ofertas()];
+    const soloAjenos = await editar(idRiesgoExt, { ...ajenos, causaRaiz: "Otra" });
+    expect([soloAjenos.statusCode, soloAjenos.json()]).toEqual([409, SIN_CAMBIOS]);
+    expect([await riesgos(), await ofertas()]).toEqual(antes);
+  });
+
+  it("una fecha de detección futura ya guardada no impide editar; si falta, sí", async () => {
+    const { idRiesgoExt } = (await crear(NO_TRASLADAR)).json();
+    await modificarOfertas(sql`fechadetectado = '2099-01-01'`);
+    const cambio = { ...NO_TRASLADAR, causaRaiz: "Otra" };
+    expect((await editar(idRiesgoExt, cambio)).statusCode).toBe(200);
+
+    await modificarOfertas(sql`fechadetectado = NULL`);
+    const antes = await ofertas();
+    const res = await editar(idRiesgoExt, NO_TRASLADAR);
+    expect([res.statusCode, res.json()]).toEqual([
+      400,
+      { error: "La fecha de detección es obligatoria y debe tener formato AAAA-MM-DD." },
+    ]);
+    expect(await ofertas()).toEqual(antes);
+  });
+
+  it("conserva la primera fecha del motivo, también si se traslada entre medias", async () => {
+    const { idRiesgoExt } = (await crear(NO_TRASLADAR)).json();
+    await modificarOfertas(sql`fechamotivo = '2026-01-02'`);
+    const primera = (await ofertas())[0]?.fechamotivo;
+    const otroMotivo = { ...NO_TRASLADAR, motivoNoIntegrado: "Otro motivo" };
+    for (const cambios of [otroMotivo, {}, NO_TRASLADAR]) {
+      expect((await editar(idRiesgoExt, cambios)).statusCode).toBe(200);
+      expect((await ofertas())[0]?.fechamotivo).toEqual(primera);
+    }
+
+    const trasladado = (await crear({ causaRaiz: "Transporte" })).json().idRiesgoExt;
+    expect((await ofertas())[1]?.fechamotivo).toBeNull();
+    await editar(trasladado, { ...NO_TRASLADAR, causaRaiz: "Transporte" });
+    expect((await ofertas())[1]?.fechamotivo).not.toBeNull();
+  });
+
+  it.each([
+    ["trasladado", {}],
+    ["no trasladado", NO_TRASLADAR],
+  ])("no escribe si se guarda sin cambios un riesgo %s", async (_caso, cambios) => {
+    const { idRiesgoExt } = (await crear(cambios)).json();
+    await modificarOfertas(sql`usuarioregistra = 'anterior'`);
+    const antes = [await riesgos(), await ofertas()];
+    const res = await editar(idRiesgoExt, cambios);
+    expect([res.statusCode, res.json()]).toEqual([409, SIN_CAMBIOS]);
+    expect([await riesgos(), await ofertas()]).toEqual(antes);
+  });
+
+  it("rechaza elegir un riesgo de la biblioteca inactivo y conserva el ya guardado", async () => {
+    const { idRiesgoExt } = (await crear(NO_TRASLADAR)).json();
+    await sql`UPDATE gestion_riesgos_legacy.tbbibliotecariesgos SET activo = 'No'
+      WHERE codigo IN ('BIB-001', 'BIB-003')`.execute(bd.db);
+    const antes = [await riesgos(), await ofertas()];
+    for (const res of [
+      await crear({ causaRaiz: "Transporte", codRiesgoBiblioteca: "BIB-003" }),
+      await editar(idRiesgoExt, { ...NO_TRASLADAR, codRiesgoBiblioteca: "BIB-003" }),
+    ]) {
+      expect([res.statusCode, res.json()]).toEqual([
+        400,
+        { error: "El riesgo de biblioteca seleccionado no está activo." },
+      ]);
+    }
+    expect([await riesgos(), await ofertas()]).toEqual(antes);
+
+    const cambio = { ...NO_TRASLADAR, causaRaiz: "Otra" };
+    expect((await editar(idRiesgoExt, cambio)).statusCode).toBe(200);
+    expect(await ofertas()).toMatchObject([{ causaraiz: "Otra", codriesgobiblioteca: "BIB-001" }]);
+  });
+
+  it("sin biblioteca no guarda el código recibido y conserva el que hubiera", async () => {
+    await sinBiblioteca();
+    const { idRiesgoExt } = (await crear(NO_TRASLADAR)).json();
+    expect(await ofertas()).toMatchObject([{ codriesgobiblioteca: null }]);
+    await modificarOfertas(sql`codriesgobiblioteca = 'BIB-002'`);
+    const cambio = { ...NO_TRASLADAR, descripcion: "Otra", codRiesgoBiblioteca: null };
+    expect((await editar(idRiesgoExt, cambio)).statusCode).toBe(200);
+    expect(await ofertas()).toMatchObject([{ codriesgobiblioteca: "BIB-002" }]);
+  });
+
+  it("editar un riesgo ya trasladado actualiza su riesgo y no crea otro", async () => {
+    const { idRiesgoExt, idRiesgoTrasladado } = (await crear()).json();
+    const res = await editar(idRiesgoExt, { descripcion: "Retraso revisado" });
+    expect(res.json()).toMatchObject({ idRiesgoTrasladado, codigoRiesgoTrasladado: "R001" });
+    expect(await riesgos()).toMatchObject([
+      { idriesgo: idRiesgoTrasladado, codigoriesgo: "R001", descripcion: "Retraso revisado" },
+    ]);
+    expect(await ofertas()).toMatchObject([{ idriesgo: idRiesgoTrasladado }]);
   });
 });

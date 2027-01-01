@@ -20,7 +20,7 @@
     "area": "Riesgos de oferta",
     "audiencia": "usuario",
     "titulo": "Alta con biblioteca, edición y eliminación de riesgos de oferta en edición 1",
-    "criterio": "DADA una gestión en edición 1 activa, CUANDO Calidad crea un riesgo de oferta eligiendo un riesgo tipo de biblioteca, lo edita y elimina otro riesgo de oferta con confirmación, ENTONCES el listado refleja cada operación.",
+    "criterio": "DADA una gestión en edición 1 activa, CUANDO Calidad crea un riesgo de oferta eligiendo un riesgo tipo de biblioteca, lo edita y elimina otro riesgo de oferta con confirmación, ENTONCES el listado refleja cada operación; la descripción está bloqueada hasta elegir el riesgo tipo, la fecha de detección y el origen no se pueden editar, guardar sin cambios avisa y, si el proyecto no requiere biblioteca, no aparece el selector.",
     "ref": "src/web/DatosProyecto.tsx"
   },
   {
