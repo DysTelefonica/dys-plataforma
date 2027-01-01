@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import type { FilaPeticion } from "../../shared/peticiones";
 import { TablaPeticiones } from "./TablaPeticiones";
@@ -16,9 +17,18 @@ const FILA: FilaPeticion = {
   fechaCreacion: "2026-12-19T00:30:00",
 };
 
-const pintar = (cambios: Partial<FilaPeticion> = {}) =>
+const pintar = (cambios: Partial<FilaPeticion> = {}, abierta?: string) =>
   renderToStaticMarkup(
-    createElement(TablaPeticiones, { filas: [{ ...FILA, ...cambios }], ocupada: false }),
+    createElement(
+      MemoryRouter,
+      null,
+      createElement(TablaPeticiones, {
+        filas: [{ ...FILA, ...cambios }],
+        ocupada: false,
+        consulta: "expediente=412&resultado=APROBADA",
+        abierta,
+      }),
+    ),
   );
 /** Name and value of each cell: the name is what a narrow screen shows. */
 const celdas = (html: string) =>
@@ -71,8 +81,15 @@ it.each([
   expect(celdas(pintar({ resultado }))).toContainEqual(["Resultado", texto]);
 });
 
-it("lo guardado sale como texto y la fila todavía no lleva a ningún sitio", () => {
-  const html = pintar({ nemotecnico: "<b>x</b>" });
-  expect(html).toContain("&lt;b&gt;x&lt;/b&gt;");
-  expect(html).not.toMatch(/<(a|button)\b/);
+it("lo guardado sale como texto, nunca como HTML", () => {
+  expect(pintar({ nemotecnico: "<b>x</b>" })).toContain("&lt;b&gt;x&lt;/b&gt;");
+});
+
+it("el expediente enlaza con la ficha, dice de qué petición es, conserva los filtros y marca la abierta", () => {
+  expect(pintar()).toContain('href="/peticiones/1?expediente=412&amp;resultado=APROBADA"');
+  expect(pintar()).toContain('aria-label="EXP-2026-0412, petición 1"');
+  expect(pintar({ codigoExpediente: null })).toContain('aria-label="N/A, petición 1"');
+  expect(pintar()).not.toContain("aria-current");
+  expect(pintar({}, "1")).toContain('aria-current="true"');
+  expect(pintar({}, "11")).not.toContain("aria-current");
 });

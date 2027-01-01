@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { consultaPeticionesSchema } from "../../shared/peticiones";
-import { avisoDeFechas, escribirFiltros, hayFiltros, leerFiltros, rutaPeticiones } from "./filtros";
+import {
+  avisoDeFechas,
+  escribirFiltros,
+  leerFiltros,
+  numeroDeFiltros,
+  rutaPeticiones,
+} from "./filtros";
 
 const leer = (busqueda: string) => leerFiltros(new URLSearchParams(busqueda));
 const escribir = (busqueda: string) => escribirFiltros(leer(busqueda)).toString();
@@ -38,9 +44,10 @@ describe("filtros de las peticiones en la dirección", () => {
     ).toBe("responsableCalidad=900004");
   });
 
-  it("la página no es un filtro", () => {
-    expect(hayFiltros(leer("pagina=2"))).toBe(false);
-    expect(hayFiltros(leer("fechaHasta=2026-12-26"))).toBe(true);
+  it("cuenta los filtros puestos, y la página no es uno", () => {
+    expect(numeroDeFiltros(leer("pagina=2"))).toBe(0);
+    expect(numeroDeFiltros(leer("fechaHasta=2026-12-26&pagina=2"))).toBe(1);
+    expect(numeroDeFiltros(leer(COMPLETA))).toBe(7);
   });
 
   it("un intervalo al revés se conserva, con el aviso del Access", () => {

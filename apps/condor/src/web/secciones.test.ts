@@ -30,4 +30,5 @@ it("con una ficha abierta sigue marcada la lista de la que viene", () => {
     ["/solicitudes", PENDIENTES].filter((ruta) => esActual(ruta, "/solicitudes/1001", busqueda));
   expect(actuales("")).toEqual(["/solicitudes"]);
   expect(actuales("?soloPendientes=true")).toEqual([PENDIENTES]);
+  expect(esActual("/peticiones", "/peticiones/1", "?expediente=412")).toBe(true);
 });

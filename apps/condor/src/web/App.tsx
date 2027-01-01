@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
+import { PaginaExpediente } from "./expedientes/PaginaExpediente";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { PaginaPeticiones } from "./peticiones/PaginaPeticiones";
@@ -40,6 +41,8 @@ export function App() {
                 element={<PaginaSolicitudes me={me} caducada={caducada} />}
               />
               <Route path="/peticiones" element={<PaginaPeticiones caducada={caducada} />} />
+              <Route path="/peticiones/:id" element={<PaginaPeticiones caducada={caducada} />} />
+              <Route path="/expedientes/:id" element={<PaginaExpediente caducada={caducada} />} />
               <Route
                 path="/ayuda"
                 element={

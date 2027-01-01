@@ -83,8 +83,10 @@ test(`${titulo("PE01")} [CON-015/columnas-del-listado]`, async ({
       .nth(i + 1);
     await expect(fila.locator("th, td")).toHaveText(valores as string[]);
   }
-  // The record arrives later: nothing in the list pretends to open it.
-  await expect(resultados(p).getByRole("link")).toHaveCount(0);
+  await expect(resultados(p).getByRole("link", { name: "N/A, petición 900" })).toHaveAttribute(
+    "href",
+    "/condor/peticiones/900",
+  );
   await captura(p, "PE01");
 });
 

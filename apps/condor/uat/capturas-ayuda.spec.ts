@@ -37,3 +37,20 @@ testConBase(titulo("CA04"), async ({ page: p, abrir }) => {
   await expect(p.getByText("3 peticiones", { exact: true })).toBeVisible();
   await p.screenshot({ path: join(EVIDENCIAS, "peticiones.webp"), animations: "disabled" });
 });
+
+testConBase(titulo("CA05"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(CALIDAD);
+  await p.setViewportSize({ width: 1366, height: 900 });
+  await p.goto(`${url}/condor/peticiones/1`);
+  await expect(p.getByRole("link", { name: "Ver expediente" })).toBeVisible();
+  await expect(p.getByText("3 peticiones", { exact: true })).toBeVisible();
+  await p.screenshot({ path: join(EVIDENCIAS, "peticion.webp"), animations: "disabled" });
+});
+
+testConBase(titulo("CA06"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(CALIDAD);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/condor/expedientes/412`);
+  await expect(p.getByRole("region", { name: "Datos del expediente" })).toBeVisible();
+  await p.screenshot({ path: join(EVIDENCIAS, "expediente.webp"), animations: "disabled" });
+});

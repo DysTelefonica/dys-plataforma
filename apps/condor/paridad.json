@@ -121,10 +121,10 @@
         "filtros-solo-con-valores-en-uso": { "legacy": "src/modules/PeticionSubFormHelper.bas:361 @ 26be0a2", "pruebas": ["servidor"] },
         "columnas-del-listado": { "legacy": "src/modules/PeticionSubFormHelper.bas:200 @ 26be0a2", "pruebas": ["navegador"] },
         "mas-recientes-primero": { "legacy": "src/classes/PeticionSubBusqueda.cls:91 @ 26be0a2", "pruebas": ["servidor"] },
-        "ficha-en-consulta": { "legacy": "src/modules/PeticionSubFormHelper.bas:462 @ 26be0a2", "pruebas": ["servidor"] },
+        "ficha-en-consulta": { "legacy": "src/modules/PeticionSubFormHelper.bas:462 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "abrir-documento": { "legacy": "src/forms/frmPeticionSub.cls:504 @ 26be0a2", "pruebas": ["servidor"] },
-        "abrir-solicitud-vinculada": { "legacy": "src/forms/frmPeticionSub.cls:637 @ 26be0a2", "pendiente": 445 },
-        "ver-expediente": { "legacy": "src/forms/frmPeticionSub.cls:396 @ 26be0a2", "pendiente": 445 },
+        "abrir-solicitud-vinculada": { "legacy": "src/forms/frmPeticionSub.cls:637 @ 26be0a2", "pruebas": ["navegador"] },
+        "ver-expediente": { "legacy": "src/forms/frmPeticionSub.cls:396 @ 26be0a2", "pruebas": ["navegador"] },
         "nueva-peticion": { "legacy": "src/forms/frmPeticionesSub.cls:267 @ 26be0a2", "pendiente": 446 }
       }
     },
@@ -148,7 +148,7 @@
         "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pruebas": ["servidor"] },
         "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pruebas": ["servidor"] },
         "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pruebas": ["servidor"] },
-        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor"] }
+        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor", "navegador"] }
       }
     },
     "CON-020": {

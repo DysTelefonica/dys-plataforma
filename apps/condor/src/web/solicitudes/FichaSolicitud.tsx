@@ -9,12 +9,13 @@ import { EnviosRac, Estados, Parte, Rechazos, recuentoRechazos } from "./Histori
 import { Requisitos } from "./Requisitos";
 import { AvisoRechazada, EstadoActual, Resumen } from "./Resumen";
 
-const estadoDe = (error: Error | null) => (error instanceof ErrorApi ? error.estado : undefined);
+export const estadoDe = (error: Error | null) =>
+  error instanceof ErrorApi ? error.estado : undefined;
 
 type PropsFallo = { error: Error; que: string; reintentar: () => unknown };
 
 /** Why one part is missing. An expired session is said only once, above all of them. */
-function Fallo({ error, que, reintentar }: PropsFallo) {
+export function Fallo({ error, que, reintentar }: PropsFallo) {
   const estado = estadoDe(error);
   if (estado === 401) return <p className="sub">Sin datos.</p>;
   const noExiste = estado === 400 || estado === 404;

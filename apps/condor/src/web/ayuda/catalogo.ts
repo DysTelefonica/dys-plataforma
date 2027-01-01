@@ -92,8 +92,9 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Para ver una solicitud, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
     ],
     revisado: {
+      "src/web/PanelFiltros.tsx": "577221f1c6ac",
       "src/web/solicitudes/PaginaSolicitudes.tsx": "e8d6f8297c2f",
-      "src/web/solicitudes/FiltrosSolicitudes.tsx": "2d7a4e17777e",
+      "src/web/solicitudes/FiltrosSolicitudes.tsx": "8806da1d8626",
       "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
     },
   },
@@ -151,7 +152,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC, ni los datos específicos de las concesiones y desviaciones.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "821e2871c4c4",
+      "src/web/solicitudes/FichaSolicitud.tsx": "55f9eead3fdf",
       "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
       "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
       "src/web/solicitudes/Datos.tsx": "dba9bce26dd4",
@@ -198,12 +199,98 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Sub-suministrador» y «Expediente» solo ofrecen los que tienen alguna petición.",
       "Si la fecha desde es posterior a la fecha hasta, un aviso lo dice junto a las fechas y la lista no sale hasta que las corrija.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
-      "La lista es solo de consulta. Todavía no se puede abrir la ficha de una petición, ni su documento o su solicitud desde aquí, ni registrar una petición nueva.",
+      "Para ver una petición, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
+      "La lista es solo de consulta. Todavía no se puede registrar una petición nueva.",
     ],
     revisado: {
-      "src/web/peticiones/PaginaPeticiones.tsx": "d90e2fe232fc",
-      "src/web/peticiones/FiltrosPeticiones.tsx": "d4a37658a2f6",
-      "src/web/peticiones/TablaPeticiones.tsx": "d1fa0002ae10",
+      "src/web/PanelFiltros.tsx": "577221f1c6ac",
+      "src/web/peticiones/PaginaPeticiones.tsx": "84d08fe1c849",
+      "src/web/peticiones/FiltrosPeticiones.tsx": "369cbcbfca21",
+      "src/web/peticiones/TablaPeticiones.tsx": "0226a32a42a5",
+    },
+  },
+  {
+    id: "consultar-peticion",
+    titulo: "Consultar una petición de sub-suministrador",
+    resumen: "Cómo abrir la ficha de una petición, su solicitud y su expediente.",
+    categoria: "como-hacer",
+    rutas: ["/peticiones/:id"],
+    palabrasClave: [
+      "peticiones",
+      "ficha",
+      "sub-suministrador",
+      "cadena de contratacion",
+      "documento original",
+      "solicitud vinculada",
+      "expediente",
+      "pendiente",
+      "enlace",
+    ],
+    capturas: [
+      captura(
+        "peticion.webp",
+        "Ficha de una petición de sub-suministrador junto a la lista, con sus datos y el botón «Ver expediente»",
+        "La ficha de una petición, a la derecha de la lista.",
+      ),
+    ],
+    pasos: [
+      "En la lista de peticiones, pulse la fila que quiera ver. Con el teclado, sitúese en su expediente y pulse Intro.",
+      "Pulse el número de «ID Solicitud» para abrir la solicitud vinculada. Para volver a la petición, vuelva atrás.",
+      "Pulse «Ver expediente» para consultar los datos de su expediente.",
+      "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
+      "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
+    ],
+    contenido: [
+      "En una pantalla ancha, la ficha sale a la derecha de la lista. En una más estrecha, ocupa toda la página. Con cualquier perfil puede abrir todas las peticiones.",
+      "«Cadena de contratación» enseña las empresas en orden, separadas por flechas, desde la primera hasta la del grupo. Si hay varias cadenas, salen en una lista numerada. «N/A» indica que falta el dato.",
+      "«ID Solicitud» es el número interno de la solicitud de Condor vinculada. «Pendiente» indica que todavía no tiene ninguna.",
+      "Si la petición no se abre porque falta su expediente, un aviso lo dice, aunque salga en la lista.",
+      "La ficha es solo de consulta. De «Documento original» enseña el nombre, pero todavía no se puede descargar. Tampoco se puede cambiar la petición, vincularla a una solicitud ni eliminarla.",
+    ],
+    revisado: {
+      "src/web/peticiones/FichaPeticion.tsx": "e188c16a9ef4",
+      "src/web/peticiones/DatosPeticion.tsx": "7b5879e83342",
+      "src/web/Campos.tsx": "9c41e31b0422",
+    },
+  },
+  {
+    id: "consultar-expediente",
+    titulo: "Consultar un expediente",
+    resumen: "Cómo ver los datos del expediente de una petición.",
+    categoria: "como-hacer",
+    rutas: ["/expedientes/:id"],
+    palabrasClave: [
+      "expediente",
+      "ficha",
+      "contratistas",
+      "subcontratistas",
+      "rac",
+      "responsable",
+      "contrato",
+      "garantia",
+      "fechas",
+    ],
+    capturas: [
+      captura(
+        "expediente.webp",
+        "Ficha de un expediente de Condor con sus códigos, empresas, personas responsables y fechas",
+        "La ficha de un expediente.",
+      ),
+    ],
+    pasos: [
+      "Abra una petición de sub-suministrador y pulse «Ver expediente».",
+      "Pulse «Volver a la petición» para seguir donde estaba. Si ha entrado con un enlace, el botón es «Ir a las peticiones».",
+      "Para compartir la ficha, copie la dirección de la página.",
+    ],
+    contenido: [
+      "Enseña el título, los códigos, las empresas, el responsable técnico, el de calidad, el RAC y las fechas del contrato y de la garantía. «N/A» indica que falta el dato.",
+      "Con los perfiles Administrador y Calidad puede abrir los expedientes con PECAL y los que tienen alguna petición. Con Técnico, solo los que tienen alguna petición. Si no puede abrirlo, el aviso es el mismo que si no existiera.",
+      "La ficha es solo de consulta. Todavía no se pueden buscar expedientes ni abrir esta ficha desde una solicitud.",
+    ],
+    revisado: {
+      "src/web/expedientes/PaginaExpediente.tsx": "966a2c451fa4",
+      "src/web/expedientes/DatosExpediente.tsx": "11d30f603ba4",
+      "src/web/Campos.tsx": "9c41e31b0422",
     },
   },
   {
@@ -228,7 +315,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "495da12a3806",
+      "src/web/App.tsx": "ffaa18f837b2",
     },
   },
   {
@@ -261,6 +348,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Ficha de la petición y de su expediente",
+    resumen:
+      "Ya puede abrir una petición desde la lista y, desde ella, su solicitud vinculada y su expediente.",
+  },
   {
     fecha: "2027-01",
     titulo: "Datos específicos de la solicitud",
@@ -318,6 +411,8 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/solicitudes", "Solicitudes"],
   ["/solicitudes/:id", "Ficha de la solicitud"],
   ["/peticiones", "Peticiones de sub-suministradores"],
+  ["/peticiones/:id", "Ficha de la petición"],
+  ["/expedientes/:id", "Ficha del expediente"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

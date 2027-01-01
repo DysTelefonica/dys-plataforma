@@ -11,28 +11,30 @@ export const consultaExpedientesSchema = z.strictObject({
 export type ConsultaExpedientes = z.infer<typeof consultaExpedientesSchema>;
 
 /** Values as stored, or null. Dates have no time zone. */
-export type FilaExpediente = {
-  id: number;
-  codigo: string | null;
-  nemotecnico: string | null;
-  fechaInicio: string | null;
-  fechaFin: string | null;
+const filaExpedienteSchema = z.object({
+  id: z.number(),
+  codigo: z.string().nullable(),
+  nemotecnico: z.string().nullable(),
+  fechaInicio: z.string().nullable(),
+  fechaFin: z.string().nullable(),
   /** Project manager; with several, the one with the lowest user id. */
-  responsableTecnico: string | null;
+  responsableTecnico: z.string().nullable(),
   /** With several, the one with the lowest id. */
-  rac: string | null;
-};
+  rac: z.string().nullable(),
+});
+export type FilaExpediente = z.infer<typeof filaExpedienteSchema>;
 
 /** `GET /api/expedientes/:id`: what the record of the Access shows. Values as stored, or null. */
-export type FichaExpediente = FilaExpediente & {
-  titulo: string | null;
-  codigoLargo: string | null;
-  codigoActividad: string | null;
-  contratistas: string[];
-  subcontratistas: string[];
-  responsableCalidad: string | null;
-  fechaFinGarantia: string | null;
-};
+export const fichaExpedienteSchema = filaExpedienteSchema.extend({
+  titulo: z.string().nullable(),
+  codigoLargo: z.string().nullable(),
+  codigoActividad: z.string().nullable(),
+  contratistas: z.array(z.string()),
+  subcontratistas: z.array(z.string()),
+  responsableCalidad: z.string().nullable(),
+  fechaFinGarantia: z.string().nullable(),
+});
+export type FichaExpediente = z.infer<typeof fichaExpedienteSchema>;
 
 /** One page of rows; `total` counts every page. */
 export type RespuestaExpedientes = { filas: FilaExpediente[]; total: number };
