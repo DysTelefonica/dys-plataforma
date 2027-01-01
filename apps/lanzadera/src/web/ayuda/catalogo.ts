@@ -362,7 +362,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "0df5f7af91cd",
-      "src/web/PersonasSinCuenta.tsx": "b3aaa0e04133",
+      "src/web/PersonasSinCuenta.tsx": "5db6da1a3bf5",
       "src/web/buscar.ts": "fc1c2f60da47",
     },
   },
@@ -428,7 +428,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "0df5f7af91cd",
-      "src/web/PersonasSinCuenta.tsx": "b3aaa0e04133",
+      "src/web/PersonasSinCuenta.tsx": "5db6da1a3bf5",
       "src/web/ReactivarConBaja.tsx": "c07ff1b0668d",
       "src/web/editar.ts": "2a4d7f5eda1e",
       "src/web/ficha.ts": "3f688420aefc",
