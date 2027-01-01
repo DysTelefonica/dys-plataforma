@@ -9,6 +9,7 @@ import {
   validarDatos,
 } from "../shared/personas";
 import {
+  avisosDeBaja,
   confirmaciones,
   cuerpoDeAlta,
   datosDe,
@@ -119,6 +120,19 @@ describe("confirmaciones", () => {
     expect(
       confirmaciones("Persona", guardados, { ...f, nombre: "Otra", administrador: true }),
     ).toHaveLength(2);
+  });
+});
+
+describe("avisosDeBaja", () => {
+  const CONSECUENCIAS =
+    "Al reactivarla, la fecha de baja se quita: volverá a recibir los correos automáticos y a salir en las listas de responsables de las demás aplicaciones.";
+
+  it("avisa de los correos y de las listas de responsables; si además está bloqueada, dice desde cuándo", () => {
+    expect(avisosDeBaja({ fechaBaja: "2029-03-15", fechaBloqueo: null })).toEqual([CONSECUENCIAS]);
+    expect(avisosDeBaja({ fechaBaja: "2029-03-15", fechaBloqueo: "2029-05-03" })).toEqual([
+      "También está bloqueada desde el 03/05/2029: el bloqueo se quita a la vez.",
+      CONSECUENCIAS,
+    ]);
   });
 });
 
