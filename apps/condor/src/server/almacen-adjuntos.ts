@@ -1,4 +1,3 @@
-import { once } from "node:events";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import type { FastifyReply } from "fastify";
 
@@ -20,12 +19,7 @@ const RESERVADO = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9]) *(?:\..*)?$/i;
 /** The port refuses any other name that is not a plain file name, and does not follow links. */
 async function leer(almacen: AlmacenAdjuntos, fichero: string) {
   if (RESERVADO.test(fichero)) throw new ErrorAlmacenAnexos("clave-invalida", "Reserved name.");
-  const leido = await almacen.leer(fichero);
-  // A locked file opens but fails at its first read: wait for it, while the answer can still be an error.
-  await once(leido.flujo, "readable").catch((cause) => {
-    throw new ErrorAlmacenAnexos("error-lectura", "First read failed.", { cause });
-  });
-  return leido;
+  return almacen.leer(fichero);
 }
 
 /** RFC 5987: everything outside `attr-char` is encoded, so no name can break the header. */

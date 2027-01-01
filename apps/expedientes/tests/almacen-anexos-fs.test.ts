@@ -113,6 +113,21 @@ describe("adaptador de carpeta", () => {
       },
     );
 
+    it("si se abre pero falla la primera lectura (bloqueado por otro), lo dice y cierra el fichero", async () => {
+      const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+      const a = adaptadorAnexosFs(raiz);
+      await a.guardar(CLAVE, Readable.from(["bueno"]));
+      // Abierto solo para escribir: se abre y se mira bien, pero leerlo falla.
+      const fichero = await real.open(join(raiz, CLAVE), "a");
+      vi.mocked(open).mockResolvedValueOnce(fichero);
+      await expect(a.leer(CLAVE)).rejects.toMatchObject({
+        causa: "error-lectura",
+        cause: expect.any(Error),
+      });
+      expect(fichero.fd).toBe(-1);
+      expect((await leerTodo((await a.leer(CLAVE)).flujo)).toString()).toBe("bueno");
+    });
+
     it("si falla justo antes de poner el nombre final, no escribe ni deja el temporal", async () => {
       const reparar = await fallar("EIO", 2);
       await expect(

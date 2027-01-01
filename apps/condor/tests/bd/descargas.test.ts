@@ -156,19 +156,6 @@ it("[CON-015/abrir-documento] cualquier perfil descarga el de esa petición, y c
   await esperarError("peticiones/1/documento", 404, sinExpediente);
 });
 
-it("si falla la primera lectura responde como si no se pudiera leer, sin cabecera de descarga", async () => {
-  const flujo = new Readable({
-    read() {
-      this.destroy(Object.assign(new Error("EBUSY, read 'centinela'"), { code: "EBUSY" }));
-    },
-  });
-  const otra = await otraApp({ leer: async () => ({ flujo, bytes: 10 }) });
-  await esperarError(await insertar("centinela.pdf"), 502, NO_LEIDO, otra);
-  expect(flujo.destroyed).toBe(true);
-  expect(lineas.join("")).toContain("EBUSY");
-  expect(lineas.join("")).not.toContain("centinela");
-});
-
 it("un fichero vacío también se descarga", async () => {
   await guardar("vacio.pdf", "");
   const res = await pedir(await insertar("vacio.pdf"));
