@@ -22,6 +22,7 @@ import {
 } from "./ficha-comun.js";
 import { esDeCalidad } from "./identidad.js";
 import { CON_FUENTE, DETECTADO_POR, dia, TEXTO_EXPEDIENTE } from "./nc-proyecto.js";
+import { leerRiesgosAsociados } from "./riesgos-proyecto.js";
 
 /*
  * La ficha de una NC de proyecto, de solo lectura. Lo que el Access recalcula y guarda al abrirla, aquí se calcula al
@@ -143,17 +144,6 @@ async function leerCabecera(
   return rows[0];
 }
 
-/** De la tabla de Riesgos, no de la columna `codigoriesgo` (constructor.bas:5816). */
-async function leerRiesgos(db: Kysely<Database>, id: number) {
-  const { rows } = await sql<FichaNc["general"]["riesgos"][number]>`
-    SELECT r.codigoriesgo AS codigo, ${texto(sql`r.descripcion`)} AS descripcion
-    FROM gestion_riesgos_legacy.tbriesgos r
-    WHERE r.codigoriesgo <> '' AND r.idriesgo IN (
-      SELECT l.idriesgo FROM gestion_riesgos_legacy.tbriesgosnc l WHERE l.idnc = ${id})
-    ORDER BY r.codigoriesgo, r.idriesgo`.execute(db);
-  return rows;
-}
-
 /** `enCorreo`: el correo de una vinculada lleva sus propias acciones y su cierre previsto (HTML.bas:157 y 606). */
 export async function leerFicha(
   db: Kysely<Database>,
@@ -173,7 +163,7 @@ export async function leerFicha(
     leerAcciones(db, PROYECTO, enCorreo ? id : fuente, hoy),
     leerDocumentos(db, PROYECTO, fuente),
     leerReplanificaciones(db, PROYECTO, fuente),
-    leerRiesgos(db, id),
+    leerRiesgosAsociados(db, id, tecnico),
   ]);
   return {
     id,

@@ -320,6 +320,12 @@ export const CASOS: readonly CasoUat[] = [
       "En modo ver oculta los botones de escritura en ficha y /relaciones y rechaza POST/DELETE con 403; en modo actuar exige confirmación explícita y envía X-Confirmar-Actuar: 1.",
   },
   {
+    id: "FA07",
+    titulo: "Subir varios adjuntos a la vez y volver a enviar solo el que falla",
+    criterio:
+      "Admite varios archivos en varias veces y arrastrándolos, indica en su fila el que está vacío, repetido o supera 50 MB sin parar los demás; mientras suben no se sale de la página, y si el servidor rechaza uno sigue con el resto y al volver a subir no repite los ya subidos.",
+  },
+  {
     id: "FA08",
     titulo: "Subida con el servidor ocupado por otras tres",
     criterio:

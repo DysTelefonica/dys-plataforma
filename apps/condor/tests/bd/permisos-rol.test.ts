@@ -81,8 +81,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   expect(historial.json().enviosRac).toHaveLength(2);
   const cambios = await app.inject({ url: "/api/solicitudes/1004/cambios-rechazo", headers });
   expect(cambios.statusCode, cambios.body).toBe(200);
+  const adjuntos = await app.inject({ url: "/api/solicitudes/1001/adjuntos", headers });
+  expect(adjuntos.statusCode, adjuntos.body).toBe(200);
+  expect(adjuntos.json().adjuntos).toHaveLength(2);
   const anotado = await sql`SELECT actor_id, sujeto_id FROM condor.auditoria`.execute(bd.db);
-  expect(anotado.rows).toEqual(Array(3).fill({ actor_id: 900001, sujeto_id: 900003 }));
+  expect(anotado.rows).toEqual(Array(4).fill({ actor_id: 900001, sujeto_id: 900003 }));
   for (const orden of [
     "SELECT ruta FROM condor.auditoria",
     "UPDATE condor.auditoria SET ruta = 'x'",
@@ -97,6 +100,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT esusuarioadministrador FROM lanzadera_legacy.tbusuariosaplicacionespermisos",
     "SELECT importecontratacion FROM expedientes_legacy.tbexpedientes",
     "SELECT usuariocreacion FROM condor_legacy.tbpeticionessub",
+    "SELECT usuariosubida FROM condor_legacy.tbadjuntos",
   ]) {
     await expect(sql.raw(orden).execute(db), orden).rejects.toMatchObject({ code: "42501" });
   }
@@ -113,9 +117,11 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     GROUP BY c.oid, p`.execute(db);
   expect(Object.fromEntries(rows.map((r) => [`${r.permiso} ${r.tabla}`, r.columnas]))).toEqual({
     "INSERT condor.auditoria": "actor_id correlacion metodo modo momento ruta sujeto_id",
+    "SELECT condor_legacy.tbadjuntos":
+      "descripcion etapawf fechasubida idadjunto idsolicitud nombrearchivo tipoaccion",
     "SELECT condor_legacy.tbcancelaciones":
       "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
-    "SELECT condor_legacy.tbestados": "esestadofinal idestado nombreestado orden",
+    "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":

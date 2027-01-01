@@ -78,5 +78,13 @@
     "titulo": "Lo que falta y el orden",
     "criterio": "DADA una ficha, CUANDO la abre quien no es técnico, ENTONCES las pestañas a las que les falta algo dicen «Por completar»; y las acciones y las tareas se ordenan por número, por fecha de inicio o por fecha de fin prevista.",
     "ref": "src/web/FichaPartes.tsx, src/server/ficha-comun.ts"
+  },
+  {
+    "id": "FI11",
+    "area": "Riesgos",
+    "audiencia": "usuario",
+    "titulo": "Los riesgos del expediente",
+    "criterio": "DADA una no conformidad con riesgos asociados, CUANDO la abre Calidad, ENTONCES avisa de los retirados y de los que no son de la última edición, y «Ver los riesgos del expediente» enseña todos, con los asociados marcados, o dice por qué no hay; CUANDO la abre un técnico, ENTONCES ve la lista sin avisos y sin ese botón.",
+    "ref": "docs#268, C1; src/server/riesgos-proyecto.ts, src/web/RiesgosExpediente.tsx"
   }
 ]

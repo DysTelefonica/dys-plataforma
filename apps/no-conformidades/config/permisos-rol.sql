@@ -13,6 +13,8 @@ GRANT SELECT, INSERT ON noconformidades_legacy.tbauxpuntonorma TO <rol>;
 GRANT SELECT, INSERT ON noconformidades_legacy.tblog, noconformidades_legacy.tblogauditoria TO <rol>;
 GRANT SELECT ON expedientes_legacy.tbexpedientes, expedientes_legacy.tbexpedientesjuridicas, expedientes_legacy.tbexpedientesresponsables, expedientes_legacy.tbjuridicas TO <rol>;
 GRANT SELECT ON gestion_riesgos_legacy.tbriesgos, gestion_riesgos_legacy.tbriesgosnc TO <rol>;
+GRANT SELECT (idproyecto, idexpediente) ON gestion_riesgos_legacy.tbproyectos TO <rol>;
+GRANT SELECT (idedicion, idproyecto) ON gestion_riesgos_legacy.tbproyectosediciones TO <rol>;
 GRANT SELECT (id, nombre, correousuario, usuariored) ON lanzadera_legacy.tbusuariosaplicaciones TO <rol>;
 GRANT SELECT (correousuario, idaplicacion, esusuariocalidad) ON lanzadera_legacy.tbusuariosaplicacionespermisos TO <rol>;
 GRANT INSERT ON correos_legacy.tbcorreosenviados TO <rol>;

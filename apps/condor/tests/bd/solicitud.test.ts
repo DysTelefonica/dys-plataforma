@@ -54,6 +54,8 @@ it("devuelve solo los datos del resumen del Access, sin correos ni usuarios de r
     tipo: "PC",
     tipoNombre: "Propuesta de Cambio",
     estado: "REGISTRO",
+    descripcionEstado: null,
+    avisoEstado: null,
     fechaCreacion: "2026-11-20T09:00:00",
     creadaPor: "Persona Prueba02",
     decisionCalidad: null,
@@ -219,7 +221,7 @@ it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rech
   await rechazar(-1, null, null, conCambio("Sin fecha"));
   for (const pase of [admin, calidad, tecnico])
     expect(await cambios(pase())).toEqual({ ilegible: false, nuevos: ["P-2"] });
-  // If the last one has none, the ones of the previous rejection are not shown.
+  // If the last one has none it is empty, as in the Access; the previous ones are in the history (D-CON-48).
   await rechazar(0, "2026-12-21", null);
   expect((await cambios()).nuevos).toEqual([]);
   expect((await resumen(1003)).verCambiosRechazo).toBe(true);
@@ -241,6 +243,93 @@ it.each([
     expect((await cambios()).nuevos).toEqual(ofrece ? ["P-2"] : []);
   },
 );
+
+const describir = () =>
+  ejecutarSql("UPDATE condor_legacy.tbestados SET descripcion = '<b>Catálogo</b> ' || idestado");
+const descripcion = async (pase = tecnico()) => {
+  const { descripcionEstado, avisoEstado } = await resumen(1003, pase);
+  return { descripcionEstado, avisoEstado };
+};
+const suplantando = (EsUsuarioTecnico: boolean) =>
+  firmarPase(claves, EsUsuarioTecnico ? { EsUsuarioTecnico } : { EsUsuarioCalidad: true }, {
+    sub: "900003",
+    suplantacion: {
+      actor_id_lanzadera: "900001",
+      actor_nombre: "Persona Prueba01",
+      modo: "ver",
+    },
+  });
+
+it("[CON-009/descripcion-segun-perfil-y-cambios] en Desarrollo Técnico con rechazo, el aviso depende de si hay cambios y del perfil de la persona vista", async () => {
+  await describir();
+  await poner(3, "rechazado");
+  const comprobar = async (titulos: string[], textos: string[]) => {
+    const pases = [tecnico(), suplantando(true), calidad(), admin(), suplantando(false)];
+    for (const [i, pase] of pases.entries()) {
+      const n = i < 2 ? 0 : 1;
+      expect(await descripcion(pase), String(i)).toEqual({
+        descripcionEstado: "<b>Catálogo</b> 3",
+        avisoEstado: { titulo: titulos[n], texto: textos[n] },
+      });
+    }
+  };
+  const sinCambios = [
+    "Debe realizar cambios en las pestañas técnicas antes de poder avanzar.",
+    "Esperando cambios del técnico",
+  ];
+  await comprobar(["Esperando correcciones:", "Estado:"], sinCambios);
+  await rechazar(-1, "2026-12-29", null, "{");
+  await comprobar(["Esperando correcciones:", "Estado:"], sinCambios);
+  // A field that went back to its first value still counts as a change.
+  await rechazar(0, "2026-12-30", null, conCambio("P-1"));
+  const detectados = "Cambios detectados:";
+  await comprobar(
+    [detectados, detectados],
+    [
+      "Cambios realizados a falta de avanzar la fase a Modificación.",
+      "El Técnico ha realizado cambios pero aún no ha promocionado el estado a Modificación.",
+    ],
+  );
+});
+
+it("[CON-009/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es fija, sea cual sea el perfil y haya o no cambios", async () => {
+  await describir();
+  await poner(4, "RECHAZADO");
+  const comprobar = async () => {
+    for (const pase of [admin, calidad, tecnico])
+      expect(await descripcion(pase())).toEqual({
+        descripcionEstado: "El técnico ha hecho cambios a la espera de decisión de calidad",
+        avisoEstado: {
+          titulo: "Revisión de Subsanación:",
+          texto: "Esta solicitud ha sido corregida tras un rechazo.",
+        },
+      });
+  };
+  await comprobar();
+  await rechazar(-1, "2026-12-30", null, conCambio("P-2"));
+  await comprobar();
+});
+
+it("[CON-009/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, nula si no la hay, y solo Aprobada y Rechazada llevan aviso", async () => {
+  await poner(2, "PENDIENTE");
+  expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });
+  await describir();
+  // What counts is the review of the solicitud, not the active rejection.
+  await rechazar(-1, "2026-12-30", null, conCambio("P-2"));
+  const avisos = new Map([
+    [8, { titulo: null, texto: "Solicitud cerrada." }],
+    [9, { titulo: null, texto: "CONDOR RECHAZADO." }],
+  ]);
+  for (const estado of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    await poner(estado, estado === 3 || estado === 4 ? "PENDIENTE" : "RECHAZADO");
+    expect(await descripcion()).toEqual({
+      descripcionEstado: `<b>Catálogo</b> ${estado}`,
+      avisoEstado: avisos.get(estado) ?? null,
+    });
+  }
+  await poner(99, "RECHAZADO");
+  expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });
+});
 
 it("ni los textos del rechazo ni un registro de cambios ilegible llegan al registro de la aplicación", async () => {
   const lineas: string[] = [];
