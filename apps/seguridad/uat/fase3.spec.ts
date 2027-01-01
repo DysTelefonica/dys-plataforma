@@ -968,10 +968,10 @@ testConBase(titulo("FA07"), async ({ page: p, abrir }) => {
     await modal.locator(".zona-soltar").dispatchEvent("drop", { dataTransfer: soltados });
     await expect(filas).toHaveText([
       /^uno\.pdf.*En espera$/,
-      /^vacio\.pdf.*El archivo está vacío\.$/,
+      /^vacio\.pdf.*No se subiráEl archivo está vacío\.$/,
       /^dos\.pdf.*En espera$/,
-      /^DOS\.pdf.*Ya ha elegido otro archivo con el mismo nombre\.$/,
-      /^grande\.pdf.*tamaño máximo permitido de 50 MB\.$/,
+      /^DOS\.pdf.*No se subiráYa ha elegido otro archivo con el mismo nombre\.$/,
+      /^grande\.pdf.*No se subiráEl archivo supera el tamaño máximo permitido de 50 MB\.$/,
       /^tres\.pdf.*En espera$/,
     ]);
     await captura(p, "FA07", "-claro");
