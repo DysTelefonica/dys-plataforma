@@ -61,17 +61,29 @@ export function Inicio({ me }: { me: Me }) {
                   ))}
                 </ul>
               </div>
-              {!economico && (
-                <div className="pane-foot">
+              <div className="pane-foot">
+                {economico ? (
+                  <Link className="link-a" to="/ayuda">
+                    Abrir Centro de Ayuda
+                  </Link>
+                ) : (
                   <a className="link-a" href="/desarrollo/catalogo/apgedys">
                     Consultar catálogo de funciones
                   </a>
-                </div>
-              )}
+                )}
+              </div>
             </section>
           );
         })}
       </div>
+      <section className="area" aria-labelledby="area-orientacion">
+        <h2 id="area-orientacion">Orientación rápida</h2>
+        <p className="note blu">
+          Pulse la interrogación de la cabecera o la tecla <b>«?»</b> para abrir la ayuda de esta
+          pantalla, o entre en <Link to="/ayuda">«Ayuda»</Link> para consultar el Centro de Ayuda
+          completo.
+        </p>
+      </section>
     </>
   );
 }

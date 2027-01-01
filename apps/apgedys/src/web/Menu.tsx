@@ -92,6 +92,12 @@ export function Menu({ me }: { me: Me }) {
             </a>
           </li>
         )}
+        <li>
+          <NavLink to="/ayuda" title="Ayuda">
+            <Icon nombre="help" />
+            <span className="nm">Ayuda</span>
+          </NavLink>
+        </li>
       </SeccionLateral>
     </Lateral>
   );

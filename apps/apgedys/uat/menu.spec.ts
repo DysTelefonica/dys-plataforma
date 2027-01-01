@@ -62,8 +62,65 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     await expect(
       grupoPlataforma(p).getByRole("link", { name: "Mejoras y propuestas" }),
     ).toBeVisible();
+    await expect(
+      grupoPlataforma(p).getByRole("link", { name: "Ayuda", exact: true }),
+    ).toBeVisible();
+
     await captura(p, "MU01", perfil.sufijo);
   }
+});
+
+test(titulo("MU02"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({});
+  await p.goto(`${puerta.url}/apgedys/`);
+  const boton = p.locator("header.top").getByRole("button", { name: "Ayuda de esta pantalla" });
+  const panel = p.locator("#panel-ayuda-contextual");
+  const casilla = panel.getByRole("checkbox", { name: "Activar atajo de teclado «?»" });
+
+  await boton.click();
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText("Primeros pasos en APGEDYS");
+  await captura(p, "MU02", "-abierto");
+  await p.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+
+  await p.keyboard.press("?");
+  await expect(panel).toBeVisible();
+  await expect(casilla).toBeChecked();
+
+  await casilla.uncheck();
+  await p.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+
+  await p.reload();
+  await expect(menu(p)).toBeVisible();
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+
+  await boton.click();
+  await expect(panel).toBeVisible();
+  await casilla.check();
+  await expect(casilla).toBeFocused();
+  await p.keyboard.press("?");
+  await expect(panel).toHaveCount(0);
+});
+
+test(titulo("MU03"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({});
+  await p.goto(`${puerta.url}/apgedys/`);
+  await grupoPlataforma(p).getByRole("link", { name: "Ayuda", exact: true }).click();
+  await expect(p.getByRole("heading", { name: "Ayuda de APGEDYS", level: 1 })).toBeVisible();
+  expect(p.url()).toBe(`${puerta.url}/apgedys/ayuda`);
+
+  const buscador = p.getByRole("searchbox");
+  await buscador.fill("perfiles");
+  await expect(p.getByText("Perfiles y acceso en APGEDYS")).toBeVisible();
+  await expect(
+    p.getByRole("link", { name: "Abrir el tablero de mejoras y propuestas" }),
+  ).toHaveAttribute("href", "/desarrollo/tareas/apgedys");
+  await captura(p, "MU03");
 });
 
 test(titulo("MU04"), async ({ page: p, abrir }) => {
