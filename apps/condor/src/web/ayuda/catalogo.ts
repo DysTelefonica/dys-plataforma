@@ -23,6 +23,58 @@ const captura = (archivo: string, alt: string, pie: string): CapturaAyuda => ({
 
 export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
   {
+    id: "guia-general",
+    titulo: "Qué es Condor y cómo avanza una solicitud",
+    resumen:
+      "Guía general: para qué sirve, los tipos de solicitud, sus estados y quién actúa en cada uno.",
+    categoria: "explicacion",
+    rutas: ["/"],
+    palabrasClave: [
+      "manual",
+      "guia",
+      "tipos",
+      "estados",
+      "flujo",
+      "pre-registro",
+      "registro",
+      "desarrollo tecnico",
+      "modificacion",
+      "validacion",
+      "revision",
+      "formalizacion",
+      "aprobada",
+      "rechazado",
+      "devolver",
+      "reiniciar",
+      "subcontratista",
+      "peticiones",
+    ],
+    contenido: [
+      "Condor reúne las propuestas de cambio, las concesiones y las desviaciones de los expedientes. Cada una es una solicitud, con sus datos, sus documentos y su historial, desde que se crea hasta que se aprueba o se rechaza.",
+      "Por ahora, aquí solo se consulta: todavía no se puede crear ni cambiar una solicitud, hacerla avanzar ni registrar una petición. Esta guía explica qué significa cada estado y quién actúa en él.",
+      "Hay cuatro tipos de solicitud: «Propuesta de Cambio», «Concesión/Desviación», «Propuesta de Cambio de subcontratista» y «Concesión/Desviación de subcontratista». Los dos de subcontratista son para los expedientes en los que Telefónica no es el contratista principal.",
+      "Una solicitud pasa por ocho estados, en este orden. Donde dice Calidad, también puede actuar un Administrador.",
+      "1. «PRE-REGISTRO». Calidad crea la solicitud para un expediente y rellena los datos generales. Al guardarlos, pasa al estado siguiente.",
+      "2. «REGISTRO». Calidad revisa el alcance y asigna la tarea al Técnico.",
+      "3. «DESARROLLO TÉCNICO». El Técnico completa «Detalle y descripción» y «Motivos», y envía la solicitud a Calidad. Si esa parte ya está completa, también puede hacerla avanzar Calidad.",
+      "4. «MODIFICACIÓN». Calidad revisa la parte técnica y completa «Aprobación del suministrador» y «RAC». Después la acepta o la devuelve al Técnico.",
+      "5. «VALIDACIÓN». Calidad genera el borrador en Word y anota la fecha en que se envía al RAC.",
+      "6. «REVISIÓN». Se espera la respuesta del RAC, y Calidad la registra. Si lo aprueba sin comentarios, la solicitud avanza. Si tiene comentarios, vuelve a «VALIDACIÓN» para preparar otra versión.",
+      "7. «FORMALIZACIÓN». Calidad genera el PDF para la firma y adjunta el documento firmado. Con él, la solicitud se aprueba.",
+      "8. «APROBADA». La solicitud queda cerrada.",
+      "Devolver no es rechazar. En «MODIFICACIÓN», Calidad puede devolver la solicitud a «DESARROLLO TÉCNICO» con un motivo. El Técnico tiene que cambiar la parte técnica antes de enviarla otra vez.",
+      "Calidad también puede reiniciar un estado, desde «DESARROLLO TÉCNICO» hasta «FORMALIZACIÓN»: la solicitud vuelve al anterior y se borran datos o documentos del que se reinicia.",
+      "«Rechazado» es para la solicitud que no sigue adelante. Calidad puede rechazarla desde cualquiera de los ocho estados, también desde «APROBADA», con un motivo y una fecha. Desde entonces solo se puede consultar. Si Calidad deshace el rechazo, vuelve al estado en el que estaba y se borran el motivo, la fecha y el dictamen del RAC.",
+      "Las peticiones de sub-suministradores van aparte. Calidad registra cada una con su expediente, su documento original y el resultado de la evaluación interna: «Aprobada» o «Rechazada». El Técnico solo las consulta.",
+      "De una petición aprobada puede salir una solicitud del mismo expediente, que será una «Propuesta de Cambio» o una «Concesión/Desviación». También se puede vincular a una que ya exista. Cada petición tiene como mucho una solicitud, y cada solicitud, una petición. Si la petición se rechaza, hay que avisar al sub-suministrador fuera de Condor.",
+      "Para seguir: «Buscar solicitudes» explica la lista y las tareas pendientes; «Consultar una solicitud», su ficha, sus requisitos y su historial; «Buscar peticiones de sub-suministradores» y «Consultar una petición de sub-suministrador», las peticiones; y «Perfiles y acceso en Condor», qué ve cada perfil.",
+    ],
+    revisado: {
+      "src/web/solicitudes/FichaSolicitud.tsx": "67ceef98d485",
+      "src/web/peticiones/FichaPeticion.tsx": "e188c16a9ef4",
+    },
+  },
+  {
     id: "primeros-pasos-inicio",
     titulo: "Primeros pasos en Condor",
     resumen: "Cómo moverse por el menú lateral, el inicio y las opciones comunes de la cabecera.",
@@ -469,6 +521,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Guía general de Condor",
+    resumen:
+      "La ayuda ya explica para qué sirve Condor, los tipos de solicitud, sus estados y quién actúa en cada uno.",
+  },
   {
     fecha: "2027-01",
     titulo: "«Ver como» y «Actuar como»",

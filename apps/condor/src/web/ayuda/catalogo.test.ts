@@ -1,5 +1,6 @@
 import { articulosContextuales, buscarArticulosAyuda } from "@dys/ui/ayuda";
 import { describe, expect, it } from "vitest";
+import { NOMBRE_TIPO } from "../../shared/solicitudes";
 import {
   ARTICULOS_CONDOR,
   etiquetaPantallaCondor,
@@ -81,6 +82,49 @@ describe("catálogo de ayuda de Condor", () => {
     const tutea =
       /(^|[^\p{L}])(tu|tus|te|puedes|quieres|encuentras|pulsa|elige|combina|utiliza|selecciona|accede)(?![\p{L}])/iu;
     expect(textos.filter((t) => tutea.test(t))).toEqual([]);
+  });
+
+  it.each(["administrador", "calidad", "tecnico"] as const)(
+    "la guía general es la primera de la ayuda y sale en el inicio para %s",
+    (rol) => {
+      expect(buscarArticulosAyuda(ARTICULOS_CONDOR, "", { rol })[0]?.id).toBe("guia-general");
+      expect(articulosContextuales(ARTICULOS_CONDOR, "/", rol).map((a) => a.id)).toEqual([
+        "primeros-pasos-inicio",
+        "guia-general",
+        "perfiles-y-acceso",
+      ]);
+      for (const consulta of ["manual", "formalizacion", "tipos de solicitud"]) {
+        const ids = buscarArticulosAyuda(ARTICULOS_CONDOR, consulta, { rol }).map((a) => a.id);
+        expect(ids, consulta).toContain("guia-general");
+      }
+    },
+  );
+
+  it("la guía general explica los cuatro tipos y los estados en su orden", () => {
+    const parrafos = ARTICULOS_CONDOR.find((a) => a.id === "guia-general")?.contenido ?? [];
+    for (const tipo of Object.values(NOMBRE_TIPO)) {
+      expect(parrafos.join("\n")).toContain(`«${tipo}»`);
+    }
+    const estados = parrafos.flatMap((t) => /^\d\. «([^»]+)»/.exec(t)?.[1] ?? []);
+    expect(estados).toEqual([
+      "PRE-REGISTRO",
+      "REGISTRO",
+      "DESARROLLO TÉCNICO",
+      "MODIFICACIÓN",
+      "VALIDACIÓN",
+      "REVISIÓN",
+      "FORMALIZACIÓN",
+      "APROBADA",
+    ]);
+    expect(parrafos.some((t) => t.startsWith("«Rechazado»"))).toBe(true);
+  });
+
+  it("la guía general remite a artículos que existen y que ven todos los perfiles", () => {
+    const remite = ARTICULOS_CONDOR.find((a) => a.id === "guia-general")?.contenido.at(-1) ?? "";
+    const nombrados = [...remite.matchAll(/«([^»]+)»/g)].map((m) => m[1]);
+    expect(nombrados).toHaveLength(5);
+    const paraTodos = ARTICULOS_CONDOR.filter((a) => !a.roles).map((a) => a.titulo);
+    expect(paraTodos).toEqual(expect.arrayContaining(nombrados));
   });
 
   it("permite localizar artículos por palabras clave", () => {

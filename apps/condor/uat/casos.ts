@@ -797,4 +797,26 @@ export const CASOS: readonly CasoUat[] = [
     criterio:
       "Los dos modos se leen en los dos temas, también con nombres largos y sin desplazamiento horizontal.",
   },
+  {
+    id: "GU01",
+    titulo: "El manual, desde el menú de Administración y de Calidad",
+    criterio:
+      "Con cada perfil, «Ayuda» del menú enseña abierta, con una sola pulsación, la guía general: los cuatro tipos, los ocho estados en su orden y el rechazo.",
+  },
+  {
+    id: "GU02",
+    titulo: "El manual, desde el menú del Técnico",
+    criterio: "«Ayuda» del menú enseña la misma guía, abierta, con una sola pulsación.",
+  },
+  {
+    id: "GU03",
+    titulo: "El manual desde el inicio, solo con teclado",
+    criterio:
+      "Con los tres perfiles, el enlace «Ayuda» del texto de inicio la abre con Intro. Se encuentra buscando sin tildes, y se cierra y se abre con el teclado. El panel «?» del inicio también la ofrece.",
+  },
+  {
+    id: "GU04",
+    titulo: "El manual en los dos temas, a 1366 y a 390",
+    criterio: "Se lee entero en los dos temas, sin desplazamiento horizontal.",
+  },
 ];

@@ -107,7 +107,7 @@ test(titulo("MU03"), async ({ page: p, abrir }) => {
 
   const buscador = p.getByRole("searchbox");
   await buscador.fill("perfiles");
-  await expect(p.getByText("Perfiles y acceso en Condor")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Perfiles y acceso en Condor" })).toBeVisible();
   await expect(
     p.getByRole("link", { name: "Abrir el tablero de mejoras y propuestas" }),
   ).toHaveAttribute("href", "/desarrollo/tareas/condor");

@@ -13,9 +13,8 @@
     },
     "CON-003": {
       "comportamientos": {
-        "manual-desde-menu-principal": { "legacy": "src/forms/frm0Ppal.cls:123 @ 26be0a2", "pendiente": 445 },
-        "manual-desde-menu-tecnico": { "legacy": "src/forms/frm0PpalTecnico.cls:34 @ 26be0a2", "pendiente": 445 },
-        "video-de-ayuda": { "legacy": "src/forms/frm0Ppal.cls:270 @ 26be0a2", "pendiente": 445 }
+        "manual-desde-menu-principal": { "legacy": "src/forms/frm0Ppal.cls:123 @ 26be0a2", "pruebas": ["navegador"] },
+        "manual-desde-menu-tecnico": { "legacy": "src/forms/frm0PpalTecnico.cls:34 @ 26be0a2", "pruebas": ["navegador"] }
       }
     },
     "CON-004": {
@@ -148,7 +147,8 @@
         "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
-        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor", "navegador"] }
+        "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "elegir-expediente-para-solicitud-o-peticion": { "legacy": "src/forms/frmBuscarExpediente.cls:170 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-020": {
