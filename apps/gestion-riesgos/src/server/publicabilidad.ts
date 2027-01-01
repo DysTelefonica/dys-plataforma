@@ -222,7 +222,7 @@ export function ordenarRiesgos<
   });
 }
 
-/** Checks whether a Técnico user is authorized for a project via expediente responsibles or authorized names string. */
+/** Selects the projects of the Técnico task tray. Who may write is decided in `permisos.ts`. */
 export function tecnicoAutorizadoEnProyecto(
   usuario: { usuarioId: string; nombre: string },
   proyecto: {

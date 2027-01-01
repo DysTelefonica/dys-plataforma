@@ -96,7 +96,6 @@ export function DatosProyecto({ me }: { me: Me }) {
   const [riesgoSeleccionadoId, setRiesgoSeleccionadoId] = useState<number | null>(null);
 
   const modoConsulta = me.suplantacion?.modo === "ver";
-  const puedeEditar = me.rol !== "tecnico" && !modoConsulta;
 
   // General data edit state.
   const [formProyecto, setFormProyecto] = useState<FormularioProyecto | null>(null);
@@ -129,6 +128,7 @@ export function DatosProyecto({ me }: { me: Me }) {
     queryFn: ({ signal }) => fetchDatosProyecto(idProyecto, signal),
     enabled: valido,
   });
+  const puedeEditar = data?.puedeModificar === true;
 
   const { data: biblioteca } = useQuery({
     queryKey: ["biblioteca-oferta", "activos"],
@@ -463,7 +463,7 @@ export function DatosProyecto({ me }: { me: Me }) {
           <h1>Datos del proyecto</h1>
           <p className="sub">
             {dg
-              ? `${codigoProyecto} — ${dg.nombreProyecto} · Gestión de datos del proyecto y riesgos de oferta para Calidad y Administración.`
+              ? `${codigoProyecto} — ${dg.nombreProyecto} · Datos generales, responsables, riesgos de oferta y suministradores.`
               : "Información general del expediente, responsables, riesgos de oferta y suministradores."}
           </p>
         </div>
@@ -580,20 +580,26 @@ export function DatosProyecto({ me }: { me: Me }) {
               )}
 
               {formProyecto && (
-                <section className="sec-box" aria-label="Edición de datos del proyecto">
+                <section
+                  className="sec-box"
+                  aria-label={puedeEditar ? "Edición de datos del proyecto" : "Datos del proyecto"}
+                >
                   <div className="tarea-bloque-head">
                     <div>
-                      <h3>Editar datos del proyecto</h3>
+                      <h3>
+                        {puedeEditar ? "Editar datos del proyecto" : "Identificación y firmas"}
+                      </h3>
                       <p className="sub">
-                        Actualice los datos de identificación, indicadores y firmas de la edición
-                        activa.
+                        {puedeEditar
+                          ? "Actualice los datos de identificación, indicadores y firmas de la edición activa."
+                          : "Datos de identificación, indicadores y firmas, solo para consulta."}
                       </p>
                     </div>
-                    {dg.idExpediente != null && dg.idExpediente > 0 && (
+                    {puedeEditar && dg.idExpediente != null && dg.idExpediente > 0 && (
                       <button
                         type="button"
                         className="btn"
-                        disabled={!puedeEditar || recargandoExp}
+                        disabled={recargandoExp}
                         onClick={solicitarRecargaExpediente}
                       >
                         {recargandoExp ? "Actualizando…" : "Actualizar desde expediente"}
@@ -842,13 +848,15 @@ export function DatosProyecto({ me }: { me: Me }) {
                     </div>
 
                     <div className="form-actions">
-                      <button
-                        type="submit"
-                        className="btn pri"
-                        disabled={!puedeEditar || mutacionGuardarProyecto.isPending}
-                      >
-                        {mutacionGuardarProyecto.isPending ? "Guardando…" : "Guardar cambios"}
-                      </button>
+                      {puedeEditar && (
+                        <button
+                          type="submit"
+                          className="btn pri"
+                          disabled={mutacionGuardarProyecto.isPending}
+                        >
+                          {mutacionGuardarProyecto.isPending ? "Guardando…" : "Guardar cambios"}
+                        </button>
+                      )}
                       {hayCambiosProyecto && puedeEditar && (
                         <button
                           type="button"

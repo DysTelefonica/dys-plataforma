@@ -11,8 +11,6 @@ import {
 } from "../shared/biblioteca.js";
 import type { FichaRiesgoRespuesta } from "../shared/ficha-riesgo.js";
 import type { Database } from "./db.js";
-import type { Identidad } from "./identidad.js";
-import { puedeConsultarGestion } from "./permisos.js";
 import {
   esAccionVencida,
   esRiesgoRetirado,
@@ -42,16 +40,12 @@ const queryAnexosSchema = z.object({
 
 type ProyectoRow = Selectable<Database["gestion_riesgos_legacy.tbproyectos"]>;
 
-type ResultadoAcceso =
-  | { estado: 200; proyecto: ProyectoRow }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string };
+type ResultadoProyecto = { estado: 200; proyecto: ProyectoRow } | { estado: 404; error: string };
 
-async function verificarAccesoProyecto(
+async function cargarProyecto(
   db: Kysely<Database>,
-  identidad: Identidad,
   idProyecto: number,
-): Promise<ResultadoAcceso> {
+): Promise<ResultadoProyecto> {
   const proyecto = await db
     .selectFrom("gestion_riesgos_legacy.tbproyectos")
     .selectAll()
@@ -60,13 +54,6 @@ async function verificarAccesoProyecto(
 
   if (!proyecto) {
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
-  }
-
-  if (!(await puedeConsultarGestion(db, identidad, proyecto))) {
-    return {
-      estado: 403,
-      error: "No tiene permisos para consultar esta gestión de riesgo.",
-    };
   }
 
   return { estado: 200, proyecto };
@@ -109,17 +96,12 @@ function mapearAnexo(
 
 async function cargarFichaRiesgo(
   db: Kysely<Database>,
-  identidad: Identidad,
   idProyecto: number,
   idRiesgo: number,
-): Promise<
-  | { estado: 200; datos: FichaRiesgoRespuesta }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string }
-> {
-  const acceso = await verificarAccesoProyecto(db, identidad, idProyecto);
-  if (acceso.estado !== 200) return acceso;
-  const { proyecto } = acceso;
+): Promise<{ estado: 200; datos: FichaRiesgoRespuesta } | { estado: 404; error: string }> {
+  const encontrado = await cargarProyecto(db, idProyecto);
+  if (encontrado.estado !== 200) return encontrado;
+  const { proyecto } = encontrado;
 
   const [ediciones, riesgo] = await Promise.all([
     db
@@ -484,17 +466,12 @@ async function cargarFichaRiesgo(
 
 async function cargarAnexosGestion(
   db: Kysely<Database>,
-  identidad: Identidad,
   idProyecto: number,
   filtros: { edicionId?: number; riesgoId?: number; ambito: z.infer<typeof ambitoAnexoSchema> },
-): Promise<
-  | { estado: 200; datos: AnexosRespuesta }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string }
-> {
-  const acceso = await verificarAccesoProyecto(db, identidad, idProyecto);
-  if (acceso.estado !== 200) return acceso;
-  const { proyecto } = acceso;
+): Promise<{ estado: 200; datos: AnexosRespuesta } | { estado: 404; error: string }> {
+  const encontrado = await cargarProyecto(db, idProyecto);
+  if (encontrado.estado !== 200) return encontrado;
+  const { proyecto } = encontrado;
 
   const ediciones = await db
     .selectFrom("gestion_riesgos_legacy.tbproyectosediciones")
@@ -557,16 +534,11 @@ async function cargarAnexosGestion(
 
 async function cargarCambiosGestion(
   db: Kysely<Database>,
-  identidad: Identidad,
   idProyecto: number,
-): Promise<
-  | { estado: 200; datos: CambiosRespuesta }
-  | { estado: 403; error: string }
-  | { estado: 404; error: string }
-> {
-  const acceso = await verificarAccesoProyecto(db, identidad, idProyecto);
-  if (acceso.estado !== 200) return acceso;
-  const { proyecto } = acceso;
+): Promise<{ estado: 200; datos: CambiosRespuesta } | { estado: 404; error: string }> {
+  const encontrado = await cargarProyecto(db, idProyecto);
+  if (encontrado.estado !== 200) return encontrado;
+  const { proyecto } = encontrado;
 
   const filas = await db
     .selectFrom("gestion_riesgos_legacy.tbcambios")
@@ -611,12 +583,7 @@ export function registrarRutasFichaRiesgo(app: FastifyInstance, db?: Kysely<Data
         .code(400)
         .send({ error: "El identificador de proyecto o de riesgo no es válido." });
     }
-    const res = await cargarFichaRiesgo(
-      db,
-      request.identidad,
-      params.data.id,
-      params.data.riesgoId,
-    );
+    const res = await cargarFichaRiesgo(db, params.data.id, params.data.riesgoId);
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });
@@ -629,7 +596,7 @@ export function registrarRutasFichaRiesgo(app: FastifyInstance, db?: Kysely<Data
     if (!params.success || !query.success) {
       return reply.code(400).send({ error: "Los filtros de consulta de anexos no son válidos." });
     }
-    const res = await cargarAnexosGestion(db, request.identidad, params.data.id, query.data);
+    const res = await cargarAnexosGestion(db, params.data.id, query.data);
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });
@@ -641,7 +608,7 @@ export function registrarRutasFichaRiesgo(app: FastifyInstance, db?: Kysely<Data
     if (!params.success) {
       return reply.code(400).send({ error: "El identificador de proyecto no es válido." });
     }
-    const res = await cargarCambiosGestion(db, request.identidad, params.data.id);
+    const res = await cargarCambiosGestion(db, params.data.id);
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });

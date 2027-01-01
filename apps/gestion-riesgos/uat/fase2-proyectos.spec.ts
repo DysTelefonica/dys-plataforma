@@ -66,6 +66,7 @@ const BIBLIOTECA_ACTIVA: BibliotecaRespuesta = {
 
 function proyectoEdicionUno(): DatosProyectoRespuesta {
   return {
+    puedeModificar: true,
     datosGenerales: {
       idProyecto: 1,
       idExpediente: 2,

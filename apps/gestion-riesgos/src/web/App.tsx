@@ -30,16 +30,6 @@ const SIN_PERMISO = (
   </div>
 );
 
-const SIN_PERMISO_PROYECTO = (
-  <div className="gestiones-page">
-    <h1>Acceso restringido</h1>
-    <p className="note amb" role="alert">
-      <b>No tiene permisos para consultar los datos del proyecto.</b> Esta sección está reservada a
-      los perfiles de Calidad y Administrador.
-    </p>
-  </div>
-);
-
 const SIN_PERMISO_NUEVA_GESTION = (
   <div className="gestiones-page">
     <h1>Acceso restringido</h1>
@@ -84,10 +74,7 @@ export function App() {
               <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo />} />
               <Route path="/gestiones/:id/anexos" element={<AnexosGestion />} />
               <Route path="/gestiones/:id/cambios" element={<CambiosGestion />} />
-              <Route
-                path="/gestiones/:id/proyecto"
-                element={me.rol === "tecnico" ? SIN_PERMISO_PROYECTO : <DatosProyecto me={me} />}
-              />
+              <Route path="/gestiones/:id/proyecto" element={<DatosProyecto me={me} />} />
               <Route path="/cambios" element={<CambiosGlobal />} />
               <Route
                 path="/biblioteca"

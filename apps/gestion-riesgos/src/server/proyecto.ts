@@ -4,13 +4,10 @@ import { z } from "zod";
 import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
-import { soloVisibles } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import { escaparLike, esSi, fechaHoraIso, fechaIso } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
-const SOLO_CALIDAD_PROYECTO =
-  "Solo los perfiles de Calidad y Administrador pueden consultar los datos del proyecto.";
 const LIMITE_CAMBIOS = 200;
 
 const paramsProyectoSchema = z.object({
@@ -23,6 +20,7 @@ const queryCambiosGlobalSchema = z.object({
 
 async function cargarDatosProyecto(
   db: Kysely<Database>,
+  identidad: Identidad,
   idProyecto: number,
 ): Promise<{ estado: 200; datos: DatosProyectoRespuesta } | { estado: 404; error: string }> {
   // Batch 1: project header and editions.
@@ -170,6 +168,7 @@ async function cargarDatosProyecto(
   return {
     estado: 200,
     datos: {
+      puedeModificar: esDeCalidad(identidad) && identidad.suplantacion?.modo !== "ver",
       datosGenerales: {
         idProyecto: proyecto.idproyecto,
         idExpediente: proyecto.idexpediente,
@@ -248,27 +247,8 @@ async function cargarDatosProyecto(
 
 async function listarCambiosGlobal(
   db: Kysely<Database>,
-  identidad: Identidad,
   q: string,
 ): Promise<CambiosGlobalRespuesta> {
-  let idsAutorizados: number[] | null = null;
-
-  if (!esDeCalidad(identidad)) {
-    const visibles = await soloVisibles(
-      db,
-      identidad,
-      db
-        .selectFrom("gestion_riesgos_legacy.tbproyectos")
-        .select(["idproyecto", "idexpediente", "cadenanombreautorizados"])
-        .execute(),
-    );
-    idsAutorizados = visibles.map((p) => p.idproyecto);
-
-    if (idsAutorizados.length === 0) {
-      return { elementos: [], total: 0 };
-    }
-  }
-
   let consulta = db
     .selectFrom("gestion_riesgos_legacy.tbcambios as c")
     .innerJoin("gestion_riesgos_legacy.tbproyectos as p", "p.idproyecto", "c.idproyecto")
@@ -284,10 +264,6 @@ async function listarCambiosGlobal(
       "c.descripcion",
       "c.fecharegistro",
     ]);
-
-  if (idsAutorizados != null) {
-    consulta = consulta.where("c.idproyecto", "in", idsAutorizados);
-  }
 
   if (q) {
     const patron = `%${escaparLike(q)}%`;
@@ -327,16 +303,12 @@ async function listarCambiosGlobal(
 export function registrarRutasProyecto(app: FastifyInstance, db?: Kysely<Database>): void {
   app.get("/api/gestiones/:id/proyecto", async (request, reply) => {
     if (!request.identidad) throw new Error("Falta la identidad");
-    // HR-2: verify role authorization (403) BEFORE DB or existence checks (404/503).
-    if (!esDeCalidad(request.identidad)) {
-      return reply.code(403).send({ error: SOLO_CALIDAD_PROYECTO });
-    }
     if (!db) return reply.code(503).send({ error: SIN_BASE });
     const params = paramsProyectoSchema.safeParse(request.params);
     if (!params.success) {
       return reply.code(400).send({ error: "El identificador de proyecto no es válido." });
     }
-    const res = await cargarDatosProyecto(db, params.data.id);
+    const res = await cargarDatosProyecto(db, request.identidad, params.data.id);
     if (res.estado !== 200) return reply.code(res.estado).send({ error: res.error });
     return res.datos;
   });
@@ -350,6 +322,6 @@ export function registrarRutasProyecto(app: FastifyInstance, db?: Kysely<Databas
         .code(400)
         .send({ error: "Los filtros de búsqueda del control de cambios no son válidos." });
     }
-    return listarCambiosGlobal(db, request.identidad, parsed.data.q);
+    return listarCambiosGlobal(db, parsed.data.q);
   });
 }
