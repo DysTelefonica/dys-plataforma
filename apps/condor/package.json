@@ -8,17 +8,18 @@
   },
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"tsx --conditions=development watch src/server/index.ts\" \"vite\"",
-    "build": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
+    "build": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/index.js",
     "test": "vitest run",
     "uat": "pnpm run build && playwright test -c uat/playwright.config.ts",
     "check": "biome check .",
-    "typecheck": "pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "pnpm --filter @dys/almacen-ficheros build && pnpm --filter @dys/registro build && pnpm --filter @dys/identidad build && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "db:migrate": "tsx --conditions=development src/server/migrate.ts",
     "db:migrate:replica": "tsx --conditions=development src/server/migrate.ts --replica",
     "db:seed": "tsx --conditions=development src/server/seed.ts"
   },
   "dependencies": {
+    "@dys/almacen-ficheros": "workspace:*",
     "@dys/identidad": "workspace:*",
     "@dys/registro": "workspace:*",
     "@fastify/static": "^11.0.0",
