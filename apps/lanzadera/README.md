@@ -9,7 +9,7 @@ docker compose run --rm alta-admin      # da de alta a la primera persona admini
 
 Antes hay que definir en el entorno `POSTGRES_PASSWORD`, `SESSION_SECRET` (32 caracteres o más) y los datos de la persona administradora (`LANZADERA_ADMIN_EMAIL`, `LANZADERA_ADMIN_NOMBRE` y `LANZADERA_ADMIN_PASSWORD`); sin las dos primeras, `docker compose` no arranca. En Windows, `scripts/preparar-entorno.ps1` los pide y los deja en un fichero local que git ignora.
 
-Las aplicaciones de `config/aplicaciones.json` tienen que estar en `tbaplicaciones`, la tabla de Access: la web solo la lee, nunca crea ni completa sus filas.
+Las aplicaciones de `config/aplicaciones.json` tienen que estar en `tbaplicaciones`, la tabla de Access: la web nunca crea ni completa sus filas; solo modifica los datos de la ficha (véase `PUT /api/admin/aplicaciones/:id`).
 
 - **Base desechable** (este arranque rápido, con `MIGRAR_REPLICA=1`): las filas, ficticias, las pone la migración si la tabla está vacía. Con alguna fila no toca nada.
 - **Primera instalación sobre la base común:** vienen del traslado del Access, que va antes de `alta-admin`. Si falta alguna, `alta-admin` termina con código 1, dice cuáles (identificador y nombre) y no cambia nada: complete el traslado y repita la orden.
@@ -23,6 +23,29 @@ Para comprobar identidades cuando las respuestas del catálogo pasan de una apli
 
 Para desarrollar: Node 24 y pnpm (`corepack enable`), luego, en la raíz del monorepo, `pnpm install` y `pnpm --filter lanzadera-web dev`
 (variables `DATABASE_URL` y `SESSION_SECRET`; migraciones con `MIGRAR_REPLICA=1 pnpm --filter lanzadera-web db:migrate`, solo en una base desechable; datos con `pnpm --filter lanzadera-web db:seed` y las variables de la siembra).
+
+## Migraciones
+
+El servidor comprueba siempre, antes de escuchar, que la base tenga todas las migraciones de su versión. Solo lee `lanzadera.kysely_migration`: no aplica ni crea nada.
+
+| Variable             | Para qué                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MIGRAR_AL_ARRANCAR` | Sin definir o con `1`, la imagen migra y después arranca el servidor. Con `0`, arranca el servidor sin migrar. Con cualquier otro valor, o si está vacía, no arranca y lo dice en la salida. |
+
+| Estado de la base                                     | Qué hace el servidor                                                                     |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Al día                                                | Arranca.                                                                                 |
+| Le falta alguna migración                             | No arranca (código 1): `migraciones.pendientes` (FATAL) en el registro, con sus nombres. |
+| Tiene migraciones que esta versión no conoce          | Arranca: `migraciones.desconocidas` (WARN), con sus nombres.                             |
+| No se puede leer la tabla (no existe, permiso, caída) | No arranca (código 1): `migraciones.sin_comprobar` (FATAL), sin datos de la conexión.    |
+
+Para migrar aparte basta `DATABASE_URL`, que puede ser la de otro rol; las demás variables del servidor no hacen falta. Termina con código 0, o con 1 si falla:
+
+```sh
+docker run --rm -e DATABASE_URL --entrypoint node <imagen> dist/server/migrate.js
+```
+
+Volver a una versión anterior sobre una base ya actualizada exige `MIGRAR_AL_ARRANCAR=0`: si no, la imagen intenta migrar, la orden falla al encontrar migraciones que no conoce y el servidor no llega a arrancar.
 
 ## Compilar y probar
 
@@ -143,6 +166,20 @@ Solo lectura, para las demás aplicaciones del mismo dominio (las pide el navega
 ```
 
 `aplicaciones` sale de la misma función que `/api/me`; primero las `web` y, dentro de cada grupo, el orden del menú. `suplantacion` es `null` o `{ "modo": "ver" | "actuar", "nombre": "…", "finPrevisto": "…" }`. Nunca lleva correos, identificadores, permisos ni el motivo de la suplantación. Con la cabecera `X-Peticion-De-Fondo` no alarga la sesión; no escribe nada, tampoco auditoría. Un campo nuevo es siempre opcional: las aplicaciones se publican por separado.
+
+## `PUT /api/admin/aplicaciones/:id`
+
+Modifica la ficha de una aplicación. Solo para la administración global con su propia sesión: ni con un token ni durante una suplantación (403). El cuerpo es `{ "anterior": {…}, "nuevo": {…} }`, los dos con los mismos quince datos (`datosAplicacionSchema`, en `src/shared/aplicaciones.ts`); `anterior` es lo que vio quien administra. Responde 200 con `{ "datos": {…} }`. Sin cambios responde igual, pero no escribe ni anota nada.
+
+| Rechazo                                                                                                               | Cuerpo, además de `error`                                        |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 400: falta un dato obligatorio, no cabe o lleva caracteres de control                                                 | `campos`, con un mensaje por dato                                |
+| 409: la fila ha cambiado desde que se mostró                                                                          | `actual`, con los datos de ahora                                 |
+| 409: nombre o nombre corto repetido, sin distinguir mayúsculas                                                        | `campos`; no va si otra conexión lo guarda en ese mismo instante |
+| 409: nombre de una de las cuatro aplicaciones que el Access busca por él (`NOMBRES_PROTEGIDOS`), o ese nombre en otra | `campos.nombre`, con el motivo                                   |
+| 503: otra conexión retiene la fila más de 5 segundos                                                                  | —                                                                |
+
+Las cuatro protegidas se reconocen por el identificador o por el nombre guardado; sus demás datos sí se modifican. `EFECTOS_APLICACION` dice qué datos piden confirmación y con qué texto: la pide la pantalla, el servidor no la comprueba. Cada cambio se anota en `lanzadera.auditoria_aplicaciones`, en la misma transacción, con los valores anteriores y nuevos de las columnas cambiadas.
 
 ## `GET /api/admin/aplicaciones/:id/uso`
 

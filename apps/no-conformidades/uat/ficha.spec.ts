@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
-import { captura, test, titulo } from "./ayudas.js";
+import { captura, test, testDeFicha, titulo } from "./ayudas.js";
 
 // Las NC son las de la semilla.
 const CALIDAD = {
@@ -252,4 +252,62 @@ test(titulo("FI10"), async ({ page: p, abrirConBase }) => {
   await p.setViewportSize({ width: 390, height: 800 });
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await captura(p, "FI10", "-c-390");
+});
+
+testDeFicha(titulo("FI11"), async ({ page: p, abrirConBase, enLaBase }) => {
+  await enLaBase(`INSERT INTO gestion_riesgos_legacy.tbriesgos
+    (idriesgo, idedicion, codigoriesgo, codigounico, descripcion, fecharetirado) VALUES
+    (41, 2, 'R003', 'P41', 'Riesgo 41', now()), (42, 2, '', 'P42', 'Riesgo 42', NULL);
+    INSERT INTO gestion_riesgos_legacy.tbriesgosnc (id, idnc, idriesgo)
+    VALUES (41, 6, 1), (42, 6, 2), (43, 6, 41)`);
+  const { url } = await abrirConBase(CALIDAD);
+  const boton = p.getByRole("button", { name: "Ver los riesgos del expediente" });
+  const ventana = p.getByRole("dialog", { name: "Riesgos del expediente" });
+  const suyos = panel(p).getByText("R001 Riesgo de prueba R001");
+  await p.goto(`${url}/nc/proyecto/6`);
+  const deAntes = "No es de la última edición del expediente";
+  await expect(suyos).toHaveText(
+    `R001 Riesgo de prueba R001 ${deAntes}, R001 Riesgo de prueba R001, R003 Riesgo 41 Retirado`,
+  );
+  await boton.press("Enter");
+  await expect(ventana.getByRole("listitem")).toHaveText([
+    "Sin código Riesgo 42",
+    "R001 Riesgo de prueba R001 Asociado",
+    "R002 Riesgo de prueba R002",
+    `R001 Riesgo de prueba R001 Asociado ${deAntes}`,
+    "R003 Riesgo 41 Asociado Retirado",
+  ]);
+  await expect(ventana.locator("button, input")).toHaveText(["Cerrar"]);
+  await expect(ventana.getByRole("button")).toBeFocused();
+  await p.keyboard.press("Tab");
+  await expect(p.locator("main :focus:not(dialog *)")).toHaveCount(0);
+  await captura(p, "FI11", "-a-riesgos");
+  await p.setViewportSize({ width: 390, height: 800 });
+  expect(await ventana.locator(".db").evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "FI11", "-b-390-oscuro");
+  await p.keyboard.press("Escape");
+  await expect(boton).toBeFocused();
+  await sinDesplazamiento(p, 390);
+  await captura(p, "FI11", "-c-ficha-390-oscuro");
+
+  const dice = async (id: number, texto: string) => {
+    await p.goto(`${url}/nc/proyecto/${id}`);
+    await boton.click();
+    await expect(ventana.locator(".note")).toHaveText(texto);
+  };
+  await dice(16, "El expediente no tiene proyectos con ediciones en Gestión de Riesgos.");
+  await enLaBase("UPDATE gestion_riesgos_legacy.tbriesgos SET fecharetirado = now()");
+  await dice(6, "La última edición del expediente no tiene riesgos sin retirar.");
+  await enLaBase(`UPDATE noconformidades_legacy.tbnoconformidades SET idexpediente = NULL
+    WHERE idnoconformidad = 6`);
+  await dice(6, "La no conformidad no tiene expediente.");
+  await captura(p, "FI11", "-d-sin-expediente");
+
+  await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/proyecto/6`);
+  await expect(suyos).toHaveText(
+    "R001 Riesgo de prueba R001, R001 Riesgo de prueba R001, R003 Riesgo 41",
+  );
+  await expect(boton).toHaveCount(0);
+  await captura(p, "FI11", "-e-tecnico");
 });

@@ -13,6 +13,7 @@ import {
 } from "../src/server/permisos-legacy.js";
 import { personasSinCuenta } from "../src/server/personas-access.js";
 import { sembrar } from "../src/server/seed-datos.js";
+import { CAMPOS_APLICACION } from "../src/shared/aplicaciones.js";
 import { NINGUN_PERMISO } from "../src/shared/permisos.js";
 import {
   CREDENCIALES,
@@ -58,6 +59,25 @@ const COLUMNAS_APLICACION = [
   "enpruebas",
   "coniconoenlanzadera",
   "comando",
+];
+
+/** Las únicas que modifica. */
+const EDITABLES_APLICACION = [
+  "nombreaplicacion",
+  "nombrecorto",
+  "nombreejecutable",
+  "nombrearchivodatos",
+  "nombrecarpeta",
+  "nombrecarpetatemporal",
+  "nombreicono",
+  "nombreiconolanzadera",
+  "nombreiconoparaarbol",
+  "ejecucionenoficina",
+  "nombrecarpetadocumentacion",
+  "nombredirectorioiconos",
+  "nombredirectoriorecursos",
+  "enpruebas",
+  "coniconoenlanzadera",
 ];
 
 const ROL = `lectura_${randomBytes(6).toString("hex")}`;
@@ -129,7 +149,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     await expect(sql.raw(consulta).execute(lector)).rejects.toThrow(/permission denied/);
   });
 
-  it("puede leer las columnas del catálogo de aplicaciones salvo pass, y no puede escribir en esa tabla", async () => {
+  it("puede leer las columnas del catálogo de aplicaciones salvo pass y modificar solo las quince de la ficha", async () => {
     const id = 20_000 + Math.floor(Math.random() * 800);
     const FALSA = `falsa-${randomBytes(4).toString("hex")}`;
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
@@ -158,7 +178,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         `SELECT count(pass) FROM lanzadera_legacy.tbaplicaciones`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto) VALUES (${id + 1000}, 'x', 'x')`,
         `INSERT INTO lanzadera_legacy.tbaplicaciones (idaplicacion, nombreaplicacion, nombrecorto, pass) VALUES (${id + 1000}, 'x', 'x', 'x')`,
-        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x' WHERE idaplicacion = ${id}`,
+        `UPDATE lanzadera_legacy.tbaplicaciones SET nombrecorto = 'x', pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET pass = 'x' WHERE idaplicacion = ${id}`,
         `UPDATE lanzadera_legacy.tbaplicaciones SET comando = 'x'`,
         `DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`,
@@ -167,6 +187,13 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(await estado()).toEqual(antes);
+      const { rows } = await sql<{ columna: string }>`
+        SELECT column_name AS columna FROM information_schema.columns
+        WHERE table_schema = 'lanzadera_legacy' AND table_name = 'tbaplicaciones'
+          AND has_column_privilege(${ROL}, 'lanzadera_legacy.tbaplicaciones', column_name, 'UPDATE')`.execute(
+        dueno,
+      );
+      expect(rows.map((r) => r.columna).sort()).toEqual([...EDITABLES_APLICACION].sort());
     } finally {
       await sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`.execute(
         dueno,
@@ -540,6 +567,34 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       });
       expect(ficha.statusCode, ficha.body).toBe(200);
       expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
+      // Modificarla le basta con esos permisos y con INSERT y SELECT en su auditoría.
+      await sql
+        .raw(`REVOKE UPDATE, DELETE, TRUNCATE ON lanzadera.auditoria_aplicaciones FROM ${ROL}`)
+        .execute(dueno);
+      const anterior = Object.fromEntries(CAMPOS_APLICACION.map((c) => [c, ficha.json()[c]]));
+      const nuevo = Object.fromEntries(
+        CAMPOS_APLICACION.map((c) => [c, typeof anterior[c] === "boolean" ? false : `${c} ${id}`]),
+      );
+      Object.assign(nuevo, { enOficina: true, conIconoEnLanzadera: true });
+      const cambio = await app.inject({
+        method: "PUT",
+        url: `/api/admin/aplicaciones/${id}`,
+        headers,
+        payload: { anterior, nuevo },
+      });
+      expect(cambio.statusCode, cambio.body).toBe(200);
+      const { rows } = await sql<{ detalle: object }>`
+        SELECT detalle FROM lanzadera.auditoria_aplicaciones WHERE idaplicacion = ${id}`.execute(
+        lector,
+      );
+      expect(rows.map((r) => Object.keys(r.detalle).sort())).toEqual([
+        [...EDITABLES_APLICACION].sort(),
+      ]);
+      for (const orden of [
+        "UPDATE lanzadera.auditoria_aplicaciones SET accion = 'x'",
+        "DELETE FROM lanzadera.auditoria_aplicaciones",
+      ])
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
     } finally {
       await app.close();

@@ -134,12 +134,14 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
+      "En «General» están los riesgos asociados. A Calidad y a los administradores se les avisa de los retirados y de los que no son de la última edición del expediente, que es la última entre todos sus proyectos. Con «Ver los riesgos del expediente» ven los de esa edición y cuáles están asociados. Una vinculada tiene los suyos, no los de la original.",
       "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir.",
       "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original; desde la vinculada solo se pueden añadir documentos a sus tareas, que se guardan en la original y no se admiten si está borrada. Con la original borrada, la ficha lo dice y enseña el estado que tendría si no lo estuviera. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
     ],
     revisado: {
-      "src/web/Ficha.tsx": "5864458b1294",
-      "src/web/FichaPartes.tsx": "3dc33a4356eb",
+      "src/web/Ficha.tsx": "0ce9095c5bb3",
+      "src/web/FichaPartes.tsx": "11353147b987",
+      "src/web/RiesgosExpediente.tsx": "e79dd47c105a",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
   },
