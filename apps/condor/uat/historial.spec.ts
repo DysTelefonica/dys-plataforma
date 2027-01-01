@@ -250,6 +250,9 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     const resumen = (nombre: string) => parte(p, nombre).locator("> summary");
     await ficha(p).getByRole("link", { name: "Cerrar la ficha" }).focus();
     await p.keyboard.press("Tab");
+    await expect(resumen("Datos específicos")).toBeFocused();
+    await p.keyboard.press("Enter");
+    await p.keyboard.press("Tab");
     await expect(resumen("Estados y tiempos")).toBeFocused();
     await p.keyboard.press("Enter");
     await expect(estados(p)).toBeHidden();
