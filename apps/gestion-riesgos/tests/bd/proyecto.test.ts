@@ -105,6 +105,26 @@ describe("datos del proyecto y control de cambios global (BD)", () => {
     expect(resCalidad404.statusCode).toBe(404);
   });
 
+  it.each([
+    ["05/07/2026", "2026-07-05"],
+    ["2026-07-05", "2026-07-05"],
+    ["pendiente", null],
+  ])(
+    "la fecha de firma guardada «%s» se lee igual en los datos y en el árbol",
+    async (guardada, leida) => {
+      await sql`UPDATE gestion_riesgos_legacy.tbproyectos SET fechafirmacontrato = ${guardada}`.execute(
+        bd.db,
+      );
+      const headers = await cabecerasCalidad();
+      const datos = await app.inject({ url: "/api/gestiones/1/proyecto", headers });
+      expect(datos.statusCode).toBe(200);
+      expect(datos.json().datosGenerales.fechaFirmaContrato).toBe(leida);
+      const arbol = await app.inject({ url: "/api/gestiones/1/arbol", headers });
+      expect(arbol.statusCode).toBe(200);
+      expect(arbol.json().proyecto.fechaFirmaContrato).toBe(leida);
+    },
+  );
+
   it("consulta /api/cambios con filtro de texto y acotado por autorización para Técnico", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbcambios
