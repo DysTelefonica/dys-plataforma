@@ -528,7 +528,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/DialogoSalida.tsx": "0e162e5d3469",
       "src/web/FormularioMotivo.tsx": "d55eb716980a",
       "src/web/SoloLectura.tsx": "a496373bf5fd",
-      "src/server/rutas-suplantacion.ts": "d53fb1b12829",
+      "src/server/rutas-suplantacion.ts": "bbc6dc33ccf5",
     },
   },
   {
@@ -551,13 +551,13 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para ver solo las sesiones que abrieron HPS o Seguridad, active «Solo sesiones con aplicaciones sensibles».",
     ],
     contenido: [
-      "La tabla tiene una fila por sesión: «Quién», «A quién», «Motivo» (con «Actuó: …» si hubo «Actuar como»), «Modo», «Inicio – fin», «Duración» y «Aplicaciones abiertas». Una sesión en curso lleva «En curso» y se actualiza sola; una agotada, «Terminó por tiempo».",
+      "La tabla tiene una fila por sesión: «Quién», «A quién», «Motivo» (con «Actuó: …» si hubo «Actuar como»), «Modo», «Inicio – fin», «Duración» y «Aplicaciones abiertas». Una sesión en curso lleva «En curso» y se actualiza sola; una agotada, «Terminó por tiempo». «Escrituras sin resultado», bajo el modo, dice cuántos cambios empezaron sin que conste su respuesta: no se sabe si llegaron a hacerse. Si la sesión sigue en curso, alguno puede estar terminando.",
       "Arriba hay tres totales: sesiones registradas, con aplicaciones sensibles y personas administradoras. HPS y Seguridad son sensibles: abrirlas durante una suplantación señala la sesión como «Marcada para revisión», para que otra persona administradora la revise.",
       "El historial no se puede editar ni borrar. Enseña las 200 sesiones más recientes. Las aplicaciones abiertas constan desde la fecha que dice la pantalla; antes de ella sale «Sin datos». Si no se puede cargar, la pantalla lo dice: recargue la página.",
     ],
     revisado: {
-      "src/web/Historial.tsx": "5626b31cd617",
-      "src/server/rutas-suplantacion.ts": "d53fb1b12829",
+      "src/web/Historial.tsx": "467f03be517a",
+      "src/server/rutas-suplantacion.ts": "bbc6dc33ccf5",
     },
   },
   {

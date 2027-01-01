@@ -172,6 +172,15 @@ export type ConfirmacionesPendientesTable = {
   resuelto_en: Date | null;
 };
 
+export type AuditoriaResultadosTable = {
+  id: Generated<number>;
+  auditoria_id: number;
+  momento: Date;
+  /** Código de estado HTTP de la respuesta; `null` en un evento intermedio. */
+  resultado: number | null;
+  detalle: Record<string, unknown>;
+};
+
 export type Database = {
   usuarios: UsuariosTable;
   aplicaciones: AplicacionesTable;
@@ -185,6 +194,7 @@ export type Database = {
   accesos_sesion: AccesosSesionTable;
   tokens_personales: TokensPersonalesTable;
   confirmaciones_pendientes: ConfirmacionesPendientesTable;
+  auditoria_resultados: AuditoriaResultadosTable;
 };
 
 export type CreateDbOptions = {

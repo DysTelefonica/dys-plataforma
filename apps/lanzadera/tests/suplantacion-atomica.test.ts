@@ -36,6 +36,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await sql`drop trigger if exists falla_auditoria on lanzadera.auditoria`.execute(db);
+  await sql`drop trigger if exists falla_auditoria on lanzadera.auditoria_resultados`.execute(db);
   await sql`drop function if exists lanzadera.falla_auditoria()`.execute(db);
   await app.close();
   await db.destroy();
@@ -73,13 +74,13 @@ const me = async (headers: H) =>
   (await app.inject({ method: "GET", url: "/api/me", headers })).json();
 const confirmar = (h: H): H => ({ ...h, "x-confirmar-actuar": "1" });
 
-async function fallaAuditoria(cuando: "insert" | "update") {
+async function fallaAuditoria(tabla: "auditoria" | "auditoria_resultados") {
   await sql`create function lanzadera.falla_auditoria() returns trigger language plpgsql as $$ begin raise exception 'auditoria caida'; end $$`.execute(
     db,
   );
   await sql
     .raw(
-      `create trigger falla_auditoria before ${cuando} on lanzadera.auditoria for each row execute function lanzadera.falla_auditoria()`,
+      `create trigger falla_auditoria before insert on lanzadera.${tabla} for each row execute function lanzadera.falla_auditoria()`,
     )
     .execute(db);
 }
@@ -93,7 +94,7 @@ async function martaVeComoLucia() {
 describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
   it("si la auditoría de inicio falla, el inicio responde 500 y no queda suplantación", async () => {
     const headers = await sesionDe(app, MARTA);
-    await fallaAuditoria("insert");
+    await fallaAuditoria("auditoria");
     const res = await iniciar(headers);
     expect(res.statusCode).toBe(500);
     expect(await cuenta("suplantaciones")).toBe(0);
@@ -117,7 +118,7 @@ describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
 
   it("si falla anotar el evento de actuar, responde 500 y sigue en modo ver", async () => {
     const headers = await martaVeComoLucia();
-    await fallaAuditoria("update");
+    await fallaAuditoria("auditoria_resultados");
     expect((await actuar(headers)).statusCode).toBe(500);
     const fila = await db.selectFrom("suplantaciones").selectAll().executeTakeFirstOrThrow();
     expect(fila.modo_actuar_desde).toBeNull();
@@ -126,7 +127,7 @@ describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
 
   it("si falla anotar el evento de salir, responde 500 y la suplantación sigue activa", async () => {
     const headers = await martaVeComoLucia();
-    await fallaAuditoria("update");
+    await fallaAuditoria("auditoria_resultados");
     expect((await salir(headers)).statusCode).toBe(500);
     const fila = await db.selectFrom("suplantaciones").selectAll().executeTakeFirstOrThrow();
     expect(fila.fin_real).toBeNull();
@@ -137,7 +138,7 @@ describe("1. inicio, actuar y salir atómicos con su auditoría", () => {
 describe("2. rechazos previos al manejador con la auditoría caída", () => {
   it("el rechazo de solo lectura sigue siendo 403", async () => {
     const headers = await martaVeComoLucia();
-    await fallaAuditoria("insert");
+    await fallaAuditoria("auditoria");
     const res = await app.inject({ method: "PUT", url: "/api/pruebas/cargo", headers });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({ error: SOLO_LECTURA });
@@ -146,7 +147,7 @@ describe("2. rechazos previos al manejador con la auditoría caída", () => {
   it("la falta de confirmación en actuar sigue siendo 428", async () => {
     const headers = await martaVeComoLucia();
     expect((await actuar(headers)).statusCode).toBe(200);
-    await fallaAuditoria("insert");
+    await fallaAuditoria("auditoria");
     const res = await app.inject({ method: "PUT", url: "/api/pruebas/cargo", headers });
     expect(res.statusCode).toBe(428);
     expect(res.json()).toEqual({

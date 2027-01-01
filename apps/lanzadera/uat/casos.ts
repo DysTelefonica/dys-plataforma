@@ -592,6 +592,12 @@ export const CASOS: readonly Caso[] = [
       "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» y «Permisos» como únicos botones; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
   },
   {
+    id: "UAT-104",
+    titulo: "Escrituras sin resultado en el historial",
+    criterio:
+      "DADA una sesión de «Actuar como» ya terminada, CUANDO una administradora global abre el «Historial de suplantaciones», ENTONCES su fila no dice nada de resultados si no falta ninguno; y si una petición de escritura empezó y no consta su respuesta, dice «Escrituras sin resultado: 1», sin desplazamiento horizontal a 1366 ni a 390 píxeles.",
+  },
+  {
     id: "UAT-101",
     titulo: "Permisos guardados de quien no se le pueden cambiar",
     criterio:
