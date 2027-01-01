@@ -73,8 +73,6 @@ export const CUERPO_VACIO: CuerpoRegistrar = {
   idorganocontratacion: null,
   idejercito: null,
   idoficinaprograma: null,
-  idresponsablecalidad: null,
-  idresponsableseguridad: null,
   cods4h: "",
   npedido: "",
   codproyecto: "",

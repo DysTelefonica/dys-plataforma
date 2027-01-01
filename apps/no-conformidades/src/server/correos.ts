@@ -101,7 +101,7 @@ type Leida = {
 };
 
 async function deProyecto(db: Kysely<Database>, id: number): Promise<Leida | undefined> {
-  const nc: FichaNc | undefined = await leerFicha(db, id, false);
+  const nc: FichaNc | undefined = await leerFicha(db, id, false, true);
   if (!nc) return undefined;
   const { rows } = await sql<{ correo: string | null }>`SELECT u.correousuario AS correo
     FROM noconformidades_legacy.tbnoconformidades n JOIN lanzadera_legacy.tbusuariosaplicaciones u

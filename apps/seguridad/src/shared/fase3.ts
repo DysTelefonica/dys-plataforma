@@ -2,8 +2,18 @@ import { z } from "zod";
 import { enteroPositivoParam, paramsFichaRegistroSchema } from "./ficha.js";
 import { esIdTipoValido } from "./tipos.js";
 
-/** Maximum attachment size in bytes (25 MiB). */
-export const MAX_BYTES_ADJUNTO = 25 * 1024 * 1024;
+/** Maximum attachment size in bytes (50 MiB). */
+export const MAX_BYTES_ADJUNTO = 50 * 1024 * 1024;
+
+/**
+ * For a whole request to arrive: 50 MB need 1.4 Mbit/s, and 25 MB half of that. It stops whoever sends a byte now and
+ * then from holding one of the few upload places for ever.
+ */
+export const PLAZO_PETICION_MS = 5 * 60 * 1000;
+
+/** Only for a 408: the server had not received the whole file, so it cannot have stored it. */
+export const SUBIDA_AGOTADA =
+  "La subida ha tardado demasiado y el archivo no se ha guardado. Inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.";
 
 /** Maximum length for `tb0adjuntos.nombreadjuntolocal` (`varchar(255)`). */
 export const MAX_LONGITUD_NOMBRE_ADJUNTO = 255;
@@ -18,7 +28,6 @@ export const CODIGO_RELACION_DUPLICADA = "relacion_duplicada";
 export const CODIGO_ADJUNTO_DUPLICADO = "adjunto_duplicado";
 
 const MAX_INT32 = 2_147_483_647;
-const PATRON_EXTENSION_SEGURA = /^[a-z0-9]{1,16}$/;
 
 /** Request payload for `POST /api/registros/:idTipo/:id/relaciones`. */
 export const cuerpoCrearRelacionSchema = z.object({
@@ -79,8 +88,8 @@ export function sanearNombreLocalAdjunto(crudo: string): ResultadoNombreAdjunto 
 
 /**
  * Builds the canonical storage key for `tb0adjuntos.nombreadjunto`:
- * `${idTipo padded to 2}_${idAdjunto padded to 5}` plus a safe lowercase ASCII extension if present.
- * Guaranteed to satisfy `@dys/almacen-ficheros` `tramosDeClave` and never end with a dot or reserved name.
+ * `${idTipo padded to 2}_${idAdjunto padded to 5}` plus the extension of the file, exactly as it is. If the storage
+ * does not admit it, the upload is rejected; the extension is never changed.
  */
 export function construirClaveAdjunto(
   idTipo: number,
@@ -97,13 +106,6 @@ export function construirClaveAdjunto(
   const base = `${String(idTipo).padStart(2, "0")}_${String(idAdjunto).padStart(5, "0")}`;
   const limpio = nombreLocal.trim();
   const ultimoPunto = limpio.lastIndexOf(".");
-  if (ultimoPunto <= 0 || ultimoPunto === limpio.length - 1) {
-    return base;
-  }
-
-  const extension = limpio.slice(ultimoPunto + 1).toLowerCase();
-  if (!PATRON_EXTENSION_SEGURA.test(extension)) {
-    return base;
-  }
-  return `${base}.${extension}`;
+  const extension = ultimoPunto === -1 ? "" : limpio.slice(ultimoPunto + 1);
+  return extension ? `${base}.${extension}` : base;
 }

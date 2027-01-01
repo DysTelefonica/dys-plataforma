@@ -57,6 +57,7 @@ const filaNcSchema = z.object({
   codigo: z.string(),
   descripcion: z.string(),
   expediente: z.string(),
+  /** Este y `cierre`, en una vinculada sin borrar, son los de la original. */
   estado: z.enum(ESTADOS),
   /** AAAA-MM-DD. */
   apertura: z.string().nullable(),

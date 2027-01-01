@@ -26,5 +26,18 @@ export function createDb<T = unknown>(databaseUrl: string, logger: StructuredLog
       dependency: { type: "database", target: "postgresql", operation: "pool" },
     });
   });
+  // El pool solo atiende a las conexiones libres: sin esto, perder una en uso tiraría el servidor. Lo que se estuviera
+  // haciendo con ella falla por su cuenta.
+  pool.on("connect", (cliente) => {
+    cliente.on("error", (err) => {
+      const { code } = err as { code?: string };
+      if (code === "57P01") return;
+      logger.warn("dependency.connection_closed", "PostgreSQL connection lost", {
+        category: "dependency",
+        dependency: { type: "database", target: "postgresql", operation: "connection" },
+        details: { code },
+      });
+    });
+  });
   return new Kysely<T>({ dialect: new PostgresDialect({ pool }) });
 }

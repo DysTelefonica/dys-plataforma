@@ -101,9 +101,13 @@ export async function abrirPuerta(
         const { "set-cookie": _s, "x-lanzadera-pase": _p, ...salida } = r.headers;
         res.writeHead(r.statusCode ?? 502, salida);
         r.pipe(res);
+        // Answered before the whole body arrived: like nginx, it reads the rest, or the browser would never see the answer.
+        req.unpipe(destino);
+        req.resume();
       },
     );
     destino.on("error", () => {
+      if (res.headersSent) return;
       res.writeHead(502, { "content-type": "text/html" });
       res.end("<html><h1>502 Bad Gateway</h1></html>");
     });

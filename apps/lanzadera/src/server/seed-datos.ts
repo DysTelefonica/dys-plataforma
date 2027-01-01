@@ -2,8 +2,10 @@ import { hash } from "@node-rs/argon2";
 import { type Kysely, sql } from "kysely";
 import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
+import { horaDeMadrid } from "./permisos-legacy.js";
 
-const APLICACIONES = [
+/** El catálogo propio de la web: clave, nombre y descripción de cada aplicación. */
+export const APLICACIONES = [
   ["expedientes", "Expedientes", "Contratación y seguimiento de expedientes"],
   ["contratos", "Gestión de Contratos", "Contratos y su seguimiento"],
   ["hps", "HPS", "Gestión de accesos y habilitaciones"],
@@ -127,21 +129,27 @@ const idLegacyDe = (clave: string): number => {
   return id;
 };
 
-/**
- * Deja registrado el catálogo de aplicaciones: el de la web y el de la réplica de `lanzadera_legacy`
- * (`tbaplicaciones`, con los ids del fichero de configuración). Lo que ya hubiera en la réplica no se toca.
- */
+/** Deja registrado el catálogo de aplicaciones propio de la web. No escribe en `lanzadera_legacy`. */
 export async function registrarAplicaciones(db: Kysely<Database>): Promise<void> {
   for (const [clave, nombre, descripcion] of APLICACIONES) {
-    const idaplicacion = idLegacyDe(clave);
     await db
       .insertInto("aplicaciones")
       .values({ clave, nombre, descripcion })
       .onConflict((oc) => oc.column("clave").doUpdateSet({ nombre, descripcion }))
       .execute();
+  }
+}
+
+/**
+ * Pone en `tbaplicaciones` las filas ficticias de las aplicaciones, con los ids del fichero de configuración; las que ya
+ * hubiera no se tocan. Solo para bases desechables (la siembra y `replica.ts`): en las demás vienen del traslado del
+ * Access, que exige «Sí» o «No» en los tres indicadores.
+ */
+export async function ponerAplicacionesLegacy<DB>(db: Kysely<DB>): Promise<void> {
+  for (const [clave, nombre] of APLICACIONES) {
     await sql`INSERT INTO lanzadera_legacy.tbaplicaciones
-        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas)
-      VALUES (${idaplicacion}, ${nombre}, ${nombre}, ${nombre}, 'No')
+        (idaplicacion, nombreaplicacion, nombrecorto, tituloaplicacion, enpruebas, ejecucionenoficina, coniconoenlanzadera)
+      VALUES (${idLegacyDe(clave)}, ${nombre}, ${nombre}, ${nombre}, 'No', 'Sí', 'Sí')
       ON CONFLICT (idaplicacion) DO NOTHING`.execute(db);
   }
 }
@@ -149,6 +157,9 @@ export async function registrarAplicaciones(db: Kysely<Database>): Promise<void>
 /**
  * Inserta una persona activa en `tbusuariosaplicaciones`, con cada NOT NULL asignado de forma explícita. El `id`
  * sale de la identidad (nunca se envía) y no se escribe ninguna contraseña. No comprueba si ya existe.
+ *
+ * `tienequecambiarlacontrasenia` va a -1, como en el alta de la Lanzadera de Access: la persona aún no tiene contraseña
+ * allí y debe obtener una. `mantenerlanzaderaabierta` va también a -1, como en ese alta.
  */
 export async function insertarPersonaLegacy(
   db: Kysely<Database>,
@@ -158,6 +169,8 @@ export async function insertarPersonaLegacy(
     esAdministrador: boolean;
     permisosAsignados: 0 | -1;
     fechaAlta: Date | null;
+    /** Quién la registra; sin nadie conectado (la siembra y la orden del servidor), no se escribe. */
+    observaciones?: string;
     /** Los datos opcionales de la persona, ya normalizados; sin valor, `null`. */
     datos?: {
       matricula: string | null;
@@ -169,7 +182,7 @@ export async function insertarPersonaLegacy(
   },
 ): Promise<void> {
   // Solo las columnas con valor: PostgreSQL pide permiso sobre cada columna nombrada, aunque vaya a NULL, y el registro
-  // sencillo tiene que seguir funcionando con un rol que aún no tenga los permisos de estas cinco.
+  // sencillo tiene que seguir funcionando con un rol que aún no tenga los permisos de los cinco datos de la persona.
   const d = p.datos;
   const opcionales = Object.entries({
     matricula: d?.matricula,
@@ -177,6 +190,7 @@ export async function insertarPersonaLegacy(
     telefono: d?.telefono,
     movil: d?.movil,
     jefedelusuario: d?.responsable,
+    observaciones: p.observaciones,
   }).filter(([, valor]) => valor != null);
   const columnas = opcionales.map(([columna]) => sql`, ${sql.ref(columna)}`);
   const valores = opcionales.map(([, valor]) => sql`, ${valor}`);
@@ -184,8 +198,8 @@ export async function insertarPersonaLegacy(
       (correousuario, nombre, fechaalta, activado, tienequecambiarlacontrasenia, usuarioimborrable,
        esadministrador, permisosasignados, passwordnuncacaduca, mantenerlanzaderaabierta,
        paratareasprogramadas, fechabaja, fechabloqueo${sql.join(columnas, sql``)})
-    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta}, -1, 0, 0, ${p.esAdministrador ? "Sí" : "No"},
-       ${p.permisosAsignados}, 0, 0, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
+    VALUES (${p.correo}, ${p.nombre}, ${p.fechaAlta && horaDeMadrid(p.fechaAlta)}, -1, -1, 0, ${p.esAdministrador ? "Sí" : "No"},
+       ${p.permisosAsignados}, 0, -1, 0, NULL, NULL${sql.join(valores, sql``)})`.execute(db);
 }
 
 /**
@@ -279,12 +293,14 @@ export async function sembrar(
       if (await hayDatosLegacy(trx)) throw new BaseConDatosLegacy();
     }
     await registrarAplicaciones(trx);
+    await ponerAplicacionesLegacy<Database>(trx);
 
     for (const u of USUARIOS) {
       const fila = {
         nombre: u.nombre,
         cargo: u.cargo,
         password_hash: u.esAdmin ? hashAdministradores : hashPersonas,
+        contrasena_desde: new Date(),
         fallos_login: 0,
         bloqueado_hasta: null,
       };

@@ -11,10 +11,15 @@ import { App } from "./App";
 import { EditarAuditoria, EliminarAuditoria } from "./AuditoriaVentanas";
 import type { ErrorApi } from "./api";
 import { borrarAuditoria, crearNcAuditoria, guardarNcAuditoria } from "./api-auditorias";
-import { crearDocumento, editarTarea, fetchEdicionAccion, grabarNota } from "./api-ficha";
+import {
+  borrarDocumento,
+  crearDocumento,
+  editarTarea,
+  fetchEdicionAccion,
+  grabarNota,
+} from "./api-ficha";
 import {
   abrirNc,
-  avisoSigueCerrada,
   conPropuesto,
   fraseEstado,
   impedimento,
@@ -269,17 +274,15 @@ describe("la edición de una no conformidad de auditoría", () => {
     const html = pintar(RUTA);
     expect(html).toMatch(/id="pestana-general"[^>]*aria-selected="true"/);
     expect(html).toContain("Persona Prueba09 (valor actual)</option>");
-    expect(html).toContain("Si lo cambia, cambia también su número.");
+    expect(html).toContain("Si lo cambia, conserva su número.");
     expect(control(html, "tipo")).not.toContain("disabled");
     expect(html).not.toContain('role="alert"');
   });
 
-  it("con documentos, suyos o de sus tareas, el tipo no se cambia y dice por qué", () => {
+  it("con documentos, suyos o de sus tareas, el tipo también se puede cambiar", () => {
     const html = pintar(RUTA, { nc: { ...FICHA, documentos: [DOCUMENTO] } });
-    expect(control(html, "tipo")).toContain('disabled=""');
-    expect(html).toContain(
-      "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-    );
+    expect(control(html, "tipo")).not.toContain("disabled");
+    expect(html).not.toContain("Tiene documentos");
   });
 
   it("lo que ya faltaba se dice en calma; sin acciones, «Sí» al control no se puede elegir", () => {
@@ -330,10 +333,14 @@ describe("la ficha de una no conformidad de auditoría", () => {
     expect(en("documentos")).toContain("Los de la auditoría están en «Auditorías».");
   });
 
-  it("a una que no requiere acciones también se le pueden añadir, y dice por qué no tiene control", () => {
+  it("una que no requiere acciones enseña las que tiene, sin cambiarlas, y dice por qué tampoco tiene control", () => {
     const html = en("acciones", SIN_ACCION);
-    expect(html).toContain("Aun así se pueden añadir.");
-    expect(html).toContain("Añadir acción");
+    expect(leido(html)).toContain(
+      "En «General» dice que no requiere acciones correctivas: no se pueden añadir ni cambiar.",
+    );
+    expect(html).toContain("1. Corregir");
+    expect(html).not.toMatch(/Añadir|Editar la|Eliminar/);
+    expect(en("documentos", SIN_ACCION)).toContain("Añadir documento");
     expect(leido(en("eficacia", SIN_ACCION))).toContain(
       "No requiere acciones correctivas, así que no tiene control de eficacia. Se cambia en «General».",
     );
@@ -343,19 +350,44 @@ describe("la ficha de una no conformidad de auditoría", () => {
     );
   });
 
-  it("borrada, solo se habilita", () => {
-    for (const pestana of ["general", "acciones", "eficacia", "notas", "documentos"]) {
-      const html = en(pestana, BORRADA);
-      expect(html).toContain(">Habilitar</button>");
-      expect(html).toContain("Está borrada. Para cambiar");
-      expect(html).not.toMatch(/Añadir|Editar|Eliminar|Grabar|<textarea/);
+  it("borrada, se cambia lo que se puede y se dice que hay que confirmarlo; los datos generales, no", () => {
+    const general = en("general", BORRADA);
+    expect(general).toContain(">Habilitar</button>");
+    expect(general).toContain("Está borrada. Para cambiar");
+    expect(general).not.toMatch(/Añadir|Editar|Eliminar|Grabar|<textarea/);
+    for (const pestana of ["eficacia", "notas"]) {
+      expect(en(pestana, BORRADA)).toContain("Está borrada. Al grabar se le pedirá");
     }
+    const acciones = en("acciones", BORRADA);
+    expect(leido(acciones)).toContain("Puede añadir y eliminar acciones y tareas, confirmándolo");
+    expect(acciones).toMatch(/disabled="" aria-label="Editar la acción 1"/);
+    expect(acciones).toMatch(/disabled="" aria-label="Editar la tarea 1.1"/);
+    expect(acciones).toMatch(/class="btn mini rojo" aria-label="Eliminar la tarea 1.1"/);
+    const [accion] = FICHA.acciones;
+    const [tarea] = accion?.tareas ?? [];
+    if (!accion || !tarea) throw new Error("Falta la tarea");
+    const suyo = { id: 8, titulo: "Acta", archivo: "AR01_w8.pdf" };
+    const conDos = {
+      ...BORRADA,
+      acciones: [{ ...accion, tareas: [{ ...tarea, documentos: [suyo] }] }],
+      documentos: [DOCUMENTO, suyo],
+    };
+    const documentos = en("documentos", conDos);
+    expect(documentos).toContain("Añadir documento");
+    expect(documentos).toContain('aria-label="Eliminar Acta"');
+    expect(documentos).not.toMatch(/aria-label="(Eliminar|Cambiar el título de) Plan"/);
+    // Si además no requiere acciones, las suyas siguen cerradas.
+    const sinAccion = { ...conDos, general: SIN_ACCION.general };
+    expect(en("acciones", sinAccion)).not.toMatch(/Añadir|Editar la|Eliminar/);
+    expect(en("documentos", sinAccion)).not.toContain('aria-label="Eliminar');
   });
 
   it("dice lo que se acaba de grabar, si se viene de su formulario", () => {
     const hecho = "Creada: no conformidad 3 de 2026_Externa";
-    const html = pintar({ pathname: "/nc-auditoria/5", state: { hecho } });
+    const atencion = "Falta un fichero.";
+    const html = pintar({ pathname: "/nc-auditoria/5", state: { hecho, atencion } });
     expect(html).toContain(`<b>${hecho}</b>`);
+    expect(html).toContain(`<p class="note amb"><b>${atencion}</b></p>`);
   });
 });
 
@@ -383,14 +415,11 @@ describe("lo que cambia con la clase", () => {
     expect(nombres("")).toEqual(["Persona Prueba03"]);
   });
 
-  it("las frases no hablan de proyecto, y la que no requiere acciones no se reabre", () => {
+  it("las frases no hablan de proyecto", () => {
     const frase = (estadoAntes: string, estado: string) =>
       fraseEstado({ estadoAntes, estado }, "nc-auditoria");
     expect(frase("ENEJECUCION", "Cerrada")).toBe("La no conformidad pasa a estar cerrada");
     expect(frase("Cerrada", "ENEJECUCION")).toBe("La no conformidad ha dejado de estar cerrada");
-    expect(avisoSigueCerrada({ estado: "Cerrada" }, true)).toBe(
-      "La no conformidad sigue cerrada, porque en «General» dice que no requiere acciones correctivas.",
-    );
     expect(preguntaDocumento("nc-auditoria")).toBe(
       "Se elimina también el fichero, salvo que lo use otro documento. No se puede deshacer.",
     );
@@ -416,7 +445,10 @@ describe("lo que se envía", () => {
       };
     };
   };
-  const GUARDADA = { id: 5, numero: "3", tipo: "NC", estadoAntes: null, estado: "ENEJECUCION" };
+  const GUARDADA = {
+    ...{ id: 5, numero: "3", tipo: "NC", estadoAntes: null, estado: "ENEJECUCION" },
+    aviso: null,
+  };
   const DE_AUDITORIA = { base: "nc-auditoria", id: 5 } as const;
 
   it("cada cosa a su ruta, y confirmada si se actúa como otra persona", async () => {
@@ -472,6 +504,29 @@ describe("lo que se envía", () => {
     const visto = espiar(accion);
     expect(await fetchEdicionAccion(DE_AUDITORIA, 51)).toMatchObject({ huella: "7-abc" });
     expect(visto().ruta).toBe("GET /api/nc-auditoria/5/acciones/51/edicion");
+  });
+
+  it("lo que hay que confirmar se pregunta y, solo si se acepta, se repite confirmado", async () => {
+    const falta = { error: "Es la única.", codigo: "sin-confirmar", confirmar: "evidencia" };
+    const enviadas: (string | null)[] = [];
+    vi.stubGlobal("fetch", async (_url: string, { headers }: RequestInit) => {
+      const confirmado = new Headers(headers).get("X-Confirmar-Cambio");
+      enviadas.push(confirmado);
+      return confirmado
+        ? Response.json({ ficheroEliminado: true, aviso: null })
+        : Response.json(falta, { status: 409 });
+    });
+    const borrar = (si: boolean) => {
+      const preguntar = vi.fn(async () => si);
+      const hecho = borrarDocumento({ ...CALIDAD, preguntar } as Me, DE_AUDITORIA, 7, "Plan");
+      return { preguntar, hecho };
+    };
+    const no = borrar(false);
+    await expect(no.hecho).rejects.toMatchObject({ texto: "No se ha guardado ningún cambio." });
+    expect(no.preguntar).toHaveBeenCalledWith("Es la única.");
+    expect(enviadas).toEqual([null]);
+    await expect(borrar(true).hecho).resolves.toMatchObject({ ficheroEliminado: true });
+    expect(enviadas).toEqual([null, null, "evidencia"]);
   });
 
   it("un rechazo al eliminar trae lo que ha dicho el servidor", async () => {

@@ -91,11 +91,11 @@ export function FranjaSuplantacion({
         <p className="vtx" id="vtx">
           {modoActuar ? (
             <>
-              Actuando como <b>{sujeto}</b> · cada acción queda firmada con tu usuario
+              Actuando como <b>{sujeto}</b> · cada acción queda firmada con su usuario
             </>
           ) : (
             <>
-              Estás viendo como <b>{sujeto}</b>
+              Está viendo como <b>{sujeto}</b>
             </>
           )}{" "}
           {motivo !== undefined && (

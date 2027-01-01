@@ -2,7 +2,7 @@ import type { AjustesCorreo } from "@dys/correos";
 import { sql, type Transaction } from "kysely";
 import { encolarCorreo, type RegistroCorreo } from "./correos.js";
 import type { Database } from "./db.js";
-import { correosAdministradoresActivos } from "./permisos-legacy.js";
+import { correosAdministradoresActivos, fichaLegacyDe } from "./permisos-legacy.js";
 
 /** Lo que hace falta para poner un correo: cómo se envía en esta instalación y dónde se deja constancia. */
 export type CorreoLanzadera = { ajustes: AjustesCorreo; log: RegistroCorreo };
@@ -48,6 +48,8 @@ export async function avisarBloqueoPorCorreo(
     const nombre = persona.nombre.trim() || persona.email;
     await encolarCorreo(trx, ajustes, log, {
       para: (await correosAdministradoresActivos(trx)).join(";"),
+      // Como en el Access, la persona que intentaba entrar.
+      originador: (await fichaLegacyDe(trx, persona.email))?.usuarioRed,
       asunto: `Cuenta bloqueada en la Lanzadera: ${nombre}`,
       cuerpo: [
         "Estimado equipo de administración:",

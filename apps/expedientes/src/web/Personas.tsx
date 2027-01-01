@@ -43,7 +43,7 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
     <Dialogo
       icono="eye"
       titulo={`Ver como ${persona.nombre}`}
-      descripcion="Verás Expedientes exactamente como la ve esa persona, para reproducir lo que te cuenta."
+      descripcion="Verá Expedientes exactamente como lo ve esa persona, para reproducir lo que le cuenta."
       onCerrar={onCerrar}
     >
       <FormularioMotivo
@@ -82,15 +82,15 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
               </label>
             ))}
           </div>
-          <p className="hint">La sesión termina sola al agotarse el tiempo. Puedes salir antes.</p>
+          <p className="hint">La sesión termina sola al agotarse el tiempo. Puede salir antes.</p>
         </fieldset>
         <div className="note" style={{ marginTop: 14 }}>
           <Icon nombre="lock" />
           <div>
-            <b>Solo lectura · quedará registrado con tu usuario</b>
+            <b>Solo lectura · quedará registrado con su usuario</b>
             <br />
-            No podrás modificar nada ni aprobar solicitudes. Un aviso fijo te recordará en todo
-            momento que estás en esta vista.
+            No podrá modificar nada ni aprobar solicitudes. Un aviso fijo le recordará en todo
+            momento que está en esta vista.
           </div>
         </div>
       </FormularioMotivo>
@@ -111,7 +111,7 @@ function ListaPersonas() {
           <h1>Personas</h1>
           <p>
             Empieza una sesión de «Ver como» para ver Expedientes exactamente como lo ve otra
-            persona. Queda registrada con tu usuario.
+            persona. Queda registrada con su usuario.
           </p>
         </div>
       </div>
@@ -185,7 +185,7 @@ function ListaPersonas() {
                             <Icon nombre="eye" />
                             Ver como {primerNombre(p.nombre)}
                           </button>
-                          <p className="hint">Solo lectura · quedará registrado con tu usuario</p>
+                          <p className="hint">Solo lectura · quedará registrado con su usuario</p>
                         </div>
                       )}
                     </td>

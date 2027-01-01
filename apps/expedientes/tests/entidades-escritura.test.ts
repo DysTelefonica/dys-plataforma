@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { sql } from "kysely";
@@ -158,7 +157,7 @@ const FILA = { editar: 1, borrar: 2, otro: 3, enUso: 4, na: 5, sinCambios: 6 } a
 const NA = "Es una opción Estructural que otras herramientas necesitan.No se puede borrar";
 const SIN_CAMBIOS = "No hay cambios que guardar";
 const SOLO_TRAMITADORES = "Solo las personas tramitadoras pueden modificar las entidades.";
-const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 const LARGO = "El nombre no puede tener más de 255 caracteres.";
 const LARGO_CORREO = "El correo no puede tener más de 255 caracteres.";
 const duplicado = (c: Catalogo) =>
@@ -1154,22 +1153,15 @@ describe.each(RELACIONES)("catálogo $clave: baja concurrente", (c) => {
   });
 });
 
-describe("aviso real a E2E al renombrar (adaptador de la carpeta de entrada)", () => {
-  let carpeta: string;
-
+describe("aviso real a E2E al renombrar", () => {
   beforeEach(async () => {
     await app.close();
-    carpeta = mkdtempSync(join(tmpdir(), "catalogos-e2e-"));
     app = await buildApp({
       commit: "test",
       db: bd.db,
       sessionSecret: SESSION_SECRET,
-      carpetaEntradaE2E: carpeta,
     });
     tramitadora = await sesionDe(app, TRAMITADORA);
-  });
-  afterEach(() => {
-    rmSync(carpeta, { recursive: true, force: true });
   });
 
   /** Raíces de las filas de la cola, en el orden en que se encolaron. */

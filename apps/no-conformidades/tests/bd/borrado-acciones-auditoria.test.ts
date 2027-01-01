@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { Readable } from "node:stream";
 import { ErrorAlmacenAnexos, type PuertoAlmacenAnexos } from "@dys/almacen-ficheros";
 import { createLogger } from "@dys/registro";
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance, type InjectOptions } from "fastify";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../../src/server/app.js";
@@ -22,11 +22,12 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 /*
  * Borrar una acción o una tarea de una NC de auditoría, y lo que pasa con los ficheros de los documentos que se conservan.
- * Lo que hace el código igual en las de proyecto se prueba entero en borrado-acciones-proyecto.
+ * Lo que hace el código igual en las de proyecto se prueba entero en borrado-acciones-proyecto. Al final, los ficheros de
+ * la que cambia de número al cambiar de tipo, que también cambian de carpeta.
  */
 
 type Fila = Record<string, unknown>;
-type Quien = { sub?: string; permiso?: string };
+type Quien = { sub?: string; permiso?: string; confirma?: string };
 type Que = "tareas" | "acciones";
 type Id = number | string;
 type Ids = { id: Id; accion: Id; tarea: Id };
@@ -59,9 +60,10 @@ afterAll(async () => {
 });
 
 const RAIZ = "/api/nc-auditoria";
-const cabeceras = async ({ sub = "3", permiso = "EsUsuarioCalidad" }: Quien = {}) => ({
+const cabeceras = async ({ sub = "3", permiso = "EsUsuarioCalidad", confirma }: Quien = {}) => ({
   [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub }),
   "sec-fetch-site": "same-origin",
+  ...(confirma && { "x-confirmar-cambio": confirma }),
 });
 const llamar = async (
   method: "GET" | "PUT" | "DELETE",
@@ -351,13 +353,9 @@ const alConfirmar = async (cuerpo: string, hacer: () => Promise<unknown>) => {
   }
 };
 
-/** Lo borra Calidad con una carpeta que falla en eso; da también lo que se registra. */
-const borrarCon = async (
-  que: Que,
-  ids: Ids,
-  trampas: (almacen: PuertoAlmacenAnexos) => Partial<PuertoAlmacenAnexos>,
-) => {
-  const base = await baseDe(que, ids);
+type Trampas = (almacen: PuertoAlmacenAnexos) => Partial<PuertoAlmacenAnexos>;
+/** Lo pide Calidad con una carpeta que falla en eso; da también lo que se registra. */
+const pedirCon = async (peticion: InjectOptions, trampas: Trampas) => {
   const carpeta = abrirCarpeta(raiz, 1024);
   if (!carpeta) throw new Error("Falta la carpeta");
   const almacen = { ...carpeta.almacen, ...trampas(carpeta.almacen) };
@@ -368,9 +366,13 @@ const borrarCon = async (
     request.identidad = { usuarioId: "3", rol: "calidad" } as Identidad;
   });
   registrarEscrituraNcAuditoria(otra, db, { ...carpeta, almacen });
-  const res = await otra.inject({ method: "DELETE", url: rutaDe(que, ids), payload: { base } });
+  const res = await otra.inject(peticion);
   await otra.close();
   return { estado: res.statusCode, cuerpo: res.json(), registro };
+};
+const borrarCon = async (que: Que, ids: Ids, trampas: Trampas) => {
+  const payload = { base: await baseDe(que, ids) };
+  return pedirCon({ method: "DELETE", url: rutaDe(que, ids), payload }, trampas);
 };
 
 describe("borrar una tarea", () => {
@@ -623,7 +625,7 @@ describe.each<[caso: string, que: Que, titulo: string]>([
   ["una tarea", "tareas", "Eliminación de Acción Realizada"],
   ["una acción", "acciones", "Eliminación de Acción Correctiva"],
 ])("al borrar %s", (_caso, que, titulo) => {
-  it("403 a un técnico, 404 si no existe o es de otra NC, 400 sin su base y 409 si la NC está borrada", async () => {
+  it("403 a un técnico, 404 si no existe o es de otra NC, 400 sin su base y, si la NC está borrada, 409 sin confirmarlo", async () => {
     const ids = await conDocumentos();
     const error = "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.";
     await seRechaza(() => borrar(que, ids, undefined, TECNICO), 403, { error });
@@ -644,7 +646,16 @@ describe.each<[caso: string, que: Que, titulo: string]>([
     await seRechaza(() => llamar("DELETE", rutaDe(que, ids)), 400, noVale);
     const borrada = await conDocumentos({ borrado: -1 });
     await seRechaza(() => borrar(que, borrada), 409, {
-      error: "Está borrada. Para cambiarla, primero hay que habilitarla.",
+      error: "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.",
+      codigo: "sin-confirmar",
+      confirmar: "borrada",
+    });
+    const hecho = await borrar(que, borrada, undefined, { confirma: "borrada" });
+    expect(hecho).toMatchObject({ estado: 200, cuerpo: { estado: "BORRADA" } });
+    const cerrada = await conDocumentos({ requiereaccioncorrectiva: "No" });
+    await seRechaza(() => borrar(que, cerrada), 409, {
+      error:
+        "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General».",
     });
   });
 
@@ -992,5 +1003,105 @@ describe("borrar una tarea mientras otra persona da por conforme el control de e
       cuerpo: { estadoAntes: "Cerrada", estado: "Cerrada" },
     });
     await quedaCerrada(ids);
+  });
+});
+
+describe("cambiar el tipo con otro número", () => {
+  /** Con un documento suyo y dos de su tarea; el 1 de «OB» está ocupado. */
+  const preparar = async () => {
+    const ids = await conDocumentos();
+    const deNc = { documento: "Acta", nombreanexo: "NC01_01.pdf" };
+    const acta = await nuevoDocumento({ ...deNc, idnoconformidad: ids.id }, ids.deNc);
+    const otra = await nuevaNc({ idauditoria: ids.auditoria, tipo: "OB" });
+    // La otra usa el mismo fichero.
+    await nuevoDocumento({ ...deNc, idnoconformidad: otra.id });
+    const { valores: base } = (await llamar("GET", `${RAIZ}/${ids.id}/edicion`)).cuerpo;
+    const cuerpo = { base, valores: { ...base, tipo: "OB" }, numero: "2" };
+    const url = `${RAIZ}/${ids.id}`;
+    const confirmar = (en = app) => llamar("PUT", url, cuerpo, {}, en);
+    const confirmarCon = (trampas: Trampas) =>
+      pedirCon({ method: "PUT", url, payload: cuerpo }, trampas);
+    return { ...ids, acta, confirmar, confirmarCon };
+  };
+
+  it("sus ficheros y los de sus tareas pasan a la carpeta del número nuevo; el que usa otra, además, se queda", async () => {
+    const { carpeta, deNc, deTarea, uno, dos, acta, accion, confirmar } = await preparar();
+    // Una tarea antigua sin número: su fichero no se puede encontrar, ni antes ni después.
+    const sinNumero = await nuevaTarea(accion, { naccion: null });
+    await nuevoDocumento({ idaccionrealizada: sinNumero, nombreanexo: "Antiguo.pdf" });
+    const antes = await todo();
+    expect(await confirmar()).toMatchObject({
+      estado: 200,
+      cuerpo: { tipo: "OB", numero: "2", aviso: sinFichero("Antiguo") },
+    });
+    const nueva = `${carpeta}/NC02`;
+    expect(await enCarpeta()).toEqual({
+      ...movidos(antes, {
+        [`${deTarea}/AR01_01.pdf`]: `${nueva}/AR01/AR01_w${uno}.pdf`,
+        [`${deTarea}/AR01_02.pdf`]: `${nueva}/AR01/AR01_w${dos}.pdf`,
+      }),
+      [`${nueva}/NC02_w${acta}.pdf`]: `${deNc}/NC01_01.pdf`,
+    });
+    for (const [id, contenido] of [
+      [acta, `${deNc}/NC01_01.pdf`],
+      [uno, `${deTarea}/AR01_01.pdf`],
+    ]) {
+      const url = `${RAIZ}/documentos/${id}`;
+      expect((await app.inject({ url, headers: await cabeceras() })).body).toBe(contenido);
+    }
+  });
+
+  it("si falta un fichero y otro no se puede quitar de la carpeta de antes, se guarda y se dice", async () => {
+    const { carpeta, deTarea, uno, dos, confirmarCon } = await preparar();
+    await rm(join(raiz, deTarea, "AR01_01.pdf"));
+    const { estado, cuerpo, registro } = await confirmarCon((almacen) => ({
+      borrar: async (clave) => {
+        if (clave.endsWith("/AR01_02.pdf")) throw new Error("abierto por otro");
+        await almacen.borrar(clave);
+      },
+    }));
+    const noQuitado =
+      "El fichero de estos documentos se ha copiado a la carpeta del número nuevo, pero no se ha podido quitar de la del anterior: Dos.";
+    expect([estado, cuerpo]).toMatchObject([
+      200,
+      { numero: "2", aviso: `${sinFichero("Uno")} ${noQuitado}` },
+    ]);
+    expect(registro).toEqual(["Moved document file could not be removed"]);
+    expect(await documento(uno)).toMatchObject({ nombreanexo: "AR01_01.pdf" });
+    const original = `${deTarea}/AR01_02.pdf`;
+    expect(await enCarpeta()).toMatchObject({
+      [original]: original,
+      [`${carpeta}/NC02/AR01/AR01_w${dos}.pdf`]: original,
+    });
+  });
+
+  it("si falla la segunda copia, 502, no se guarda nada y se quita la primera", async () => {
+    const { confirmarCon } = await preparar();
+    const antes = await todo();
+    let copias = 0;
+    const { registro, ...respuesta } = await confirmarCon((almacen) => ({
+      guardar: async (clave, contenido) => {
+        copias++;
+        if (copias === 1) return almacen.guardar(clave, contenido);
+        throw new ErrorAlmacenAnexos("error-escritura", "Disco lleno");
+      },
+    }));
+    const error =
+      "No se han podido pasar los documentos a la carpeta del número nuevo. No se ha guardado nada.";
+    expect(respuesta).toEqual({ estado: 502, cuerpo: { error } });
+    expect([copias, registro]).toEqual([2, ["Document file could not be written"]]);
+    expect(await todo()).toEqual(antes);
+  });
+
+  it("si no se pueden mover, no se guarda nada", async () => {
+    const { confirmar } = await preparar();
+    const sinCarpeta = await crearApp(join(raiz, "no-montada"));
+    await seRechaza(() => confirmar(sinCarpeta), 503, SIN_ALMACEN);
+    await sinCarpeta.close();
+    const antes = await todo();
+    await alConfirmar("RAISE EXCEPTION 'falla al confirmar';", async () => {
+      expect((await confirmar()).estado).toBe(500);
+    });
+    expect(await todo()).toEqual(antes);
   });
 });

@@ -6,6 +6,7 @@ import {
   calcularImpactoGlobal,
   calcularRequierePlanContingencia,
   ENTIDADES_DETECTA,
+  ESTRATEGIAS_MITIGACION,
   type MatrizValoracionItem,
   NIVELES_IMPACTO,
   ORIGENES_RIESGO,
@@ -357,8 +358,11 @@ export function validarRiesgo(entrada: EntradaValidacionRiesgo): ResultadoValida
     errores.push("La vulnerabilidad es obligatoria.");
   }
 
-  if (!(entrada.mitigacion ?? "").trim()) {
+  const mitigacion = (entrada.mitigacion ?? "").trim();
+  if (!mitigacion) {
     errores.push("La estrategia de mitigación es obligatoria.");
+  } else if (!ESTRATEGIAS_MITIGACION.some((e) => e.valor === mitigacion)) {
+    errores.push("La estrategia de mitigación debe ser Aceptar, Evitar, Reducir o Transferir.");
   }
 
   const origen = (entrada.origen ?? "").trim();

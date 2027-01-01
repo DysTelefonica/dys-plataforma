@@ -156,7 +156,7 @@ describe("escrituras durante una suplantación", () => {
       payload: {},
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "Solo lectura: estás viendo como otra persona" });
+    expect(res.json()).toEqual({ error: "Solo lectura: está viendo como otra persona" });
   });
 });
 

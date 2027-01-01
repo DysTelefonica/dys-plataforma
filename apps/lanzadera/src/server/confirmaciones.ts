@@ -378,7 +378,7 @@ class ConfirmacionObsoleta extends Error {
 /** Registra las rutas de consulta y resolución de confirmaciones pendientes de la Lanzadera. */
 export function registrarConfirmaciones(
   app: FastifyInstance,
-  deps: Pick<AuthDeps, "db" | "ahora">,
+  deps: Pick<AuthDeps, "db" | "ahora" | "dominioCorreo">,
   usoTokens: UsoTokens,
 ): void {
   const { db, ahora } = deps;
@@ -503,7 +503,9 @@ export function registrarConfirmaciones(
               createdId = await registrarPersonaEnBd(trx, {
                 alta: preparada.datos,
                 actorId: identidad.actorId,
+                actorCorreo: identidad.actorCorreo,
                 momento,
+                dominioCorreo: deps.dominioCorreo,
                 asistenteId: fila.token_id,
               });
               salida = {
@@ -521,6 +523,7 @@ export function registrarConfirmaciones(
               const guardados = await editarPersona(trx, {
                 momento,
                 actorId: identidad.actorId,
+                actorCorreo: identidad.actorCorreo,
                 sujetoId: fila.sujeto_id,
                 anterior: datos.anterior,
                 nuevo: datos.nuevo,

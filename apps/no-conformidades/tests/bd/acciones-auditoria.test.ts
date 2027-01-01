@@ -23,7 +23,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 
 type Fila = Record<string, unknown>;
 type Metodo = "GET" | "POST" | "PUT" | "DELETE";
-type Quien = { sub?: string; permiso?: string; suplantacion?: object };
+type Quien = { sub?: string; permiso?: string; suplantacion?: object; confirma?: string };
 type Id = number | string;
 type Campos = Record<string, string | File>;
 const TECNICO = { sub: "1", permiso: "EsUsuarioTecnico" };
@@ -57,10 +57,12 @@ const cabeceras = async ({
   sub = "3",
   permiso = "EsUsuarioCalidad",
   suplantacion,
+  confirma,
 }: Quien = {}) => ({
   [CABECERA_PASE]: await firmarPase(claves, { [permiso]: true }, { sub, suplantacion }),
   "sec-fetch-site": "same-origin",
   "x-confirmar-actuar": "1",
+  ...(confirma && { "x-confirmar-cambio": confirma }),
 });
 const llamar = async (method: Metodo, url: string, payload?: object, quien?: Quien) => {
   const headers = await cabeceras(quien);
@@ -261,7 +263,13 @@ const mal = (campos: object) => ({
 });
 const NO_EXISTE = { error: "No existe o ya no está." };
 const BORRADA = { error: "Está borrada. Para cambiarla, primero hay que habilitarla." };
-const REPETIDO = mal({ titulo: "Ya hay otro documento con ese título" });
+const SIN_CONFIRMAR = {
+  error: "Esta no conformidad está borrada. El cambio se guarda y seguirá borrada.",
+  codigo: "sin-confirmar",
+  confirmar: "borrada",
+};
+const repetido = (donde: string) =>
+  mal({ titulo: `Ya hay otro documento con ese título ${donde}` });
 const cambiada = (que: string, ahora: object) => ({
   error: `No se ha grabado: Persona Prueba04 ha cambiado ${que}.`,
   codigo: "cambiada",
@@ -298,6 +306,7 @@ const TAREA = {
   notas: "Nota",
 };
 const NUEVA_TAREA = { ...TAREA, tarea: "Nueva", responsable: "Persona Prueba04" };
+const RARO = "No puede llevar saltos de línea ni caracteres invisibles";
 const cambioDe = <B extends object>(base: B, valores: object, motivo?: string) => ({
   base,
   valores: { ...base, ...valores },
@@ -372,22 +381,54 @@ describe("dar de alta una acción", () => {
     ]);
   });
 
-  it("si no llega responsable, el de la implantación, también si no se ofrece; vacío o de fuera, no", async () => {
+  it("si no llega responsable, el de la implantación, también si no se ofrece; vacío, no", async () => {
     const { id } = await nuevaNc({ responsableimplantacion: "Empresa de prueba" });
     const { cuerpo } = await crearAccion(id, { accion: "Sin decirlo" });
     expect(await una("tbncauditoriaaccioncorrectivas", cuerpo.id)).toMatchObject({
       responsable: "Empresa de prueba",
     });
-    for (const [responsable, mensaje] of [
-      ["", "Elija el responsable"],
-      [" ", "Elija el responsable"],
-      // Es de Calidad, pero se guarda el nombre.
-      ["prueba03", "Elija un responsable de la lista"],
-      ["Persona Prueba01", "Elija un responsable de la lista"],
-    ]) {
-      const campos = { responsable: mensaje };
+    for (const responsable of ["", " "]) {
+      const campos = { responsable: "Elija el responsable" };
       await seRechaza(() => crearAccion(id, { accion: "Otra", responsable }), 400, mal(campos));
     }
+  });
+
+  it("el responsable se puede escribir a mano, en la acción y en la tarea, al darlas de alta y al editarlas", async () => {
+    const { id } = await nuevaNc();
+    const [uno, otro] = ["Empresa <b>'Prueba'</b>", "x".repeat(255)];
+    const accion = (await crearAccion(id, { ...NUEVA_ACCION, responsable: ` ${uno} ` })).cuerpo.id;
+    const tarea = (await crearTarea(id, accion, { ...NUEVA_TAREA, responsable: uno })).cuerpo.id;
+    const guardados = async () => [
+      (await una("tbncauditoriaaccioncorrectivas", accion))?.responsable,
+      (await una("tbncauditoriaaccionesrealizadas", tarea))?.responsable,
+    ];
+    expect(await guardados()).toEqual([uno, uno]);
+    const suya = { ...NUEVA_ACCION, responsable: uno };
+    await editarAccion(id, accion, cambioDe(suya, { responsable: otro }));
+    const deTarea = { ...NUEVA_TAREA, responsable: uno };
+    await editarTarea(id, tarea, cambioDe(deTarea, { responsable: otro }));
+    expect(await guardados()).toEqual([otro, otro]);
+    const [vista] = (await ficha(id)).acciones;
+    expect([vista?.responsable, vista?.tareas[0]?.responsable]).toEqual([otro, otro]);
+    expect((await historial("idar", tarea)).at(-1)?.linea).toContain(
+      `Responsable_Inicial:${uno}|Responsable_Final:${otro}`,
+    );
+  });
+
+  it.each([
+    ["x".repeat(256), "No puede pasar de 255 caracteres"],
+    ["Empresa\nde prueba", RARO],
+    ["Empresa\u0000", RARO],
+    ["\u200b", RARO],
+    [7, "Elija o escriba el responsable"],
+  ])("un responsable escrito que no vale, no: %j", async (responsable, mensaje) => {
+    const { id, accion, tarea } = await conTarea();
+    const campos = mal({ responsable: mensaje });
+    const enAccion = cambioDe(ACCION, { responsable });
+    await seRechaza(() => crearAccion(id, { ...NUEVA_ACCION, responsable }), 400, campos);
+    await seRechaza(() => editarAccion(id, accion, enAccion), 400, campos);
+    await seRechaza(() => crearTarea(id, accion, { ...NUEVA_TAREA, responsable }), 400, campos);
+    await seRechaza(() => editarTarea(id, tarea, cambioDe(TAREA, { responsable })), 400, campos);
   });
 
   it.each([
@@ -404,32 +445,6 @@ describe("dar de alta una acción", () => {
       `Faltan datos en «General». Complételos para poder añadir ${que}.`;
     await seRechaza(() => crearAccion(id, NUEVA_ACCION), 409, { error: error("acciones") });
     await seRechaza(() => crearTarea(id, accion, NUEVA_TAREA), 409, { error: error("tareas") });
-  });
-
-  it("a la que no requiere acciones, como en el Access, sí: sigue cerrada en su apertura", async () => {
-    const APERTURA = "2026-02-01T00:00:00";
-    const { id } = await nuevaNc({
-      requiereaccioncorrectiva: "No",
-      motivonoaccioncorrectiva: "Motivo",
-      estado: "Cerrada",
-      fprevcierre: APERTURA,
-      fechacierre: APERTURA,
-    });
-    const cerrada = { estadoAntes: "Cerrada", estado: "Cerrada" };
-    const { cuerpo } = await crearAccion(id, NUEVA_ACCION);
-    expect(cuerpo).toMatchObject(cerrada);
-    const guardada = { estado: "Cerrada", fprevcierre: APERTURA, fechacierre: APERTURA };
-    expect(await una("tbnoconformidadesauditoria", id)).toMatchObject({
-      ...guardada,
-      cerrada: "Sí",
-    });
-    expect((await crearTarea(id, cuerpo.id, NUEVA_TAREA)).cuerpo).toMatchObject(cerrada);
-    // Lo único que se nota: `cerrada` cuenta las tareas sin terminar, y nadie la lee.
-    expect(await una("tbnoconformidadesauditoria", id)).toMatchObject({
-      ...guardada,
-      cerrada: "No",
-    });
-    expect(await ficha(id)).toMatchObject({ estado: "Cerrada", acciones: [{ estado: "ACTIVA" }] });
   });
 
   it("dos a la vez: con distinto texto, números distintos; con el mismo, solo una", async () => {
@@ -651,11 +666,6 @@ describe("dar de alta una tarea", () => {
       { finReal: "2026-02-02" },
       { finReal: "No puede ser anterior al inicio", evidencia: "Adjunte la evidencia" },
     ],
-    [
-      "con un responsable de fuera",
-      { responsable: "prueba03" },
-      { responsable: "Elija un responsable de la lista" },
-    ],
   ])("%s, no", async (_caso, cambios, campos) => {
     const { id, accion } = await conTarea();
     await seRechaza(() => crearTarea(id, accion, { ...NUEVA_TAREA, ...cambios }), 400, mal(campos));
@@ -677,6 +687,27 @@ describe("dar de alta una tarea", () => {
 });
 
 describe("editar una tarea", () => {
+  it("quitar el inicio y el fin previsto la deja registrada, sin replanificación; el día en que vence sigue activa", async () => {
+    const hoy = hoyEnMadrid();
+    const { id, accion, tarea } = await conTarea({}, { fechafinprevista: hoy });
+    const estados = async () => (await ficha(id)).acciones[0]?.tareas.map((t) => t.estado);
+    expect(await estados()).toEqual(["ACTIVA"]);
+    const antes = await todo();
+    const sinPlan = cambioDe({ ...TAREA, finPrevisto: hoy }, { inicio: "", finPrevisto: "" });
+    expect((await editarTarea(id, tarea, sinPlan)).cuerpo).toMatchObject({ estado: "PLANIFICADA" });
+    const sinFechas = { fechainicio: null, fechafinprevista: null, fechaaccionrealizada: null };
+    await soloCambia(
+      antes,
+      {
+        tbncauditoriaaccionesrealizadas: { [tarea]: { ...sinFechas, estado: "REGISTRADA" } },
+        tbncauditoriaaccioncorrectivas: { [accion]: { estado: "REGISTRADA" } },
+        tbnoconformidadesauditoria: { [id]: { estado: "PLANIFICADA", cerrada: "No" } },
+      },
+      { tblogauditoria: 1 },
+    );
+    expect(await estados()).toEqual(["REGISTRADA"]);
+  });
+
   it("replanificarla guarda la replanificación, con su texto en el histórico, y nada más", async () => {
     const { id, accion, tarea } = await conTarea();
     const nueva = cambioDe(TAREA, { finPrevisto: "2099-03-10" }, " Falta material ");
@@ -969,12 +1000,20 @@ describe("añadir un documento", () => {
     },
   );
 
-  it("un título no se repite entre los de la NC ni entre los de la tarea; lo que falta se dice", async () => {
-    const { id, tarea } = await conTarea();
+  it("un título no se repite entre los de la NC y los de sus tareas; lo que falta se dice", async () => {
+    const { id, auditoria, tarea } = await conTarea();
     expect((await anadir(id, "Título ñ")).estado).toBe(201);
-    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, REPETIDO);
-    expect((await anadirATarea(id, tarea, "Título ñ")).estado).toBe(201);
-    await seRechaza(() => anadirATarea(id, tarea, "título ñ"), 400, REPETIDO);
+    await seRechaza(() => anadir(id, " TÍTULO Ñ "), 400, repetido("en la no conformidad"));
+    await seRechaza(
+      () => anadirATarea(id, tarea, "título ñ"),
+      400,
+      repetido("en la no conformidad"),
+    );
+    expect((await anadirATarea(id, tarea, "De la tarea")).estado).toBe(201);
+    await seRechaza(() => anadir(id, "DE LA TAREA"), 400, repetido("en la tarea 1.1"));
+    // Al añadir, los de la propia auditoría no cuentan.
+    await delAccess({ idauditoria: auditoria, documento: "Informe" });
+    expect((await anadir(id, "Informe")).estado).toBe(201);
     const nada = mal({ titulo: "Escriba el título", fichero: "Elija un fichero" });
     await seRechaza(() => anadir(id, " ", ""), 400, nada);
     const { tarea: ajena } = await conTarea();
@@ -1021,14 +1060,17 @@ describe("cambiar el título de un documento", () => {
     const deNc = await delAccess({ idnoconformidad: id, nombreanexo: "NC01_01.pdf" });
     await delAccess({ idnoconformidad: id, documento: "Otro" });
     const deTarea = await delAccess({ idaccionrealizada: tarea });
-    await seRechaza(() => renombrar(id, deNc, "Antiguo", "OTRO"), 400, REPETIDO);
+    for (const suyo of [deNc, deTarea]) {
+      const pedir = () => renombrar(id, suyo, "Antiguo", "OTRO");
+      await seRechaza(pedir, 400, repetido("en la no conformidad"));
+    }
     const antes = await todo();
     expect(await renombrar(id, deNc, "Antiguo", " Nuevo ", { sub: "4" })).toEqual({
       estado: 200,
       cuerpo: { id: deNc, titulo: "Nuevo", archivo: "NC01_01.pdf" },
     });
-    expect((await renombrar(id, deTarea, "Antiguo", "Otro")).estado).toBe(200);
-    const cambios = { [deNc]: { documento: "Nuevo" }, [deTarea]: { documento: "Otro" } };
+    expect((await renombrar(id, deTarea, "Antiguo", "Libre")).estado).toBe(200);
+    const cambios = { [deNc]: { documento: "Nuevo" }, [deTarea]: { documento: "Libre" } };
     await soloCambia(antes, { tbdocumentosauditorias: cambios }, { tblogauditoria: 2 });
     expect(await historial("idnc", id)).toMatchObject([
       {
@@ -1040,6 +1082,30 @@ describe("cambiar el título de un documento", () => {
     const ahora = cambiada("esta no conformidad", { titulo: "Nuevo" });
     await seRechaza(() => renombrar(id, deNc, "Antiguo", "Mío"), 409, ahora);
     await seRechaza(() => eliminar(id, deNc), 409, ahora);
+  });
+
+  it("tampoco se le puede poner el de uno de la propia auditoría, aunque se añada a la vez", async () => {
+    const { id, auditoria, tarea } = await conTarea();
+    const deNc = await delAccess({ idnoconformidad: id });
+    const deTarea = await delAccess({ idaccionrealizada: tarea, documento: "Suyo" });
+    const respuestas = await enOrden(db, bloquearAuditoria(auditoria), [
+      () =>
+        mandar("POST", `/api/auditorias/${auditoria}/documentos`, {
+          titulo: "Informe",
+          fichero: pdf(),
+        }),
+      () => renombrar(id, deNc, "Antiguo", "INFORME", { sub: "4" }),
+    ]);
+    expect(respuestas).toMatchObject([
+      { estado: 201 },
+      { estado: 400, cuerpo: repetido("en la auditoría") },
+    ]);
+    await seRechaza(
+      () => renombrar(id, deTarea, "Suyo", "informe"),
+      400,
+      repetido("en la auditoría"),
+    );
+    expect(await una("tbdocumentosauditorias", deNc)).toMatchObject({ documento: "Antiguo" });
   });
 
   it("404 si es de otra NC o de la auditoría", async () => {
@@ -1126,7 +1192,7 @@ describe("eliminar un documento", () => {
     const { id, carpeta, tarea: una } = await conTarea();
     const otra = await nuevaTarea(await nuevaAccion(id, { naccion: 2, accioncorrectiva: "Otra" }));
     const suya = `${carpeta}/NC01/AR01`;
-    const [a, b] = [await anadirATarea(id, una, "Uno"), await anadirATarea(id, otra, "Uno")];
+    const [a, b] = [await anadirATarea(id, una, "Uno"), await anadirATarea(id, otra, "Dos")];
     expect(Object.keys(await enCarpeta())).toEqual(
       expect.arrayContaining([`${suya}/${a.cuerpo.archivo}`, `${suya}/${b.cuerpo.archivo}`]),
     );
@@ -1161,14 +1227,31 @@ describe("eliminar un documento", () => {
     expect((await enCarpeta())[ruta]).toBe("del Access");
   });
 
-  it("la única evidencia de una tarea terminada, no; con otra, sí", async () => {
+  it("la única evidencia de una tarea terminada, solo confirmándolo, y se anota; con otra, sin preguntar", async () => {
     const { id, tarea } = await conTarea({}, TERMINADA);
-    const una = await delAccess({ idaccionrealizada: tarea });
-    await seRechaza(() => eliminar(id, una), 409, {
-      error: "Es la única evidencia de una tarea terminada. Añada otra antes de eliminar esta.",
+    const sola = await delAccess({ idaccionrealizada: tarea });
+    const falta = {
+      error:
+        "Es la única evidencia de una tarea terminada. Si la elimina, la tarea se queda sin ninguna y sigue terminada.",
+      codigo: "sin-confirmar",
+      confirmar: "evidencia",
+    };
+    await seRechaza(() => eliminar(id, sola, "Antiguo", { confirma: "borrada" }), 409, falta);
+    const otra = await delAccess({ idaccionrealizada: tarea });
+    expect(await eliminar(id, sola)).toEqual(ELIMINADO);
+    expect(await eliminar(id, otra, "Antiguo", { confirma: "evidencia" })).toEqual(ELIMINADO);
+    expect(await una("tbncauditoriaaccionesrealizadas", tarea)).toMatchObject({
+      estado: "FINALIZADA",
     });
-    await delAccess({ idaccionrealizada: tarea, documento: "Otra" });
-    expect(await eliminar(id, una)).toEqual(ELIMINADO);
+    // En una borrada hay que aceptar las dos cosas.
+    const borrada = await conTarea({ borrado: -1, estado: "BORRADA" }, TERMINADA);
+    const suya = await delAccess({ idaccionrealizada: borrada.tarea });
+    const quitar = (confirma: string) => eliminar(borrada.id, suya, "Antiguo", { confirma });
+    await seRechaza(() => quitar("evidencia"), 409, SIN_CONFIRMAR);
+    await seRechaza(() => quitar("borrada"), 409, falta);
+    expect(await quitar("borrada,evidencia")).toEqual(ELIMINADO);
+    const lineas = (await historial("idar", tarea)).map((l) => l.linea);
+    expect(lineas).toEqual([null, "Era la única evidencia de la tarea, ya terminada."]);
   });
 
   it("con un nombre que saldría de su carpeta, solo se quita la fila, y se dice", async () => {
@@ -1203,58 +1286,60 @@ describe("eliminar un documento", () => {
   });
 });
 
-describe("cambiar el tipo de la NC, que cambia su número y con él la carpeta", () => {
-  const CON_DOCUMENTOS = {
-    error: "Tiene documentos guardados con su número actual. No se puede cambiar el tipo.",
-  };
-
-  it("con un documento suyo o de una de sus tareas, no; lo demás se puede cambiar", async () => {
-    const { id } = await nuevaNc();
-    await anadir(id, "Suyo");
-    const { id: otra, tarea } = await conTarea();
-    await delAccess({ idaccionrealizada: tarea });
-    for (const nc of [id, otra]) {
-      await seRechaza(() => cambiarTipo(nc, "OB"), 409, CON_DOCUMENTOS);
-      const { valores: base } = (await llamar("GET", `${RAIZ}/${nc}/edicion`)).cuerpo;
-      const cambio = { base, valores: { ...base, causa: "Otra" } };
-      expect((await llamar("PUT", `${RAIZ}/${nc}`, cambio)).estado).toBe(200);
+describe("cambiar el tipo de la NC, que conserva su número y con él la carpeta", () => {
+  it("con documentos suyos y de sus tareas también, y cada fichero sigue donde estaba", async () => {
+    const { id, tarea, carpeta } = await conTarea();
+    const suyo = (await anadir(id, "Suyo", pdf("a.pdf", "suyo"))).cuerpo;
+    const deTarea = (await anadirATarea(id, tarea, "De la tarea", pdf("b.pdf", "de la tarea")))
+      .cuerpo;
+    const antes = await enCarpeta();
+    expect(antes).toMatchObject({
+      [`${carpeta}/NC01/${suyo.archivo}`]: "suyo",
+      [`${carpeta}/NC01/AR01/${deTarea.archivo}`]: "de la tarea",
+    });
+    expect(await cambiarTipo(id, "OB")).toMatchObject({
+      estado: 200,
+      cuerpo: { tipo: "OB", numero: "1" },
+    });
+    expect(await enCarpeta()).toEqual(antes);
+    for (const [documento, contenido] of [
+      [suyo.id, "suyo"],
+      [deTarea.id, "de la tarea"],
+    ]) {
+      const url = `${RAIZ}/documentos/${documento}`;
+      const res = await app.inject({ url, headers: await cabeceras() });
+      expect([res.statusCode, res.body]).toEqual([200, contenido]);
     }
   });
 
-  it("sin documentos, sí: los de la auditoría y los de otra NC no cuentan", async () => {
+  it("los documentos de otra con el mismo número comparten carpeta, y ninguno pisa al otro", async () => {
     const donde = await nuevaAuditoria();
-    const { id } = await nuevaNc({}, donde);
-    const { id: otra } = await nuevaNc({ tipo: "OB" }, donde);
-    await delAccess({ idauditoria: donde.auditoria });
-    await delAccess({ idnoconformidad: otra });
-    expect(await cambiarTipo(id, "OB")).toMatchObject({
-      estado: 200,
-      cuerpo: { tipo: "OB", numero: "2" },
+    const [{ id }, { id: otra }] = [await nuevaNc({}, donde), await nuevaNc({ tipo: "OB" }, donde)];
+    const uno = (await anadir(id, "Uno", pdf("a.pdf", "de una"))).cuerpo.archivo;
+    expect((await cambiarTipo(id, "OP")).estado).toBe(200);
+    const dos = (await anadir(otra, "Uno", pdf("a.pdf", "de otra"))).cuerpo.archivo;
+    const tres = (await anadir(id, "Dos", pdf("a.pdf", "de una, luego"))).cuerpo.archivo;
+    expect(await enCarpeta()).toMatchObject({
+      [`${donde.carpeta}/NC01/${uno}`]: "de una",
+      [`${donde.carpeta}/NC01/${dos}`]: "de otra",
+      [`${donde.carpeta}/NC01/${tres}`]: "de una, luego",
     });
   });
 
-  it("a la vez que se le añade un documento: se rechaza o el documento va a la carpeta nueva", async () => {
-    const conOtra = async () => {
-      const donde = await nuevaAuditoria();
-      await nuevaNc({ tipo: "OB" }, donde);
-      return nuevaNc({}, donde);
-    };
-    const primera = await conOtra();
-    const [anadido, rechazado] = await enOrden(db, bloquearAuditoria(primera.auditoria), [
-      () => anadir(primera.id, "Uno"),
-      () => cambiarTipo(primera.id, "OB"),
-    ]);
-    expect([anadido?.estado, rechazado]).toEqual([201, { estado: 409, cuerpo: CON_DOCUMENTOS }]);
-
-    const segunda = await conOtra();
-    const [cambiado, despues] = await enOrden(db, bloquearAuditoria(segunda.auditoria), [
-      () => cambiarTipo(segunda.id, "OB"),
-      () => anadir(segunda.id, "Uno"),
-    ]);
-    expect([cambiado?.cuerpo.numero, despues?.estado]).toEqual(["2", 201]);
-    const { archivo } = despues?.cuerpo ?? {};
-    expect(archivo).toMatch(/^NC02_w\d+\.pdf$/);
-    expect((await enCarpeta())[`${segunda.carpeta}/NC02/${archivo}`]).toBe("contenido");
+  it("a la vez que se le añade un documento: se hacen las dos cosas, y va a la misma carpeta", async () => {
+    for (const primeroElTipo of [true, false]) {
+      const { id, auditoria, carpeta } = await nuevaNc();
+      const escrituras = [() => cambiarTipo(id, "OB"), () => anadir(id, "Uno")];
+      const respuestas = await enOrden(
+        db,
+        bloquearAuditoria(auditoria),
+        primeroElTipo ? escrituras : escrituras.toReversed(),
+      );
+      const [cambiado, anadido] = primeroElTipo ? respuestas : respuestas.toReversed();
+      expect([cambiado?.estado, cambiado?.cuerpo.numero, anadido?.estado]).toEqual([200, "1", 201]);
+      const { archivo } = anadido?.cuerpo ?? {};
+      expect((await enCarpeta())[`${carpeta}/NC01/${archivo}`]).toBe("contenido");
+    }
   });
 });
 
@@ -1342,7 +1427,10 @@ describe("cambiar el año de la auditoría a la vez que se le añade algo", () =
 });
 
 describe("cada escritura", () => {
-  type Ids = { id: Id; accion: number; tarea: number; documento: number };
+  const SOLO_CALIDAD = {
+    error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",
+  };
+  type Ids = Record<"accion" | "tarea" | "documento" | "deTarea", number> & { id: Id };
   const ESCRITURAS: [string, (ids: Ids, quien?: Quien) => ReturnType<typeof llamar>][] = [
     ["el alta de una acción", ({ id }, q) => crearAccion(id, NUEVA_ACCION, q)],
     [
@@ -1361,26 +1449,73 @@ describe("cada escritura", () => {
       ({ id, documento }, q) => renombrar(id, documento, "Antiguo", "Uno", q),
     ],
     ["eliminar un documento", ({ id, documento }, q) => eliminar(id, documento, "Antiguo", q)],
+    [
+      "el título del de una tarea",
+      ({ id, deTarea }, q) => renombrar(id, deTarea, "Suyo", "Uno", q),
+    ],
+    ["eliminar el de una tarea", ({ id, deTarea }, q) => eliminar(id, deTarea, "Suyo", q)],
   ];
+  /** Lo que el Access no deja hacer en una borrada. */
+  const NO_EN_BORRADA = [1, 3, 6, 7].map((i) => ESCRITURAS[i]?.[0]);
+  /** Lo único que deja en una que no requiere acciones: sus documentos y los que ya tuvieran sus tareas. */
+  const SIN_ACCIONES = ESCRITURAS.filter((_, i) => i === 4 || i > 5).map(([que]) => que);
   const conTodo = async (enNc: Fila = {}): Promise<Ids & { id: number }> => {
     const nc = await conTarea(enNc);
-    return { ...nc, documento: await delAccess({ idnoconformidad: nc.id }) };
+    const documento = await delAccess({ idnoconformidad: nc.id });
+    const deTarea = await delAccess({ idaccionrealizada: nc.tarea, documento: "Suyo" });
+    return { ...nc, documento, deTarea };
   };
 
   it.each(ESCRITURAS)(
-    "%s: 403 a un técnico, 404 si no existe la NC y 409 si está borrada",
+    "%s: 403 a un técnico, 404 si no existe la NC; borrada, 409 sin confirmarlo, y siempre si no se puede",
     async (...c) => {
-      const [, escribir] = c;
+      const [que, escribir] = c;
       const ids = await conTodo();
-      await seRechaza(() => escribir(ids, TECNICO), 403, {
-        error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",
-      });
+      await seRechaza(() => escribir(ids, TECNICO), 403, SOLO_CALIDAD);
       await seRechaza(() => escribir({ ...ids, id: 999_999 }), 404, NO_EXISTE);
       await seRechaza(() => escribir({ ...ids, id: "x" }), 400, {
         error: "Identificador no válido.",
       });
       const borrada = await conTodo({ borrado: -1, estado: "BORRADA" });
-      await seRechaza(() => escribir(borrada), 409, BORRADA);
+      const confirma = { confirma: "borrada" };
+      await seRechaza(() => escribir(borrada, { ...TECNICO, ...confirma }), 403, SOLO_CALIDAD);
+      if (NO_EN_BORRADA.includes(que)) {
+        await seRechaza(() => escribir(borrada, confirma), 409, BORRADA);
+        return;
+      }
+      await seRechaza(() => escribir(borrada), 409, SIN_CONFIRMAR);
+      const antes = (await filas("tblogauditoria")).length;
+      const nc = await una("tbnoconformidadesauditoria", borrada.id);
+      expect((await escribir(borrada, confirma)).estado).toBeLessThan(300);
+      expect(await filas("tblogauditoria")).toHaveLength(antes + 1);
+      // Sigue borrada. Solo las acciones y las tareas ponen al día sus fechas, que no estaban calculadas.
+      const fechas = { fprevcierre: "2099-02-10T00:00:00", cerrada: "No" };
+      expect(await una("tbnoconformidadesauditoria", borrada.id)).toEqual({
+        ...nc,
+        ...(que.startsWith("el alta") && fechas),
+      });
+    },
+  );
+
+  it.each(ESCRITURAS)(
+    "%s, si no requiere acciones: las que tiene se ven, sin cambiarlas",
+    async (...c) => {
+      const [que, escribir] = c;
+      const ids = await conTodo({ requiereaccioncorrectiva: "No" });
+      if (SIN_ACCIONES.includes(que)) expect((await escribir(ids)).estado).toBeLessThan(300);
+      else {
+        await seRechaza(() => escribir(ids, { confirma: "borrada" }), 409, {
+          error:
+            "No requiere acciones correctivas: no se pueden añadir ni cambiar. Se cambia en «General».",
+        });
+      }
+      expect((await ficha(ids.id)).acciones).toMatchObject([{ tareas: [{ id: ids.tarea }] }]);
+      // Además borrada, solo se le puede añadir un documento a ella.
+      const ambas = await conTodo({ requiereaccioncorrectiva: "No", borrado: -1 });
+      const antes = await todo();
+      const { estado } = await escribir(ambas, { confirma: "borrada" });
+      expect(estado).toBe(que === "un documento de la NC" ? 201 : 409);
+      if (estado === 409) expect(await todo()).toEqual(antes);
     },
   );
 

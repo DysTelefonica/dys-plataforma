@@ -9,7 +9,7 @@ import {
   altaNcAuditoriaSchema,
   type EdicionNcAuditoria,
   type NcAuditoriaCreada,
-  type NcAuditoriaGuardada,
+  type NcAuditoriaEditada,
   type OpcionesAltaNcAuditoria,
   type ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria";
@@ -42,9 +42,10 @@ export const borrarAuditoria = (
 
 const creada = z.object({ id: z.number(), numero: z.string(), tipo: z.string() });
 const ncCreada: z.ZodType<NcAuditoriaCreada> = creada;
-const ncGuardada: z.ZodType<NcAuditoriaGuardada> = creada.extend({
+const ncEditada: z.ZodType<NcAuditoriaEditada> = creada.extend({
   estadoAntes: z.string().nullable(),
   estado: z.string().nullable(),
+  aviso: z.string().nullable(),
 });
 const opciones: z.ZodType<OpcionesAltaNcAuditoria> = z.object({
   tipos: z.array(z.object({ valor: z.enum(TIPOS_NC), nombre: z.string() })),
@@ -66,5 +67,5 @@ export const fetchEdicionNcAuditoria = (id: number, signal?: AbortSignal) =>
 export const guardarNcAuditoria = (
   me: Me,
   id: number,
-  cambio: { base: ValoresNcAuditoria; valores: ValoresNcAuditoria },
-) => escribir(me, "PUT", `/api/nc-auditoria/${id}`, cambio, ncGuardada);
+  cambio: { base: ValoresNcAuditoria; valores: ValoresNcAuditoria; numero?: string },
+) => escribir(me, "PUT", `/api/nc-auditoria/${id}`, cambio, ncEditada);

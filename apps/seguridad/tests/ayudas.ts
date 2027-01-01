@@ -34,7 +34,7 @@ export function firmarPase(
     jti: randomBytes(8).toString("hex"),
     sub: "42",
     correo: "persona@example.invalid",
-    usuario_red: null,
+    usuario_red: "prueba",
     nombre: "Persona Prueba01",
     admin_general: false,
     permisos: { ...NINGUN_PERMISO, ...permisos },

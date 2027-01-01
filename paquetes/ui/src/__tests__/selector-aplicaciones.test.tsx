@@ -67,11 +67,11 @@ describe("el botón cerrado", () => {
 });
 
 describe("el panel", () => {
-  it("empieza por «Inicio de la Lanzadera», que lleva a la raíz, y sigue con «Tus aplicaciones»", () => {
+  it("empieza por «Inicio de la Lanzadera», que lleva a la raíz, y sigue con «Sus aplicaciones»", () => {
     const html = panel("expedientes");
     expect(html).toContain('id="panel-aplicaciones"');
     const inicio = html.indexOf("Inicio de la Lanzadera");
-    const titulo = html.indexOf("Tus aplicaciones");
+    const titulo = html.indexOf("Sus aplicaciones");
     expect(inicio).toBeGreaterThan(-1);
     expect(titulo).toBeGreaterThan(inicio);
     expect(html).toMatch(/<a class="apps-item" href="\/">(?:(?!<\/a>).)*Inicio de la Lanzadera/);
@@ -79,7 +79,7 @@ describe("el panel", () => {
 
   it("enseña las aplicaciones en el orden recibido", () => {
     const html = panel("expedientes");
-    const resto = html.slice(html.indexOf("Tus aplicaciones"));
+    const resto = html.slice(html.indexOf("Sus aplicaciones"));
     const nombres = [...resto.matchAll(/<span>([^<]+)(?:<small>|<\/span>)/g)].map((m) => m[1]);
     expect(nombres).toEqual(["Expedientes", "No Conformidades", "Riesgos"]);
   });
@@ -123,7 +123,7 @@ describe("el panel", () => {
   it("sin aplicaciones solo queda el inicio, sin título vacío", () => {
     const html = panel(null, []);
     expect(html).toContain("Inicio de la Lanzadera");
-    expect(html).not.toContain("Tus aplicaciones");
+    expect(html).not.toContain("Sus aplicaciones");
     expect(html).not.toContain("<ul");
   });
 

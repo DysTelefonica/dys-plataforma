@@ -121,6 +121,7 @@ describe("structured logging (ECS JSON)", () => {
       action: "service.start",
       outcome: "success",
       duration_ms: 12.35,
+      duration: 12_350_000,
     });
     expect(typeof infoEvent.event.duration_ms).toBe("number");
 

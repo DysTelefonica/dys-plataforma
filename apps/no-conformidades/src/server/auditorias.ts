@@ -158,7 +158,7 @@ async function buscar(db: Kysely<Database>, c: ConsultaNcAuditoria): Promise<Pag
   };
 }
 
-async function leerOpciones(db: Kysely<Database>): Promise<OpcionesNcAuditoria> {
+async function leerOpciones(db: Kysely<Database>): Promise<Omit<OpcionesNcAuditoria, "inicial">> {
   type Opcion = { id: number; nombre: string };
   const [auditorias, responsables] = await Promise.all([
     sql<Opcion>`SELECT au.idauditoria AS id, ${NOMBRE} AS nombre
@@ -204,7 +204,13 @@ export function registrarAuditorias(
       return buscar(db, consulta.data);
     });
 
-    rutas.get(RUTA_OPCIONES, async () => leerOpciones(db));
+    rutas.get(RUTA_OPCIONES, async ({ identidad }): Promise<OpcionesNcAuditoria> => {
+      return {
+        ...(await leerOpciones(db)),
+        // Form_Form0BDOpcionesAuditorias.cls:129-134: también si no está entre los responsables. Un técnico no llega aquí.
+        inicial: { estado: ABIERTAS, responsable: Number(identidad?.usuarioId) || undefined },
+      };
+    });
     registrarFichaAuditoria(rutas, db);
   });
 }

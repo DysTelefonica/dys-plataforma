@@ -6,11 +6,13 @@ import {
   CODIGO_BIBLIOTECA_RETIPIFICAR,
   type CrearRiesgoBody,
   crearRiesgoBodySchema,
+  ESTRATEGIAS_MITIGACION,
   type OpcionesRiesgoRespuesta,
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
 import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
+import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
 import {
@@ -26,7 +28,7 @@ import {
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
-  "En modo «Ver como» o suplantación solo se permite consultar; no puede modificar riesgos.";
+  "En modo «Ver como» solo se permite consultar; no puede modificar riesgos.";
 export const ERROR_SIN_PERMISO_RIESGO =
   "No tiene permisos para modificar riesgos en esta gestión de riesgo.";
 export const ERROR_EDICION_NO_ACTIVA =
@@ -49,10 +51,10 @@ function parsearFechaLocal(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Rejects any impersonation / "Ver como" session on write routes BEFORE touching DB. */
+/** Rejects "Ver como" sessions on write routes BEFORE touching DB. */
 function obtenerIdentidadEscritura(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
-  if (request.identidad.suplantacion) {
+  if (request.identidad.suplantacion?.modo === "ver") {
     reply.code(403).send({ error: ERROR_SUPLANTACION_RIESGO, codigo: SUPLANTACION });
     return null;
   }
@@ -289,7 +291,6 @@ async function cargarOpcionesRiesgo(
     ofertasEdicion,
     matrizRows,
     areasRows,
-    mitigacionesRows,
   ] = await Promise.all([
     idEdicionActiva != null
       ? listarSuministradoresEdicion(db, idEdicionActiva)
@@ -342,11 +343,6 @@ async function cargarOpcionesRiesgo(
       .orderBy("tipo", "asc")
       .orderBy("ordinal", "asc")
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbvaloresposiblesmitigacion")
-      .select(["valores", "explicacion"])
-      .orderBy("valores", "asc")
-      .execute(),
   ]);
 
   const bibliotecaActiva = bibliotecaRows
@@ -375,7 +371,7 @@ async function cargarOpcionesRiesgo(
     riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
   );
 
-  const puedeEditar = esEdicionActiva && !identidad.suplantacion;
+  const puedeEditar = esEdicionActiva && identidad.suplantacion?.modo !== "ver";
 
   const riesgosEliminablesIds = puedeEditar
     ? riesgosEdicion
@@ -401,11 +397,6 @@ async function cargarOpcionesRiesgo(
     .map((r) => r.priorizacion)
     .filter((p): p is number => p != null && p > 0)
     .sort((a, b) => a - b);
-
-  const estrategiasMitigacion = mitigacionesRows.map((m) => ({
-    valor: m.valores,
-    explicacion: m.explicacion?.trim() || null,
-  }));
 
   return {
     estado: 200,
@@ -436,7 +427,7 @@ async function cargarOpcionesRiesgo(
         descripcion: a.descripcion?.trim() || null,
         ordinal: a.ordinal,
       })),
-      estrategiasMitigacion,
+      estrategiasMitigacion: [...ESTRATEGIAS_MITIGACION],
       totalNoRetirados: noRetirados.length,
       priorizacionesUsadas,
       riesgosEliminablesIds,
@@ -572,13 +563,24 @@ async function crearRiesgoDb(
     };
   }
 
-  const estadoInicial = "Abierto";
+  const datosRiesgo = {
+    fechadetectado: parsearFechaLocal(body.fechaDetectado),
+    detectadopor: body.detectadoPor.trim(),
+    entidaddetecta: body.entidadDetecta,
+    plazo: body.plazo,
+    calidad: body.calidad,
+    coste: body.coste,
+    impactoglobal: validacion.impactoGlobal,
+    vulnerabilidad: body.vulnerabilidad,
+    valoracion: validacion.valoracion,
+    mitigacion: body.mitigacion.trim(),
+    descripcion: validacion.descripcionResuelta,
+  };
+  const estadoInicial = calcularEstadoRiesgo(datosRiesgo);
   const requierePlanContingencia = calcularRequierePlanContingencia({
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  const contingenciaFinal =
-    body.contingencia?.trim() || (requierePlanContingencia === "Sí" ? "Pendiente" : "No requerida");
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -591,7 +593,6 @@ async function crearRiesgoDb(
 
   const codigoRiesgo = siguienteCodigoRiesgoEnEdicion(riesgosEdicion.map((r) => r.codigoriesgo));
   const codigoUnico = calcularCodigoUnico(proyecto.idproyecto, codigoRiesgo);
-  const fechaDetectadoDate = parsearFechaLocal(body.fechaDetectado);
 
   const insertado = await trx
     .insertInto("gestion_riesgos_legacy.tbriesgos")
@@ -599,19 +600,10 @@ async function crearRiesgoDb(
       idedicion: ultimaEdicion.idedicion,
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
-      fechadetectado: fechaDetectadoDate,
-      detectadopor: body.detectadoPor.trim(),
-      entidaddetecta: body.entidadDetecta,
-      plazo: body.plazo,
-      calidad: body.calidad,
-      coste: body.coste,
-      impactoglobal: validacion.impactoGlobal,
-      vulnerabilidad: body.vulnerabilidad,
-      valoracion: validacion.valoracion,
-      mitigacion: body.mitigacion.trim(),
-      contingencia: contingenciaFinal,
+      ...datosRiesgo,
+      // Whether it has a contingency plan (`Riesgo.cls:2592`): a new risk has none yet.
+      contingencia: "No",
       requiereplancontingencia: requierePlanContingencia,
-      descripcion: validacion.descripcionResuelta,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,
       fechaestado: hoyIso,

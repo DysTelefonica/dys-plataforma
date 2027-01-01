@@ -10,7 +10,11 @@ import "./styles.css";
 
 iniciarTema();
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  // Sin red, lo que escribe falla al momento: en pausa, se enviaría solo al volver la conexión, sin que la persona lo
+  // supiera.
+  defaultOptions: { mutations: { networkMode: "always" } },
+});
 const root = document.getElementById("root");
 if (!root) throw new Error("Falta #root");
 
