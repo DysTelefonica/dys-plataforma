@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { type Kysely, sql } from "kysely";
 import type { DatosSolicitud, Pestana } from "../shared/datos-solicitud.js";
 import { numero } from "../shared/solicitudes.js";
-import { leerDatosCdca } from "./datos-cdca.js";
+import { esTipoCdca, leerDatosCdca } from "./datos-cdca.js";
 import { esTipoPc, leerDatosPc } from "./datos-pc.js";
 import type { Database } from "./db.js";
 import {
@@ -13,6 +13,9 @@ import {
   NO_ENCONTRADA,
 } from "./solicitud.js";
 import { SIN_BD } from "./solicitudes.js";
+
+/** `frmGestionSolicitud.cls:319` at 26be0a2. */
+const SIN_TIPO = "No hay datos específicos para este tipo de solicitud.";
 
 /** By state, from 1; the rest open General (`WorkflowServicio.cls:2092` at 26be0a2, the same for the four types). */
 const PESTANAS: Pestana[] = [
@@ -35,9 +38,7 @@ export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Databa
       if (!id.success) return reply.code(400).send({ error: ID_NO_VALIDO });
       if (!db) return reply.code(503).send({ error: SIN_BD });
       // Banner of `frmDatosPC.cls:479`, and the same in the other three forms.
-      const { rows } = await sql<
-        Pick<DatosSolicitud, "tipo" | "rechazoCalidad"> & { estado: number }
-      >`
+      const { rows } = await sql<{ tipo: string; estado: number; rechazoCalidad: string | null }>`
         SELECT s.tiposolicitud AS tipo, s.idestadointerno AS estado,
           CASE WHEN s.idestadointerno = ${MODIFICACION} AND ${CON_RECHAZO}
             THEN coalesce(s.revisioncalidadcomentarios, '') END AS "rechazoCalidad"
@@ -47,7 +48,8 @@ export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Databa
       const pestanaInicial = PESTANAS[estado - 1] ?? "general";
       const datos = esTipoPc(tipo)
         ? await leerDatosPc(db, id.data, tipo)
-        : await leerDatosCdca(db, id.data, tipo);
+        : esTipoCdca(tipo) && (await leerDatosCdca(db, id.data, tipo));
+      if (!datos) return reply.code(404).send({ error: SIN_TIPO });
       return { pestanaInicial, rechazoCalidad, ...datos };
     },
   );

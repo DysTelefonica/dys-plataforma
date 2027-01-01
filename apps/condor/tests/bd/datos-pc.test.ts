@@ -493,3 +493,10 @@ it("el aviso de rechazo no distingue mayúsculas, y un número no válido da 400
   expect((await pedir("abc", undefined, {}, sinBd)).statusCode).toBe(400);
   await sinBd.close();
 });
+
+it("dice que un tipo desconocido no tiene datos específicos", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET tiposolicitud = 'OTRO'");
+  const res = await pedir(PC.id);
+  const error = "No hay datos específicos para este tipo de solicitud.";
+  expect([res.statusCode, res.json()]).toEqual([404, { error }]);
+});

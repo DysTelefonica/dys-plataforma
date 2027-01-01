@@ -33,6 +33,8 @@ const TIPOS = {
   },
 };
 
+export const esTipoCdca = (tipo: string): tipo is DatosCdca["tipo"] => Object.hasOwn(TIPOS, tipo);
+
 /** `DatosCDCAServicio.cls:931`: the Access does not store it. */
 const aplica = (firma: string) => sql`coalesce(btrim(${sql.ref(firma)}), '') <> ''`;
 
