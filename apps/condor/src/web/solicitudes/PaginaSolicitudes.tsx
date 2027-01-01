@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
-import { Navigate, useSearchParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../../shared/me";
 import { ErrorApi, fetchOpcionesSolicitudes, fetchSolicitudes } from "../api";
 import { SesionCaducada } from "../SesionCaducada";
+import { FichaSolicitud } from "./FichaSolicitud";
 import { FiltrosSolicitudes } from "./FiltrosSolicitudes";
 import {
   escribirFiltros,
@@ -13,13 +14,16 @@ import {
   numeroDePaginas,
   rutaSolicitudes,
 } from "./filtros";
-import { TablaSolicitudes } from "./TablaSolicitudes";
+import { idEnlace, TablaSolicitudes } from "./TablaSolicitudes";
 
-/** List of solicitudes with its filters, which live in the URL. */
+/** List of solicitudes and, beside it or in its place, the open one. The URL has the filters and its number. */
 export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean }) {
+  const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const recuento = useRef<HTMLParagraphElement>(null);
+  const abierta = useRef<string>(undefined);
   const filtros = leerFiltros(params, me.rol);
+  const consulta = escribirFiltros(filtros).toString();
   const ruta = rutaSolicitudes(filtros);
   const lista = useQuery({
     queryKey: ["solicitudes", ruta],
@@ -31,6 +35,14 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
     queryFn: ({ signal }) => fetchOpcionesSolicitudes(signal),
     enabled: me.rol !== "tecnico",
   });
+
+  useEffect(() => {
+    const anterior = abierta.current;
+    abierta.current = id;
+    // Opening turns the table into cards, which moves the row; closing gives it back the focus.
+    if (id) document.getElementById(idEnlace(id))?.scrollIntoView({ block: "nearest" });
+    else if (anterior) (document.getElementById(idEnlace(anterior)) ?? recuento.current)?.focus();
+  }, [id]);
 
   const aplicar = (nuevos: Filtros) => {
     if (rutaSolicitudes(nuevos) === ruta) void lista.refetch();
@@ -84,7 +96,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
               </button>
             </p>
           )}
-      <div className="sol-columnas">
+      <div className={id ? "sol-columnas con-ficha" : "sol-columnas"}>
         <FiltrosSolicitudes
           filtros={filtros}
           rol={me.rol}
@@ -96,7 +108,14 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
           <p ref={recuento} className="sub" role="status" tabIndex={-1}>
             {textoRecuento()}
           </p>
-          {data && data.total > 0 && <TablaSolicitudes filas={data.filas} ocupada={anterior} />}
+          {data && data.total > 0 && (
+            <TablaSolicitudes
+              filas={data.filas}
+              ocupada={anterior}
+              consulta={consulta}
+              abierta={id}
+            />
+          )}
           {data && paginas > 1 && (
             <nav className="sol-paginas" aria-label="Páginas">
               <button
@@ -118,6 +137,13 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
             </nav>
           )}
         </section>
+        {id && (
+          <FichaSolicitud
+            id={id}
+            lista={{ pathname: "/solicitudes", search: consulta }}
+            caducada={caducada || estado === 401}
+          />
+        )}
       </div>
     </>
   );

@@ -89,12 +89,55 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
       "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
-      "Todavía no se puede abrir una solicitud desde la lista.",
+      "Para ver una solicitud, pulse su fila.",
     ],
     revisado: {
-      "src/web/solicitudes/PaginaSolicitudes.tsx": "0e9a37dfb9c4",
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "c68a55cea840",
       "src/web/solicitudes/FiltrosSolicitudes.tsx": "48b77f09ff9b",
-      "src/web/solicitudes/TablaSolicitudes.tsx": "ee9da93bf25b",
+      "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
+    },
+  },
+  {
+    id: "consultar-solicitud",
+    titulo: "Consultar una solicitud",
+    resumen: "Cómo abrir la ficha de una solicitud y qué enseña.",
+    categoria: "como-hacer",
+    rutas: ["/solicitudes/:id"],
+    palabrasClave: [
+      "ficha",
+      "resumen",
+      "requisitos",
+      "rechazada",
+      "motivo de rechazo",
+      "tiempo de ciclo",
+      "no conformidad",
+      "enlace",
+    ],
+    capturas: [
+      captura(
+        "ficha.webp",
+        "Ficha de una solicitud de Condor junto a la lista, con su resumen, su estado y sus requisitos",
+        "La ficha de una solicitud, a la derecha de la lista.",
+      ),
+    ],
+    pasos: [
+      "En la lista de solicitudes, pulse la fila que quiera ver. Con el teclado, sitúese en su código y pulse Intro.",
+      "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
+      "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
+    ],
+    contenido: [
+      "En una pantalla ancha, la ficha sale a la derecha de la lista. En una más estrecha ocupa toda la página.",
+      "«Resumen» enseña el tipo, las fechas, el expediente, las empresas, las personas responsables y el tiempo de ciclo, que cuenta los días (d), las horas (h) y los minutos (m) desde que se creó. «En curso» indica que sigue abierta. «N/A» indica que falta el dato.",
+      "«Estado actual» explica en qué punto está. Si Calidad la ha devuelto a desarrollo técnico, enseña también el motivo de rechazo.",
+      "«Requisitos» enseña lo que pide el estado actual: «Cumplido», «Pendiente» o «Manual», que es lo que la aplicación no comprueba.",
+      "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
+      "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
+      "La ficha es solo de consulta. Todavía no enseña el historial, los adjuntos ni los datos específicos de cada tipo.",
+    ],
+    revisado: {
+      "src/web/solicitudes/FichaSolicitud.tsx": "816765b6608e",
+      "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
+      "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
     },
   },
   {
@@ -114,12 +157,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes y «Peticiones a subcontratistas») y «Técnico» (las solicitudes de los expedientes de los que es responsable).",
+      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes y «Peticiones a subcontratistas») y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable).",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "470e30280c03",
+      "src/web/App.tsx": "b6b1ad69ee22",
     },
   },
   {
@@ -154,6 +197,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
   {
     fecha: "2027-01",
+    titulo: "Ficha de la solicitud",
+    resumen: "Ya puede abrir una solicitud desde la lista y ver su resumen y sus requisitos.",
+  },
+  {
+    fecha: "2027-01",
     titulo: "Lista de solicitudes",
     resumen: "Ya puede buscar y filtrar las solicitudes, y ver solo sus tareas pendientes.",
   },
@@ -185,6 +233,7 @@ export function soporteCondor(tablero: boolean): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/solicitudes", "Solicitudes"],
+  ["/solicitudes/:id", "Ficha de la solicitud"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 
