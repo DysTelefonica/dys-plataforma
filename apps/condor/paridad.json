@@ -3,7 +3,7 @@
   "funciones": {
     "CON-002": {
       "comportamientos": {
-        "contador-pendientes": { "legacy": "src/forms/frm0Ppal.cls:292 @ 26be0a2", "pendiente": 445 },
+        "contador-pendientes": { "legacy": "src/forms/frm0Ppal.cls:292 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-tareas-pendientes": { "legacy": "src/forms/frm0Ppal.cls:85 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-buscador": { "legacy": "src/forms/frm0Ppal.cls:48 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-peticiones": { "legacy": "src/forms/frm0Ppal.cls:380 @ 26be0a2", "pruebas": ["navegador"] },
@@ -26,7 +26,7 @@
     },
     "CON-006": {
       "comportamientos": {
-        "contador-pendientes-propias": { "legacy": "src/forms/frm0PpalTecnico.cls:155 @ 26be0a2", "pendiente": 445 },
+        "contador-pendientes-propias": { "legacy": "src/forms/frm0PpalTecnico.cls:155 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-tareas-pendientes": { "legacy": "src/forms/frm0PpalTecnico.cls:11 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-mis-solicitudes": { "legacy": "src/forms/frm0PpalTecnico.cls:80 @ 26be0a2", "pruebas": ["navegador"] },
         "abrir-peticiones-en-consulta": { "legacy": "src/forms/frm0PpalTecnico.cls:203 @ 26be0a2", "pruebas": ["navegador"] }

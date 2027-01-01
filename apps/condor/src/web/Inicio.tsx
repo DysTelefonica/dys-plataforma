@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
+import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
 import { administracionParaRol, type Entrada, seccionesParaRol } from "./secciones";
 
@@ -10,7 +11,10 @@ function Tarjeta({ entrada }: { entrada: Entrada }) {
         <Icon nombre={entrada.icono} />
       </span>
       <span className="tx">
-        <b>{entrada.nombre}</b>
+        <b>
+          {entrada.nombre}
+          {entrada.contador && <ContadorPendientes />}
+        </b>
         <span className="sub">{entrada.descripcion}</span>
       </span>
     </Link>

@@ -37,7 +37,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       ),
     ],
     pasos: [
-      "Use el menú lateral o las tarjetas de «Inicio» para abrir una sección. «Tareas pendientes» abre la misma lista que «Solicitudes» («Mis solicitudes» con el perfil Técnico), pero solo con lo pendiente.",
+      "Use el menú lateral o las tarjetas de «Inicio» para abrir una sección. «Tareas pendientes» abre la misma lista que «Solicitudes» («Mis solicitudes» con el perfil Técnico), pero solo con lo pendiente. El número de al lado dice cuántas son.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
@@ -45,11 +45,13 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     contenido: [
       "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
       "Con el perfil Administrador, «Administración» tiene además el «Registro de cambios» y el «Registro de errores».",
+      "El número de «Tareas pendientes», en el menú y en «Inicio», es el total de la lista que abre: lo pendiente para su perfil. Se actualiza al cambiar de pantalla, al volver a la pestaña y al pulsar «Buscar» en la lista. Si no hay ninguno, es que no tiene tareas pendientes o que no se han podido contar: abra la lista para comprobarlo.",
       "Las demás secciones se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "4c64bc305b7d",
-      "src/web/Menu.tsx": "45e3691b929c",
+      "src/web/Inicio.tsx": "4c8ec71be34f",
+      "src/web/Menu.tsx": "d9021dd43ce3",
+      "src/web/ContadorPendientes.tsx": "598dac6eaf12",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
     },
   },
@@ -94,7 +96,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     revisado: {
       "src/web/PanelFiltros.tsx": "577221f1c6ac",
-      "src/web/solicitudes/PaginaSolicitudes.tsx": "e8d6f8297c2f",
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "51f0835c1884",
       "src/web/solicitudes/FiltrosSolicitudes.tsx": "8806da1d8626",
       "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
     },
@@ -399,6 +401,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Número de tareas pendientes",
+    resumen: "El menú y el inicio ya dicen cuántas tareas pendientes tiene.",
+  },
   {
     fecha: "2027-01",
     titulo: "Registros de cambios y de errores",

@@ -9,6 +9,8 @@ export type Entrada = {
   ruta: string;
   /** When omitted, visible to all authorized roles. */
   roles?: readonly Me["rol"][];
+  /** With the number of pending tasks beside its name. */
+  contador?: true;
 };
 
 export const SECCIONES_CONDOR: readonly Entrada[] = [
@@ -32,6 +34,7 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
     descripcion: "Consulte solo las solicitudes pendientes para su perfil.",
     icono: "clock",
     ruta: "/solicitudes?soloPendientes=true",
+    contador: true,
   },
   {
     nombre: "Peticiones de sub-suministradores",

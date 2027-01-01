@@ -299,7 +299,7 @@ test(`${titulo("SO07")} [CON-002/abrir-buscador] [CON-002/abrir-tareas-pendiente
     await menu(p).getByRole("link", { name: "Tareas pendientes" }).click();
     await veCodigos(p, PENDIENTES);
     await expect(casilla(p, "Solo tareas pendientes")).toBeChecked();
-    await expect(actual(p)).toHaveText(["Tareas pendientes"]);
+    await expect(actual(p)).toHaveText(["Tareas pendientes 4"]);
     await captura(p, "SO07", sufijo);
 
     await p.goto(`${url}/condor/`);

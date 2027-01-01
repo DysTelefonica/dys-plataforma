@@ -615,4 +615,45 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Registros sin base de datos",
     criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
   },
+  {
+    id: "CP01",
+    titulo: "Número de tareas pendientes para Administrador y Calidad",
+    criterio:
+      "El menú y el inicio enseñan el número junto a «Tareas pendientes», dentro del enlace, y es el total de la lista que abre.",
+  },
+  {
+    id: "CP02",
+    titulo: "Número de tareas pendientes propias para Técnico",
+    criterio:
+      "Solo cuenta las suyas en desarrollo técnico, igual que su lista. Con una y con dos enseña solo el número.",
+  },
+  {
+    id: "CP03",
+    titulo: "Sin tareas pendientes no hay número",
+    criterio: "Con cero, como en el Access, la entrada sale sin número y abre la lista vacía.",
+  },
+  {
+    id: "CP04",
+    titulo: "Fallo al contar las tareas pendientes",
+    criterio:
+      "Si no se puede contar, no sale ningún número, tampoco un cero, y la entrada abre la lista. El número vuelve al cambiar de pantalla.",
+  },
+  {
+    id: "CP05",
+    titulo: "El número se actualiza como la lista",
+    criterio:
+      "Cambia al pulsar «Buscar», a la vez que la lista, al cambiar de pantalla y al volver a la pestaña.",
+  },
+  {
+    id: "CP06",
+    titulo: "Tareas pendientes solo con teclado",
+    criterio:
+      "Con el tabulador se llega a la entrada del menú y a la del inicio, el nombre del enlace lleva el número e Intro abre la lista.",
+  },
+  {
+    id: "CP07",
+    titulo: "Número de tareas pendientes en los dos temas, a 1366 y a 390",
+    criterio:
+      "Con 124 pendientes, el número se lee en los dos temas junto al nombre, sin desplazamiento horizontal.",
+  },
 ];
