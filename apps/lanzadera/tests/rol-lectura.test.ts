@@ -28,11 +28,13 @@ import {
   obligatorios,
   SESSION_SECRET,
   sesionDe,
+  urlDelRol,
 } from "./helpers.js";
 
 /*
- * S8 y S11: la lectura de `lanzadera_legacy` funciona con un rol que solo tiene los GRANT de
- * config/permisos-rol.sql y no puede leer ninguna columna de contraseña: lo que se aplica es lo que se prueba.
+ * S8 y S11: la lectura de `lanzadera_legacy` funciona con el rol que atiende (`bd-por-fichero.ts`), que sobre ella solo
+ * tiene los GRANT de config/permisos-rol.sql, y no puede leer ninguna columna de contraseña: lo que se aplica es lo que se
+ * prueba. Sobre `lanzadera`, los de config/permisos-rol-propio.sql (véase permisos-rol-propio.test.ts).
  */
 const PERMISOS = readFileSync(new URL("../config/permisos-rol.sql", import.meta.url), "utf8");
 const GRANTS = PERMISOS.split("\n").filter((l) => l.startsWith("GRANT "));
@@ -81,8 +83,7 @@ const EDITABLES_APLICACION = [
   "coniconoenlanzadera",
 ];
 
-const ROL = `lectura_${randomBytes(6).toString("hex")}`;
-const CLAVE = randomBytes(12).toString("hex");
+const { username: ROL, password: CLAVE } = new URL(urlDelRol());
 
 let dueno: Kysely<Database>;
 let lector: Kysely<Database>;
@@ -90,22 +91,10 @@ let lector: Kysely<Database>;
 beforeAll(async () => {
   dueno = createDb(process.env.DATABASE_URL ?? "");
   await sembrar(dueno, CREDENCIALES);
-  await sql.raw(`CREATE ROLE ${ROL} LOGIN PASSWORD '${CLAVE}'`).execute(dueno);
-  for (const grant of GRANTS) await sql.raw(grant.replaceAll("<rol>", ROL)).execute(dueno);
-  // En la base común el rol es el dueño de su propio esquema `lanzadera`; aquí se le dan esos permisos a mano.
-  // Sobre `lanzadera_legacy` solo tiene lo que dice el fichero.
-  await sql.raw(`GRANT USAGE ON SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  await sql.raw(`GRANT ALL ON ALL TABLES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  await sql.raw(`GRANT ALL ON ALL SEQUENCES IN SCHEMA lanzadera TO ${ROL}`).execute(dueno);
-  const url = new URL(process.env.DATABASE_URL ?? "");
-  url.username = ROL;
-  url.password = CLAVE;
-  lector = createDb(url.href);
+  lector = createDb(urlDelRol());
 });
 afterAll(async () => {
   await lector.destroy();
-  await sql.raw(`DROP OWNED BY ${ROL}`).execute(dueno);
-  await sql.raw(`DROP ROLE ${ROL}`).execute(dueno);
   await dueno.destroy();
 });
 
@@ -529,18 +518,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
     }
   });
 
-  it("«Ver como» y «Actuar como» funcionan sin poder modificar ni borrar su auditoría", async () => {
-    const tablas = ["lanzadera.auditoria", "lanzadera.auditoria_resultados"];
-    for (const tabla of tablas) {
-      await sql.raw(`REVOKE ALL ON ${tabla} FROM ${ROL}`).execute(dueno);
-      await sql.raw(`GRANT SELECT, INSERT ON ${tabla} TO ${ROL}`).execute(dueno);
-      for (const orden of [
-        `UPDATE ${tabla} SET resultado = 200`,
-        `DELETE FROM ${tabla}`,
-        `TRUNCATE ${tabla} CASCADE`,
-      ])
-        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
-    }
+  it("«Ver como» y «Actuar como» funcionan con él", async () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     url.username = ROL;
     url.password = CLAVE;
@@ -627,10 +605,7 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       });
       expect(ficha.statusCode, ficha.body).toBe(200);
       expect(ficha.json()).toMatchObject({ id, comando: "ejecutar x", enPruebas: true });
-      // Modificarla le basta con esos permisos y con INSERT y SELECT en su auditoría.
-      await sql
-        .raw(`REVOKE UPDATE, DELETE, TRUNCATE ON lanzadera.auditoria_aplicaciones FROM ${ROL}`)
-        .execute(dueno);
+      // Modificarla le basta con esos permisos y con INSERT en su auditoría, que nadie lee desde la web.
       const anterior = Object.fromEntries(CAMPOS_APLICACION.map((c) => [c, ficha.json()[c]]));
       const nuevo = Object.fromEntries(
         CAMPOS_APLICACION.map((c) => [c, typeof anterior[c] === "boolean" ? false : `${c} ${id}`]),
@@ -645,16 +620,11 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
       expect(cambio.statusCode, cambio.body).toBe(200);
       const { rows } = await sql<{ detalle: object }>`
         SELECT detalle FROM lanzadera.auditoria_aplicaciones WHERE idaplicacion = ${id}`.execute(
-        lector,
+        dueno,
       );
       expect(rows.map((r) => Object.keys(r.detalle).sort())).toEqual([
         [...EDITABLES_APLICACION].sort(),
       ]);
-      for (const orden of [
-        "UPDATE lanzadera.auditoria_aplicaciones SET accion = 'x'",
-        "DELETE FROM lanzadera.auditoria_aplicaciones",
-      ])
-        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       for (const res of [lista, ficha]) expect(res.body).not.toContain(FALSA);
     } finally {
       await app.close();

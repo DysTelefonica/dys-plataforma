@@ -227,6 +227,14 @@ it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rech
   expect((await resumen(1003)).verCambiosRechazo).toBe(true);
 });
 
+it("[CON-009/cambios-tras-el-rechazo] con dos rechazos activos de la misma fecha, cuenta el último registrado", async () => {
+  await poner(3, "RECHAZADO");
+  await rechazar(-1, "2026-12-20", "Primero", conCambio("P-1"));
+  await rechazar(-1, "2026-12-20", "Segundo", conCambio("P-2"));
+  expect((await resumen(1003)).motivoRechazo).toBe("Segundo");
+  expect((await cambios()).nuevos).toEqual(["P-2"]);
+});
+
 it.each([
   [2, "RECHAZADO", "con cambios", conCambio("P-2"), false],
   [3, "PENDIENTE", "con cambios", conCambio("P-2"), false],

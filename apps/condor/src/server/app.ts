@@ -14,6 +14,7 @@ import type { Kysely } from "kysely";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAdjuntos } from "./adjuntos.js";
+import type { AlmacenAdjuntos } from "./almacen-adjuntos.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
 import type { Database } from "./db.js";
@@ -38,11 +39,13 @@ export type AppOptions = {
   webRoot?: string;
   /** Without it, impersonation is rejected and the listing answers 503. Closed by the app. */
   db?: Kysely<Database>;
+  /** Folder of the documents. Without it, only their download answers 503. */
+  almacen?: AlmacenAdjuntos;
 };
 
 export async function buildApp(
   config: Config,
-  { logger, webRoot, db }: AppOptions,
+  { logger, webRoot, db, almacen }: AppOptions,
 ): Promise<FastifyInstance> {
   const suplantando = new WeakSet<FastifyRequest>();
   // Fails fast before listening if Lanzadera JWKS are missing or invalid.
@@ -153,8 +156,8 @@ export async function buildApp(
   registrarSolicitudes(app, db);
   registrarSolicitud(app, db);
   registrarHistorial(app, db);
-  registrarAdjuntos(app, db);
-  registrarPeticiones(app, db);
+  registrarAdjuntos(app, db, almacen);
+  registrarPeticiones(app, db, almacen);
   registrarExpedientes(app, db);
 
   if (web) {
