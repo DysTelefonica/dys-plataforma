@@ -19,7 +19,7 @@ GRANT SELECT (idcancelacion, idsolicitud, motivo, fechacancelacion, usuariocance
 GRANT SELECT (idpeticionsub, idexpediente, idsuministrador, tipopeticion, resultadoevaluacion, idsolicitud, fechacreacion) ON condor_legacy.tbpeticionessub TO <rol>;
 GRANT SELECT (idpeticionsubadjunto, idpeticionsub, nombrearchivo) ON condor_legacy.tbpeticionessubadjuntos TO <rol>;
 GRANT SELECT (idnoconformidad, codigonoconformidad) ON noconformidades_legacy.tbnoconformidades TO <rol>;
-GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad, pecal, fechainiciocontrato, fechafincontrato, titulo, codexplargo, codigoactividad, fechafingarantia, objetocontrato) ON expedientes_legacy.tbexpedientes TO <rol>;
+GRANT SELECT (idexpediente, codexp, nemotecnico, idresponsablecalidad, pecal, fechainiciocontrato, fechafincontrato, titulo, codexplargo, codigoactividad, fechafingarantia, objetocontrato, contratistaprincipal) ON expedientes_legacy.tbexpedientes TO <rol>;
 GRANT SELECT (idexpediente, idusuario, esjefeproyecto) ON expedientes_legacy.tbexpedientesresponsables TO <rol>;
 GRANT SELECT (idexpediente, idrac) ON expedientes_legacy.tbexpedientesracs TO <rol>;
 GRANT SELECT (idrac, rac) ON expedientes_legacy.tbracs TO <rol>;

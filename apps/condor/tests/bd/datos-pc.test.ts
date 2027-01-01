@@ -1,7 +1,7 @@
 import { createLogger } from "@dys/registro";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, onTestFinished } from "vitest";
 import { buildApp } from "../../src/server/app.js";
 import { loadConfig } from "../../src/server/config.js";
 import { createDb, type Database } from "../../src/server/db.js";
@@ -11,7 +11,8 @@ import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "../ayudas.j
 import { type BdTemporal, crearBd, ejecutar } from "./pg.js";
 
 const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
-const config = () => loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) });
+const config = (DIRECCION_UTE?: string) =>
+  loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks), DIRECCION_UTE });
 
 let bd: BdTemporal;
 let claves: Claves;
@@ -182,19 +183,19 @@ const TEXTOS = [
   ["[CON-027/consulta-en-lectura]", PC, "aprobacion", APROBACION_PC],
   ["[CON-028/consulta-en-lectura]", PC, "rac", RAC_PC],
   ["[CON-029/consulta-en-lectura]", PC, "autoridad", AUTORIDAD],
-  ["General de PC_SUB:", PC_SUB, "general", { ...GENERAL, ...GENERAL_SUB }],
+  ["[CON-032/consulta-en-lectura]", PC_SUB, "general", { ...GENERAL, ...GENERAL_SUB }],
   ["[CON-033/consulta-en-lectura]", PC_SUB, "detalle", DETALLE],
   ["[CON-034/consulta-en-lectura]", PC_SUB, "motivos", MOTIVOS],
   ["[CON-035/consulta-en-lectura]", PC_SUB, "aprobacion", APROBACION_SUB],
   ["[CON-036/consulta-en-lectura]", PC_SUB, "rac", RAC_SUB],
   ["[CON-037/consulta-en-lectura]", PC_SUB, "autoridad", AUTORIDAD],
-  ["General de CD_CA:", CDCA, "general", GENERAL_CDCA],
+  ["[CON-039/consulta-en-lectura]", CDCA, "general", GENERAL_CDCA],
   ["[CON-040/consulta-en-lectura]", CDCA, "detalle", DETALLE_CDCA],
   ["[CON-041/consulta-en-lectura]", CDCA, "motivos", MOTIVOS_CDCA],
   ["[CON-042/consulta-en-lectura]", CDCA, "aprobacion", APROBACION_CDCA],
   ["[CON-043/consulta-en-lectura]", CDCA, "rac", RAC_PC],
   ["[CON-044/consulta-en-lectura]", CDCA, "autoridad", AUTORIDAD_CDCA],
-  ["General de CD_CA_SUB:", CDCA_SUB, "general", GENERAL_CDCA_SUB],
+  ["[CON-046/consulta-en-lectura]", CDCA_SUB, "general", GENERAL_CDCA_SUB],
   ["[CON-047/consulta-en-lectura]", CDCA_SUB, "detalle", DETALLE_CDCA],
   ["[CON-048/consulta-en-lectura]", CDCA_SUB, "motivos", MOTIVOS_CDCA],
   ["[CON-049/consulta-en-lectura]", CDCA_SUB, "aprobacion", APROBACION_CDCA],
@@ -362,6 +363,151 @@ it("sin datos guardados, el nombre de PC_SUB es el de los subcontratistas o, si 
   expect(await nombre()).toBe(`${union} SUMINISTRADOR PRUEBA A y SUBCONTRATISTA PRUEBA D`);
   await ejecutarSql(`DELETE FROM ${relaciones}`);
   expect(await nombre()).toBeNull();
+});
+
+/** Characters with a meaning in SQL, `format` or a JavaScript replacement. */
+const DIRECCION = "Calle Inventada 5 (bajo) 'A' \"B\" 100% %s $1 $& \\1, 00000 Ciudad Prueba";
+
+async function crearConDireccion(direccion: string, registro = logger) {
+  const db = createDb<Database>(bd.url, registro);
+  const servidor = await buildApp(config(direccion), { logger: registro, db });
+  onTestFinished(() => servidor.close());
+  return servidor;
+}
+
+/** The four types in the expediente 412, without stored data. */
+async function quitarDatos() {
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idexpediente = 412");
+  for (const { tabla } of TIPOS) await ejecutarSql(`DELETE FROM ${tabla}`);
+}
+
+/** Calculated company names of the four types. */
+async function empresas(servidor: FastifyInstance) {
+  const general = async ({ id }: typeof PC) => {
+    const res = await pedir(id, undefined, {}, servidor);
+    expect([res.statusCode, res.json().guardados], res.body).toEqual([200, false]);
+    return res.json().general;
+  };
+  const cdcaSub = await general(CDCA_SUB);
+  return {
+    pc: (await general(PC)).nombreDir,
+    pcSub: (await general(PC_SUB)).nombreDir,
+    cdca: (await general(CDCA)).suministradorNombreDir,
+    cdcaSubPrincipal: cdcaSub.suministradorPrincipalNombreDir,
+    cdcaSubSub: cdcaSub.subsuministradorNombreDir,
+  };
+}
+
+it.each([
+  ["Sí", true],
+  ["SÍ", true],
+  ["sí", true],
+  ["No", false],
+  ["", false],
+  [null, false],
+])(
+  "[CON-032/consulta-en-lectura] [CON-039/consulta-en-lectura] [CON-046/consulta-en-lectura] sin datos guardados y con contratista principal %j, añade la dirección donde el Access",
+  async (valor, somosPrincipal) => {
+    await quitarDatos();
+    await sql`UPDATE expedientes_legacy.tbexpedientes
+      SET contratistaprincipal = ${valor}`.execute(bd.db);
+    const [principal, sub] = ["SUMINISTRADOR PRUEBA A", "SUBCONTRATISTA PRUEBA C"];
+    const sinDireccion = {
+      pc: null,
+      pcSub: sub,
+      cdca: sub,
+      cdcaSubPrincipal: principal,
+      cdcaSubSub: sub,
+    };
+    // Neither without the setting nor with a blank one is the address of the supplier used instead.
+    await ejecutarSql("UPDATE expedientes_legacy.tbsuministradores SET direccion = 'Ajena'");
+    expect(await empresas(app)).toEqual(sinDireccion);
+    expect(await empresas(await crearConDireccion("  "))).toEqual(sinDireccion);
+    const subConDireccion = `${sub} (${DIRECCION})`;
+    expect(await empresas(await crearConDireccion(DIRECCION))).toEqual({
+      pc: null,
+      pcSub: somosPrincipal ? sub : subConDireccion,
+      cdca: subConDireccion,
+      cdcaSubPrincipal: somosPrincipal ? `${principal} (${DIRECCION})` : principal,
+      cdcaSubSub: somosPrincipal ? sub : subConDireccion,
+    });
+  },
+);
+
+it("la dirección va una vez tras varias empresas, en un solo campo si los dos coinciden, y no va sin empresas", async () => {
+  await quitarDatos();
+  const relaciones = "expedientes_legacy.tbexpedientessuministradores";
+  const servidor = await crearConDireccion(DIRECCION);
+  await ejecutarSql(`DELETE FROM ${relaciones} WHERE idsuministrador NOT IN (3, 4)`);
+  await ejecutarSql(`UPDATE ${relaciones} SET idexpediente = 412`);
+  // Without main contractors, the Access shows the sub-suppliers in both fields of CD_CA_SUB.
+  const union = "UNION TEMPORAL DE EMPRESAS: SUBCONTRATISTA PRUEBA C y SUBCONTRATISTA PRUEBA D";
+  const conDireccion = `${union} (${DIRECCION})`;
+  expect(await empresas(servidor)).toEqual({
+    pc: null,
+    pcSub: conDireccion,
+    cdca: conDireccion,
+    cdcaSubPrincipal: union,
+    cdcaSubSub: conDireccion,
+  });
+  await ejecutarSql("UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = 'Sí'");
+  expect(await empresas(servidor)).toMatchObject({
+    pcSub: union,
+    cdcaSubPrincipal: conDireccion,
+    cdcaSubSub: union,
+  });
+  await ejecutarSql(`DELETE FROM ${relaciones}`);
+  const ninguna = { pc: null, pcSub: null, cdca: null, cdcaSubPrincipal: null, cdcaSubSub: null };
+  expect(await empresas(servidor)).toEqual(ninguna);
+  await ejecutarSql("UPDATE expedientes_legacy.tbexpedientes SET contratistaprincipal = NULL");
+  expect(await empresas(servidor)).toEqual(ninguna);
+});
+
+it("la dirección no toca los datos guardados ni cumple ningún requisito", async () => {
+  const servidor = await crearConDireccion(DIRECCION);
+  const nombres = [
+    [PC, "suministradornombredir"],
+    [PC_SUB, "subsuministradornombredir"],
+    [CDCA, "suministradornombredir"],
+    [CDCA_SUB, "suministradorprincipalnombredir"],
+    [CDCA_SUB, "subsuministradornombredir"],
+  ] as const;
+  for (const valor of ["Empresa Guardada", "", null]) {
+    for (const [tipo, columna] of nombres) await guardar(tipo, columna, valor);
+    for (const { id } of TIPOS) {
+      const res = await pedir(id, undefined, {}, servidor);
+      expect(res.json()).toEqual(await datos(id));
+      expect(res.body).not.toContain("Inventada");
+    }
+  }
+  await quitarDatos();
+  await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 1");
+  for (const { id } of TIPOS) {
+    const url = `/api/solicitudes/${id}/requisitos`;
+    const headers = { [CABECERA_PASE]: await firmarPase(claves) };
+    const { requisitos } = (await servidor.inject({ url, headers })).json();
+    expect(requisitos).toMatchObject([{ clave: "datos-generales", estado: "pendiente" }]);
+  }
+});
+
+it("la dirección no llega al registro, ni siquiera con un 500", async () => {
+  await quitarDatos();
+  const lineas: string[] = [];
+  const sink = { write: (linea: string) => void lineas.push(linea) };
+  const opciones = { serviceName: "prueba", environment: "test", stdout: sink, stderr: sink };
+  const servidor = await crearConDireccion(
+    DIRECCION,
+    createLogger({ ...opciones, level: "DEBUG" }),
+  );
+  expect((await empresas(servidor)).cdca).toContain("Inventada");
+  await ejecutarSql("ALTER TABLE expedientes_legacy.tbsuministradores RENAME TO otra");
+  for (const { id } of [PC_SUB, CDCA, CDCA_SUB]) {
+    const res = await pedir(id, undefined, {}, servidor);
+    expect(res.statusCode).toBe(500);
+    expect(res.body).not.toContain("Inventada");
+  }
+  expect(lineas.join("")).toContain("Unhandled error");
+  expect(lineas.join("")).not.toContain("Inventada");
 });
 
 it("con varias filas de datos da la primera, como el Access", async () => {

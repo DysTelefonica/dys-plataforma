@@ -30,7 +30,11 @@ const PESTANAS: Pestana[] = [
 ];
 
 /** `GET /api/solicitudes/:id/datos`: same access and errors as the summary. */
-export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Database>): void {
+export function registrarDatosSolicitud(
+  app: FastifyInstance,
+  db?: Kysely<Database>,
+  direccionUte?: string,
+): void {
   app.get<{ Params: { id: string } }>(
     "/api/solicitudes/:id/datos",
     async ({ params }, reply): Promise<DatosSolicitud> => {
@@ -47,8 +51,8 @@ export function registrarDatosSolicitud(app: FastifyInstance, db?: Kysely<Databa
       const { tipo, estado, rechazoCalidad } = rows[0];
       const pestanaInicial = PESTANAS[estado - 1] ?? "general";
       const datos = esTipoPc(tipo)
-        ? await leerDatosPc(db, id.data, tipo)
-        : esTipoCdca(tipo) && (await leerDatosCdca(db, id.data, tipo));
+        ? await leerDatosPc(db, id.data, tipo, direccionUte)
+        : esTipoCdca(tipo) && (await leerDatosCdca(db, id.data, tipo, direccionUte));
       if (!datos) return reply.code(404).send({ error: SIN_TIPO });
       return { pestanaInicial, rechazoCalidad, ...datos };
     },

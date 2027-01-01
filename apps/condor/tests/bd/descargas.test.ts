@@ -171,7 +171,7 @@ it("no pide al almacén los nombres de dispositivo, pero sí los que se les pare
   const otra = await otraApp({ leer });
   for (const nombre of ["NUL", "con.pdf", "Prn", "AUX .txt", "x\\com1.log", "lpt9", "a/nul.a.b"])
     await esperarError(await insertar(nombre), 404, SIN_FICHERO, otra);
-  const parecidos = ["console.txt", "com10.pdf"];
+  const parecidos = ["console.txt", "com10.pdf", "falcon.pdf"];
   for (const nombre of parecidos)
     expect((await pedir(await insertar(nombre), TECNICO, otra)).statusCode).toBe(200);
   expect(pedidos).toEqual(parecidos);
