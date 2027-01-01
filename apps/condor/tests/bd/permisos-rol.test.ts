@@ -115,7 +115,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "INSERT condor.auditoria": "actor_id correlacion metodo modo momento ruta sujeto_id",
     "SELECT condor_legacy.tbcancelaciones":
       "fechacancelacion fecharehabilitacion idcancelacion idsolicitud motivo usuariocancelacion",
-    "SELECT condor_legacy.tbestados": "esestadofinal idestado nombreestado orden",
+    "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":
