@@ -132,9 +132,9 @@ describe("guardias de rol y errores sin base de datos en proyecto y cambios glob
     expect(res.json().error).toContain("Calidad y Administrador");
   });
 
-  it("devuelve 503 sin base de datos para Calidad en /api/gestiones/1/proyecto y /api/cambios", async () => {
+  it("devuelve 503 sin base de datos para Calidad en /api/gestiones/1/proyecto, /api/cambios y /api/versiones", async () => {
     const paseCalidad = await firmarPase(claves, { EsUsuarioCalidad: true });
-    for (const url of ["/api/gestiones/1/proyecto", "/api/cambios"]) {
+    for (const url of ["/api/gestiones/1/proyecto", "/api/cambios", "/api/versiones"]) {
       const res = await app.inject({
         url,
         headers: { [CABECERA_PASE]: paseCalidad },

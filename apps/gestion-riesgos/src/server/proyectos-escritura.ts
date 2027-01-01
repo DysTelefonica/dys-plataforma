@@ -41,7 +41,7 @@ import { registrarActualizacionEdicionTrx } from "./riesgos-escritura.js";
 import { calcularCodigoUnico } from "./riesgos-logica.js";
 import { ERROR_SIN_USUARIO_RED, resolverUsuarioRed } from "./usuario-red.js";
 
-const ID_APLICACION_RIESGOS = 5;
+export const ID_APLICACION_RIESGOS = 5;
 const LIMITE_EXPEDIENTES = 50;
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";

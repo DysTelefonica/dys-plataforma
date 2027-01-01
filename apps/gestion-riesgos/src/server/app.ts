@@ -26,6 +26,7 @@ import { registrarRutasProyecto } from "./proyecto.js";
 import { registrarRutasProyectosEscritura } from "./proyectos-escritura.js";
 import { registrarRutasRiesgosEscritura } from "./riesgos-escritura.js";
 import { registrarRutasTareas } from "./tareas.js";
+import { registrarRutasVersiones } from "./versiones.js";
 
 const RUTA_SALUD = "/api/healthz";
 const SIN_ACCESO = "No tiene acceso a Gestión de Riesgos. Pídalo a quien administra la Lanzadera.";
@@ -149,6 +150,7 @@ export async function buildApp(
   registrarRutasProyectosEscritura(app, db);
   registrarRutasEdicionesEscritura(app, db);
   registrarRutasTareas(app, db);
+  registrarRutasVersiones(app, db);
 
   if (web) {
     await app.register(fastifyStatic, { root: web });
