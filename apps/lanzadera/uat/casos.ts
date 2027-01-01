@@ -626,5 +626,9 @@ export const CASOS: readonly Caso[] = [
     titulo: "Reactivar a quien no tiene cuenta en la web",
     criterio:
       "DADA una persona que está en Access con fecha de baja y bloqueada, y no tiene cuenta en la web, CUANDO una administradora global abre su ficha y pulsa «Reactivar», ENTONCES la confirmación enseña la fecha de baja, el bloqueo, los mismos avisos que con las demás personas y que entrará solo en la Lanzadera de Access hasta que se le cree una cuenta, con «No» enfocado; con «No» no cambia nada; si la fecha ha cambiado mientras tanto, no se guarda y la ficha enseña la nueva; sin matrícula, dice que falta y no cambia nada; al confirmar, queda activada, sin fecha de baja ni de bloqueo, la ficha y la lista lo enseñan, «Reactivar» desaparece y la auditoría guarda los valores anteriores; y nada se desborda a 1280 ni a 390 píxeles.",
+    id: "UAT-106",
+    titulo: "Guardar sin conexión no se envía después solo",
+    criterio:
+      "DADA una administradora global con los datos de una persona cambiados en el formulario, CUANDO pulsa «Guardar» sin conexión, ENTONCES el formulario dice que no se ha podido guardar y conserva lo escrito; al volver la conexión no se envía nada hasta que pulsa «Guardar» de nuevo.",
   },
 ];

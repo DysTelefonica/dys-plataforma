@@ -26,7 +26,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
 
   const logger = createLogger({ serviceName: "prueba", environment: "test", enabled: false });
   const claves = await crearClaves();
-  const config = loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) });
+  const config = loadConfig({
+    LANZADERA_JWKS: JSON.stringify(claves.jwks),
+    DIRECCION_UTE: "Calle Inventada 5, 00000 Ciudad Prueba",
+  });
   const db = createDb<Database>(url.href, logger);
   const app = await buildApp(config, { logger, db });
   onTestFinished(() => app.close());
@@ -65,6 +68,15 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
   });
   expect(expedientes.statusCode, expedientes.body).toBe(200);
   expect(expedientes.json().total).toBe(1);
+  for (const url of [
+    "/api/registros/cambios?usuario=x&tabla=x&registro=1",
+    "/api/registros/cambios/opciones",
+    "/api/registros/errores?usuario=x&modulo=x&procedimiento=x",
+    "/api/registros/errores/opciones",
+  ]) {
+    const leida = await app.inject({ url, headers: { [CABECERA_PASE]: admin } });
+    expect(leida.statusCode, leida.body).toBe(200);
+  }
   for (const headers of [deCalidad, { [CABECERA_PASE]: pase }]) {
     const ficha = await app.inject({ url: "/api/expedientes/412", headers });
     expect(ficha.statusCode, ficha.body).toBe(200);
@@ -154,6 +166,10 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbdatospcsub":
       "cambioafectaamaterial decisionfinal denominacioncontrato descripcionmaterialafectado descripcionpropuestacambio firmaoficinatecnicasubsuministradornombre firmarepsubsuministradornombre iddatospcsub idsolicitud impactoclasificacion incidenciacoste incidenciafiabilidad incidenciafuncionamientofuncion incidenciaintercambiabilidad incidenciamantenibilidad incidenciaplazo incidenciaseguridad incidenciavidautilalmacen motivoaumentarnacionalizacion motivocorregirdeficiencias motivomejorarcapacidad motivomejorarcosteeficacia motivomejorarfiabilidad motivomejorarseguridad motivootros motivootrosdetalle nombreautoridaddiseno nombrefirmantefinal numplanoespecificacion objetocontrato obsaprobacionautoridaddiseno obsdecisionfinal observacionesrac observacionesracdelegador raccodigo racnombre racnombredelegador refcontratoinspeccionoficial refsubsuministrador subsuministradornombredir",
     "SELECT condor_legacy.tbestados": "descripcion esestadofinal idestado nombreestado orden",
+    "SELECT condor_legacy.tblogcambios":
+      "campo fechahora idlogcambio registro suplantadopor tabla tipooperacion usuario valoranterior valornuevo",
+    "SELECT condor_legacy.tblogerrores":
+      "contexto descripcionerror fechahora idlogerror modulo numeroerror procedimiento suplantadopor usuario",
     "SELECT condor_legacy.tblogestados":
       "fechatransicion idestadoanterior idestadonuevo idlogestado idsolicitud usuariotransicion",
     "SELECT condor_legacy.tbpeticionessub":
@@ -167,7 +183,7 @@ it("el rol de la aplicación puede listar y anotar la auditoría, y nada más", 
     "SELECT condor_legacy.tbvalidacionrevision":
       "comentarios fechaenvio fecharecepcion id idadjunto idsolicitud ordinal resultado usuario",
     "SELECT expedientes_legacy.tbexpedientes":
-      "codexp codexplargo codigoactividad fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico objetocontrato pecal titulo",
+      "codexp codexplargo codigoactividad contratistaprincipal fechafincontrato fechafingarantia fechainiciocontrato idexpediente idresponsablecalidad nemotecnico objetocontrato pecal titulo",
     "SELECT expedientes_legacy.tbexpedientesracs": "idexpediente idrac",
     "SELECT expedientes_legacy.tbexpedientesresponsables": "esjefeproyecto idexpediente idusuario",
     "SELECT expedientes_legacy.tbexpedientessuministradores":

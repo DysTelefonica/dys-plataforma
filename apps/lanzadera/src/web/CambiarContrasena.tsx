@@ -52,8 +52,6 @@ export function CambiarContrasena({ onCerrar }: { onCerrar: () => void }) {
   const formulario = useRef<HTMLFormElement>(null);
   const cambiar = useMutation({
     mutationFn: () => cambiarContrasena(actual, nueva),
-    // Sin red falla al momento: en pausa, se enviaría sola al volver la conexión, sin que la persona lo supiera.
-    networkMode: "always",
   });
   const sinSaber = cambiar.error instanceof ResultadoDesconocido;
 

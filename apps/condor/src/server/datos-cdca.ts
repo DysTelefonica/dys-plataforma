@@ -1,12 +1,13 @@
-import { type Kysely, sql } from "kysely";
+import { type Kysely, type RawBuilder, sql } from "kysely";
 import type { DatosCdca } from "../shared/datos-cdca.js";
-import { casilla, PRINCIPALES, SUBCONTRATISTAS } from "./datos-pc.js";
+import { casilla, PRINCIPALES, SOMOS_PRINCIPAL, SUBCONTRATISTAS, sufijo } from "./datos-pc.js";
 import type { Database } from "./db.js";
 import { desdeSolicitud } from "./solicitud.js";
 
 /**
  * What changes between both types. `iniciales` is what the Access calculates without stored data, at
- * `DatosCDCAServicio.cls:117` and `DatosCDCASUBServicio.cls:23` of 26be0a2.
+ * `DatosCDCAServicio.cls:117` and `DatosCDCASUBServicio.cls:23` of 26be0a2. In CD_CA_SUB the address only follows our
+ * own name (`:83`), even if both are the same.
  */
 const TIPOS = {
   CD_CA: {
@@ -15,8 +16,9 @@ const TIPOS = {
     general: sql`'numContrato', numcontrato, 'suministradorNombreDir', suministradornombredir`,
     esAutoridadDiseno: casilla("essuministradorad"),
     racDelegador: sql``,
-    iniciales: sql`e.codexplargo AS "numContrato", s.codigosolicitud AS "refSuministrador",
-      coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES}) AS "suministradorNombreDir"`,
+    iniciales: (direccion: RawBuilder<unknown>) => sql`e.codexplargo AS "numContrato",
+      s.codigosolicitud AS "refSuministrador",
+      coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES}) || ${direccion} AS "suministradorNombreDir"`,
   },
   CD_CA_SUB: {
     tabla: sql`condor_legacy.tbdatoscdcasub`,
@@ -27,9 +29,11 @@ const TIPOS = {
     esAutoridadDiseno: casilla("essubsuministradorad"),
     racDelegador: sql`, 'observacionesRacDelegador', observacionesracdelegador,
       'racNombreDelegador', racnombredelegador`,
-    iniciales: sql`s.codigosolicitud AS "refSubsuministrador",
-      coalesce(${PRINCIPALES}, ${SUBCONTRATISTAS}) AS "suministradorPrincipalNombreDir",
-      coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES}) AS "subsuministradorNombreDir"`,
+    iniciales: (direccion: RawBuilder<unknown>) => sql`s.codigosolicitud AS "refSubsuministrador",
+      coalesce(${PRINCIPALES}, ${SUBCONTRATISTAS})
+        || CASE WHEN ${SOMOS_PRINCIPAL} THEN ${direccion} ELSE '' END AS "suministradorPrincipalNombreDir",
+      coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES})
+        || CASE WHEN ${SOMOS_PRINCIPAL} THEN '' ELSE ${direccion} END AS "subsuministradorNombreDir"`,
   },
 };
 
@@ -43,6 +47,7 @@ export async function leerDatosCdca(
   db: Kysely<Database>,
   id: number,
   tipo: DatosCdca["tipo"],
+  direccionUte?: string,
 ): Promise<DatosCdca & { guardados: boolean }> {
   const t = TIPOS[tipo];
   // While there is no cost, Motivos was never saved, and the 0 of its Yes/No is not an answer
@@ -86,6 +91,7 @@ export async function leerDatosCdca(
     LEFT JOIN ${t.tabla} ON ${t.id} = p.primera`.execute(db);
   const datos = { tipo, ...(rows[0] as object) } as DatosCdca & { guardados: boolean };
   if (datos.guardados) return datos;
-  const iniciales = await sql<object>`SELECT ${t.iniciales} ${desdeSolicitud(id)}`.execute(db);
-  return { ...datos, general: { ...datos.general, ...iniciales.rows[0] } } as typeof datos;
+  const calculados = await sql<object>`SELECT ${t.iniciales(sufijo(direccionUte))}
+    ${desdeSolicitud(id)}`.execute(db);
+  return { ...datos, general: { ...datos.general, ...calculados.rows[0] } } as typeof datos;
 }

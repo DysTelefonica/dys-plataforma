@@ -8,7 +8,7 @@ export type CampoRac = "racCodigo" | "racNombre" | "observacionesRac";
 export type DatosPc = {
   /**
    * `referencia` and `nombreDir` (name and address) are those of the supplier or, in PC_SUB, of the sub-supplier.
-   * Calculated, `nombreDir` has no address: the Access takes it from its own configuration.
+   * Calculated, the address is that of `DIRECCION_UTE`, and only if the expediente is not ours as main contractor.
    */
   general: Textos<
     | "refContratoInspeccionOficial"

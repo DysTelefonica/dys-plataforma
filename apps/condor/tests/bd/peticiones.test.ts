@@ -240,6 +240,14 @@ it("[CON-015/ficha-en-consulta] cualquier perfil, también un Técnico ajeno al 
   }
 });
 
+it("[CON-015/abrir-documento] un documento guardado sin nombre no se ofrece, igual que no se descarga", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbpeticionessubadjuntos SET nombrearchivo = ''");
+  expect((await ficha(1)).documento).toBeNull();
+  const descarga = await pedir("/1/documento");
+  const error = "La petición no tiene documento original registrado.";
+  expect([descarga.statusCode, descarga.json()]).toEqual([404, { error }]);
+});
+
 it("[CON-015/ficha-en-consulta] la cadena llega de la raíz a cada empresa del grupo más alta de su rama", async () => {
   // Own companies: 2 and 4, the latter without nemotécnico: the Access shows its number, not its name.
   await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = 'Sí'

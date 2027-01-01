@@ -33,23 +33,167 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       captura(
         "inicio.webp",
         "Pantalla de inicio de Condor con el menú lateral y las tarjetas de gestión",
-        "La pantalla «Inicio», con el menú lateral según su perfil y el aviso de próximas secciones.",
+        "La pantalla «Inicio», con el menú lateral según su perfil, las secciones abiertas y las próximas.",
       ),
     ],
     pasos: [
-      "Use el menú lateral para abrir «Inicio», consultar las próximas secciones disponibles para su perfil o entrar en «Ayuda».",
+      "Use el menú lateral o las tarjetas de «Inicio» para abrir una sección. «Tareas pendientes» abre la misma lista que «Solicitudes» («Mis solicitudes» con el perfil Técnico), pero solo con lo pendiente.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "En «Inicio» encontrará una vista general de las próximas pantallas de trabajo de Condor adaptadas a su perfil: «Solicitudes», «Peticiones a subcontratistas», «Consultas» y «Administración».",
-      "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
+      "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
+      "Las secciones marcadas como «Próximamente» todavía no se pueden abrir. Se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "4781259253fe",
-      "src/web/Menu.tsx": "8c839cf70fdf",
+      "src/web/Inicio.tsx": "713e6cfde963",
+      "src/web/Menu.tsx": "b2b22a9ad3e5",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
+    },
+  },
+  {
+    id: "buscar-solicitudes",
+    titulo: "Buscar solicitudes",
+    resumen: "Cómo usar la lista de solicitudes, sus filtros y las tareas pendientes.",
+    categoria: "como-hacer",
+    rutas: ["/solicitudes"],
+    palabrasClave: [
+      "solicitudes",
+      "mis solicitudes",
+      "tareas pendientes",
+      "filtros",
+      "estado",
+      "tipo",
+      "suministrador",
+      "responsable",
+      "paginas",
+    ],
+    capturas: [
+      captura(
+        "solicitudes.webp",
+        "Lista de solicitudes de Condor con los filtros a la izquierda y la tabla de resultados",
+        "La lista de solicitudes, con los filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "Abra «Solicitudes» en el menú lateral. Con el perfil Técnico se llama «Mis solicitudes».",
+      "Escriba parte del código, del nemotécnico o del expediente y pulse «Buscar». Si escribe varias palabras, busca las solicitudes que las tienen todas.",
+      "Marque o elija los demás filtros: se aplican al momento y se suman. En «Estado» puede marcar varios.",
+      "Pulse «Quitar filtros» para volver a la lista completa.",
+      "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+    ],
+    contenido: [
+      "La lista empieza por las solicitudes creadas más recientemente y enseña su código, estado, tipo, nemotécnico, responsable técnico y responsable de calidad. «N/A» indica que falta el dato.",
+      "«Solo tareas pendientes» enseña lo pendiente para su perfil. Con Administrador y Calidad son todas, salvo las que están en desarrollo técnico y las aprobadas. Con Técnico son las que están en desarrollo técnico. Al marcarlo se quitan los estados elegidos.",
+      "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
+      "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "Para ver una solicitud, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
+    ],
+    revisado: {
+      "src/web/solicitudes/PaginaSolicitudes.tsx": "e8d6f8297c2f",
+      "src/web/solicitudes/FiltrosSolicitudes.tsx": "2d7a4e17777e",
+      "src/web/solicitudes/TablaSolicitudes.tsx": "4132447906a2",
+    },
+  },
+  {
+    id: "consultar-solicitud",
+    titulo: "Consultar una solicitud",
+    resumen: "Cómo abrir la ficha de una solicitud y qué enseña.",
+    categoria: "como-hacer",
+    rutas: ["/solicitudes/:id"],
+    palabrasClave: [
+      "ficha",
+      "resumen",
+      "requisitos",
+      "rechazada",
+      "motivo de rechazo",
+      "tiempo de ciclo",
+      "historial",
+      "estados",
+      "cambios",
+      "rac",
+      "no conformidad",
+      "enlace",
+    ],
+    capturas: [
+      captura(
+        "ficha.webp",
+        "Ficha de una solicitud de Condor junto a la lista, con su resumen, su estado y sus requisitos",
+        "La ficha de una solicitud, a la derecha de la lista.",
+      ),
+    ],
+    pasos: [
+      "En la lista de solicitudes, pulse la fila que quiera ver. Con el teclado, sitúese en su código y pulse Intro.",
+      "Para compartir la ficha, copie la dirección de la página. También puede abrir la fila en otra pestaña.",
+      "Pulse el título de una parte del historial para abrirla o cerrarla. Con el teclado, sitúese en él y pulse Intro o Espacio. En una pantalla estrecha empiezan cerradas.",
+      "Pulse «Cerrar la ficha», o vuelva atrás, para seguir en la lista con los mismos filtros.",
+    ],
+    contenido: [
+      "En una pantalla ancha, la ficha sale a la derecha de la lista, y los filtros se recogen en el botón «Filtros», encima de la lista, que dice cuántos hay puestos. Púlselo para verlos o cambiarlos. En una pantalla más estrecha, la ficha ocupa toda la página.",
+      "«Resumen» enseña el tipo, las fechas, el expediente, las empresas, las personas responsables y el tiempo de ciclo, que cuenta los días (d), las horas (h) y los minutos (m) desde que se creó. «En curso» indica que sigue abierta. «N/A» indica que falta el dato.",
+      "«Estado actual» explica en qué punto está. Si Calidad la ha devuelto a desarrollo técnico, enseña también el motivo de rechazo.",
+      "«Requisitos» enseña lo que pide el estado actual: «Cumplido», «Pendiente» o «Manual», que es lo que la aplicación no comprueba.",
+      "«Estados y tiempos» enseña todos los estados en orden y dice si cada uno es «Pasado», «Actual» o «Futuro», y el tiempo que ha estado en él, sumando todas las veces. «No aplica» marca el final que no le corresponde: el rechazo o la aprobación. De los pasados enseña también cuándo empezó y terminó la última vez, quién lo cerró y las vueltas: los rechazos de Calidad en desarrollo técnico y modificación, y la última vuelta con el RAC en validación y revisión.",
+      "«Rechazos de Calidad» los enseña todos, del más reciente al más antiguo, con su fecha, persona, motivo y comentarios. El título dice cuántos tienen cambios: pulse «Ver cambios» debajo de cada uno para ver cada dato antes y después, quién lo cambió y cuándo.",
+      "«Envíos al RAC» enseña cada vuelta, de la última a la primera, con su resultado, sus fechas, la persona y los comentarios.",
+      "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
+      "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
+      "La ficha es solo de consulta. Todavía no están disponibles los adjuntos, tampoco los documentos de un estado o de un envío al RAC, ni los datos específicos de cada tipo.",
+    ],
+    revisado: {
+      "src/web/solicitudes/FichaSolicitud.tsx": "d729edbcff7b",
+      "src/web/solicitudes/Resumen.tsx": "bb8079103c27",
+      "src/web/solicitudes/Requisitos.tsx": "04e4c5e2f2c7",
+      "src/web/solicitudes/Historial.tsx": "5c00a57b1a21",
+    },
+  },
+  {
+    id: "buscar-peticiones",
+    titulo: "Buscar peticiones de sub-suministradores",
+    resumen: "Cómo usar la lista de peticiones y sus filtros.",
+    categoria: "como-hacer",
+    rutas: ["/peticiones"],
+    palabrasClave: [
+      "peticiones",
+      "sub-suministrador",
+      "subcontratista",
+      "expediente",
+      "fecha de alta",
+      "aprobada",
+      "rechazada",
+      "vinculada",
+      "pendiente",
+      "responsable",
+    ],
+    capturas: [
+      captura(
+        "peticiones.webp",
+        "Lista de peticiones de sub-suministradores con los filtros a la izquierda y la tabla de resultados",
+        "La lista de peticiones, con los filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "Abra «Peticiones de sub-suministradores» en el menú lateral.",
+      "Elija el sub-suministrador, el expediente u otro filtro: se aplican al momento y se suman. En una pantalla estrecha, pulse «Más filtros» para ver los demás.",
+      "Para buscar por fecha de alta, escriba una fecha o las dos y pulse «Buscar». También se aplican al salir del campo. Los dos días cuentan.",
+      "Pulse «Quitar filtros» para volver a la lista completa.",
+      "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+    ],
+    contenido: [
+      "Con cualquier perfil aparecen todas las peticiones, también las de expedientes de los que usted no es responsable. La lista empieza por las más recientes. «N/A» indica que falta el dato.",
+      "«Resultado» es el de la evaluación interna: «Aprobada» o «Rechazada».",
+      "«ID Solicitud» es el número interno de la solicitud de Condor vinculada a la petición. «Pendiente» indica que todavía no tiene ninguna. Con el filtro «Vinculación a Condor» puede ver solo las vinculadas o solo las pendientes.",
+      "«Sub-suministrador» y «Expediente» solo ofrecen los que tienen alguna petición.",
+      "Si la fecha desde es posterior a la fecha hasta, un aviso lo dice junto a las fechas y la lista no sale hasta que las corrija.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "La lista es solo de consulta. Todavía no se puede abrir la ficha de una petición, ni su documento o su solicitud desde aquí, ni registrar una petición nueva.",
+    ],
+    revisado: {
+      "src/web/peticiones/PaginaPeticiones.tsx": "d90e2fe232fc",
+      "src/web/peticiones/FiltrosPeticiones.tsx": "d4a37658a2f6",
+      "src/web/peticiones/TablaPeticiones.tsx": "d1fa0002ae10",
     },
   },
   {
@@ -69,12 +213,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (solicitudes, «Peticiones a subcontratistas» y «Consultas») y «Técnico» (solicitudes y «Consultas»).",
+      "La aplicación distingue tres perfiles: «Administrador» (acceso completo, incluida «Administración»), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "2e32e4da6890",
+      "src/web/App.tsx": "495da12a3806",
     },
   },
   {
@@ -108,6 +252,27 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
   {
+    fecha: "2027-01",
+    titulo: "Peticiones de sub-suministradores",
+    resumen: "Ya puede buscar y filtrar todas las peticiones, con cualquier perfil.",
+  },
+  {
+    fecha: "2027-01",
+    titulo: "Historial de la solicitud",
+    resumen:
+      "La ficha ya enseña el tiempo en cada estado, los rechazos de Calidad con sus cambios y los envíos al RAC.",
+  },
+  {
+    fecha: "2027-01",
+    titulo: "Ficha de la solicitud",
+    resumen: "Ya puede abrir una solicitud desde la lista y ver su resumen y sus requisitos.",
+  },
+  {
+    fecha: "2027-01",
+    titulo: "Lista de solicitudes",
+    resumen: "Ya puede buscar y filtrar las solicitudes, y ver solo sus tareas pendientes.",
+  },
+  {
     fecha: "2026-12",
     titulo: "Armazón inicial de Condor con ayuda integrada",
     resumen:
@@ -134,6 +299,9 @@ export function soporteCondor(tablero: boolean): SoporteAyuda {
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
+  ["/solicitudes", "Solicitudes"],
+  ["/solicitudes/:id", "Ficha de la solicitud"],
+  ["/peticiones", "Peticiones de sub-suministradores"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

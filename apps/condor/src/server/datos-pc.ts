@@ -48,13 +48,24 @@ export const PRINCIPALES = nombres(sql`lower(es.contratistaprincipal) = 'sí'`);
 export const SUBCONTRATISTAS = nombres(sql`lower(es.subcontratista) = 'sí'
   AND lower(es.contratistaprincipal) IS DISTINCT FROM 'sí'`);
 
-/** `DatosPCServicio.cls:1016` and `DatosPCSUBServicio.cls:80` at 26be0a2: a PC only gets its two references. */
-const INICIALES = {
+/** What follows a calculated name, which stays null if there is none. The address of the supplier is never used. */
+export const sufijo = (direccionUte?: string) =>
+  sql`${direccionUte ? ` (${direccionUte})` : ""}::text`;
+
+/** Of the expediente `e`, not of its suppliers. Null counts as No, as in the Access. */
+export const SOMOS_PRINCIPAL = sql`lower(e.contratistaprincipal) = 'sí'`;
+
+/**
+ * `DatosPCServicio.cls:1016` and `DatosPCSUBServicio.cls:80` at 26be0a2: a PC only gets its two references. If we are
+ * the main contractor, the Access adds the address to that name (`:146`), which a PC_SUB does not show.
+ */
+const iniciales = (direccionUte?: string) => ({
   PC: sql`e.codexplargo AS "refContratoInspeccionOficial", s.codigosolicitud AS referencia`,
   PC_SUB: sql`e.codexplargo AS "refContratoInspeccionOficial", s.codigosolicitud AS referencia,
     e.titulo AS "denominacionContrato", e.objetocontrato AS "objetoContrato",
-    coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES}) AS "nombreDir"`,
-};
+    coalesce(${SUBCONTRATISTAS}, ${PRINCIPALES})
+      || CASE WHEN ${SOMOS_PRINCIPAL} THEN '' ELSE ${sufijo(direccionUte)} END AS "nombreDir"`,
+});
 
 /**
  * Tabs of `frmDatosPC` and `frmDatosPCSUB`. As in the Access, the first stored row counts, and an empty field of a
@@ -64,6 +75,7 @@ export async function leerDatosPc(
   db: Kysely<Database>,
   id: number,
   tipo: Tipo,
+  direccionUte?: string,
 ): Promise<DatosPc & { guardados: boolean }> {
   const t = TABLAS[tipo];
   // Always one row: without stored data, all its columns are null.
@@ -101,7 +113,7 @@ export async function leerDatosPc(
     LEFT JOIN ${t.tabla} ON ${t.id} = p.primera`.execute(db);
   const datos = { tipo, ...(rows[0] as object) } as DatosPc & { guardados: boolean };
   if (datos.guardados) return datos;
-  const iniciales = await sql<Partial<DatosPc["general"]>>`SELECT ${INICIALES[tipo]}
+  const calculados = await sql<Partial<DatosPc["general"]>>`SELECT ${iniciales(direccionUte)[tipo]}
     ${desdeSolicitud(id)}`.execute(db);
-  return { ...datos, general: { ...datos.general, ...iniciales.rows[0] } };
+  return { ...datos, general: { ...datos.general, ...calculados.rows[0] } };
 }

@@ -334,6 +334,22 @@
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:341-344 (If IsNumeric(.Ordinal) Then Me.Ordinal = .Ordinal) · 00_EXPEDIENTES classes/ExpedienteOperaciones.cls:204-208 y :960-964"
   },
   {
+    "area": "Alta derivada",
+    "origen": "derivado",
+    "id": "AU18",
+    "audiencia": "usuario",
+    "titulo": "Dar de alta sin conexión avisa y no se envía solo después",
+    "criterio": "DADO el formulario de alta relleno, CUANDO la tramitadora pulsa «Registrar» sin conexión, ENTONCES se avisa de que no se ha podido dar de alta y se conserva lo escrito; al volver la conexión no se crea ningún expediente hasta que lo pide de nuevo.",
+    "pasos": [
+      "Inicie sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas).",
+      "Abra el alta de un lote y rellene el nemotécnico y el título.",
+      "Desconecte la red y pulse «Registrar».",
+      "Conecte la red y espere unos segundos."
+    ],
+    "esperado": "Sale «No se ha podido dar de alta el expediente. Inténtelo de nuevo.», el formulario conserva lo escrito y, al volver la conexión, sigue abierto sin haber creado el expediente.",
+    "ref": "src/web/main.tsx"
+  },
+  {
     "area": "Número de lote y de basado",
     "origen": "solicitado",
     "id": "AD05",

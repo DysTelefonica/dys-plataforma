@@ -278,7 +278,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "Para salir sin cambiar nada, pulse «Cancelar» o la tecla Escape. Mientras se envía el cambio el diálogo no se cierra: espere a que diga si se ha cambiado, 20 segundos como mucho. Si no hay conexión, no se envía nada y la contraseña no cambia. Si la respuesta no llega, dice «No sabemos si la contraseña ha cambiado.»: la próxima vez, pruebe a entrar con la nueva y, si no funciona, con la anterior. El botón no aparece cuando una persona administradora ve la Lanzadera como otra: nadie cambia una contraseña ajena.",
     ],
     revisado: {
-      "src/web/CambiarContrasena.tsx": "15e9c4859bf5",
+      "src/web/CambiarContrasena.tsx": "e4722d38a332",
       "src/web/Cabecera.tsx": "9cb10c72feed",
       "src/server/contrasena.ts": "ea926db79c07",
     },
@@ -597,7 +597,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Aplicaciones.tsx": "86c70347de76",
-      "src/web/ModificarAplicacion.tsx": "e47d5da55bbc",
+      "src/web/ModificarAplicacion.tsx": "e01a95ad8a8c",
       "src/web/UsoAplicacion.tsx": "68c8485fd9a3",
       "src/server/aplicaciones-uso.ts": "c1116085e369",
       "src/web/filas-aplicacion.ts": "ddee2c5467f7",

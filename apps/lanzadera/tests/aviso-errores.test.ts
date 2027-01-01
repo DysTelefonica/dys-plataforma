@@ -365,10 +365,16 @@ describe("S6 · en pruebas no se encola nada y el registro no se inunda", () => 
     const { app: a, eventos } = await arrancar({ correo: PRUEBAS });
     const dichos = () => acciones(eventos).filter((x) => x === "correo.no_encolado_pruebas");
     await fallar(a);
-    // El trabajo de fondo no avisa de que ha terminado: se espera a que lo diga el registro.
     await vi.waitFor(() => expect(dichos()).toHaveLength(1));
     ahora = new Date(ahora.getTime() + HORA);
-    await fallar(a);
+    // El registro lo dice un momento antes de que el trabajo de fondo termine, y lo que falla en ese hueco no avisa: se repite.
+    await vi.waitFor(
+      async () => {
+        await fallar(a);
+        expect(dichos()).toHaveLength(2);
+      },
+      { timeout: 5_000 },
+    );
     await a.close();
     app = undefined;
     expect(dichos()).toHaveLength(2);
