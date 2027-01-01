@@ -198,7 +198,8 @@ export function ListaAdjuntosElegidos({
 
       <ul ref={lista} className="ficha-lista" aria-live="polite" aria-label="Archivos elegidos">
         {elegidos.map(({ clave, archivo, estado, motivo }) => {
-          const error = rechazos.get(clave) ?? motivo;
+          const rechazo = rechazos.get(clave);
+          const error = rechazo ?? motivo;
           const idError = `${id}-error-${clave}`;
           return (
             <li key={clave} className="archivo-seleccionado">
@@ -207,7 +208,7 @@ export function ListaAdjuntosElegidos({
                 <div>
                   <p className="archivo-seleccionado-nombre">{archivo.name}</p>
                   <p className="item-meta">
-                    {formatearTamano(archivo.size)} · {ESTADOS[error ? "fallido" : estado]}
+                    {formatearTamano(archivo.size)} · {rechazo ? "No se subirá" : ESTADOS[estado]}
                   </p>
                   {error && (
                     <p id={idError} className="campo-error">
