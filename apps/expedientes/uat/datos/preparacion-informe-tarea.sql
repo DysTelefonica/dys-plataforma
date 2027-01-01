@@ -84,7 +84,7 @@ FROM (SELECT (now() AT TIME ZONE 'Europe/Madrid')::date AS d) h,
 ) AS v(id, descripcion, dias)
 WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedienteshitos WHERE idhitoexpediente = v.id);
 
--- P4: los bordes de las listas (ids 9812-9827, Nº Exp UAT-IT-12 a UAT-IT-27, título «UAT informe: …»). Las
+-- P4: los bordes de las listas (ids 9812-9828, Nº Exp UAT-IT-12 a UAT-IT-28, título «UAT informe: …»). Las
 -- ventanas son [hoy, hoy+15) en el fin de contrato y en los hitos, y «más de 44 días» (45 o más) en las ofertas:
 --   9812 tipo 2: fin hoy (Días para el FIN 0)        9814 fin dentro de 15 días: no entra
 --   9813 tipo 2: fin dentro de 14 días, 0 meses      9815 fin ayer: no entra
@@ -94,6 +94,7 @@ WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedienteshitos WHERE idhi
 --   9820 oferta de hace 90 días y perdida: no entra  9821 oferta de hace 80 días y adjudicada: no entra
 --   9824 tipo 4: adjudicado sin contrato sin aplicar estado: no entra; 9825 con meses de garantía: no entra
 --   9826 tipo 5: adjudicado de TSOL con CodS4H: no entra; 9827 sin aplicar tareas S4H: no entra
+--   9828 tipo 5: adjudicado de una UTE con TSOL, sin CodS4H: entra
 INSERT INTO expedientes_legacy.tbexpedientes
   (idexpediente, idexpedientepadre, titulo, codexp, nemotecnico, esam, eslote, esbasado, esexpediente,
    aplicaestado, agedysaplica, ambito, hpsaplica, postagedo, tipo, tipoinforme, estado, adjudicado, aplicatareas4h,
@@ -132,19 +133,21 @@ FROM (SELECT (now() AT TIME ZONE 'Europe/Madrid')::date AS d) h,
   (9826, 'UAT informe: TSOL con CodS4H', 'UAT-IT-26', 'UATIT26', 'No', 'Sí', 'Sí', 'Adjudicada', 'Sí', 'Sí', 'S4H-UAT9826',
     NULL, -30, NULL, NULL, NULL, NULL, NULL),
   (9827, 'UAT informe: TSOL sin aplicar tareas S4H', 'UAT-IT-27', 'UATIT27', 'No', 'Sí', 'Sí', 'Adjudicada', 'Sí', 'No', NULL,
+    NULL, -30, NULL, NULL, NULL, NULL, NULL),
+  (9828, 'UAT informe: UTE con TSOL sin CodS4H', 'UAT-IT-28', 'UATIT28', 'No', 'Sí', 'Sí', 'Adjudicada', 'Sí', 'Sí', NULL,
     NULL, -30, NULL, NULL, NULL, NULL, NULL)
 ) AS v(id, titulo, codexp, nem, esam, esexp, aplica, estado, adjudicado, s4h, cods4h,
        ofe, adj, per, ini, fin, meses, gar)
 WHERE NOT EXISTS (SELECT 1 FROM expedientes_legacy.tbexpedientes WHERE idexpediente = v.id);
 
--- P5: TSOL (id 1 de la semilla) es contratista principal de 9826 y 9827.
+-- P5: TSOL (id 1 de la semilla) es contratista principal de 9826 y 9827, y de 9828 junto con otra empresa (id 2).
 INSERT INTO expedientes_legacy.tbexpedientessuministradores
   (idexpediente, idsuministrador, idpadre, contratistaprincipal, subcontratista)
-SELECT v.exp, 1, NULL, 'Sí', 'No'
-FROM (VALUES (9826), (9827)) AS v(exp)
+SELECT v.exp, v.sum, NULL, 'Sí', 'No'
+FROM (VALUES (9826, 1), (9827, 1), (9828, 2), (9828, 1)) AS v(exp, sum)
 WHERE NOT EXISTS (
   SELECT 1 FROM expedientes_legacy.tbexpedientessuministradores x
-  WHERE x.idexpediente = v.exp AND x.idsuministrador = 1 AND x.idpadre IS NULL
+  WHERE x.idexpediente = v.exp AND x.idsuministrador = v.sum AND x.idpadre IS NULL
 );
 
 -- P6: los hitos de 9817 (ids 998171-998175): hoy, dentro de 14 días (dos, con la misma fecha: el empate se

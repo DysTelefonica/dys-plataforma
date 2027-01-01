@@ -148,6 +148,131 @@ describe("GET /api/expedientes?tarea=: la guarda APLICAESTADO", () => {
   });
 });
 
+describe("la tarea 5: TSOL es uno de los contratistas principales", () => {
+  // InformeVivo_IDsConContratistaPrincipal: solo o en UTE, comparando el nemotécnico exacto.
+  const SUMINISTRADOR = { TSOL: 1, OTRA: 9201, SOLO_NOMBRE: 9202, MINUSCULAS: 9203, TSOLX: 9204 };
+  const CASOS = [
+    { id: 9111, caso: "TSOL sola", principales: [SUMINISTRADOR.TSOL], entra: true },
+    {
+      id: 9112,
+      caso: "UTE, primera",
+      principales: [SUMINISTRADOR.TSOL, SUMINISTRADOR.OTRA],
+      entra: true,
+    },
+    {
+      id: 9113,
+      caso: "UTE, segunda",
+      principales: [SUMINISTRADOR.OTRA, SUMINISTRADOR.TSOL],
+      entra: true,
+    },
+    { id: 9114, caso: "otra empresa", principales: [SUMINISTRADOR.OTRA], entra: false },
+    {
+      id: 9115,
+      caso: "TSOL solo en el nombre",
+      principales: [SUMINISTRADOR.SOLO_NOMBRE],
+      entra: false,
+    },
+    { id: 9116, caso: "tsol en minúsculas", principales: [SUMINISTRADOR.MINUSCULAS], entra: false },
+    { id: 9117, caso: "TSOLX", principales: [SUMINISTRADOR.TSOLX], entra: false },
+    {
+      id: 9118,
+      caso: "UTE con código S4H",
+      principales: [SUMINISTRADOR.TSOL, SUMINISTRADOR.OTRA],
+      cods4h: "S4H-PRUEBA",
+      entra: false,
+    },
+    {
+      id: 9119,
+      caso: "UTE sin adjudicar",
+      principales: [SUMINISTRADOR.TSOL, SUMINISTRADOR.OTRA],
+      adjudicado: "No",
+      entra: false,
+    },
+    {
+      id: 9120,
+      caso: "UTE que no aplica la tarea",
+      principales: [SUMINISTRADOR.TSOL, SUMINISTRADOR.OTRA],
+      aplica: "No",
+      entra: false,
+    },
+    {
+      id: 9121,
+      caso: "UTE con la tarea sin informar",
+      principales: [SUMINISTRADOR.TSOL, SUMINISTRADOR.OTRA],
+      aplica: null,
+      entra: false,
+    },
+    {
+      id: 9122,
+      caso: "TSOL no principal",
+      principales: [SUMINISTRADOR.OTRA],
+      noPrincipal: true,
+      entra: false,
+    },
+    {
+      id: 9123,
+      caso: "TSOL dentro de otra empresa",
+      principales: [SUMINISTRADOR.OTRA],
+      conPadre: true,
+      entra: false,
+    },
+  ];
+
+  it("la lista y el recuento incluyen las UTE y solo ellas", async () => {
+    const cookie = await sesionDe(app, TRAMITADORA);
+    const recuento = async () =>
+      ((await get(cookie, "/api/tareas")).json() as { tareas: Tarea[] }).tareas.find(
+        (t) => t.id === 5,
+      )?.recuento ?? 0;
+    const antes = await recuento();
+    await sql`
+      INSERT INTO expedientes_legacy.tbsuministradores (idsuministrador, cif, nombre, nemotecnico)
+      VALUES (9201, 'PRUEBA-01', 'Empresa Prueba01', 'OTRA'), (9202, 'PRUEBA-02', 'TSOL', NULL),
+             (9203, 'PRUEBA-03', 'Empresa Prueba03', 'tsol'), (9204, 'PRUEBA-04', 'Empresa Prueba04', 'TSOLX')`.execute(
+      bd.db,
+    );
+    try {
+      for (const c of CASOS) {
+        await sql`
+          INSERT INTO expedientes_legacy.tbexpedientes
+            (idexpediente, titulo, adjudicado, cods4h, aplicatareas4h)
+          VALUES (${c.id}, ${`Zztsol ${c.caso}`}, ${c.adjudicado ?? "Sí"}, ${c.cods4h ?? null},
+                  ${c.aplica === undefined ? "Sí" : c.aplica})`.execute(bd.db);
+        for (const s of c.principales) {
+          await sql`
+            INSERT INTO expedientes_legacy.tbexpedientessuministradores
+              (idexpediente, idsuministrador, contratistaprincipal)
+            VALUES (${c.id}, ${s}, 'Sí')`.execute(bd.db);
+        }
+        if (c.noPrincipal || c.conPadre) {
+          await sql`
+            INSERT INTO expedientes_legacy.tbexpedientessuministradores
+              (idexpediente, idsuministrador, idpadre, contratistaprincipal)
+            SELECT ${c.id}, 1, CASE WHEN ${c.conPadre ?? false} THEN idexpedientesuministrador END,
+                   CASE WHEN ${c.conPadre ?? false} THEN 'Sí' ELSE 'No' END
+            FROM expedientes_legacy.tbexpedientessuministradores
+            WHERE idexpediente = ${c.id}`.execute(bd.db);
+        }
+      }
+      const lista = (await get(cookie, "/api/expedientes?tarea=5&size=200")).json() as {
+        items: { id: number }[];
+      };
+      const ids = new Set(lista.items.map((i) => i.id));
+      expect(CASOS.filter((c) => ids.has(c.id)).map((c) => c.caso)).toEqual(
+        CASOS.filter((c) => c.entra).map((c) => c.caso),
+      );
+      expect(await recuento()).toBe(antes + CASOS.filter((c) => c.entra).length);
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientessuministradores
+        WHERE idexpediente BETWEEN 9111 AND 9123`.execute(bd.db);
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente BETWEEN 9111 AND 9123`.execute(bd.db);
+      await sql`DELETE FROM expedientes_legacy.tbsuministradores
+        WHERE idsuministrador BETWEEN 9201 AND 9204`.execute(bd.db);
+    }
+  });
+});
+
 describe("GET /api/proximos", () => {
   it("sin sesión responde 401", async () => {
     const res = await app.inject({ method: "GET", url: "/api/proximos" });
