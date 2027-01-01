@@ -50,6 +50,11 @@ a {
   border-color: var(--red-b);
   color: var(--red);
 }
+.note.grn {
+  background: var(--grn-t);
+  border-color: var(--grn-b);
+  color: var(--grn);
+}
 .note.blu {
   background: var(--blu-t);
   border-color: var(--blu-b);
@@ -71,10 +76,29 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
+a.btn {
+  text-decoration: none;
+}
 .btn:hover {
   background: var(--blu-t);
   border-color: var(--pri-hover);
   color: var(--pri-hover);
+}
+.btn.pri {
+  background: var(--pri-btn);
+  border-color: var(--pri-btn);
+  color: #fff;
+}
+.btn.pri:hover {
+  background: var(--pri-hover);
+  border-color: var(--pri-hover);
+  color: #fff;
+}
+.btn:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  opacity: 0.7;
+  cursor: default;
 }
 .top a {
   color: inherit;
@@ -90,10 +114,76 @@ a {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#main {
-  max-width: 1200px;
+.shell main {
+  align-content: start;
+  max-width: none;
+  margin: 0;
   padding: 20px 28px 32px;
 }
+.side {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+}
+.side .eyebrow {
+  padding: 0 10px 4px;
+}
+.side .grp {
+  margin-top: 14px;
+}
+.side .sep {
+  height: 1px;
+  margin: 8px 10px;
+  background: var(--line);
+}
+.side ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side a,
+.nv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+}
+.side a:hover {
+  background: var(--bg-alt);
+}
+.side a[aria-current] {
+  background: var(--bg-alt);
+  color: var(--link-bg);
+  font-weight: 700;
+  border-left: 2px solid var(--pri);
+}
+.nv {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  cursor: default;
+}
+.nv small {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nv small.pd {
+  color: var(--amb);
+}
+
 .inicio-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,6 +235,16 @@ a {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+.area {
+  display: grid;
+  gap: 12px;
+}
+.area + .area {
+  margin-top: 12px;
+}
+.area h2 {
+  font-size: 17px;
 }
 .tarjetas {
   display: grid;
@@ -227,6 +327,47 @@ a.tarjeta:hover {
   }
 }
 
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .shell main {
+    padding: 16px;
+  }
+  .side {
+    min-width: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+  .side .grp {
+    margin-top: 4px;
+  }
+  .side .sep {
+    margin: 4px 10px;
+  }
+  .side ul {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .side a,
+  .nv {
+    justify-content: flex-start;
+    width: auto;
+    padding: 8px 10px;
+    white-space: nowrap;
+  }
+  .side a[aria-current] {
+    border-left: 0;
+    border-bottom: 2px solid var(--pri);
+  }
+  .side :focus-visible {
+    outline-offset: -3px;
+  }
+}
+
 /* On narrow screens the application name wins over the fallback link, whose accessible name stays whole. */
 @media (max-width: 480px) {
   .top .brand {
@@ -243,10 +384,5 @@ a.tarjeta:hover {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-}
-@media (max-width: 760px) {
-  #main {
-    padding: 16px;
   }
 }

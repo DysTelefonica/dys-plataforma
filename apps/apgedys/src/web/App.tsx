@@ -1,10 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
+import { Menu } from "./Menu";
 import { SesionCaducada } from "./SesionCaducada";
+
+const PaginaAyuda = lazy(() =>
+  import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
+);
 
 export function App() {
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
@@ -18,12 +24,23 @@ export function App() {
           Saltar al contenido
         </a>
         <Cabecera me={me} />
-        <main id="main">
-          {caducada && <SesionCaducada />}
-          <Routes>
-            <Route path="*" element={<Inicio me={me} />} />
-          </Routes>
-        </main>
+        <div className="shell">
+          <Menu me={me} />
+          <main id="main">
+            {caducada && <SesionCaducada />}
+            <Routes>
+              <Route
+                path="/ayuda"
+                element={
+                  <Suspense fallback={<p role="status">Cargando ayuda…</p>}>
+                    <PaginaAyuda me={me} />
+                  </Suspense>
+                }
+              />
+              <Route path="*" element={<Inicio me={me} />} />
+            </Routes>
+          </main>
+        </div>
       </>
     );
   }

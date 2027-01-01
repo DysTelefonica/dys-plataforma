@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ChangeEvent, type DragEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdjuntoFicha } from "../../shared/ficha";
 import type { Me } from "../../shared/me";
 import { Icon } from "../Icon";
-import { ESTADOS, MAX_MB, RetenerSubida, useAdjuntosElegidos } from "./AdjuntosElegidos";
+import { ListaAdjuntosElegidos, RetenerSubida, useAdjuntosElegidos } from "./AdjuntosElegidos";
 
 type Props = {
   abierto: boolean;
@@ -15,13 +15,7 @@ type Props = {
   onExito: (mensaje: string) => void;
 };
 
-function formatearTamano(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1).replace(".", ",")} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2).replace(".", ",")} MB`;
-}
-
-/** Accessible attachment upload modal with drag-and-drop dropzone and native file input. */
+/** Accessible modal to upload one or several attachments to a record. */
 export function ModalSubirAdjunto({
   abierto,
   idTipo,
@@ -32,10 +26,8 @@ export function ModalSubirAdjunto({
   onExito,
 }: Props) {
   const queryClient = useQueryClient();
-  const idInput = useId();
-  const { elegidos, rechazos, pendientes, anadir, quitar, vaciar, subir } =
-    useAdjuntosElegidos(adjuntosExistentes);
-  const [arrastrando, setArrastrando] = useState(false);
+  const adjuntos = useAdjuntosElegidos(adjuntosExistentes);
+  const { elegidos, pendientes, vaciar, subir } = adjuntos;
   const [confirmarActuar, setConfirmarActuar] = useState(false);
 
   const modoActuar = me.suplantacion?.modo === "actuar";
@@ -66,7 +58,6 @@ export function ModalSubirAdjunto({
     if (!abierto) {
       reset();
       vaciar();
-      setArrastrando(false);
       setConfirmarActuar(false);
       return;
     }
@@ -80,30 +71,10 @@ export function ModalSubirAdjunto({
 
   if (!abierto) return null;
 
-  const alCambiarInput = (evento: ChangeEvent<HTMLInputElement>) => {
-    anadir(evento.target.files);
-    // Reset input value so picking the same file again after clearing fires onChange.
-    evento.target.value = "";
-  };
-
-  const alArrastrarSobre = (evento: DragEvent<HTMLLabelElement>) => {
-    evento.preventDefault();
-    if (!mutacion.isPending) setArrastrando(true);
-  };
-
-  const alSalirArrastre = (evento: DragEvent<HTMLLabelElement>) => {
-    if (evento.currentTarget.contains(evento.relatedTarget as Node | null)) return;
-    setArrastrando(false);
-  };
-
-  const alSoltar = (evento: DragEvent<HTMLLabelElement>) => {
-    evento.preventDefault();
-    setArrastrando(false);
-    if (!mutacion.isPending) anadir(evento.dataTransfer.files);
-  };
-
   let textoSubir = "Subir adjunto";
   if (isPending) textoSubir = "Subiendo…";
+  else if (pendientes.length > 0 && pendientes.every((e) => e.estado === "fallido"))
+    textoSubir = "Reintentar";
   else if (pendientes.length > 1) textoSubir = `Subir ${pendientes.length} adjuntos`;
 
   return (
@@ -126,9 +97,7 @@ export function ModalSubirAdjunto({
         <div className="modal-cabecera">
           <div>
             <h2 id="titulo-subir-adjunto">Subir documento adjunto</h2>
-            <p className="intro">
-              Registro #{idRegistro} · Tamaño máximo: {MAX_MB} MB.
-            </p>
+            <p className="intro">Registro #{idRegistro}</p>
           </div>
           <button
             type="button"
@@ -143,61 +112,7 @@ export function ModalSubirAdjunto({
 
         <div className="modal-cuerpo-eliminar">
           {isPending && <RetenerSubida />}
-          <input
-            id={idInput}
-            type="file"
-            multiple
-            className="sr-only"
-            onChange={alCambiarInput}
-            disabled={mutacion.isPending}
-          />
-          <label
-            htmlFor={idInput}
-            className={arrastrando ? "zona-soltar activa" : "zona-soltar"}
-            onDragOver={alArrastrarSobre}
-            onDragLeave={alSalirArrastre}
-            onDrop={alSoltar}
-          >
-            <Icon nombre="upload" tam="lg" />
-            <span className="zona-soltar-texto">
-              Arrastre archivos aquí o selecciónelos desde su equipo.
-            </span>
-            <span className="btn btn-compacto">
-              <Icon nombre="paperclip" tam="sm" />
-              <span>Seleccionar archivos</span>
-            </span>
-          </label>
-
-          <ul className="ficha-lista" aria-live="polite" aria-label="Archivos elegidos">
-            {elegidos.map(({ clave, archivo, estado, motivo }) => {
-              const error = rechazos.get(clave) ?? motivo;
-              return (
-                <li key={clave} className="archivo-seleccionado">
-                  <div className="archivo-seleccionado-datos" aria-atomic="true">
-                    <Icon nombre="file" tam="sm" />
-                    <div>
-                      <p className="archivo-seleccionado-nombre">{archivo.name}</p>
-                      <p className="item-meta">
-                        {formatearTamano(archivo.size)} · {ESTADOS[error ? "fallido" : estado]}
-                      </p>
-                      {error && <p className="campo-error">{error}</p>}
-                    </div>
-                  </div>
-                  {estado !== "subido" && (
-                    <button
-                      type="button"
-                      className="btn-icono-sutil"
-                      onClick={() => quitar(clave)}
-                      disabled={isPending}
-                      aria-label={`Quitar ${archivo.name}`}
-                    >
-                      <Icon nombre="x" tam="sm" />
-                    </button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <ListaAdjuntosElegidos adjuntos={adjuntos} bloqueado={isPending} />
 
           {modoActuar && (
             <div className="confirmacion-actuar">
