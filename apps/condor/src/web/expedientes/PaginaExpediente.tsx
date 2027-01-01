@@ -10,7 +10,7 @@ import { DatosExpediente } from "./DatosExpediente";
 /** Record of an expediente (`frmDetalleExpediente` at 26be0a2), read only. The server decides who opens each one. */
 export function PaginaExpediente({ caducada }: { caducada: boolean }) {
   const { id = "" } = useParams();
-  // The petition it was opened from. A shared link has none.
+  // The petition or the search it was opened from. A shared link has none.
   const desde = (useLocation().state as { desde?: unknown } | null)?.desde;
   const titulo = useRef<HTMLHeadingElement>(null);
   const expediente = useQuery({
@@ -30,8 +30,8 @@ export function PaginaExpediente({ caducada }: { caducada: boolean }) {
       </h1>
       <p>
         {typeof desde === "string" ? (
-          <Link className="btn sm" to={desde}>
-            Volver a la petición
+          <Link className="btn sm" to={desde} state={{ abierto: id }}>
+            {desde.startsWith("/expedientes") ? "Volver a la búsqueda" : "Volver a la petición"}
           </Link>
         ) : (
           <Link className="btn sm" to="/peticiones">

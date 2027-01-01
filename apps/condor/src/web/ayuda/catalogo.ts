@@ -44,7 +44,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
-      "Con el perfil Administrador, «Administración» tiene además el «Registro de cambios» y el «Registro de errores».",
+      "Con el perfil Administrador, «Administración» tiene además el «Registro de cambios», el «Registro de errores» y «Expedientes», la búsqueda de expedientes con PECAL.",
       "El número de «Tareas pendientes», en el menú y en «Inicio», es el total de la lista que abre: lo pendiente para su perfil. Se actualiza al cambiar de pantalla, al volver a la pestaña y al pulsar «Buscar» en la lista. Si no hay ninguno, es que no tiene tareas pendientes o que no se han podido contar: abra la lista para comprobarlo.",
       "Las demás secciones se activarán de forma progresiva.",
     ],
@@ -271,9 +271,55 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     },
   },
   {
+    id: "buscar-expedientes",
+    titulo: "Buscar expedientes con PECAL",
+    resumen: "Cómo usar la búsqueda de expedientes y abrir su ficha.",
+    categoria: "como-hacer",
+    rutas: ["/expedientes"],
+    roles: ["administrador"],
+    palabrasClave: [
+      "administracion",
+      "expedientes",
+      "pecal",
+      "codigo",
+      "nemotecnico",
+      "palabra clave",
+      "responsable",
+      "rac",
+      "filtros",
+    ],
+    capturas: [
+      captura(
+        "expedientes.webp",
+        "Búsqueda de expedientes con PECAL, con los filtros arriba y la tabla de resultados debajo",
+        "La búsqueda de expedientes, con sus filtros y el número de resultados.",
+      ),
+    ],
+    pasos: [
+      "En el menú lateral, dentro de «Administración», abra «Expedientes».",
+      "Escriba en «Palabra clave» parte del código o del nemotécnico y pulse «Buscar». Si escribe varias palabras, busca los expedientes que las tienen todas.",
+      "Elija el responsable de calidad o el responsable técnico: se aplican al momento y se suman.",
+      "Pulse un expediente para abrir su ficha. Con el teclado, sitúese en su código y pulse Intro.",
+      "En la ficha, pulse «Volver a la búsqueda» para seguir con los mismos filtros.",
+      "Pulse «Quitar filtros» para volver a la lista completa.",
+    ],
+    contenido: [
+      "Solo aparecen los expedientes con PECAL, del número interno más alto al más bajo. «N/A» indica que falta el dato.",
+      "«Resp. Técnico» es el jefe de proyecto. Si un expediente tiene varios, el filtro «Responsable técnico» lo encuentra por cualquiera de ellos, pero la lista enseña siempre el mismo, que puede no ser el que ha elegido. Si tiene varios RAC, enseña también uno solo.",
+      "Si hay más de una página, use «Anterior» y «Siguiente», debajo de la tabla.",
+      "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
+      "La búsqueda es solo de consulta.",
+    ],
+    revisado: {
+      "src/web/expedientes/PaginaExpedientes.tsx": "fea6c73fd1f1",
+      "src/web/expedientes/FiltrosExpedientes.tsx": "501ea536e0b2",
+      "src/web/expedientes/TablaExpedientes.tsx": "9b7ee37a16ec",
+    },
+  },
+  {
     id: "consultar-expediente",
     titulo: "Consultar un expediente",
-    resumen: "Cómo ver los datos del expediente de una petición.",
+    resumen: "Cómo abrir la ficha de un expediente y qué enseña.",
     categoria: "como-hacer",
     rutas: ["/expedientes/:id"],
     palabrasClave: [
@@ -295,18 +341,18 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       ),
     ],
     pasos: [
-      "Abra una petición de sub-suministrador y pulse «Ver expediente».",
-      "Pulse «Volver a la petición» para seguir donde estaba. Si ha entrado con un enlace, el botón es «Ir a las peticiones».",
+      "Abra una petición de sub-suministrador y pulse «Ver expediente». Con el perfil Administrador también puede buscarlo en «Administración», dentro de «Expedientes».",
+      "Pulse «Volver a la petición» o «Volver a la búsqueda» para seguir donde estaba. Si ha entrado con un enlace, el botón es «Ir a las peticiones».",
       "Para compartir la ficha, copie la dirección de la página.",
     ],
     contenido: [
       "Enseña el título, los códigos, las empresas, el responsable técnico, el de calidad, el RAC y las fechas del contrato y de la garantía. «N/A» indica que falta el dato.",
       "Con los perfiles Administrador y Calidad puede abrir los expedientes con PECAL y los que tienen alguna petición. Con Técnico, solo los que tienen alguna petición. Si no puede abrirlo, el aviso es el mismo que si no existiera.",
-      "La ficha es solo de consulta. Todavía no se pueden buscar expedientes ni abrir esta ficha desde una solicitud.",
+      "La ficha es solo de consulta. Todavía no se puede abrir desde una solicitud.",
     ],
     revisado: {
-      "src/web/expedientes/PaginaExpediente.tsx": "966a2c451fa4",
-      "src/web/expedientes/DatosExpediente.tsx": "11d30f603ba4",
+      "src/web/expedientes/PaginaExpediente.tsx": "dd584edca7c5",
+      "src/web/expedientes/DatosExpediente.tsx": "a4923d151bc5",
       "src/web/Campos.tsx": "9c41e31b0422",
     },
   },
@@ -351,7 +397,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Suplantado por» es la persona que actuaba en nombre del usuario. En los errores puede faltar aunque la hubiera, porque no siempre se guardó.",
       "Los registros pueden contener datos personales y rutas internas: revise el texto antes de copiarlo fuera de Condor.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla. El detalle no tiene dirección propia.",
-      "Los registros son solo de consulta. En «Administración» todavía no está disponible la búsqueda de expedientes.",
+      "Los registros son solo de consulta.",
     ],
     revisado: {
       "src/web/registros/PaginaRegistro.tsx": "1c76216fc2f1",
@@ -365,7 +411,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     titulo: "Perfiles y acceso en Condor",
     resumen: "Qué perfiles acceden a la aplicación: Administrador, Calidad y Técnico.",
     categoria: "explicacion",
-    rutas: ["/", "/registros/cambios", "/registros/errores", "/ayuda"],
+    rutas: ["/", "/expedientes", "/registros/cambios", "/registros/errores", "/ayuda"],
     palabrasClave: [
       "perfiles",
       "roles",
@@ -377,12 +423,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "El acceso a Condor se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
-      "La aplicación distingue tres perfiles: «Administrador» (todas las solicitudes y, en «Administración», los registros de cambios y de errores, que los demás perfiles no pueden abrir), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
+      "La aplicación distingue tres perfiles: «Administrador» (todas las solicitudes y, en «Administración», los registros de cambios y de errores y la búsqueda de expedientes, que los demás perfiles no pueden abrir), «Calidad» (todas las solicitudes) y «Técnico» (en su lista, las solicitudes de los expedientes de los que es responsable). Los tres ven todas las «Peticiones de sub-suministradores».",
       "Los tres perfiles acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas».",
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en Condor.",
     ],
     revisado: {
-      "src/web/App.tsx": "51bd2a5a4c60",
+      "src/web/App.tsx": "bf5d3a2c4329",
     },
   },
   {
@@ -415,6 +461,11 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Búsqueda de expedientes con PECAL",
+    resumen: "Con el perfil Administrador ya puede buscarlos, filtrarlos y abrir su ficha.",
+  },
   {
     fecha: "2027-01",
     titulo: "Adjuntos y descargas",
@@ -496,6 +547,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/solicitudes/:id", "Ficha de la solicitud"],
   ["/peticiones", "Peticiones de sub-suministradores"],
   ["/peticiones/:id", "Ficha de la petición"],
+  ["/expedientes", "Expedientes"],
   ["/expedientes/:id", "Ficha del expediente"],
   ["/registros/cambios", "Registro de cambios"],
   ["/registros/errores", "Registro de errores"],

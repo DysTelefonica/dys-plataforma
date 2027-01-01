@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) según el perfil, los dos registros de Administración (solo para Administrador), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) según el perfil, los dos registros y los expedientes de Administración (solo para Administrador), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -158,6 +158,11 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA07",
     titulo: "Captura de ayuda del registro de cambios",
     criterio: "Genera la captura registros.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA09",
+    titulo: "Captura de ayuda de la búsqueda de expedientes",
+    criterio: "Genera la captura expedientes.webp para el catálogo de ayuda.",
   },
   {
     id: "SO01",
@@ -613,6 +618,64 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "RG12",
     titulo: "Registros sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "EX01",
+    titulo: "Búsqueda de expedientes solo para el Administrador",
+    criterio:
+      "El menú y el inicio ofrecen «Expedientes», dentro de «Administración», solo al Administrador. Calidad y Técnico, si escriben la dirección, ven el texto del servidor, sin filtros ni tabla.",
+  },
+  {
+    id: "EX02",
+    titulo: "Columnas de los expedientes",
+    criterio:
+      "Salen las seis columnas del Access, solo los expedientes con PECAL, del número más alto al más bajo, con un solo RAC y «N/A» en lo que falta. Lo guardado sale como texto.",
+  },
+  {
+    id: "EX03",
+    titulo: "Filtros de los expedientes",
+    criterio:
+      "Palabra clave, responsable de calidad y responsable técnico dejan solo los suyos, y la dirección lleva solo ese filtro. Se suman, también lo escrito sin pulsar «Buscar». «Quitar filtros» lo deja todo vacío. Sin resultados, lo dice.",
+  },
+  {
+    id: "EX04",
+    titulo: "Páginas y total de los expedientes",
+    criterio:
+      "Con 31 expedientes hay dos páginas de 25 y 6, y al cambiar de página el recuento recibe el foco. La ficha vuelve a la misma página. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "EX05",
+    titulo: "Atrás, recargar y compartir los expedientes",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña. Los valores que no valen se descartan.",
+  },
+  {
+    id: "EX06",
+    titulo: "Abrir un expediente y volver a la búsqueda",
+    criterio:
+      "Un clic en cualquier parte de la fila abre su ficha. «Volver a la búsqueda» conserva los filtros y devuelve el foco a la fila, y atrás también conserva los filtros. Desde una petición sigue volviendo a la petición.",
+  },
+  {
+    id: "EX07",
+    titulo: "Expedientes solo con teclado",
+    criterio: "Se filtra, se abre la ficha y se vuelve con el teclado, sin perder el foco.",
+  },
+  {
+    id: "EX08",
+    titulo: "Carga, fallo del servidor y sesión caducada en los expedientes",
+    criterio:
+      "Avisa mientras busca y si fallan la lista o las opciones, y «Reintentar» las recupera. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "EX09",
+    titulo: "Expedientes en los dos temas y de 1366 a 360",
+    criterio:
+      "La lista se lee en los dos temas, con textos largos y sin desplazamiento horizontal. Donde no caben las columnas, cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "EX10",
+    titulo: "Expedientes sin base de datos",
     criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
   },
   {

@@ -27,6 +27,7 @@ describe("catálogo de ayuda de Condor", () => {
         "/solicitudes/1001",
         "/peticiones",
         "/peticiones/1",
+        "/expedientes",
         "/expedientes/412",
         "/registros/cambios",
         "/registros/errores",
@@ -46,6 +47,14 @@ describe("catálogo de ayuda de Condor", () => {
       expect(ve("calidad")).toEqual(["perfiles-y-acceso"]);
       expect(ve("tecnico")).toEqual(["perfiles-y-acceso"]);
     }
+  });
+
+  it("la ayuda de la búsqueda de expedientes solo la ve el Administrador", () => {
+    const ve = (rol: "administrador" | "calidad" | "tecnico") =>
+      articulosContextuales(ARTICULOS_CONDOR, "/expedientes", rol).map((a) => a.id);
+    expect(ve("administrador")).toEqual(["buscar-expedientes", "perfiles-y-acceso"]);
+    expect(ve("calidad")).toEqual(["perfiles-y-acceso"]);
+    expect(ve("tecnico")).toEqual(["perfiles-y-acceso"]);
   });
 
   it("trata de usted y no contiene menciones a Access", () => {
@@ -114,6 +123,7 @@ describe("catálogo de ayuda de Condor", () => {
     expect(etiquetaPantallaCondor("/solicitudes/1001")).toBe("Ficha de la solicitud");
     expect(etiquetaPantallaCondor("/peticiones")).toBe("Peticiones de sub-suministradores");
     expect(etiquetaPantallaCondor("/peticiones/1")).toBe("Ficha de la petición");
+    expect(etiquetaPantallaCondor("/expedientes")).toBe("Expedientes");
     expect(etiquetaPantallaCondor("/expedientes/412")).toBe("Ficha del expediente");
     expect(etiquetaPantallaCondor("/registros/cambios")).toBe("Registro de cambios");
     expect(etiquetaPantallaCondor("/registros/errores")).toBe("Registro de errores");

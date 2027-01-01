@@ -31,12 +31,14 @@ it("con una ficha abierta sigue marcada la lista de la que viene", () => {
   expect(actuales("")).toEqual(["/solicitudes"]);
   expect(actuales("?soloPendientes=true")).toEqual([PENDIENTES]);
   expect(esActual("/peticiones", "/peticiones/1", "?expediente=412")).toBe(true);
+  expect(esActual("/expedientes", "/expedientes/412", "")).toBe(true);
 });
 
-it("solo el Administrador tiene los dos registros", () => {
+it("solo el Administrador tiene los dos registros y los expedientes", () => {
   expect(administracionParaRol("administrador").map((e) => [e.nombre, e.ruta])).toEqual([
     ["Registro de cambios", "/registros/cambios"],
     ["Registro de errores", "/registros/errores"],
+    ["Expedientes", "/expedientes"],
   ]);
   for (const rol of ["calidad", "tecnico"] as const) expect(administracionParaRol(rol)).toEqual([]);
 });

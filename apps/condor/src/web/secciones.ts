@@ -45,10 +45,7 @@ export const SECCIONES_CONDOR: readonly Entrada[] = [
   },
 ];
 
-/**
- * The logs of `frm0OtrosAdmin` at 26be0a2, which only the Administrador opens. Its other option, the search of
- * expedientes, has no screen yet.
- */
+/** The options of `frm0OtrosAdmin` at 26be0a2, which only the Administrador opens. */
 const ADMINISTRACION: readonly Entrada[] = [
   {
     nombre: "Registro de cambios",
@@ -61,6 +58,13 @@ const ADMINISTRACION: readonly Entrada[] = [
     descripcion: "Consulte los errores de la aplicación, con su descripción y su contexto.",
     icono: "alert",
     ruta: "/registros/errores",
+  },
+  {
+    nombre: "Expedientes",
+    descripcion:
+      "Busque expedientes con PECAL por código, nemotécnico, responsable de calidad o responsable técnico.",
+    icono: "layers",
+    ruta: "/expedientes",
   },
 ];
 

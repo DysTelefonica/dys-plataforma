@@ -10,7 +10,7 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
       abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
-      administracion: ["Registro de cambios", "Registro de errores"],
+      administracion: ["Registro de cambios", "Registro de errores", "Expedientes"],
       ocultas: ["Mis solicitudes"],
     },
     {

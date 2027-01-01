@@ -481,7 +481,7 @@ fieldset:disabled {
   }
 }
 @container (max-width: 640px) {
-  .pet-tabla th[data-l]::before {
+  :is(.pet-tabla, .exp-tabla) th[data-l]::before {
     content: attr(data-l) ": ";
     color: var(--muted);
   }
@@ -793,7 +793,7 @@ fieldset:disabled {
   }
 }
 
-/* Logs: three filters in a row leave their whole width to the eight columns of the list */
+/* Logs and expedientes: three filters in a row leave their whole width to the columns of the list */
 .reg-filtros {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
@@ -829,6 +829,11 @@ fieldset:disabled {
   .reg-tabla :is(th, td) {
     padding-inline: 5px;
   }
+}
+/* The code is free text, not a date as in the logs. */
+.exp-tabla tbody th {
+  min-width: 14cqi;
+  overflow-wrap: anywhere;
 }
 .reg-abrir {
   padding: 0;

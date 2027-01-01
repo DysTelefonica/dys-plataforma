@@ -62,3 +62,11 @@ testConBase(titulo("CA07"), async ({ page: p, abrir }) => {
   await expect(p.getByText("4 cambios", { exact: true })).toBeVisible();
   await p.screenshot({ path: join(EVIDENCIAS, "registros.webp"), animations: "disabled" });
 });
+
+testConBase(titulo("CA09"), async ({ page: p, abrir }) => {
+  const { url } = await abrir(ADMIN);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.goto(`${url}/condor/expedientes`);
+  await expect(p.getByText("3 expedientes", { exact: true })).toBeVisible();
+  await p.screenshot({ path: join(EVIDENCIAS, "expedientes.webp"), animations: "disabled" });
+});

@@ -140,14 +140,14 @@
     },
     "CON-019": {
       "comportamientos": {
-        "solo-expedientes-con-pecal": { "legacy": "src/classes/ExpedienteServicio.cls:52 @ 26be0a2", "pruebas": ["servidor"] },
-        "texto-en-nemotecnico-o-codigo": { "legacy": "src/classes/ExpedienteServicio.cls:55 @ 26be0a2", "pruebas": ["servidor"] },
-        "filtro-responsable-calidad": { "legacy": "src/classes/ExpedienteServicio.cls:60 @ 26be0a2", "pruebas": ["servidor"] },
-        "filtro-jefe-de-proyecto": { "legacy": "src/classes/ExpedienteServicio.cls:69 @ 26be0a2", "pruebas": ["servidor"] },
-        "columnas-del-listado": { "legacy": "src/forms/frmBuscarExpediente.cls:132 @ 26be0a2", "pendiente": 445 },
-        "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pruebas": ["servidor"] },
-        "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pruebas": ["servidor"] },
-        "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pruebas": ["servidor"] },
+        "solo-expedientes-con-pecal": { "legacy": "src/classes/ExpedienteServicio.cls:52 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "texto-en-nemotecnico-o-codigo": { "legacy": "src/classes/ExpedienteServicio.cls:55 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "filtro-responsable-calidad": { "legacy": "src/classes/ExpedienteServicio.cls:60 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "filtro-jefe-de-proyecto": { "legacy": "src/classes/ExpedienteServicio.cls:69 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "columnas-del-listado": { "legacy": "src/forms/frmBuscarExpediente.cls:132 @ 26be0a2", "pruebas": ["navegador"] },
+        "mas-recientes-primero": { "legacy": "src/classes/ExpedienteServicio.cls:76 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "consulta-solo-administrador": { "legacy": "src/forms/frm0OtrosAdmin.cls:23 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
+        "rac-asignado": { "legacy": "src/classes/ExpedienteServicio.cls:39 @ 26be0a2", "pruebas": ["servidor", "navegador"] },
         "ficha-del-expediente": { "legacy": "src/forms/frmDetalleExpediente.cls:55 @ 26be0a2", "pruebas": ["servidor", "navegador"] }
       }
     },
