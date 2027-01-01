@@ -20,7 +20,7 @@
     "area": "Permisos",
     "audiencia": "usuario",
     "titulo": "La original está borrada",
-    "criterio": "DADA una no conformidad borrada, CUANDO se abre el alta de una vinculada a ella, ENTONCES se dice que primero hay que habilitarla, sin formulario y con un enlace para volver.",
+    "criterio": "DADA una no conformidad borrada, CUANDO se abre el alta de una vinculada a ella, ENTONCES se avisa antes de grabar, y la nueva nace sin borrar y enseña el estado de la original; si la borran con el formulario abierto, se pregunta antes de grabar.",
     "ref": "src/web/Vinculada.tsx"
   },
   {
@@ -44,7 +44,7 @@
     "area": "Vinculadas",
     "audiencia": "usuario",
     "titulo": "La original cambia después de vincularla",
-    "criterio": "DADA una vinculada, CUANDO a la original se le añaden después un documento y una acción, ENTONCES la vinculada enseña los dos sin poder cambiarlos, el documento se descarga desde ella y la lista enseña el estado nuevo; si la vinculada se borra, su estado es «Borrada».",
+    "criterio": "DADA una vinculada, CUANDO a la original se le añaden después un documento y una acción, ENTONCES la vinculada enseña los dos sin poder cambiarlos, el documento se descarga desde ella, se puede añadir otro a la tarea de la original, salvo que esté borrada, y la lista enseña el estado nuevo; si la vinculada se borra, su estado es «Borrada».",
     "ref": "NC-058; src/server/ficha-proyecto.ts"
   }
 ]

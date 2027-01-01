@@ -195,6 +195,18 @@ export const cambioDatosSchema = z.strictObject({
   nuevo: datosEditablesSchema,
 });
 
+/** La fecha de baja y la de bloqueo («año-mes-día») que enseñó la confirmación de reactivar a la persona. */
+const bajaVistaSchema = z.strictObject({
+  fechaBaja: z.string().max(10),
+  fechaBloqueo: z.string().max(10).nullable(),
+});
+export type BajaVista = z.infer<typeof bajaVistaSchema>;
+
+/** Solo desde la sesión web: con un token no hay pantalla que enseñe la fecha a quien confirma. */
+export const cambioDatosEnSesionSchema = cambioDatosSchema.extend({
+  bajaVista: bajaVistaSchema.optional(),
+});
+
 /** Los campos con un mensaje propio, para mostrarlo junto a cada uno. */
 export type ErroresDatos = Partial<Record<CampoDatos, string>>;
 

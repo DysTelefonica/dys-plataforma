@@ -38,7 +38,8 @@ const CAMBIADOS =
   "Los datos de esta persona han cambiado desde que se mostraron. Se muestran los valores actuales; revíselos y vuelva a intentarlo.";
 const PROPIA_ADMINISTRACION = "No puede cambiar su propia condición de administrador global.";
 const PROPIA_ACTIVACION = "No puede cambiar su propia activación.";
-const CON_BAJA = "Esa persona tiene fecha de baja en el legacy: no se puede reactivar desde aquí.";
+const CON_BAJA =
+  "Esa persona tiene fecha de baja en el legacy: solo se reactiva desde su ficha, en la Lanzadera, confirmando esa fecha.";
 const SOLO_ADMINISTRADORAS = "Solo las personas administradoras pueden hacer esto.";
 
 /** Como una fila antigua de Access, de antes de exigir la matrícula y el usuario de red. */

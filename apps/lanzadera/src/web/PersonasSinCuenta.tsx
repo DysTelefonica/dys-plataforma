@@ -5,6 +5,7 @@ import { ApiError, fetchFichaSinCuenta } from "./api";
 import { DatosFicha } from "./DatosFicha";
 import { Dialogo } from "./Dialogo";
 import { Icon } from "./Icon";
+import { BotonPermisosLectura } from "./PermisosLectura";
 import { iniciales } from "./personas-lista";
 
 /** La ficha de una persona que solo está en Access: no ofrece ningún cambio. */
@@ -47,7 +48,7 @@ function DialogoFichaSinCuenta({
   );
 }
 
-/** Las filas de la tabla de personas con quienes están en Access y no tienen cuenta: su única acción es la ficha. */
+/** Las filas de la tabla de personas con quienes están en Access y no tienen cuenta: la ficha y los permisos, solo para verlos. */
 export function FilasSinCuenta({ personas }: { personas: PersonaSinCuenta[] }) {
   const [conFicha, setConFicha] = useState<PersonaSinCuenta | null>(null);
   return personas.map((p) => (
@@ -80,6 +81,7 @@ export function FilasSinCuenta({ personas }: { personas: PersonaSinCuenta[] }) {
               Ficha<span className="sr"> de {p.nombre}</span>
             </button>
           </div>
+          <BotonPermisosLectura persona={p} sinCuenta />
         </div>
         {conFicha?.id === p.id && (
           <DialogoFichaSinCuenta persona={p} onCerrar={() => setConFicha(null)} />

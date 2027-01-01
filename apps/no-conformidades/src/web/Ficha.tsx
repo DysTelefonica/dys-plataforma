@@ -125,19 +125,15 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
             {informe.boton()}
             <VerPagina />
             {!tecnico && <EnviarCorreo />}
+            {!tecnico && (
+              <Link className="btn" to={`${ruta}/vinculada`} state={state}>
+                Alta NC vinculada
+              </Link>
+            )}
             {!tecnico && !borrada && (
-              <>
-                <Link className="btn" to={`${ruta}/vinculada`} state={state}>
-                  Alta NC vinculada
-                </Link>
-                <Link
-                  className="btn"
-                  to={`${ruta}/editar`}
-                  state={{ ...state, pestana: undefined }}
-                >
-                  Editar
-                </Link>
-              </>
+              <Link className="btn" to={`${ruta}/editar`} state={{ ...state, pestana: undefined }}>
+                Editar
+              </Link>
             )}
             <BorrarNc />
           </div>
@@ -150,9 +146,9 @@ function Contenido({ nc, me, editando }: { nc: FichaNc; me: Me; editando: boolea
           <p>
             <b>
               Vinculada a <Link to={`/proyecto/${original.id}`}>{original.codigo}</Link>
-              {borrada ? "." : ","}
+              {original.borrada ? ", que está borrada." : borrada ? "." : ","}
             </b>
-            {!borrada && (
+            {!borrada && !original.borrada && (
               <>
                 {" "}
                 cuyo estado es: <Estado estado={original.estado} />

@@ -589,7 +589,13 @@ export const CASOS: readonly Caso[] = [
     id: "UAT-99",
     titulo: "Personas de Access sin cuenta en la web",
     criterio:
-      "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» como único botón; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
+      "DADAS tres personas que están en Access y no tienen cuenta en la web (una activa, una de baja y una administradora), CUANDO una administradora global las busca en «Personas», ENTONCES salen en la misma lista con «Sin cuenta en la web», con su estado y con «Ficha» y «Permisos» como únicos botones; la ficha es de solo lectura, no ofrece «Modificar» ni enseña ninguna contraseña, y nada se desborda a 1280 ni a 390 píxeles.",
+  },
+  {
+    id: "UAT-101",
+    titulo: "Permisos guardados de quien no se le pueden cambiar",
+    criterio:
+      "DADAS una persona desactivada y una administradora global con cuenta, y una persona que solo está en Access, las tres con permisos guardados en Expedientes, CUANDO una administradora global pulsa «Permisos» en cada una, ENTONCES ve los permisos guardados de cada aplicación, sin casillas ni «Guardar», y una frase que dice qué significan: que ahora no puede entrar y son los que tendría, que entra en todas las aplicaciones aunque no tenga ninguno marcado, o que son los del Access; el servidor rechaza cambiarlos y no cambia nada; en una persona activa, «Permisos» sigue teniendo sus casillas; y nada se desborda a 1280 ni a 390 píxeles.",
   },
   {
     id: "UAT-100",
