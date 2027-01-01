@@ -194,10 +194,11 @@ describe("historial y resumen de salida", () => {
     expect(resumenNuevo).toMatchObject({ escrituras: 1 });
     expect(resumenAntiguo).toEqual(resumenNuevo);
     const [antigua, nueva] = await historial();
+    expect(nueva).toMatchObject({ escriturasSinResultado: 0 });
     expect(antigua).toEqual({ ...nueva, id: antigua?.id });
   });
 
-  it("si no se puede anotar el resultado, la respuesta es la misma, queda en el registro y no cuenta como hecha", async () => {
+  it("si no se puede anotar el resultado, la respuesta es la misma, queda en el registro y el historial lo dice", async () => {
     await actuarComoLucia();
     await escribir("hecha");
     await sql`create function lanzadera.falla_resultado() returns trigger language plpgsql as $$ begin raise exception 'resultado caido'; end $$`.execute(
@@ -215,5 +216,6 @@ describe("historial y resumen de salida", () => {
     await escrituraAntigua(null);
 
     expect(await salir()).toMatchObject({ escrituras: 1 });
+    expect(await historial()).toEqual([expect.objectContaining({ escriturasSinResultado: 2 })]);
   });
 });

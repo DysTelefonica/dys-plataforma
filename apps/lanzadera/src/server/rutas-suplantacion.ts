@@ -84,6 +84,21 @@ async function escriturasHechas(db: Kysely<Database>, id: number): Promise<numbe
   return Number(total);
 }
 
+/** Escrituras de cada suplantación que empezaron y de las que no consta la respuesta. */
+async function escriturasSinResultado(
+  db: Kysely<Database>,
+  ids: number[],
+): Promise<Map<number | null, number>> {
+  if (ids.length === 0) return new Map();
+  const filas = await escrituras(db)
+    .select((eb) => ["a.suplantacion_id", eb.fn.countAll<string>().as("total")])
+    .where("a.suplantacion_id", "in", ids)
+    .where(RESULTADO, "is", null)
+    .groupBy("a.suplantacion_id")
+    .execute();
+  return new Map(filas.map((f) => [f.suplantacion_id, Number(f.total)]));
+}
+
 function segundosEntre(desde: Date, hasta: Date): number {
   return Math.max(0, Math.floor((hasta.getTime() - desde.getTime()) / 1000));
 }
@@ -261,10 +276,11 @@ export function registrarSuplantacion(
       .orderBy("s.id", "desc")
       .limit(LIMITE_HISTORIAL)
       .execute();
-    const abiertas = await aplicacionesAbiertas(
-      db,
-      filas.map((f) => f.id),
-    );
+    const ids = filas.map((f) => f.id);
+    const [abiertas, sinResultado] = await Promise.all([
+      aplicacionesAbiertas(db, ids),
+      escriturasSinResultado(db, ids),
+    ]);
     const momento = ahora();
     const primera = await db
       .selectFrom("entradas_aplicacion")
@@ -286,6 +302,7 @@ export function registrarSuplantacion(
         finalizadaPor: f.finalizada_por,
         enCurso: f.fin_real === null,
         aplicacionesAbiertas: abiertas.get(f.id) ?? [],
+        escriturasSinResultado: sinResultado.get(f.id) ?? 0,
       })),
     };
   });

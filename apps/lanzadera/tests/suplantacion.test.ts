@@ -360,6 +360,7 @@ describe("modo «Ver como»: solo lectura", () => {
           finalizadaPor: null,
           enCurso: true,
           aplicacionesAbiertas: [],
+          escriturasSinResultado: 0,
         },
       ],
       aplicacionesDesde: null,
