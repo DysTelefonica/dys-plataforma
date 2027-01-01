@@ -16,6 +16,7 @@ import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAdjuntos } from "./adjuntos.js";
 import type { Config } from "./config.js";
 import { registrarControlSuplantacion } from "./control-suplantacion.js";
+import { registrarDatosSolicitud } from "./datos-solicitud.js";
 import type { Database } from "./db.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarHistorial } from "./historial.js";
@@ -154,6 +155,7 @@ export async function buildApp(
   registrarSolicitud(app, db);
   registrarHistorial(app, db);
   registrarAdjuntos(app, db);
+  registrarDatosSolicitud(app, db);
   registrarPeticiones(app, db);
   registrarExpedientes(app, db);
 

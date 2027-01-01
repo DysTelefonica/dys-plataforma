@@ -170,13 +170,13 @@
     },
     "CON-024": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Generales.cls:50 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Generales.cls:50 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Generales.cls:32 @ 26be0a2", "pendiente": 446 }
       }
     },
     "CON-025": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Propuesta.cls:4 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPC_Propuesta.cls:4 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPC_Propuesta.cls:4 @ 26be0a2", "pendiente": 446 }
       }
     },
@@ -217,7 +217,7 @@
     },
     "CON-033": {
       "comportamientos": {
-        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Propuesta.cls:5 @ 26be0a2", "pendiente": 445 },
+        "consulta-en-lectura": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Propuesta.cls:5 @ 26be0a2", "pruebas": ["servidor"] },
         "por-desglosar": { "legacy": "src/forms/Form_subfrmDatosPCSUB_Propuesta.cls:5 @ 26be0a2", "pendiente": 446 }
       }
     },

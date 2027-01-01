@@ -36,7 +36,7 @@ const DECISION_CALIDAD = sql`CASE s.idestadointerno
 
 /** `RechazoRepositorio.bas:21` and `:68`; the Access leaves ties undefined, here the last one recorded wins. */
 const ULTIMO = sql`ORDER BY r.fecharechazo DESC NULLS LAST, r.idrechazo DESC LIMIT 1`;
-const CON_RECHAZO = sql`upper(s.revisioncalidadestado) = 'RECHAZADO'`;
+export const CON_RECHAZO = sql`upper(s.revisioncalidadestado) = 'RECHAZADO'`;
 
 /** `frmGestionSolicitud.cls:577`, offered at `WorkflowServicio.cls:202` and `:3136`, only in that state. */
 const MOTIVO_RECHAZO = sql`CASE WHEN s.idestadointerno = ${DESARROLLO_TECNICO} THEN coalesce(
