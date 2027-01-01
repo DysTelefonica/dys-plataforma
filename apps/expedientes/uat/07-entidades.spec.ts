@@ -683,7 +683,7 @@ test(titulo("U61"), async ({ page }) => {
     .getByRole("button", { name: "Hacer principal de calidad a Tramitadora 02" })
     .click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
   await expect(calidad.locator("li").first()).toContainText("Principal");
@@ -701,7 +701,7 @@ test(titulo("U61"), async ({ page }) => {
   await calidad.getByRole("radio", { name: "Principal" }).check();
   await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 02. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 02. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
   await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();
