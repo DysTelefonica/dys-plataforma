@@ -106,6 +106,9 @@ export const ESTADOS_HPS = [
   "Pendiente de Renovación",
 ] as const;
 
+/** Specialities suggested by the state query, which also accepts any other text. */
+export const ESPECIALIDADES = ["CRIPTO", "SIGINT", "BOHEMIA", "ATOMAL"] as const;
+
 /** Certified degree values per `tipohps` (`hpst_legacy.tbhpsgrado`). */
 export const GRADOS_POR_TIPO = {
   nacional: { etiqueta: "Grado Nacional", valores: ["Secreto", "Reservado", "Confidencial"] },

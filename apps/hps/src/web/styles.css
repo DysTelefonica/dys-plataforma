@@ -535,6 +535,19 @@ a.btn {
   padding-top: 8px;
 }
 
+/* Same look as the shared text inputs; the browser indents the text of a select 4px more. */
+.rail-form select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 6px;
+  border: 1px solid var(--line-alta);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
 .results {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -568,8 +581,14 @@ a.btn {
   gap: 8px;
 }
 
+/* The edge shade shows that the table goes on; the covers scroll with it and hide the shade at each end. */
 .tbl-wrap {
   overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--surface) 50%, transparent) left / 48px 100% repeat-y local,
+    linear-gradient(to left, var(--surface) 50%, transparent) right / 48px 100% repeat-y local,
+    linear-gradient(to right, var(--line-alta), transparent) left / 20px 100% repeat-y,
+    linear-gradient(to left, var(--line-alta), transparent) right / 20px 100% repeat-y;
 }
 /* The page breaks long words anywhere; here that would split them letter by letter, so the box scrolls. */
 .tbl-wrap table {

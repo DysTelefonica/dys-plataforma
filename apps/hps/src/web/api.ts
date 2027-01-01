@@ -59,6 +59,16 @@ export const fetchConsulta = (
     esquemaResultado,
   );
 
+const esquemaOpcionesEstado = z.object({
+  empresatramitadora: z.array(z.string()),
+  motivo: z.array(z.string()),
+  cadenacontratistas: z.array(z.string()),
+});
+
+/** Dropdown options of the state query (`src/server/opciones.ts`). */
+export const fetchOpcionesEstado = () =>
+  pedir("/api/consultas/estado/opciones", esquemaOpcionesEstado);
+
 /** Returns the relative API route to export one rail query preset as `.xlsx`. */
 export const rutaExportarConsulta = (preset: string, params: Record<string, string>): string => {
   const qs = new URLSearchParams(params).toString();

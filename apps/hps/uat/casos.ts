@@ -168,6 +168,12 @@ export const CASOS: readonly CasoUat[] = [
       "Envía solo los filtros elegidos, el enlace copiado restaura formulario y petición, y la tabla ancha no desplaza la página en 390 ni en 1366.",
   },
   {
+    id: "CO06",
+    titulo: "Jurídica, motivo, referencia de baja y cadena en el personal activo por estado",
+    criterio:
+      "Envía los cuatro filtros y la especialidad libre, limpia la jurídica, el enlace los restaura aunque fallen las opciones, y los desplegables se ven como los campos de texto.",
+  },
+  {
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",

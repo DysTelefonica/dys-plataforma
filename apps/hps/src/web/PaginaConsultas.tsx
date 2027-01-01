@@ -1,8 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { descargarExcel, ErrorApi, fetchConsulta, rutaExportarConsulta } from "./api";
 import {
+  descargarExcel,
+  ErrorApi,
+  fetchConsulta,
+  fetchOpcionesEstado,
+  rutaExportarConsulta,
+} from "./api";
+import {
+  ESPECIALIDADES,
   ESTADOS_HPS,
   GRADOS_POR_TIPO,
   POBLACIONES_WEB,
@@ -30,7 +37,11 @@ const PARAMETROS_INICIALES: Parametros = {
   estado: "todos",
   nombre: "",
   dni: "",
-  idempresausuario: "",
+  empresausuario: "",
+  empresatramitadora: "",
+  motivo: "",
+  referenciabaja: "",
+  cadenacontratistas: "",
   especialidad: "",
   operador: "",
 };
@@ -47,7 +58,8 @@ const CAMPOS_POR_PRESET: Record<PresetId, readonly string[]> = {
   global: ["q"],
   indicadores: [],
   estado: [
-    ...["estado", "nombre", "dni", "idexpediente", "idempresausuario"],
+    ...["estado", "nombre", "dni", "idexpediente", "empresausuario"],
+    ...["empresatramitadora", "motivo", "referenciabaja", "cadenacontratistas"],
     ...["nacional", "otan", "ue", "esa", "especialidad", "operador"],
   ],
 };
@@ -74,15 +86,25 @@ const CAMPOS_ESTADO = [
   { id: "nombre", etiqueta: "Nombre y apellidos", tipo: "text" },
   { id: "dni", etiqueta: "DNI exacto", tipo: "text" },
   { id: "idexpediente", etiqueta: "Número de expediente", tipo: "number" },
-  { id: "idempresausuario", etiqueta: "Número de empresa del usuario", tipo: "number" },
+  { id: "empresausuario", etiqueta: "Nombre exacto de la empresa del usuario", tipo: "text" },
+  { id: "referenciabaja", etiqueta: "Referencia de baja", tipo: "text" },
   { id: "especialidad", etiqueta: "Especialidad", tipo: "text" },
+] as const;
+
+/** Dropdowns of the state query whose options come from the server. */
+const DESPLEGABLES_ESTADO = [
+  { id: "empresatramitadora", etiqueta: "Jurídica que tramita" },
+  { id: "motivo", etiqueta: "Motivo" },
+  { id: "cadenacontratistas", etiqueta: "Cadena de contratistas" },
 ] as const;
 
 /** Keeps the filled-in parameters that the preset accepts. */
 const limpiar = (preset: PresetId, parametros: Parametros): Parametros => {
   const limpios: Parametros = {};
   for (const campo of CAMPOS_POR_PRESET[preset]) {
-    const valor = parametros[campo]?.trim();
+    // Stored values are compared exactly, so the chosen option keeps its spaces.
+    const elegido = DESPLEGABLES_ESTADO.some((d) => d.id === campo);
+    const valor = elegido ? parametros[campo] : parametros[campo]?.trim();
     if (valor && !(preset === "estado" && valor === "cualquiera")) limpios[campo] = valor;
   }
   return limpios;
@@ -149,6 +171,18 @@ export function PaginaConsultas() {
     queryFn: () => fetchConsulta(ejecutar.preset, ejecutar.params),
     staleTime: 30_000,
   });
+
+  const opciones = useQuery({
+    queryKey: ["consultas", "estado", "opciones"],
+    queryFn: fetchOpcionesEstado,
+    enabled: preset === "estado",
+  });
+  /** Options of one dropdown, with the value of a shared link even if it is not among them. */
+  const opcionesDe = (id: (typeof DESPLEGABLES_ESTADO)[number]["id"]) => {
+    const lista = opciones.data?.[id] ?? [];
+    const valor = parametros[id];
+    return valor && !lista.includes(valor) ? [valor, ...lista] : lista;
+  };
 
   const def = PRESETS_WEB.find((p) => p.id === preset) as PresetDef;
   const faltan = faltantes(preset, parametros);
@@ -287,12 +321,44 @@ export function PaginaConsultas() {
                     <input
                       id={`c-${c.id}`}
                       type={c.tipo}
+                      list={c.id === "especialidad" ? "c-especialidades" : undefined}
                       min={c.tipo === "number" ? 1 : undefined}
                       value={parametros[c.id]}
                       onChange={(e) => setParametros({ ...parametros, [c.id]: e.target.value })}
                     />
                   </div>
                 ))}
+              {preset === "estado" && (
+                <datalist id="c-especialidades">
+                  {ESPECIALIDADES.map((e) => (
+                    <option key={e} value={e} />
+                  ))}
+                </datalist>
+              )}
+              {preset === "estado" &&
+                DESPLEGABLES_ESTADO.map((d) => (
+                  <div className="fld" key={d.id}>
+                    <label htmlFor={`c-${d.id}`}>{d.etiqueta}</label>
+                    <select
+                      id={`c-${d.id}`}
+                      value={parametros[d.id]}
+                      onChange={(e) => setParametros({ ...parametros, [d.id]: e.target.value })}
+                    >
+                      <option value="">Cualquiera</option>
+                      {opcionesDe(d.id).map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              {preset === "estado" && opciones.isError && (
+                <p className="note red" role="alert">
+                  No se pudieron cargar las opciones de jurídica, motivo y cadena. Recargue la
+                  página.
+                </p>
+              )}
               {(preset === "grado" || preset === "estado") &&
                 (Object.keys(GRADOS_POR_TIPO) as (keyof typeof GRADOS_POR_TIPO)[]).map((clave) => (
                   <div className="fld" key={clave}>
