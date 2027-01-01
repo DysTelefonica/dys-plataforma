@@ -11,14 +11,9 @@ import {
   type UltimoProyecto,
 } from "../shared/gestiones.js";
 import type { Database } from "./db.js";
-import { esDeCalidad, type Identidad } from "./identidad.js";
-import {
-  escaparLike,
-  esRiesgoRetirado,
-  fechaHoraIso,
-  fechaIso,
-  tecnicoAutorizadoEnProyecto,
-} from "./publicabilidad.js";
+import type { Identidad } from "./identidad.js";
+import { soloVisibles } from "./permisos.js";
+import { escaparLike, esRiesgoRetirado, fechaHoraIso, fechaIso } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -38,20 +33,6 @@ const LIBRO_GESTIONES: LibroXlsx = {
     { cabecera: "Último cambio", tipo: "texto", ancho: 20 },
   ],
 };
-
-async function cargarResponsablesUsuario(
-  db: Kysely<Database>,
-  identidad: Identidad,
-): Promise<Set<number>> {
-  const idNum = Number(identidad.usuarioId);
-  if (!Number.isInteger(idNum)) return new Set();
-  const filas = await db
-    .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-    .select("idexpediente")
-    .where("idusuario", "=", idNum)
-    .execute();
-  return new Set(filas.map((f) => f.idexpediente));
-}
 
 /**
  * Keeps the last project opened by a user, one row per network user (`UltimoProyecto.cls:97`).
@@ -95,26 +76,6 @@ async function registrarUltimoProyecto(
         .execute();
     }
   });
-}
-
-/** Calidad sees every project; a Técnico, only the ones they are authorized for. */
-async function soloVisibles<
-  T extends { idexpediente: number | null; cadenanombreautorizados: string | null },
->(db: Kysely<Database>, identidad: Identidad, consulta: Promise<T[]>): Promise<T[]> {
-  if (esDeCalidad(identidad)) return consulta;
-  const [expedientesUsuario, proyectos] = await Promise.all([
-    cargarResponsablesUsuario(db, identidad),
-    consulta,
-  ]);
-  return proyectos.filter((p) =>
-    tecnicoAutorizadoEnProyecto(identidad, {
-      responsablesExpedienteIds:
-        p.idexpediente != null && expedientesUsuario.has(p.idexpediente)
-          ? [Number(identidad.usuarioId)]
-          : [],
-      cadenaNombreAutorizados: p.cadenanombreautorizados,
-    }),
-  );
 }
 
 /**
@@ -384,22 +345,7 @@ export function registrarRutasGestiones(app: FastifyInstance, db?: Kysely<Databa
       return { idProyecto: null, proyecto: null, nombreProyecto: null, fecha: null };
     }
 
-    const verTodo = esDeCalidad(identidad);
-    const expedientesUsuario = verTodo
-      ? new Set<number>()
-      : await cargarResponsablesUsuario(db, identidad);
-
-    const elegido = registros.find(
-      (r) =>
-        verTodo ||
-        tecnicoAutorizadoEnProyecto(identidad, {
-          responsablesExpedienteIds:
-            r.idexpediente != null && expedientesUsuario.has(r.idexpediente)
-              ? [Number(identidad.usuarioId)]
-              : [],
-          cadenaNombreAutorizados: r.cadenanombreautorizados,
-        }),
-    );
+    const [elegido] = await soloVisibles(db, identidad, registros);
 
     if (!elegido) {
       return { idProyecto: null, proyecto: null, nombreProyecto: null, fecha: null };
