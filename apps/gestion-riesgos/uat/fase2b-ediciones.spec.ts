@@ -300,3 +300,101 @@ test(titulo("F207"), async ({ page: p, abrir }) => {
   await expect(p.getByRole("heading", { name: "Edición 2 · Activa", level: 2 })).toBeVisible();
   await captura(p, "F207", "-tras-eliminar");
 });
+
+const meSuplantando = (modo: "ver" | "actuar") => ({
+  estado: 200,
+  cuerpo: {
+    nombre: "Persona Prueba03",
+    rol: "calidad",
+    tablero: true,
+    suplantacion: { actor: "Persona Prueba09", modo },
+  },
+});
+
+test(titulo("F208"), async ({ page: p, abrir }) => {
+  const estadoArbol = crearArbolBase();
+  const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  let actuando = true;
+  /** Value of `x-confirmar-actuar` in each write received. */
+  const escrituras: unknown[] = [];
+
+  puerta.interceptarApi = (rutaApp, metodo, cuerpo, cabeceras) => {
+    if (rutaApp === "/api/me" && actuando) return meSuplantando("actuar");
+    if (rutaApp.startsWith("/api/gestiones/1/arbol")) return { estado: 200, cuerpo: estadoArbol };
+    if (rutaApp === "/api/gestiones/1/ediciones/2" && metodo === "PATCH") {
+      escrituras.push(cabeceras?.["x-confirmar-actuar"]);
+      const datos = JSON.parse(cuerpo ?? "{}");
+      Object.assign(estadoArbol.edicion, datos);
+      return {
+        estado: 200,
+        cuerpo: {
+          idProyecto: 1,
+          idEdicion: 2,
+          edicion: 3,
+          propuestaEsUltimaEdicion: false,
+          ...datos,
+        },
+      };
+    }
+    return undefined;
+  };
+
+  const comentarios = p.getByLabel("Comentarios");
+  const guardar = p.getByRole("button", { name: "Guardar cambios" });
+  const guardado = p.getByText("Los datos de la edición se han guardado correctamente.");
+  const dialogo = p.getByRole("alertdialog", {
+    name: "¿Confirma el cambio como Persona Prueba03?",
+  });
+  const editar = async (texto: string) => {
+    await p.goto(`${puerta.url}/riesgos/gestiones/1/arbol`);
+    await p.getByRole("button", { name: "Editar edición" }).click();
+    await comentarios.fill(texto);
+    await guardar.click();
+  };
+
+  await editar("Comentario en nombre de otra persona.");
+  for (const cancelar of [
+    () => dialogo.getByRole("button", { name: "Cancelar" }).click(),
+    () => p.keyboard.press("Escape"),
+  ]) {
+    await expect(dialogo).toContainText("Persona Prueba09");
+    await expect(dialogo.getByRole("button", { name: "Cancelar" })).toBeFocused();
+    await captura(p, "F208", "-a-confirmar");
+    await cancelar();
+    await expect(dialogo).toBeHidden();
+    await expect(guardar).toBeFocused();
+    await expect(comentarios).toHaveValue("Comentario en nombre de otra persona.");
+    await expect(p.getByRole("alert")).toHaveCount(0);
+    expect(escrituras).toEqual([]);
+    await captura(p, "F208", "-b-cancelado");
+    await guardar.click();
+  }
+
+  await dialogo.getByRole("button", { name: "Confirmar" }).click();
+  await expect(guardado).toBeVisible();
+  expect(escrituras).toEqual(["1"]);
+  await captura(p, "F208", "-c-guardado");
+
+  actuando = false;
+  await editar("Comentario propio.");
+  await expect(guardado).toBeVisible();
+  expect(escrituras).toEqual(["1", undefined]);
+});
+
+test(titulo("F209"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  puerta.interceptarApi = (rutaApp) => {
+    if (rutaApp === "/api/me") return meSuplantando("ver");
+    if (rutaApp.startsWith("/api/gestiones/1/arbol")) {
+      return { estado: 200, cuerpo: crearArbolBase() };
+    }
+    return undefined;
+  };
+  await p.goto(`${puerta.url}/riesgos/gestiones/1/arbol`);
+  await expect(p.getByRole("heading", { name: "Edición 3 · Activa", level: 2 })).toBeVisible();
+  await expect(p.getByLabel("¿Es última publicación?")).toBeDisabled();
+  await expect(p.getByRole("button", { name: /^(Editar|Eliminar|Reabrir) edición$/ })).toHaveCount(
+    0,
+  );
+  await captura(p, "F209", "-ver-como");
+});
