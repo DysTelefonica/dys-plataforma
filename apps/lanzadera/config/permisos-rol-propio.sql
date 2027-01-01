@@ -22,7 +22,7 @@ GRANT SELECT, INSERT, UPDATE (retirado_en, retirado_por, ultimo_uso, ultimo_uso_
 GRANT SELECT, INSERT, UPDATE (usado_en, cancelado_en) ON lanzadera.enlaces_acceso TO <rol>;
 GRANT SELECT, INSERT, UPDATE (estado, resuelto_en) ON lanzadera.confirmaciones_pendientes TO <rol>;
 
-GRANT SELECT, INSERT, UPDATE (nombre, password_hash, fallos_login, bloqueado_hasta) ON lanzadera.usuarios TO <rol>;
+GRANT SELECT, INSERT, UPDATE (nombre, password_hash, contrasena_desde, fallos_login, bloqueado_hasta) ON lanzadera.usuarios TO <rol>;
 GRANT SELECT, INSERT, UPDATE (sujeto_id, suplantacion_id, ultima_actividad), DELETE ON lanzadera.sesiones TO <rol>;
 GRANT SELECT, INSERT, UPDATE (leido), DELETE ON lanzadera.avisos_usuario TO <rol>;
 -- El servidor solo lo lee; lo escribe alta-admin, que va con este mismo rol.

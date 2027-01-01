@@ -149,7 +149,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Acceso.tsx": "217d310ce34a",
-      "src/server/enlaces.ts": "c290bf98fdcc",
+      "src/server/enlaces.ts": "a82f2aec3127",
       "src/shared/personas.ts": "4a19a210dd40",
     },
   },
@@ -280,7 +280,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     revisado: {
       "src/web/CambiarContrasena.tsx": "e4722d38a332",
       "src/web/Cabecera.tsx": "9cb10c72feed",
-      "src/server/contrasena.ts": "ea926db79c07",
+      "src/server/contrasena.ts": "d99d8e29b95f",
     },
   },
   {
@@ -490,7 +490,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
     ],
     revisado: {
       "src/web/Personas.tsx": "775d54be78de",
-      "src/server/enlaces.ts": "c290bf98fdcc",
+      "src/server/enlaces.ts": "a82f2aec3127",
       "src/server/enlace-correo.ts": "032767e415c0",
     },
   },
