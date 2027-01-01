@@ -199,7 +199,7 @@ test(titulo("ED04"), async ({ page }) => {
   const textoVerComo = await cuerpo(escritura);
   registrar(`POST ${exportar} (Ver como)`, escritura, textoVerComo);
   expect(escritura.status()).toBe(403);
-  expect(textoVerComo).toContain("Solo lectura: estás viendo como otra persona");
+  expect(textoVerComo).toContain("Solo lectura: está viendo como otra persona");
   expect(filas()).toBe(base);
 
   reg.nota(
