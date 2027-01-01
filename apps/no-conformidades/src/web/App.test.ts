@@ -6,13 +6,14 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "../shared/me";
 import { App } from "./App";
+import codigoApp from "./App.tsx?raw";
 import { ErrorApi, fetchMe, fetchNcProyecto, urlApi } from "./api";
 import { claveMarco } from "./Cabecera";
 
 const ME: Me = { nombre: "Persona Prueba01", rol: "tecnico", tablero: false };
 
 /** La página con lo último que se supo de la persona y, si lo hubo, el fallo al preguntarlo. */
-function pintar(me: Me | undefined, error?: Error, marco?: Marco | null): string {
+function pintar(me: Me | undefined, error?: Error, marco?: Marco | null, ruta = "/"): string {
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnMount: false, retryOnMount: false } },
   });
@@ -29,7 +30,7 @@ function pintar(me: Me | undefined, error?: Error, marco?: Marco | null): string
     createElement(
       QueryClientProvider,
       { client: cliente },
-      createElement(MemoryRouter, null, createElement(App)),
+      createElement(MemoryRouter, { initialEntries: [ruta] }, createElement(App)),
     ),
   ).replaceAll("<!-- -->", "");
 }
@@ -61,7 +62,7 @@ describe("página de inicio", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "ver" } });
     const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
     expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
-      "Estás viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
+      "Está viendo como Persona Prueba01 · Solo lectura Salir desde la LanzaderaQuien mira es Persona Prueba09",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
@@ -72,7 +73,7 @@ describe("página de inicio", () => {
     const html = pintar({ ...ME, suplantacion: { actor: "Persona Prueba09", modo: "actuar" } });
     const aviso = /<div class="vtop".*?<\/div>/.exec(html)?.[0] ?? "";
     expect(aviso.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toBe(
-      "Actuando como Persona Prueba01 · cada acción queda firmada con tu usuario Salir desde la LanzaderaCada cambio se registra como «hecho por Persona Prueba09 actuando como Persona Prueba01»",
+      "Actuando como Persona Prueba01 · cada acción queda firmada con su usuario Salir desde la LanzaderaCada cambio se registra como «hecho por Persona Prueba09 actuando como Persona Prueba01»",
     );
     expect(aviso).toContain('href="/"');
     expect(html).toContain(MENU);
@@ -130,6 +131,35 @@ describe("página de inicio", () => {
     expect(html).toContain("Reintentar</button>");
     expect(html).not.toMatch(/sesión|acceso/);
     expect(html).not.toContain(MENU);
+  });
+});
+
+describe("el aviso de entorno de pruebas", () => {
+  const AVISO =
+    '</header><p class="aviso-pruebas" role="note" aria-label="Entorno de pruebas"><b>Entorno de pruebas:</b> los datos no son reales.</p>';
+  const suplantacion = { actor: "Persona Prueba09", modo: "actuar" as const };
+
+  it.each(["administrador", "calidad", "tecnico"] as const)(
+    "a %s se le enseña bajo la cabecera en todas las páginas, también actuando como otra persona",
+    (rol) => {
+      const rutas = [...codigoApp.matchAll(/path="([^"]+)"/g)].map(([, ruta = ""]) =>
+        ruta.replace(":id", "4").replace("*", "/"),
+      );
+      expect(rutas).toContain("/ayuda");
+      for (const ruta of rutas) {
+        for (const me of [
+          { ...ME, rol },
+          { ...ME, rol, suplantacion },
+        ]) {
+          const html = pintar({ ...me, entornoPruebas: true }, undefined, null, ruta);
+          expect(html.includes(AVISO), ruta).toBe(true);
+        }
+      }
+    },
+  );
+
+  it("fuera de un entorno de pruebas no sale", () => {
+    expect(pintar(ME)).not.toMatch(/aviso-pruebas|Entorno de pruebas/);
   });
 });
 

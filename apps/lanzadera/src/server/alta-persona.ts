@@ -5,7 +5,8 @@ import {
   type AltaPersona,
   type DatosEditables,
   normalizarDatos,
-  validarDatos,
+  obligatoriosQueFaltan,
+  validarCambios,
 } from "../shared/personas.js";
 import { anotarAdministracion } from "./auditoria-administracion.js";
 import type { Database } from "./db.js";
@@ -20,6 +21,7 @@ import {
   ADMINISTRADORA,
   CORREO_REPETIDO,
   escribirPermisos,
+  exigirAplicacionesConFila,
   Rechazo,
   valoresPorAplicacion,
 } from "./permisos-personas.js";
@@ -32,6 +34,13 @@ const YA_EN_LEGACY_CON_DATOS =
   "Esa persona ya tiene datos en la Lanzadera de Access, y no se sustituyen al registrarla. Indique solo el correo, el nombre y los permisos, y modifique los demás datos después.";
 const NO_ACTIVA =
   "Esa persona figura en Access, pero no está activa (de baja, bloqueada o sin activar): no se registra de nuevo ni se reactiva desde aquí.";
+
+/** Como en el alta del Access: ese dominio exacto y al menos un punto en lo que va delante. Sin dominio, no se comprueba. */
+function errorDeCorreo(correo: string, dominio: string | undefined): { correo?: string } {
+  if (dominio === undefined) return {};
+  if (correo.endsWith(`@${dominio}`) && correo.slice(0, -dominio.length).includes(".")) return {};
+  return { correo: `El correo debe ser corporativo, con el formato nombre.apellido@${dominio}.` };
+}
 
 const SIN_DATOS: DatosEditables = {
   nombre: null,
@@ -68,7 +77,7 @@ export function prepararDatosAlta(
     administrador: false,
     activado: true,
   });
-  const invalidos = validarDatos(datos, SIN_DATOS);
+  const invalidos = validarCambios(datos, SIN_DATOS);
   // El nombre ya lo ha revisado el esquema, con su mensaje de siempre.
   delete invalidos.nombre;
   if (Object.keys(invalidos).length > 0) {
@@ -82,6 +91,7 @@ export function prepararDatosAlta(
 export async function comprobarPrecondicionesAlta(
   trx: Kysely<Database>,
   p: DatosAltaPreparados,
+  dominioCorreo: string | undefined,
 ): Promise<{ fila: { correousuario: string } | undefined }> {
   await bloquearEdiciones(trx);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`alta-persona:${p.correo}`}))`.execute(trx);
@@ -107,15 +117,21 @@ export async function comprobarPrecondicionesAlta(
   }
   if (fila && p.dados.length > 0) throw new Rechazo(409, YA_EN_LEGACY_CON_DATOS);
   if (!fila) {
-    // Como al modificar: la matrícula y el usuario de red no se repiten; el nombre no tiene esa regla al registrar.
-    const repetidos = await camposRepetidos(
-      trx,
-      p.correo,
-      { ...p.datos, nombre: null },
-      () => true,
-    );
+    const errores = {
+      ...errorDeCorreo(p.correo, dominioCorreo),
+      ...obligatoriosQueFaltan(p.datos),
+    };
+    if (Object.keys(errores).length > 0) throw rechazoDeCampos(400, errores);
+    // Como al modificar: el nombre, la matrícula y el usuario de red no se repiten.
+    const repetidos = await camposRepetidos(trx, p.correo, p.datos, () => true);
     if (Object.keys(repetidos).length > 0) throw rechazoDeCampos(409, repetidos);
     await resolverResponsable(trx, p.correo, p.datos, { responsable: null, usuarioRed: null });
+  }
+  if (p.permisos.length > 0) {
+    await exigirAplicacionesConFila(
+      trx,
+      p.permisos.map((a) => a.idAplicacion),
+    );
   }
   const guardados = await valoresPorAplicacion(trx, fila?.correousuario ?? p.correo);
   if (p.permisos.some((a) => guardados.has(a.idAplicacion))) {
@@ -133,14 +149,17 @@ export async function registrarPersonaEnBd(
   p: {
     alta: DatosAltaPreparados;
     actorId: number;
+    /** El de la persona conectada: queda en las observaciones de la fila, como en el Access. */
+    actorCorreo: string;
     momento: Date;
+    dominioCorreo: string | undefined;
     asistenteId?: number;
   },
 ): Promise<number> {
   const { alta, actorId, momento, asistenteId } = p;
   // Nadie conoce esta contraseña: la persona elegirá la suya con el enlace.
   const inutilizable = await hash(randomBytes(32).toString("base64url"));
-  const { fila } = await comprobarPrecondicionesAlta(trx, alta);
+  const { fila } = await comprobarPrecondicionesAlta(trx, alta, p.dominioCorreo);
   if (!fila) {
     await insertarPersonaLegacy(trx, {
       correo: alta.correo,
@@ -148,12 +167,20 @@ export async function registrarPersonaEnBd(
       esAdministrador: false,
       permisosAsignados: 0,
       fechaAlta: momento,
+      // Literal del Access, con esa misma redacción.
+      observaciones: `Usuario dado de Registrar por ${p.actorCorreo}`,
       datos: alta.datos,
     });
   }
   const { id } = await trx
     .insertInto("usuarios")
-    .values({ email: alta.correo, nombre: alta.nombre, cargo: "", password_hash: inutilizable })
+    .values({
+      email: alta.correo,
+      nombre: alta.nombre,
+      cargo: "",
+      password_hash: inutilizable,
+      contrasena_desde: momento,
+    })
     .returning("id")
     .executeTakeFirstOrThrow();
   await anotarAdministracion(trx, {

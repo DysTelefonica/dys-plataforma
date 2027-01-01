@@ -9,10 +9,10 @@ export function SinEntrar({ error }: { error: Error }) {
   }
   return (
     <main id="main" className="cargando">
-      <h1>No has podido entrar en Expedientes</h1>
+      <h1>No ha podido entrar en Expedientes</h1>
       <p>
         {error.status === 401
-          ? "No se ha podido comprobar tu sesión. Vuelve a la Lanzadera y entra de nuevo; si se repite, avisa a quien administra la aplicación."
+          ? "No se ha podido comprobar su sesión. Vuelva a la Lanzadera y entre de nuevo; si se repite, avise a quien administra la aplicación."
           : error.message}
       </p>
       <a href="/">Volver a la Lanzadera</a>
@@ -31,8 +31,8 @@ export function AvisoSesion({ usuario, caducada }: { usuario: Me["usuario"]; cad
     <div className="aviso-sesion" role="alert">
       <p>
         {caducada
-          ? "La sesión ha caducado. Copia lo que no hayas guardado y recarga la página."
-          : `Ahora estás en Expedientes como ${usuario.nombre}. Copia lo que no hayas guardado y recarga la página.`}
+          ? "La sesión ha caducado. Copie lo que no haya guardado y recargue la página."
+          : `Ahora está en Expedientes como ${usuario.nombre}. Copie lo que no haya guardado y recargue la página.`}
       </p>
       <button className="btn pri" type="button" onClick={() => window.location.reload()}>
         Recargar

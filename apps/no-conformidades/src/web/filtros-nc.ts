@@ -47,10 +47,12 @@ export const COLUMNAS: Record<ColumnaNc, string> = {
   cierre: "Cierre",
 };
 
+type Persona = { id: number; nombre: string };
+/** La lista, con esa persona delante si se filtra por ella y no está. */
+export const conPersona = (personas: Persona[], id: number | undefined, nombre: string) =>
+  id === undefined || personas.some((p) => p.id === id) ? personas : [{ id, nombre }, ...personas];
+
 /** Las opciones, con quien entra entre los jefes de proyecto si empieza filtrando por las suyas y no lo es de ninguna. */
 export function conmigo(opciones: OpcionesNc, nombre: string): OpcionesNc {
-  const { jefes, inicial } = opciones;
-  const { jefe } = inicial;
-  if (jefe === undefined || jefes.some((j) => j.id === jefe)) return opciones;
-  return { ...opciones, jefes: [{ id: jefe, nombre }, ...jefes] };
+  return { ...opciones, jefes: conPersona(opciones.jefes, opciones.inicial.jefe, nombre) };
 }

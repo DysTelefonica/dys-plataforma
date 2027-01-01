@@ -244,7 +244,7 @@ describe("con la lista de personas de la Lanzadera", () => {
     const bd = await crearBd(true);
     try {
       await sembrar(bd.db, HOY, repartir(LISTA));
-      // Lo que se hace en la web: un alta, un cambio, otro tipo en una de auditoría, que le cambia el número, y borrados.
+      // Lo que se hace en la web: un alta, un cambio, otro número en una de auditoría y borrados.
       for (const orden of [
         `INSERT INTO noconformidades_legacy.tbnoconformidades (codigonoconformidad, expediente)
           VALUES ('NC0999', '')`,

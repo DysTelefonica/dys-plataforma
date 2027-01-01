@@ -209,7 +209,7 @@ describe("POST /api/expedientes/:id/suministradores: colocar", () => {
 });
 
 describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
-  it("de la raíz a debajo de un nodo y de vuelta: cambian los roles y se conserva la descripción", async () => {
+  it("de la raíz a debajo de un nodo y de vuelta: cambian los roles y la descripción", async () => {
     const alfa = await rel(ALFA, null);
     const gama = await rel(GAMA, null);
     expect((await estado()).principal).toBe("No");
@@ -220,7 +220,7 @@ describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
       idpadre: alfa,
       contratistaprincipal: "No",
       subcontratista: "Sí",
-      descripcon: "Adjudicatario",
+      descripcon: "Subcontratista",
     });
     let e = await estado();
     expect(e.principal).toBe("No");
@@ -237,6 +237,53 @@ describe("PATCH /api/expedientes/:id/suministradores/:rel: mover", () => {
     });
     e = await estado();
     expect(e.principal).toBe("Sí");
+  });
+
+  it("como el Access, solo reescribe la fila movida, también si su descripción era otra; ni sus dependientes ni las demás empresas cambian", async () => {
+    const alfa = await rel(ALFA, null, ["Sí", "No", "Descripción de prueba A"]);
+    const beta = await rel(BETA, alfa, ["No", "Sí", "Descripción de prueba B"]);
+    await rel(GAMA, beta, ["No", "Sí", "Descripción de prueba C"]);
+    const antes = await estado();
+    const [filaAlfa, filaBeta, filaGama] = antes.filas;
+
+    expect((await mover(EXP, beta, { idpadre: null })).statusCode).toBe(200);
+    // GAMA es del consorcio, pero cuelga de BETA: la cabecera sigue en «No».
+    expect(await estado()).toEqual({
+      principal: "No",
+      filas: [
+        filaAlfa,
+        {
+          ...filaBeta,
+          idpadre: null,
+          contratistaprincipal: "Sí",
+          subcontratista: "No",
+          descripcon: "Adjudicatario",
+        },
+        filaGama,
+      ],
+    });
+
+    expect((await mover(EXP, beta, { idpadre: alfa })).statusCode).toBe(200);
+    expect(await estado()).toEqual({
+      principal: "No",
+      filas: [filaAlfa, { ...filaBeta, descripcon: "Subcontratista" }, filaGama],
+    });
+  });
+
+  it("una participación movida a la raíz queda como «Adjudicatario» y contratista principal", async () => {
+    const hps = await rel(GAMA, null, ["No", "Sí", "Participación Telefónica"]);
+    expect((await mover(EXP, hps, { idpadre: null })).statusCode).toBe(200);
+    expect(await estado()).toMatchObject({
+      principal: "Sí",
+      filas: [
+        {
+          idpadre: null,
+          contratistaprincipal: "Sí",
+          subcontratista: "No",
+          descripcon: "Adjudicatario",
+        },
+      ],
+    });
   });
 
   it("sobre sí mismo o sobre un descendiente da 409 (ciclo) y no cambia nada", async () => {

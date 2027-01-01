@@ -125,7 +125,7 @@ test(titulo("BU04"), async ({ page }) => {
   await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   const aviso = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(aviso).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
 
   await abrirBusqueda(page);

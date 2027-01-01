@@ -1,12 +1,16 @@
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "../src/server/db.js";
+import { sembrar } from "../src/server/seed-datos.js";
 import {
+  CREDENCIALES,
   conBd,
-  crearApp,
+  construirApp,
   limpiarSuplantaciones,
   MARTA,
   registroEnMemoria,
+  SESSION_SECRET,
   sesionDe,
 } from "./helpers.js";
 
@@ -49,6 +53,8 @@ const columnas = () =>
 
 beforeAll(async () => {
   await conBd(async (db) => {
+    // Las personas se siembran antes de dejar la réplica antigua: la siembra pone las filas completas.
+    await sembrar(db, CREDENCIALES);
     await sql
       .raw(
         `ALTER TABLE lanzadera_legacy.tbaplicaciones ${NUEVAS.map((c) => `DROP COLUMN ${c}`).join(", ")}`,
@@ -66,7 +72,12 @@ describe("réplica anterior sin MIGRAR_REPLICA", () => {
   it("la ficha responde 503 con un mensaje claro y una sola línea de registro, sin DDL; la lista sigue funcionando", async () => {
     await limpiarSuplantaciones();
     const registro = registroEnMemoria();
-    app = await crearApp(undefined, undefined, undefined, undefined, undefined, registro.logger);
+    app = await construirApp({
+      commit: "test",
+      db: createDb(process.env.DATABASE_URL ?? ""),
+      sessionSecret: SESSION_SECRET,
+      logger: registro.logger,
+    });
     const { cookie } = await sesionDe(app, MARTA);
     const antes = await columnas();
     const ficha = await app.inject({

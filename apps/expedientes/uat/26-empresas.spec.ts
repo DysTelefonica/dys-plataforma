@@ -468,7 +468,7 @@ test(titulo("MU20"), async ({ page }) => {
     data: { nombre: "UAT ver como no puede", cif: "UATN-UI20" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
 });
 
 test(titulo("MU21"), async ({ page }) => {
@@ -660,7 +660,7 @@ test(titulo("MU26"), async ({ page }) => {
     data: { nombre: "UAT ver como no puede", cif: "UATE-0023" },
   });
   expect(intento.status()).toBe(403);
-  expect(await intento.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await intento.text()).toContain("Solo lectura: está viendo como otra persona");
   expect(await empresaPorApi(page, 99700023)).toEqual(antes);
 });
 
@@ -845,7 +845,7 @@ test(titulo("MU31"), async ({ page, browser }) => {
     data: { nombre: "UAT ver como no puede", cif: "UATN-FD31" },
   });
   expect(bloqueado.status()).toBe(403);
-  expect(await bloqueado.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await bloqueado.text()).toContain("Solo lectura: está viendo como otra persona");
   const consulta = await ver.request.get("/api/suministradores?q=UATN-FD31");
   expect(consulta.status()).toBe(200);
   expect((await consulta.json()).empresas).toEqual([]);
@@ -872,7 +872,7 @@ test(titulo("MU32"), async ({ page }) => {
   await actuar.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   const suplantacion = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(suplantacion).toBeVisible();
-  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario";
+  const firma = "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario";
   await abrir(page);
   const antes = await registros(page);
   const dlg = await alta(page, { nombre: "UAT actuar empresa", cif: "UATN-UI32" });

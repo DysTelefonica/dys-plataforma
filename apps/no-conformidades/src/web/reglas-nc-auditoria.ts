@@ -1,12 +1,11 @@
-import { TITULOS_TIPO, type TipoNcAuditoria } from "../shared/auditorias";
+import { TITULOS_TIPO } from "../shared/auditorias";
 import { MENSAJES_DOCUMENTO } from "../shared/documentos-proyecto";
 import {
   altaNcAuditoriaSchema,
   type CampoNcAuditoria,
-  type EdicionNcAuditoria,
   MENSAJES_NC_AUDITORIA,
   type NcAuditoriaCreada,
-  type NcAuditoriaGuardada,
+  type NcAuditoriaEditada,
   type OpcionesAltaNcAuditoria,
   type ValoresNcAuditoria,
 } from "../shared/escritura-nc-auditoria";
@@ -98,24 +97,13 @@ export const elegirAccion = (a: "Sí" | "No", control: string) => ({
   requiereControlEficacia: a === "No" ? "No" : control,
 });
 
-const DE_TIPO: Record<TipoNcAuditoria, string> = {
-  NC: "las no conformidades",
-  OB: "las observaciones",
-  OP: "las oportunidades de mejora",
-};
-
-export const avisoNumero = (guardado: string, tipo: string, numero: string): string | undefined =>
-  tipo === guardado || !(tipo in DE_TIPO)
-    ? undefined
-    : `Al grabar cambia su número: deja de ser la ${numero} y toma el siguiente de ${DE_TIPO[tipo as TipoNcAuditoria]}.`;
-
 /** Al decir que no requiere acciones. `acciones`, cuántas tiene ya. */
 export function avisoCierre(antes: string, ahora: string, acciones: number): string | undefined {
   if (ahora !== "No" || antes === "No") return undefined;
   const suyas =
     acciones === 1
-      ? " La acción que ya tiene se conserva."
-      : ` Las ${acciones} acciones que ya tiene se conservan.`;
+      ? " La acción que ya tiene se conserva, pero no se podrá cambiar."
+      : ` Las ${acciones} acciones que ya tiene se conservan, pero no se podrán cambiar.`;
   return `Al grabar quedará cerrada en su fecha de apertura.${acciones > 0 ? suyas : ""}`;
 }
 
@@ -170,7 +158,8 @@ export function hayCambiosNc(valores: ValoresNcAuditoria, base: ValoresNcAuditor
   return CAMPOS_NC.some((c) => !igual(c, ahora[c], base[c]));
 }
 
-export type CambioNc = { base: ValoresNcAuditoria; valores: ValoresNcAuditoria };
+/** `numero`, el que se ha ofrecido y confirmado, si el suyo ya lo tenía otra de ese tipo. */
+export type CambioNc = { base: ValoresNcAuditoria; valores: ValoresNcAuditoria; numero?: string };
 
 /** Lo que se envía, o lo que falta o no vale. Un tipo antiguo vale si no se cambia. */
 export function comprobarEdicionNc(
@@ -226,8 +215,8 @@ export const loCreado = (
 });
 
 export function loGrabado(
-  guardada: NcAuditoriaGuardada,
-  { auditoria, numero }: EdicionNcAuditoria,
+  guardada: NcAuditoriaEditada,
+  auditoria: string,
   valores: ValoresNcAuditoria,
   puntoNuevo: boolean,
 ) {
@@ -237,10 +226,10 @@ export function loGrabado(
   return {
     hecho: `Grabada: ${nombreDe(guardada, auditoria)}`,
     ademas: juntas([
-      guardada.numero !== numero && `Antes era la ${numero}.`,
       esta && !estaba && cierra,
       estaba && !esta && "Ha dejado de estar cerrada.",
       puntoAnadido(valores, puntoNuevo),
     ]),
+    atencion: guardada.aviso,
   };
 }

@@ -131,6 +131,25 @@ test(titulo("EA02"), async ({ page: p, abrirConBase, enLaBase }) => {
       motivonorequierecontroleficacia: "Motivo de la UAT.",
     },
   ]);
+
+  // Sin jefe de proyecto: también se propone el del expediente, y tampoco lo ha escrito nadie.
+  await enLaBase(`UPDATE noconformidades_legacy.tbnoconformidades
+    SET responsabletelefonica = NULL WHERE idnoconformidad = 8`);
+  await abrir(p, url, 8);
+  const jefe = campo(p, "Jefe de proyecto");
+  await expect(jefe).toHaveValue("prueba01");
+  await expect(jefe).toHaveAccessibleDescription(/No tenía: se propone el del expediente/);
+  await captura(p.locator("main"), "EA02", "-d-jefe-propuesto");
+  await boton(p, "Cancelar").click();
+  await expect(codigo(p, "NC0008")).toBeVisible();
+  await abrir(p, url, 8);
+  await campo(p, "Vehículo").fill("Vehículo de la UAT");
+  await boton(p, "Grabar").click();
+  await guardada(p, 8, "NC0008");
+  expect(
+    await enLaBase(`SELECT responsabletelefonica, vehiculo
+      FROM noconformidades_legacy.tbnoconformidades WHERE idnoconformidad = 8`),
+  ).toEqual([{ responsabletelefonica: "prueba01", vehiculo: "Vehículo de la UAT" }]);
 });
 
 test(titulo("EA03"), async ({ page: p, abrirConBase }) => {
@@ -224,7 +243,7 @@ test(titulo("EA05"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${url}/nc/proyecto/15`);
   await expect(p.getByText(texto)).toBeVisible();
   await expect(p.getByRole("link", { name: "Editar", exact: true })).toHaveCount(0);
-  await expect(p.getByRole("link", { name: "Alta NC vinculada" })).toHaveCount(0);
+  await expect(p.getByRole("link", { name: "Alta NC vinculada" })).toHaveCount(1);
   await captura(p, "EA05", "-a-ficha");
   await p.goto(`${url}/nc/proyecto/15/editar`);
   await expect(p.getByText(texto)).toBeVisible();

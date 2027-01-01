@@ -6,6 +6,7 @@ import {
   CODIGO_BIBLIOTECA_RETIPIFICAR,
   type CrearRiesgoBody,
   crearRiesgoBodySchema,
+  ESTRATEGIAS_MITIGACION,
   type OpcionesRiesgoRespuesta,
   type RiesgoMutadoResponse,
 } from "../shared/riesgos-escritura.js";
@@ -13,6 +14,7 @@ import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
+import { puedeModificarGestion } from "./permisos.js";
 import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
 import {
   calcularCodigoUnico,
@@ -27,7 +29,7 @@ import {
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 export const ERROR_SUPLANTACION_RIESGO =
-  "En modo «Ver como» o suplantación solo se permite consultar; no puede modificar riesgos.";
+  "En modo «Ver como» solo se permite consultar; no puede modificar riesgos.";
 export const ERROR_SIN_PERMISO_RIESGO =
   "No tiene permisos para modificar riesgos en esta gestión de riesgo.";
 export const ERROR_EDICION_NO_ACTIVA =
@@ -50,10 +52,10 @@ function parsearFechaLocal(iso: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** Rejects any impersonation / "Ver como" session on write routes BEFORE touching DB. */
+/** Rejects "Ver como" sessions on write routes BEFORE touching DB. */
 function obtenerIdentidadEscritura(request: FastifyRequest, reply: FastifyReply): Identidad | null {
   if (!request.identidad) throw new Error("Falta la identidad");
-  if (request.identidad.suplantacion) {
+  if (request.identidad.suplantacion?.modo === "ver") {
     reply.code(403).send({ error: ERROR_SUPLANTACION_RIESGO, codigo: SUPLANTACION });
     return null;
   }
@@ -87,10 +89,11 @@ type ContextoProyecto =
       ultimaEdicion: EdicionRow | null;
       esEdicionActiva: boolean;
       responsablesAutorizados: string[];
+      puedeModificar: boolean;
     }
   | { estado: 403 | 404; error: string };
 
-/** Verifies role & project authorization (Calidad/Admin or Técnico assigned via `tbexpedientesresponsables`). */
+/** Verifies who may consult the project and loads it, with whether the person may write in it. */
 async function cargarContextoAutorizado(
   db: Kysely<Database>,
   identidad: Identidad,
@@ -162,6 +165,7 @@ async function cargarContextoAutorizado(
     ultimaEdicion,
     esEdicionActiva,
     responsablesAutorizados,
+    puedeModificar: await puedeModificarGestion(db, identidad, proyecto.idexpediente),
   };
 }
 
@@ -290,7 +294,6 @@ async function cargarOpcionesRiesgo(
     ofertasEdicion,
     matrizRows,
     areasRows,
-    mitigacionesRows,
   ] = await Promise.all([
     idEdicionActiva != null
       ? listarSuministradoresEdicion(db, idEdicionActiva)
@@ -343,11 +346,6 @@ async function cargarOpcionesRiesgo(
       .orderBy("tipo", "asc")
       .orderBy("ordinal", "asc")
       .execute(),
-    db
-      .selectFrom("gestion_riesgos_legacy.tbvaloresposiblesmitigacion")
-      .select(["valores", "explicacion"])
-      .orderBy("valores", "asc")
-      .execute(),
   ]);
 
   const bibliotecaActiva = bibliotecaRows
@@ -376,7 +374,7 @@ async function cargarOpcionesRiesgo(
     riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
   );
 
-  const puedeEditar = esEdicionActiva && !identidad.suplantacion;
+  const puedeEditar = esEdicionActiva && ctx.puedeModificar;
 
   const riesgosEliminablesIds = puedeEditar
     ? riesgosEdicion
@@ -402,11 +400,6 @@ async function cargarOpcionesRiesgo(
     .map((r) => r.priorizacion)
     .filter((p): p is number => p != null && p > 0)
     .sort((a, b) => a - b);
-
-  const estrategiasMitigacion = mitigacionesRows.map((m) => ({
-    valor: m.valores,
-    explicacion: m.explicacion?.trim() || null,
-  }));
 
   return {
     estado: 200,
@@ -437,7 +430,7 @@ async function cargarOpcionesRiesgo(
         descripcion: a.descripcion?.trim() || null,
         ordinal: a.ordinal,
       })),
-      estrategiasMitigacion,
+      estrategiasMitigacion: [...ESTRATEGIAS_MITIGACION],
       totalNoRetirados: noRetirados.length,
       priorizacionesUsadas,
       riesgosEliminablesIds,
@@ -470,6 +463,7 @@ async function crearRiesgoDb(
 > {
   const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
+  if (!ctx.puedeModificar) return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
   if (!esEdicionActiva || !ultimaEdicion) {
@@ -591,8 +585,6 @@ async function crearRiesgoDb(
     estado: estadoInicial,
     valoracion: validacion.valoracion,
   });
-  // The legacy stores whether the risk has a contingency plan (`Riesgo.cls:2592`): not yet.
-  const contingenciaFinal = body.contingencia?.trim() || "No";
 
   const retip = calcularEstadoRetipificacion({
     requiereBiblioteca,
@@ -613,7 +605,8 @@ async function crearRiesgoDb(
       codigounico: codigoUnico,
       codigoriesgo: codigoRiesgo,
       ...datosRiesgo,
-      contingencia: contingenciaFinal,
+      // Whether it has a contingency plan (`Riesgo.cls:2592`): a new risk has none yet.
+      contingencia: "No",
       requiereplancontingencia: requierePlanContingencia,
       causaraiz: body.causaRaiz?.trim() || null,
       estado: estadoInicial,

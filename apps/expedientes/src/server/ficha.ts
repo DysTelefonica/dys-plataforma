@@ -119,8 +119,6 @@ const EDICION = [
   "idorganocontratacion",
   "idejercito",
   "idoficinaprograma",
-  "idresponsablecalidad",
-  "idresponsableseguridad",
   "agedysaplica",
   "agedysgenerico",
   "postagedo",

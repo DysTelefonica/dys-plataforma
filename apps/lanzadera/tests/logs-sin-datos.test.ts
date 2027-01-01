@@ -11,6 +11,7 @@ import {
   correoNuevo,
   MARTA,
   nombreNuevo,
+  obligatorios,
   registroEnMemoria,
   SESSION_SECRET,
 } from "./helpers.js";
@@ -54,14 +55,14 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
       method: "POST",
       url: "/api/admin/personas",
       headers: { cookie },
-      payload: { correo, nombre },
+      payload: { correo, nombre, ...obligatorios() },
     });
     expect(registro.statusCode).toBe(201);
     const repetido = await app.inject({
       method: "POST",
       url: "/api/admin/personas",
       headers: { cookie },
-      payload: { correo, nombre },
+      payload: { correo, nombre, ...obligatorios() },
     });
     expect(repetido.statusCode).toBe(409);
     const { id } = registro.json();
@@ -138,7 +139,7 @@ describe("S7 · el registro de la aplicación no contiene datos personales ni se
         method: "POST",
         url: "/api/admin/personas",
         headers: { cookie },
-        payload: { correo, nombre },
+        payload: { correo, nombre, ...obligatorios() },
       })
     ).json();
     const url = `/api/admin/personas/${id}/permisos/19`;

@@ -1882,7 +1882,21 @@ a.item-relacion-btn {
 
 .modal-adjunto {
   width: min(560px, 100%);
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.modal-adjunto .modal-cuerpo-eliminar {
+  /* Room for the focus outline of the drop zone, which scrolling would cut. */
+  margin: -5px;
+  padding: 5px;
+  overflow-y: auto;
+}
+
+/* Positioned: the hidden file input stays next to its drop zone when the dialog scrolls. */
+.adjuntos-elegidos {
+  position: relative;
+  display: grid;
+  gap: 12px;
 }
 
 .zona-soltar {

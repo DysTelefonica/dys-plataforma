@@ -1,6 +1,7 @@
 import { type Kysely, sql } from "kysely";
 import type { FichaAplicacion, ResumenAplicacion } from "../shared/aplicaciones.js";
 import { sinEspacios } from "../shared/personas.js";
+import { APLICACIONES_LEGACY, type AplicacionLegacy } from "./aplicaciones-legacy.js";
 import type { Database } from "./db.js";
 import { esSi } from "./permisos-legacy.js";
 
@@ -32,13 +33,25 @@ export async function listaAplicaciones(db: Kysely<Database>): Promise<ResumenAp
     .sort((a, b) => ORDEN_ESPANOL.compare(a.nombre, b.nombre) || a.id - b.id);
 }
 
+/** Las aplicaciones del fichero que no tienen fila en `tbaplicaciones`: la web no las crea ni las ofrece. */
+export async function aplicacionesSinFila(db: Kysely<Database>): Promise<AplicacionLegacy[]> {
+  const { rows } = await sql<{ idaplicacion: number }>`
+    SELECT idaplicacion FROM lanzadera_legacy.tbaplicaciones`.execute(db);
+  const conFila = new Set(rows.map((f) => f.idaplicacion));
+  return APLICACIONES_LEGACY.filter((a) => !conFila.has(a.idaplicacion));
+}
+
 /** La réplica de esta instalación es de una versión anterior y no tiene las columnas de la ficha. */
 export class DatosAplicacionesAntiguos extends Error {}
 
-/** Los datos de una aplicación, con cada columna pedida por su nombre (nunca la contraseña); `null`: no existe. */
+/**
+ * Los datos de una aplicación, con cada columna pedida por su nombre (nunca la contraseña); `null`: no existe. Con
+ * `bloquear`, deja la fila bloqueada hasta el final de la transacción.
+ */
 export async function fichaAplicacion(
   db: Kysely<Database>,
   id: number,
+  bloquear = false,
 ): Promise<FichaAplicacion | null> {
   const { rows } = await sql<{
     idaplicacion: number;
@@ -68,7 +81,8 @@ export async function fichaAplicacion(
            nombrecarpetadocumentacion, nombredirectorioiconos, nombredirectorioayuda,
            nombredirectoriorecursos, urldirectorioiconoaplicacion, enpruebas, coniconoenlanzadera,
            comando
-    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}`
+    FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = ${id}
+    ${bloquear ? sql`FOR UPDATE` : sql``}`
     .execute(db)
     .catch((error: unknown) => {
       // 42703: columna inexistente. Solo lee: no se intenta arreglar nada.

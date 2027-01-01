@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { METODOS_SEGUROS } from "./acceso.js";
 
-export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
+export const SOLO_LECTURA = "Solo lectura: está viendo como otra persona";
 export const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
 
 /**

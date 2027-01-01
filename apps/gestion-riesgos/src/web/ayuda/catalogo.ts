@@ -178,7 +178,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "23b117e15c59",
+      "src/web/ArbolRiesgos.tsx": "4699083174e7",
     },
   },
   {
@@ -364,7 +364,7 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
   {
-    fecha: "2026-12",
+    fecha: "2027-01",
     titulo: "Las tareas pendientes se abren al entrar",
     resumen: "Si tiene tareas pendientes, la aplicación abre la bandeja de tareas al entrar.",
   },

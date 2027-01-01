@@ -6,6 +6,11 @@ export type CasoUat = {
 
 export const CASOS: readonly CasoUat[] = [
   {
+    id: "EU01",
+    titulo: "Entrada con pase válido de Técnico de APGEDYS",
+    criterio: "Entra con rol tecnico, ve Inicio, su nombre en la cabecera y el menú lateral.",
+  },
+  {
     id: "EU02",
     titulo: "Entrada sin pase rechazada con 401",
     criterio:
@@ -27,8 +32,109 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Un pase de otra aplicación se rechaza con 401.",
   },
   {
+    id: "EU06",
+    titulo: "Sesión caducada al volver a la pestaña",
+    criterio:
+      "Conserva la pantalla visible, muestra aviso de sesión caducada y vuelve a la Lanzadera.",
+  },
+  {
+    id: "EU07",
+    titulo: "Error de conexión con el servidor y recuperación",
+    criterio: "Ante 502 muestra aviso de conexión y el botón Reintentar recupera la aplicación.",
+  },
+  {
+    id: "EU08",
+    titulo: "Entrada con pases agedys-eco (2) y agedys-tec (3) y roles unificados",
+    criterio:
+      "Admite pases agedys-eco y agedys-tec y muestra Administrador, Calidad, Economía y Secretaría.",
+  },
+  {
+    id: "EU09",
+    titulo: "Recarga en una ruta interna de la SPA",
+    criterio: "Recargar una subruta devuelve la aplicación sin 404.",
+  },
+  {
+    id: "EU10",
+    titulo: "Nombre largo sin desbordamiento horizontal",
+    criterio: "Un nombre de 200 caracteres no genera desplazamiento horizontal en 1366 ni en 360.",
+  },
+  {
+    id: "EU11",
+    titulo: "Suplantación (ver y actuar) rechazada con 403 suplantacion",
+    criterio: "En T5.1 ambos modos se rechazan con código suplantacion y mensaje específico.",
+  },
+  {
     id: "ED01",
     titulo: "Petición HTTP/1.1 en forma absoluta sin pase",
     criterio: "Responde 401 sin pasar por la aplicación.",
+  },
+  {
+    id: "MA01",
+    titulo: "Selector de aplicaciones en la cabecera",
+    criterio: "Abre el panel, marca APGEDYS como actual y permite navegar a otra aplicación.",
+  },
+  {
+    id: "MA02",
+    titulo: "Manejo por teclado del selector de aplicaciones",
+    criterio: "Enter abre, Tab navega, Escape cierra devolviendo foco y clic fuera cierra.",
+  },
+  {
+    id: "MA03",
+    titulo: "Selector de aplicaciones adaptable en escritorio y móvil",
+    criterio: "El panel cabe dentro del viewport en 1366 y 390 sin desbordamiento horizontal.",
+  },
+  {
+    id: "MA04",
+    titulo: "Respaldo si /api/marco falla o no responde",
+    criterio:
+      "Muestra la marca de APGEDYS y el enlace Volver a la Lanzadera sin alertas de error; el nombre se lee entero a 360, 390 y 1366.",
+  },
+  {
+    id: "MA05",
+    titulo: "Distintivo de despliegue (APP_DESPLIEGUE) en cabecera y selector",
+    criterio: "Muestra la fecha/hora de despliegue leída de /api/healthz.",
+  },
+  {
+    id: "MA06",
+    titulo: "Selector de modo oscuro compartido",
+    criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
+  },
+  {
+    id: "IN01",
+    titulo: "Inicio con los ámbitos técnico y económico",
+    criterio:
+      "Cada perfil ve los dos bloques con sus cuatro áreas en «Próximamente», en dos columnas a 1366 y en una a 360 y 390, sin desplazamiento horizontal.",
+  },
+  {
+    id: "MU01",
+    titulo: "Menú lateral unificado (Ámbito técnico, Ámbito económico y Plataforma)",
+    criterio:
+      "Muestra Inicio, bloques Ámbito técnico y Ámbito económico con Próximamente y grupo Plataforma.",
+  },
+  {
+    id: "MU02",
+    titulo: "Panel de ayuda contextual y atajo «?»",
+    criterio:
+      "Abre desde el botón y desde la tecla «?», y permite desactivar y reactivar el atajo.",
+  },
+  {
+    id: "MU03",
+    titulo: "Centro de Ayuda en /ayuda con búsqueda",
+    criterio: "Navega a /ayuda, filtra artículos por palabra clave y muestra el enlace de soporte.",
+  },
+  {
+    id: "MU04",
+    titulo: "Diseño adaptable en 360, 390 y 1366 sin desbordamiento horizontal",
+    criterio: "Las pantallas principales caben sin scroll horizontal en los tres anchos.",
+  },
+  {
+    id: "MU05",
+    titulo: "Enlaces a Catálogo de funciones y Mejoras y propuestas",
+    criterio: "Navegan a /desarrollo/catalogo/apgedys y /desarrollo/tareas/apgedys.",
+  },
+  {
+    id: "CA01",
+    titulo: "Captura de ayuda de la pantalla Inicio",
+    criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
   },
 ];

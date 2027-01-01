@@ -65,7 +65,11 @@ async function contador(page: Page, nombre: "Pendiente" | "Enviado" | "Error") {
 
 const totalAhora = async (page: Page) =>
   Number(
-    ((await cola(page).locator(".ge-cn").textContent()) ?? "").match(/Total encolado = (\d+)/)?.[1],
+    (
+      (await cola(page)
+        .getByText(/^Total encolado = /)
+        .textContent()) ?? ""
+    ).match(/Total encolado = (\d+)/)?.[1],
   );
 
 async function empezarVerComo(page: Page, motivo: string) {
@@ -111,6 +115,12 @@ test(titulo("EU01"), async ({ page }) => {
   await expect(cola(page).getByRole("list", { name: "Resumen de la cola ahora" })).toContainText(
     /Pendiente\s*\d+\s*Enviado\s*\d+\s*Error\s*\d+/,
   );
+  // La fila 8003 espera desde ayer a las 18:00 (preparacion-gestor-e2e.sql).
+  await expect(
+    cola(page).getByText(
+      /^La fila pendiente más antigua espera desde hace (\d+ h( \d+ min)?|1 día( y \d+ h)?)\.$/,
+    ),
+  ).toBeVisible();
   await expect(cola(page).getByRole("button", { name: "Refrescar" })).toBeVisible();
   await expect(
     cola(page).getByText(/^Generado el \d\d\/\d\d\/\d{4} a las \d\d:\d\d:\d\d$/),
@@ -432,7 +442,7 @@ test(titulo("EU13"), async ({ page }) => {
   await dialogo.getByLabel("Motivo para actuar").fill("Prueba UAT del Gestor E2E");
   await dialogo.getByRole("button", { name: "Empezar a actuar como Tramitadora" }).click();
   await expect(page.getByLabel("Suplantación activa: actuando como otra persona")).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await abrirGestor(page);
   await buscar(page, "UATGE01");
@@ -459,7 +469,7 @@ test(titulo("EU14"), async ({ page }) => {
   await foto(page, "EU14", "menu-tecnico");
   await page.goto("/e2e");
   await expect(page.getByRole("alert")).toContainText(
-    "Solo para personas tramitadoras Esta página no está disponible con tu perfil.",
+    "Solo para personas tramitadoras Esta página no está disponible con su perfil.",
   );
   await expect(tabla(page)).toHaveCount(0);
   await expect(page.getByRole("region", { name: "COLA DE EXPORTACIÓN E2E" })).toHaveCount(0);

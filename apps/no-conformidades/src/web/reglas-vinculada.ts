@@ -1,5 +1,9 @@
 import type { InicioVinculada } from "../shared/vinculada-proyecto";
-import { type AltaVinculada, CAMPOS_ALTA_VINCULADA } from "../shared/vinculada-proyecto";
+import {
+  type AltaVinculada,
+  CAMPOS_ALTA_VINCULADA,
+  descripcionVinculada,
+} from "../shared/vinculada-proyecto";
 import { comprobarAlta, type ErroresAlta, type ValoresAlta, valoresIniciales } from "./alta";
 import { fecha } from "./definir-busqueda";
 
@@ -19,6 +23,7 @@ export function comprobarVinculada(
 ): { alta?: AltaVinculada; errores: ErroresAlta } {
   const { errores: todos } = comprobarAlta(valores);
   const { idExpediente, descripcion, fechaApertura, detectadoPor } = valores;
+  if (descripcionVinculada.safeParse(descripcion).success) delete todos.descripcion;
   // El de la original vale aunque ya no se ofrezca.
   if (detectadoPor && detectadoPor === iniciales.detectadoPor) delete todos.detectadoPor;
   if (fechaApertura && original.fechaApertura && fechaApertura < original.fechaApertura) {

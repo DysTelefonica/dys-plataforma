@@ -29,9 +29,14 @@ type Dueno = {
 };
 type Props = { dueno: Dueno; cerrar: () => void };
 
-function Anadir({ dueno, cerrar }: Props) {
+/** Con `tarea`, solo a esa, que es de la original de la que se está viendo. */
+export function AnadirDocumento({
+  dueno,
+  tarea,
+  cerrar,
+}: Props & { tarea?: { id: number; nombre: string } }) {
   const { me, avisar } = usePantalla();
-  const f = useFormulario({ titulo: "", tarea: "" });
+  const f = useFormulario({ titulo: "", tarea: tarea ? String(tarea.id) : "" });
   const [fichero, setFichero] = useState<File>();
   const { grabar, ocupado } = useEscritura((v: { titulo: string; tarea: string; fichero: File }) =>
     crearDocumento(me, dueno, v),
@@ -54,7 +59,7 @@ function Anadir({ dueno, cerrar }: Props) {
           { ...f.valores, fichero },
           () => {
             cerrar();
-            avisar({ hecho: "Documento añadido." });
+            avisar({ hecho: `Documento añadido${tarea ? ` a ${tarea.nombre}` : ""}.` });
           },
           f.rechazar,
         );
@@ -62,6 +67,12 @@ function Anadir({ dueno, cerrar }: Props) {
       boton={<Grabar ocupado={ocupado} enCurso="Subiendo el fichero…" />}
     >
       <NoGrabado de={f} etiquetas={{ titulo: "Título" }} />
+      {tarea && (
+        <p className="note">
+          Se guarda en {tarea.nombre}, que es la original. Para cambiarlo o eliminarlo, hay que ir
+          allí.
+        </p>
+      )}
       <CampoFichero
         campo="fichero"
         etiqueta="Fichero"
@@ -189,6 +200,7 @@ export function Documentos({
   vacio,
   motivo,
   de,
+  fijo = () => false,
 }: {
   dueno: Dueno;
   documentos: Documento[];
@@ -200,6 +212,8 @@ export function Documentos({
   motivo?: string | undefined;
   /** De quién es cada uno, si no son todos del mismo. */
   de?: (documento: Documento) => string;
+  /** Los que no se cambian ni se eliminan. */
+  fijo?: (documento: Documento) => boolean;
 }) {
   const [abierta, setAbierta] = useState<"nuevo" | { que: "titulo" | "borrar"; d: Documento }>();
   const cerrar = () => setAbierta(undefined);
@@ -267,14 +281,14 @@ export function Documentos({
                   </td>
                   {de && <td data-l="De">{de(d)}</td>}
                   <td data-l="Fichero">{d.archivo}</td>
-                  {!motivo && <td>{mandos(d)}</td>}
+                  {!motivo && <td>{!fijo(d) && mandos(d)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {abierta === "nuevo" && <Anadir dueno={dueno} cerrar={cerrar} />}
+      {abierta === "nuevo" && <AnadirDocumento dueno={dueno} cerrar={cerrar} />}
       {typeof abierta === "object" &&
         (abierta.que === "titulo" ? (
           <CambiarTitulo dueno={dueno} documento={abierta.d} cerrar={cerrar} />
@@ -288,7 +302,11 @@ export function Documentos({
 /** «Documentos»: los de la no conformidad y los de sus tareas. */
 export function EdicionDocumentos() {
   const { nc, me } = useFicha();
-  const tareas = nc.acciones.flatMap((a) =>
+  const borrada = nc.base === "nc-auditoria" && nc.estado === "BORRADA";
+  /** Las tareas que se pueden cambiar. */
+  const suyas = nc.sinAccion ? [] : nc.acciones;
+  const deTareas = suyas.flatMap((a) => a.tareas.flatMap((t) => t.documentos.map((d) => d.id)));
+  const tareas = suyas.flatMap((a) =>
     a.tareas.map((t) => ({ valor: t.id, texto: `Tarea ${a.numero}.${t.numero}. ${t.texto}` })),
   );
   return (
@@ -296,10 +314,11 @@ export function EdicionDocumentos() {
       dueno={{ base: nc.base, id: nc.id, codigo: nc.codigo, tareas }}
       documentos={nc.documentos}
       titulo="Documentos"
-      ayuda={`Los de la no conformidad y los de sus tareas.${nc.base === "nc-auditoria" ? " Los de la auditoría están en «Auditorías»." : ""}`}
+      ayuda={`Los de la no conformidad y los de sus tareas.${nc.base === "nc-auditoria" ? " Los de la auditoría están en «Auditorías»." : ""}${borrada ? ` Está borrada: puede añadir documentos${nc.sinAccion ? "" : " y cambiar los de sus tareas"}, confirmándolo.` : ""}`}
       vacio="No tiene documentos."
       motivo={impedimento(nc, me.rol, "documentos")}
       de={(d) => deQuien(nc, d)}
+      fijo={(d) => borrada && !deTareas.includes(d.id)}
     />
   );
 }

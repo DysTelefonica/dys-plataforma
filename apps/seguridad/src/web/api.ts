@@ -10,8 +10,18 @@ import {
   respuestaTiposSchema,
   resumenRegistroSchema,
 } from "../shared/buscador";
-import { CABECERA_CONFIRMAR_ACTUAR, type CuerpoEscrituraRegistro } from "../shared/escritura";
-import { CABECERA_NOMBRE_ADJUNTO, type CuerpoCrearRelacion } from "../shared/fase3";
+import {
+  CABECERA_CONFIRMAR_ACTUAR,
+  type CuerpoEdicionRegistro,
+  type CuerpoEscrituraRegistro,
+  type RecuentosBaja,
+} from "../shared/escritura";
+import {
+  CABECERA_NOMBRE_ADJUNTO,
+  type CuerpoCrearRelacion,
+  PLAZO_PETICION_MS,
+  SUBIDA_AGOTADA,
+} from "../shared/fase3";
 import {
   type AdjuntoFicha,
   adjuntoFichaSchema,
@@ -165,7 +175,7 @@ export const crearRegistro = async (
 export const actualizarRegistro = async (
   idTipo: number,
   id: number,
-  cuerpo: CuerpoEscrituraRegistro,
+  cuerpo: CuerpoEdicionRegistro,
   confirmarActuar?: boolean,
 ): Promise<FichaRegistro> =>
   fichaRegistroSchema.parse(
@@ -181,9 +191,11 @@ export const actualizarRegistro = async (
 export const eliminarRegistro = async (
   idTipo: number,
   id: number,
+  { adjuntos, relaciones }: RecuentosBaja,
   confirmarActuar?: boolean,
 ): Promise<void> => {
-  await responder(`/api/registros/${idTipo}/${id}`, {
+  const ruta = `/api/registros/${idTipo}/${id}?adjuntos=${adjuntos}&relaciones=${relaciones}`;
+  await responder(ruta, {
     method: "DELETE",
     headers: cabecerasEscritura(false, confirmarActuar),
   });
@@ -217,6 +229,28 @@ export const eliminarRelacion = async (
   });
 };
 
+const SUBIDA_SIN_RESPUESTA =
+  "No se ha recibido respuesta del servidor y no se sabe si el archivo se ha guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo.";
+const SUBIDA_TARDIA_SIN_RESPUESTA =
+  "La subida ha tardado demasiado y el servidor no ha confirmado que el archivo se haya guardado. Recargue la ficha y, si no aparece, inténtelo de nuevo con una conexión más rápida o con un archivo más pequeño.";
+
+/**
+ * An upload that ends without a message of the server. When its time runs out the browser rarely sees the 408: the
+ * connection is cut while it is still sending, or the gateway answers 502. Neither says whether the file was stored, nor
+ * that it was for the time: that comes from how long it took.
+ */
+function explicarSubida(error: unknown, inicio: number): unknown {
+  const estado = error instanceof ErrorApi ? error.estado : 0;
+  if (error instanceof ErrorApi && (error.texto || (estado !== 408 && estado < 500))) return error;
+  if (estado === 408) return new ErrorApi(estado, undefined, SUBIDA_AGOTADA);
+  const tarde = performance.now() - inicio >= PLAZO_PETICION_MS;
+  return new ErrorApi(
+    estado,
+    undefined,
+    tarde ? SUBIDA_TARDIA_SIN_RESPUESTA : SUBIDA_SIN_RESPUESTA,
+  );
+}
+
 export const subirAdjunto = async (
   idTipo: number,
   id: number,
@@ -228,15 +262,20 @@ export const subirAdjunto = async (
     [CABECERA_NOMBRE_ADJUNTO]: encodeURIComponent(archivo.name),
   };
   if (confirmarActuar) cabeceras[CABECERA_CONFIRMAR_ACTUAR] = "1";
-  return adjuntoFichaSchema.parse(
-    await (
-      await responder(`/api/registros/${idTipo}/${id}/adjuntos`, {
-        method: "POST",
-        headers: cabeceras,
-        body: archivo,
-      })
-    ).json(),
-  );
+  const inicio = performance.now();
+  try {
+    return adjuntoFichaSchema.parse(
+      await (
+        await responder(`/api/registros/${idTipo}/${id}/adjuntos`, {
+          method: "POST",
+          headers: cabeceras,
+          body: archivo,
+        })
+      ).json(),
+    );
+  } catch (error) {
+    throw explicarSubida(error, inicio);
+  }
 };
 
 export const eliminarAdjunto = async (

@@ -13,7 +13,7 @@ WHERE NOT EXISTS (
   WHERE idexpediente = 134 AND fechabaja IS NULL
 );
 
--- P2 (BD07, BD08): con la carpeta de entrada de E2E configurada, Enlazar construye el JSON de la familia, que lee
+-- P2 (BD07, BD08): Enlazar construye el JSON de la familia, que lee
 -- los responsables de la Lanzadera (`lanzadera_legacy.tbusuariosaplicaciones`). La réplica la trae vacía desde la
 -- migración 0017: los responsables salen a `null`, igual que sin persona asignada. No hace falta crearla aquí.
 
@@ -22,6 +22,10 @@ WHERE NOT EXISTS (
 -- propios (9.400.xxx). Esas tablas tienen clave ajena hacia `tbexpedientes` desde la réplica 0020 (odd/tasks/fk-idexpediente.md); este fixture usa el expediente 140, que existe.
 INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
 VALUES (9400001, 'DPD-UAT-0140-A', 140), (9400002, 'DPD-UAT-0140-B', 140)
+ON CONFLICT DO NOTHING;
+-- P4 (BU29): el lote 11, que tiene un basado, lo usa además AGEDYS: el rechazo dice los dos motivos.
+INSERT INTO agedys_legacy.tbproyectos (id_proyectos, codproyectos, idexpediente)
+VALUES (9400003, 'DPD-UAT-0011-A', 11)
 ON CONFLICT DO NOTHING;
 INSERT INTO hpst_legacy.tbusuarios (id, nombre, apellido_1, apellido_2, idexpediente)
 VALUES (9400001, 'Usuaria', 'Hps', '01', 140)

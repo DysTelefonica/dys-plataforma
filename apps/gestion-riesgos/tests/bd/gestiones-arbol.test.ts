@@ -124,6 +124,74 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     expect(resOtro.json().idProyecto).toBeNull();
   });
 
+  it("registra el último proyecto con el rol restringido, en una sola fila por usuario", async () => {
+    const usuario = REPARTO_PROPIO.tecnico1.usuariored;
+    const filas = async () =>
+      (
+        await sql<{ idproyecto: number; usuario: string }>`
+          SELECT idproyecto, usuario FROM gestion_riesgos_legacy.tbultimoproyecto`.execute(bd.db)
+      ).rows;
+    const otro = await sql<{ idproyecto: number }>`
+      INSERT INTO gestion_riesgos_legacy.tbproyectos (proyecto, cadenanombreautorizados)
+      VALUES ('EXP-PRUEBA-90', ${REPARTO_PROPIO.tecnico1.nombre}) RETURNING idproyecto`.execute(
+      bd.db,
+    );
+    const idOtro = otro.rows[0]?.idproyecto;
+
+    const restringida = await conectarConRolRestringido(bd);
+    const appRol = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+      logger,
+      db: restringida.db,
+    });
+    const registrar = async (idProyecto: unknown, cabeceras: Record<string, string>) =>
+      (
+        await appRol.inject({
+          method: "PUT",
+          url: "/api/ultimo-proyecto",
+          headers: { ...cabeceras, "sec-fetch-site": "same-origin" },
+          payload: { idProyecto },
+        })
+      ).statusCode;
+    try {
+      const tecnico = await cabecerasTecnicoAutorizado();
+      expect(await registrar(1, tecnico)).toBe(204);
+      expect(await filas()).toEqual([{ idproyecto: 1, usuario }]);
+      // The legacy may have stored the same user with another case.
+      await sql`UPDATE gestion_riesgos_legacy.tbultimoproyecto SET usuario = upper(usuario)`.execute(
+        bd.db,
+      );
+      expect(await registrar(idOtro, tecnico)).toBe(204);
+      const guardado = [{ idproyecto: idOtro, usuario: usuario.toUpperCase() }];
+      expect(await filas()).toEqual(guardado);
+      const res = await appRol.inject({ url: "/api/ultimo-proyecto", headers: tecnico });
+      expect(res.json().idProyecto).toBe(idOtro);
+
+      expect(await registrar(1, await cabecerasTecnicoSinProyecto())).toBe(403);
+      expect(await registrar(99999, tecnico)).toBe(404);
+      expect(await registrar("x", tecnico)).toBe(400);
+      const verComo = {
+        [CABECERA_PASE]: await firmarPase(
+          claves,
+          { EsUsuarioTecnico: true },
+          {
+            sub: String(REPARTO_PROPIO.tecnico1.id),
+            nombre: REPARTO_PROPIO.tecnico1.nombre,
+            suplantacion: {
+              actor_id_lanzadera: "9",
+              actor_nombre: "Persona Prueba09",
+              modo: "ver",
+            },
+          },
+        ),
+      };
+      expect(await registrar(1, verComo)).toBe(403);
+      expect(await filas()).toEqual(guardado);
+    } finally {
+      await appRol.close();
+      await restringida.retirarRol();
+    }
+  });
+
   it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y deniega 403 a técnico no autorizado", async () => {
     const resActiva = await app.inject({
       url: "/api/gestiones/1/arbol",

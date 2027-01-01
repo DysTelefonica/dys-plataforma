@@ -101,7 +101,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, secciones Próximamente según el perfil (Administración solo para Admin, Peticiones a subcontratistas para Admin y Calidad), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) y las próximas según el perfil (Administración solo para Admin), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -128,5 +128,403 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA01",
     titulo: "Captura de ayuda de la pantalla Inicio",
     criterio: "Genera la captura inicio.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA02",
+    titulo: "Captura de ayuda de la lista de solicitudes",
+    criterio: "Genera la captura solicitudes.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA03",
+    titulo: "Captura de ayuda de la ficha de una solicitud",
+    criterio: "Genera la captura ficha.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA04",
+    titulo: "Captura de ayuda de la lista de peticiones",
+    criterio: "Genera la captura peticiones.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA05",
+    titulo: "Captura de ayuda de la ficha de una petición",
+    criterio: "Genera la captura peticion.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA06",
+    titulo: "Captura de ayuda de la ficha de un expediente",
+    criterio: "Genera la captura expediente.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "SO01",
+    titulo: "Columnas del listado y nombre de cada tipo",
+    criterio:
+      "Calidad ve las seis solicitudes, de la más reciente a la más antigua, con sus columnas, el nombre de cada tipo y «N/A» en lo que falta. El código de cada fila enlaza con su ficha.",
+  },
+  {
+    id: "SO02",
+    titulo: "Cada filtro por separado",
+    criterio:
+      "Texto, solo mis solicitudes, tipo, varios estados, suministrador, responsable técnico y responsable de calidad dejan solo las suyas, y la dirección lleva solo ese filtro.",
+  },
+  {
+    id: "SO03",
+    titulo: "Filtros combinados y quitar filtros",
+    criterio:
+      "Los filtros se suman. «Quitar filtros» deja la lista completa, los controles vacíos y la dirección sin parámetros.",
+  },
+  {
+    id: "SO04",
+    titulo: "Solo pendientes quita el estado",
+    criterio:
+      "Al marcar «Solo tareas pendientes» se quitan los estados y no se pueden elegir. Al desmarcarlo vuelven a estar disponibles.",
+  },
+  {
+    id: "SO05",
+    titulo: "Páginas y total",
+    criterio:
+      "Con 31 solicitudes hay dos páginas de 25 y 6, y al cambiar de página, con teclado o con ratón, el recuento recibe el foco. Al abrir una del final, su fila y su ficha quedan a la vista. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "SO06",
+    titulo: "Atrás, recargar y compartir conservan los filtros",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña.",
+  },
+  {
+    id: "SO07",
+    titulo: "Entradas del menú y del inicio para Administrador y Calidad",
+    criterio:
+      "«Solicitudes» abre la lista completa y «Tareas pendientes» la abre con solo las pendientes. El menú marca una sola entrada.",
+  },
+  {
+    id: "SO08",
+    titulo: "Mis solicitudes y tareas pendientes del Técnico",
+    criterio:
+      "Solo ve las suyas, sin filtros avanzados, también si abre una dirección que los trae. Sus pendientes son las de desarrollo técnico.",
+  },
+  {
+    id: "SO09",
+    titulo: "Sin resultados",
+    criterio: "Dice que no hay solicitudes con esos filtros, sin tabla ni páginas.",
+  },
+  {
+    id: "SO10",
+    titulo: "Fallo del servidor y sesión caducada en la lista",
+    criterio:
+      "Avisa del fallo y «Reintentar» recupera la lista. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "SO13",
+    titulo: "Servidor sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "SO11",
+    titulo: "Manejo solo con teclado",
+    criterio: "Intro busca sin perder el foco y Espacio marca dos estados seguidos.",
+  },
+  {
+    id: "SO12",
+    titulo: "Tema oscuro y anchos de 1366, 1000, 390 y 360",
+    criterio:
+      "La lista se lee en los dos temas y no hay desplazamiento horizontal. En estrecho cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "FI01",
+    titulo: "Abrir y cerrar una solicitud con el ratón",
+    criterio:
+      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Los filtros se recogen y, al cerrarla, vuelven como estaban. Al cerrarla o ir atrás, el foco vuelve a la fila.",
+  },
+  {
+    id: "FI02",
+    titulo: "Abrir y cerrar una solicitud con el teclado",
+    criterio: "Intro abre la ficha y el foco pasa a su título. Al cerrarla vuelve a la fila.",
+  },
+  {
+    id: "FI03",
+    titulo: "Enlace directo y pestaña nueva",
+    criterio:
+      "La fila se abre en otra pestaña. El Técnico abre con su enlace una solicitud que no es suya; al cerrarla, el foco va al recuento.",
+  },
+  {
+    id: "FI04",
+    titulo: "Campos del resumen",
+    criterio:
+      "Salen todos los campos del resumen, «N/A» en lo que falta, el número de una no conformidad que no se encuentra, «Desconocido» en un estado sin nombre y la petición vinculada. Lo guardado sale como texto.",
+  },
+  {
+    id: "FI05",
+    titulo: "Aviso de solicitud rechazada",
+    criterio:
+      "Dice que solo se puede consultar y, si quedó registro, la fecha, la persona y el motivo, con sus saltos de línea.",
+  },
+  {
+    id: "FI06",
+    titulo: "Rechazo de Calidad para cada perfil",
+    criterio: "Cada perfil ve su recuadro, con cambios y sin ellos, y el motivo del rechazo.",
+  },
+  {
+    id: "FI07",
+    titulo: "Requisitos de cada estado",
+    criterio:
+      "Los nueve estados enseñan los suyos, con la palabra «Cumplido», «Pendiente» o «Manual», o explican que no hay.",
+  },
+  {
+    id: "FI08",
+    titulo: "Fallo de una parte de la ficha",
+    criterio:
+      "Si falla el resumen, los requisitos o el historial, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
+  },
+  {
+    id: "FI09",
+    titulo: "Solicitud que no existe, carga y sesión caducada",
+    criterio:
+      "Explica que no existe o que el número no vale, avisa mientras carga y, con la sesión caducada, lo dice una sola vez y conserva la lista.",
+  },
+  {
+    id: "FI10",
+    titulo: "Ficha sin base de datos",
+    criterio: "Explica una sola vez en la ficha que no hay base de datos.",
+  },
+  {
+    id: "FI11",
+    titulo: "Ficha en los dos temas y de 1920 a 360",
+    criterio:
+      "Desde 1280 la ficha sale junto a la lista, que mide 350, y ocupa el resto, 600 o más; por debajo ocupa la página. No hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "FI12",
+    titulo: "Filtros recogidos junto a la ficha",
+    criterio:
+      "Con una ficha abierta, los filtros quedan en el botón «Filtros», que dice cuántos hay puestos. Al abrirlos, la ficha no se mueve ni se tapa. Escape los cierra, devuelve el foco y no cambia los filtros, la dirección ni la lista.",
+  },
+  {
+    id: "DE01",
+    titulo: "Datos específicos de una propuesta de cambio",
+    criterio:
+      "Las seis pestañas enseñan todos los datos que da el servidor: los textos, la opción elegida, y «Sí» o «No» en cada casilla. No hay nada que parezca editable.",
+  },
+  {
+    id: "DE02",
+    titulo: "Datos específicos de una propuesta de cambio de sub-suministrador",
+    criterio:
+      "Lo mismo, con sus propios campos. En RAC salen las observaciones del RAC delegador y las importadas de Word, cada una con su nombre.",
+  },
+  {
+    id: "DE05",
+    titulo: "Pestaña que se abre en cada estado",
+    criterio: "En los nueve estados, los datos se abren en la pestaña que les corresponde.",
+  },
+  {
+    id: "DE06",
+    titulo: "Solicitud sin datos específicos guardados",
+    criterio:
+      "En los dos tipos de propuesta de cambio avisa de que no hay nada guardado y de que «General» es una propuesta. Las demás pestañas no enseñan ningún dato.",
+  },
+  {
+    id: "DE07",
+    titulo: "Textos largos, vacíos y opciones desconocidas",
+    criterio:
+      "Los textos conservan sus líneas, no ensanchan la ficha y salen como texto. Lo vacío dice «N/A». Una opción desconocida no marca ninguna y enseña lo guardado.",
+  },
+  {
+    id: "DE08",
+    titulo: "Aviso de rechazo de Calidad en los datos",
+    criterio:
+      "En Modificación, el aviso sale encima de las pestañas; en Desarrollo Técnico, en el estado actual. Nunca salen los dos.",
+  },
+  {
+    id: "DE09",
+    titulo: "Fallo de los datos específicos y tipo desconocido",
+    criterio:
+      "Si fallan, lo avisa, el resto de la ficha sigue y «Reintentar» los recupera. Con un tipo desconocido, lo explica, y de las concesiones y desviaciones dice que todavía no están.",
+  },
+  {
+    id: "DE10",
+    titulo: "Pestañas con el teclado",
+    criterio:
+      "El tabulador llega a la pestaña elegida y a su contenido; las flechas, Inicio y Fin cambian de pestaña. Cada solicitud abre la suya. En estrecho, la parte empieza cerrada.",
+  },
+  {
+    id: "DE11",
+    titulo: "Datos específicos en los dos temas y de 1920 a 360",
+    criterio:
+      "Las seis pestañas se ven siempre, en varias líneas si hace falta, y no hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "HI01",
+    titulo: "Estados y tiempos",
+    criterio:
+      "Salen todos los estados en su orden, con la palabra «Pasado», «Actual», «Futuro» o «No aplica», su descripción y su tiempo. Los pasados enseñan inicio, fin, quién los cerró y las vueltas.",
+  },
+  {
+    id: "HI02",
+    titulo: "Rechazos de Calidad y sus cambios",
+    criterio:
+      "Salen todos, del más reciente al más antiguo. El título dice cuántos tienen cambios, cada uno lo dice también, y «Ver cambios» enseña campo, antes, después, persona y fecha. Los ilegibles lo explican.",
+  },
+  {
+    id: "HI03",
+    titulo: "Envíos al RAC",
+    criterio:
+      "De la última vuelta a la primera, con su resultado, fechas, persona y comentarios. Sin envíos ni rechazos, lo dice.",
+  },
+  {
+    id: "HI04",
+    titulo: "Historial con el teclado",
+    criterio:
+      "Cada parte y «Ver cambios» reciben el foco, anuncian si están abiertos y cambian con Intro o Espacio. Lo abierto en una solicitud no queda abierto en otra. En estrecho, las partes empiezan cerradas.",
+  },
+  {
+    id: "HI05",
+    titulo: "Historial en los dos temas y de 1920 a 360",
+    criterio:
+      "Todo abierto y con textos largos, sale en tablas donde caben y, en estrecho, en fichas con el nombre de cada dato. No hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "PE01",
+    titulo: "Columnas de las peticiones",
+    criterio:
+      "Calidad ve todas las peticiones, de la más reciente a la más antigua, con las ocho columnas del Access y sus nombres. Resultado y vínculo van con palabras, sin solicitud dice «Pendiente» y lo que falta, «N/A». El expediente de cada fila enlaza con su ficha.",
+  },
+  {
+    id: "PE02",
+    titulo: "Cada filtro de las peticiones por separado",
+    criterio:
+      "Sub-suministrador, expediente, alta desde y hasta (con ese día incluido), resultado, vinculación y responsable de calidad dejan solo las suyas, y la dirección lleva solo ese filtro.",
+  },
+  {
+    id: "PE03",
+    titulo: "Filtros de peticiones combinados y quitar filtros",
+    criterio:
+      "Los filtros se suman, también una fecha escrita sin pulsar «Buscar». «Quitar filtros» deja la lista completa, los controles vacíos y la dirección sin parámetros.",
+  },
+  {
+    id: "PE04",
+    titulo: "Fechas incorrectas en las peticiones",
+    criterio:
+      "Un intervalo al revés o una fecha que no existe lo dicen junto a las fechas con el texto del Access, sin borrar lo escrito ni preguntar al servidor. Al corregirlas o quitar los filtros vuelve la lista.",
+  },
+  {
+    id: "PE05",
+    titulo: "Páginas y total de las peticiones",
+    criterio:
+      "Con 31 peticiones hay dos páginas de 25 y 6, y al cambiar de página el recuento recibe el foco. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "PE06",
+    titulo: "Atrás, recargar y compartir las peticiones",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña. Los valores que no valen se descartan.",
+  },
+  {
+    id: "PE07",
+    titulo: "Peticiones para Administrador y Calidad",
+    criterio:
+      "El menú y la tarjeta de inicio abren la lista con todas las peticiones, y el menú marca esa entrada.",
+  },
+  {
+    id: "PE08",
+    titulo: "Peticiones para el Técnico",
+    criterio:
+      "El Técnico las abre desde el menú y el inicio, las ve todas, también las de expedientes ajenos, tiene todos los filtros y no puede crear ninguna.",
+  },
+  {
+    id: "PE09",
+    titulo: "Sin peticiones",
+    criterio: "Dice que no hay peticiones con esos filtros, sin tabla ni páginas.",
+  },
+  {
+    id: "PE10",
+    titulo: "Carga, fallo del servidor y sesión caducada en las peticiones",
+    criterio:
+      "Avisa mientras busca y si fallan la lista o las opciones, y «Reintentar» las recupera. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "PE11",
+    titulo: "Peticiones solo con teclado",
+    criterio:
+      "Una fecha no busca mientras se escribe: lo hace con Intro, sin perder el foco, o al salir del campo. Los demás filtros también se manejan con el teclado.",
+  },
+  {
+    id: "PE12",
+    titulo: "Peticiones en los dos temas y de 1366 a 360",
+    criterio:
+      "La lista se lee en los dos temas y no hay desplazamiento horizontal. Donde no caben las columnas, cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "PE13",
+    titulo: "Peticiones sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "FP01",
+    titulo: "Abrir y cerrar una petición con el ratón",
+    criterio:
+      "Un clic en cualquier parte de la fila abre la ficha junto a la lista, con su número y los filtros en la dirección, y le da el foco. Los filtros se recogen. Al cerrarla o ir atrás, el foco vuelve a la fila.",
+  },
+  {
+    id: "FP02",
+    titulo: "Abrir y cerrar una petición con el teclado",
+    criterio: "Intro abre la ficha y el foco pasa a su título. Al cerrarla vuelve a la fila.",
+  },
+  {
+    id: "FP03",
+    titulo: "Enlace directo a una petición con cada perfil",
+    criterio:
+      "Los tres perfiles abren la misma ficha con su enlace, también el Técnico la de un expediente ajeno. La fila se abre en otra pestaña. Si la petición no está en la lista, al cerrarla el foco va al recuento.",
+  },
+  {
+    id: "FP04",
+    titulo: "Campos de la petición",
+    criterio:
+      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento sin enlace, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
+  },
+  {
+    id: "FP05",
+    titulo: "Solicitud vinculada a la petición",
+    criterio:
+      "El número lleva a la ficha de la solicitud, con cualquier perfil, y atrás vuelve a la petición. Sin solicitud dice «Pendiente» y no hay enlace.",
+  },
+  {
+    id: "FP06",
+    titulo: "Expediente de la petición",
+    criterio:
+      "«Ver expediente» lo abre con cada perfil, con todos los campos del Access y «N/A» en lo que falta. «Volver a la petición» y atrás vuelven a la misma ficha, con sus filtros.",
+  },
+  {
+    id: "FP07",
+    titulo: "Expediente sin permiso, que no existe o con enlace directo",
+    criterio:
+      "El Técnico no abre uno sin peticiones, y el aviso es el mismo que si no existiera; Administrador y Calidad sí. Con un enlace directo se ofrece ir a las peticiones.",
+  },
+  {
+    id: "FP08",
+    titulo: "Fallo de la petición, de la lista o del expediente",
+    criterio:
+      "Cada parte falla por su cuenta, lo dice una vez y «Reintentar» la recupera. El resto sigue.",
+  },
+  {
+    id: "FP09",
+    titulo: "Petición que no se encuentra, carga y sesión caducada",
+    criterio:
+      "Explica que no existe, que el número no vale o que falta su expediente, avisa mientras carga y, con la sesión caducada, lo dice una sola vez.",
+  },
+  {
+    id: "FP10",
+    titulo: "Petición y expediente sin base de datos",
+    criterio: "Cada ficha explica que no hay base de datos.",
+  },
+  {
+    id: "FP11",
+    titulo: "Petición y expediente en los dos temas y de 1366 a 390",
+    criterio:
+      "Desde 1280 la petición sale junto a la lista; por debajo ocupa la página. Con varias cadenas y textos largos no hay desplazamiento horizontal en ningún tema.",
+  },
+  {
+    id: "FP12",
+    titulo: "Filtros de las peticiones recogidos junto a la ficha",
+    criterio:
+      "Con una ficha abierta, el botón «Filtros» dice cuántos hay puestos. Escape los recoge y devuelve el foco. Siguen filtrando sin cerrar la ficha.",
   },
 ];

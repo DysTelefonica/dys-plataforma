@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router";
-import type { CuerpoEscrituraRegistro } from "../shared/escritura";
+import { flushSync } from "react-dom";
+import { Link, type Location, useLocation, useNavigate, useParams } from "react-router";
+import type { CuerpoEdicionRegistro } from "../shared/escritura";
 import type { Me } from "../shared/me";
 import { esIdTipoValido } from "../shared/tipos";
 import { actualizarRegistro, ErrorApi, fetchFichaRegistro } from "./api";
@@ -56,13 +57,18 @@ export function PaginaFicha({ me }: { me: Me }) {
       cuerpo,
       confirmarActuar,
     }: {
-      cuerpo: CuerpoEscrituraRegistro;
+      cuerpo: CuerpoEdicionRegistro;
       confirmarActuar: boolean;
+      destino?: Location | undefined;
     }) => actualizarRegistro(idTipo as number, id as number, cuerpo, confirmarActuar),
-    onSuccess: async (actualizada) => {
+    onSuccess: async (actualizada, { destino }) => {
       queryClient.setQueryData(["registro-ficha", idTipo, id], actualizada);
       await queryClient.invalidateQueries({ queryKey: ["registros"] });
-      setEditando(false);
+      // Read again the next time they are needed.
+      await queryClient.invalidateQueries({ queryKey: ["tipos-opciones"], refetchType: "none" });
+      // The form goes before the page changes: while it is there, it holds the navigation.
+      flushSync(() => setEditando(false));
+      if (destino) return navigate(destino, { state: destino.state });
       setAviso("Cambios guardados correctamente.");
     },
   });
@@ -121,7 +127,7 @@ export function PaginaFicha({ me }: { me: Me }) {
     );
   }
 
-  if (fichaQuery.error) {
+  if (!fichaQuery.data) {
     return (
       <div className="ficha-pagina">
         <nav className="ficha-migas" aria-label="Ruta de navegación">
@@ -163,6 +169,20 @@ export function PaginaFicha({ me }: { me: Me }) {
         <span aria-hidden="true">›</span>
         <span aria-current="page">Registro #{ficha.id}</span>
       </nav>
+
+      {/* It could not be read again: what is being done with it is not taken away. */}
+      {fichaQuery.error && (
+        <div className="note red" role="alert">
+          <p>{mensajeError(fichaQuery.error)} Los datos que ve pueden no estar al día.</p>
+          <button
+            type="button"
+            className="btn btn-compacto"
+            onClick={() => void fichaQuery.refetch()}
+          >
+            Reintentar
+          </button>
+        </div>
+      )}
 
       {aviso && (
         <div className="note grn aviso-estado" role="status">
@@ -282,8 +302,8 @@ export function PaginaFicha({ me }: { me: Me }) {
                 me={me}
                 guardando={mutacionEditar.isPending}
                 errorServidor={mutacionEditar.error}
-                onGuardar={(_idTipo, cuerpo, confirmarActuar) =>
-                  mutacionEditar.mutate({ cuerpo, confirmarActuar })
+                onEditar={(cuerpo, confirmarActuar, destino) =>
+                  mutacionEditar.mutate({ cuerpo, confirmarActuar, destino })
                 }
                 onCancelar={() => {
                   mutacionEditar.reset();

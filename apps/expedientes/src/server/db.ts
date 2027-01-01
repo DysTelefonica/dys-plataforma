@@ -37,23 +37,20 @@ export function createDb(databaseUrl: string, options: CreateDbOptions = {}): Ky
       },
     });
   });
-  if (options.idleInTransactionTimeoutMs !== undefined) {
-    // Con el plazo, PostgreSQL corta una conexión que la aplicación tiene prestada (en mitad de una transacción) y el
-    // cliente lo emite como `error`; el pool solo escucha las de las conexiones libres, y sin oyente sería una excepción
-    // sin capturar que tumbaría el proceso. La consulta pendiente, si la hay, falla por su cuenta.
-    pool.on("connect", (client) => {
-      client.on("error", (err) => {
-        const code = (err as { code?: string }).code;
-        if (code === "57P01") return;
-        const registro = options.logger ?? crearRegistroDeProceso();
-        registro.warn("dependency.connection_closed", "PostgreSQL closed a connection in use", {
-          category: "dependency",
-          dependency: { type: "database", target: "postgresql", operation: "connection" },
-          details: { code },
-        });
+  // El pool solo atiende a las conexiones libres: sin esto, perder una en uso tiraría el servidor. Lo que se estuviera
+  // haciendo con ella falla por su cuenta.
+  pool.on("connect", (client) => {
+    client.on("error", (err) => {
+      const { code } = err as { code?: string };
+      if (code === "57P01") return;
+      const registro = options.logger ?? crearRegistroDeProceso();
+      registro.warn("dependency.connection_closed", "PostgreSQL closed a connection in use", {
+        category: "dependency",
+        dependency: { type: "database", target: "postgresql", operation: "connection" },
+        details: { code },
       });
     });
-  }
+  });
   return new Kysely<Database>({
     dialect: new PostgresDialect({ pool }),
     ...(options.logger

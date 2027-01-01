@@ -38,7 +38,7 @@ export const Dato = ({
 }: {
   rotulo: string;
   ancho?: true;
-  children: string;
+  children: ReactNode;
 }) => (
   <div className={ancho && "ancho"}>
     <dt>{rotulo}</dt>

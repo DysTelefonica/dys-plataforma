@@ -1,12 +1,18 @@
 import {
   aplicacionesAdminSchema,
+  aplicacionGuardadaSchema,
+  conflictoAplicacionSchema,
+  type DatosAplicacion,
   type FichaAplicacion,
   fichaAplicacionSchema,
   type ResumenAplicacion,
+  type UsoAplicacion,
+  usoAplicacionSchema,
 } from "../shared/aplicaciones";
 import { type Me, meSchema, type Opciones, opcionesSchema } from "../shared/auth";
 import {
   type AltaPersona,
+  type BajaVista,
   camposRechazadosSchema,
   conflictoDatosSchema,
   conflictoPermisosSchema,
@@ -23,13 +29,17 @@ import {
   type OpcionesAlta,
   opcionesAltaSchema,
   type Perfil,
+  type PermisosLectura,
   type PermisosMarcados,
   type PermisosPersona,
   type PersonaRegistrada,
+  type PersonaSinCuenta,
   perfilSchema,
   permisosGuardadosSchema,
+  permisosLecturaSchema,
   permisosPersonaSchema,
   personaRegistradaSchema,
+  personasSinCuentaSchema,
   type ValoresLegacy,
 } from "../shared/personas";
 import {
@@ -143,9 +153,10 @@ export async function cerrarSesion(): Promise<void> {
   await enviar("/api/auth/logout", { method: "POST" });
 }
 
-function enviarJson(url: string, cuerpo: unknown): Promise<Response> {
+function enviarJson(url: string, cuerpo: unknown, signal?: AbortSignal): Promise<Response> {
   return enviar(url, {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(cuerpo),
   });
@@ -161,6 +172,35 @@ export async function fetchFicha(personaId: number): Promise<FichaPersona> {
   );
 }
 
+/** Quienes están en Access y no tienen cuenta en la web. */
+export async function fetchPersonasSinCuenta(): Promise<PersonaSinCuenta[]> {
+  return personasSinCuentaSchema.parse(
+    await (await enviar("/api/admin/personas-sin-cuenta")).json(),
+  ).personas;
+}
+
+export async function fetchFichaSinCuenta(idAccess: number): Promise<FichaPersona> {
+  return fichaPersonaSchema.parse(
+    await (await enviar(`/api/admin/personas-sin-cuenta/${idAccess}/ficha`)).json(),
+  );
+}
+
+/** Reactiva en Access a quien no tiene cuenta en la web. `anterior` es la ficha que se ha mostrado. */
+export async function reactivarSinCuenta(idAccess: number, anterior: FichaPersona): Promise<void> {
+  await enviarJson(`/api/admin/personas-sin-cuenta/${idAccess}/reactivar`, { anterior });
+}
+
+/** Los permisos guardados, solo para verlos. Sin cuenta en la web, `id` es el de su fila de Access. */
+export async function fetchPermisosLectura(
+  id: number,
+  sinCuenta: boolean,
+): Promise<PermisosLectura> {
+  const ruta = sinCuenta
+    ? `/api/admin/personas-sin-cuenta/${id}/permisos`
+    : `/api/admin/personas/${id}/permisos-guardados`;
+  return permisosLecturaSchema.parse(await (await enviar(ruta)).json());
+}
+
 export async function fetchAplicaciones(): Promise<ResumenAplicacion[]> {
   return aplicacionesAdminSchema.parse(await (await enviar("/api/admin/aplicaciones")).json())
     .aplicaciones;
@@ -168,6 +208,12 @@ export async function fetchAplicaciones(): Promise<ResumenAplicacion[]> {
 
 export async function fetchAplicacion(id: number): Promise<FichaAplicacion> {
   return fichaAplicacionSchema.parse(await (await enviar(`/api/admin/aplicaciones/${id}`)).json());
+}
+
+export async function fetchUsoAplicacion(id: number): Promise<UsoAplicacion> {
+  return usoAplicacionSchema.parse(
+    await (await enviar(`/api/admin/aplicaciones/${id}/uso`)).json(),
+  );
 }
 
 export async function fetchPerfil(): Promise<Perfil> {
@@ -264,8 +310,25 @@ export async function enviarEnlacePorCorreo(personaId: number): Promise<EnvioEnl
   );
 }
 
+const PLAZO_CONTRASENA_MS = 20_000;
+/** Lo que contesta la puerta cuando el servidor no responde: la petición pudo llegarle. */
+const DE_LA_PUERTA = [502, 503, 504];
+
+/** La petición salió y no se sabe si el servidor llegó a hacer el cambio. */
+export class ResultadoDesconocido extends Error {}
+
+/** Un `ApiError` dice que no ha cambiado y por qué; un `ResultadoDesconocido`, que no se sabe. */
 export async function cambiarContrasena(actual: string, nueva: string): Promise<void> {
-  await enviarJson("/api/contrasena", { actual, nueva });
+  if (!navigator.onLine) {
+    throw new ApiError(0, "No hay conexión. La contraseña no ha cambiado.");
+  }
+  try {
+    const plazo = AbortSignal.timeout(PLAZO_CONTRASENA_MS);
+    await enviarJson("/api/contrasena", { actual, nueva }, plazo);
+  } catch (error) {
+    if (error instanceof ApiError && !DE_LA_PUERTA.includes(error.status)) throw error;
+    throw new ResultadoDesconocido();
+  }
 }
 
 /** Quien usa el enlace no tiene sesión: el servidor responde 204 o el motivo del rechazo. */
@@ -358,18 +421,50 @@ export async function guardarDatos(
   personaId: number,
   anterior: DatosEditables,
   nuevo: DatosEditables,
+  bajaVista?: BajaVista,
 ): Promise<DatosEditables> {
   try {
     const res = await enviar(`/api/admin/personas/${personaId}/datos`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ anterior, nuevo }),
+      body: JSON.stringify({ anterior, nuevo, bajaVista }),
     });
     return datosGuardadosSchema.parse(await res.json()).datos;
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     const conflicto = error.status === 409 ? conflictoDatosSchema.safeParse(error.cuerpo) : null;
     if (conflicto?.success) throw new ConflictoDatos(error.message, conflicto.data.actual);
+    return conCampos(error);
+  }
+}
+
+/** La ficha de una aplicación ha cambiado desde que se mostró: `actual` es lo que hay ahora. */
+export class ConflictoAplicacion extends ApiError {
+  constructor(
+    message: string,
+    readonly actual: DatosAplicacion,
+  ) {
+    super(409, message);
+  }
+}
+
+export async function guardarAplicacion(
+  id: number,
+  anterior: DatosAplicacion,
+  nuevo: DatosAplicacion,
+): Promise<DatosAplicacion> {
+  try {
+    const res = await enviar(`/api/admin/aplicaciones/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ anterior, nuevo }),
+    });
+    return aplicacionGuardadaSchema.parse(await res.json()).datos;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const conflicto =
+      error.status === 409 ? conflictoAplicacionSchema.safeParse(error.cuerpo) : null;
+    if (conflicto?.success) throw new ConflictoAplicacion(error.message, conflicto.data.actual);
     return conCampos(error);
   }
 }

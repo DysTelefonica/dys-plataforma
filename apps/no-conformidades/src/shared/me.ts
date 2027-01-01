@@ -6,6 +6,8 @@ export const meSchema = z.object({
   rol: z.enum(["administrador", "calidad", "tecnico"]),
   /** Si puede usar el tablero de «Mejoras y propuestas». */
   tablero: z.boolean(),
+  /** Solo donde los datos no son reales (`ENTORNO_PRUEBAS=1`). */
+  entornoPruebas: z.literal(true).optional(),
   /** Solo si otra persona ve la aplicación como ella, en solo lectura, o actúa en su nombre: quién es y en qué modo. */
   suplantacion: z.object({ actor: z.string(), modo: z.enum(["ver", "actuar"]) }).optional(),
 });
