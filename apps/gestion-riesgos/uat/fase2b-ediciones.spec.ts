@@ -304,6 +304,104 @@ test(titulo("F207"), async ({ page: p, abrir }) => {
   await captura(p, "F207", "-tras-eliminar");
 });
 
+const meSuplantando = (modo: "ver" | "actuar", rol = "calidad") => ({
+  estado: 200,
+  cuerpo: {
+    nombre: "Persona Prueba03",
+    rol,
+    tablero: rol !== "tecnico",
+    suplantacion: { actor: "Persona Prueba09", modo },
+  },
+});
+
+test(titulo("F208"), async ({ page: p, abrir }) => {
+  const estadoArbol = crearArbolBase();
+  const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  let actuando = true;
+  /** Value of `x-confirmar-actuar` in each write received. */
+  const escrituras: unknown[] = [];
+
+  puerta.interceptarApi = (rutaApp, metodo, cuerpo, cabeceras) => {
+    if (rutaApp === "/api/me" && actuando) return meSuplantando("actuar");
+    if (rutaApp.startsWith("/api/gestiones/1/arbol")) return { estado: 200, cuerpo: estadoArbol };
+    if (rutaApp === "/api/gestiones/1/ediciones/2" && metodo === "PATCH") {
+      escrituras.push(cabeceras?.["x-confirmar-actuar"]);
+      const datos = JSON.parse(cuerpo ?? "{}");
+      Object.assign(estadoArbol.edicion, datos);
+      return {
+        estado: 200,
+        cuerpo: {
+          idProyecto: 1,
+          idEdicion: 2,
+          edicion: 3,
+          propuestaEsUltimaEdicion: false,
+          ...datos,
+        },
+      };
+    }
+    return undefined;
+  };
+
+  const comentarios = p.getByLabel("Comentarios");
+  const guardar = p.getByRole("button", { name: "Guardar cambios" });
+  const guardado = p.getByText("Los datos de la edición se han guardado correctamente.");
+  const dialogo = p.getByRole("alertdialog", {
+    name: "¿Confirma el cambio como Persona Prueba03?",
+  });
+  const editar = async (texto: string) => {
+    await p.goto(`${puerta.url}/riesgos/gestiones/1/arbol`);
+    await p.getByRole("button", { name: "Editar edición" }).click();
+    await comentarios.fill(texto);
+    await guardar.click();
+  };
+
+  await editar("Comentario en nombre de otra persona.");
+  for (const cancelar of [
+    () => dialogo.getByRole("button", { name: "Cancelar" }).click(),
+    () => p.keyboard.press("Escape"),
+  ]) {
+    await expect(dialogo).toContainText("Persona Prueba09");
+    await expect(dialogo.getByRole("button", { name: "Cancelar" })).toBeFocused();
+    await captura(p, "F208", "-a-confirmar");
+    await cancelar();
+    await expect(dialogo).toBeHidden();
+    await expect(guardar).toBeFocused();
+    await expect(comentarios).toHaveValue("Comentario en nombre de otra persona.");
+    await expect(p.getByRole("alert")).toHaveCount(0);
+    expect(escrituras).toEqual([]);
+    await captura(p, "F208", "-b-cancelado");
+    await guardar.click();
+  }
+
+  await dialogo.getByRole("button", { name: "Confirmar" }).click();
+  await expect(guardado).toBeVisible();
+  expect(escrituras).toEqual(["1"]);
+  await captura(p, "F208", "-c-guardado");
+
+  actuando = false;
+  await editar("Comentario propio.");
+  await expect(guardado).toBeVisible();
+  expect(escrituras).toEqual(["1", undefined]);
+});
+
+test(titulo("F209"), async ({ page: p, abrir }) => {
+  const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
+  puerta.interceptarApi = (rutaApp) => {
+    if (rutaApp === "/api/me") return meSuplantando("ver");
+    if (rutaApp.startsWith("/api/gestiones/1/arbol")) {
+      return { estado: 200, cuerpo: { ...crearArbolBase(), puedeModificar: false } };
+    }
+    return undefined;
+  };
+  await p.goto(`${puerta.url}/riesgos/gestiones/1/arbol`);
+  await expect(p.getByRole("heading", { name: "Edición 3 · Activa", level: 2 })).toBeVisible();
+  await expect(p.getByLabel("¿Es última publicación?")).toBeDisabled();
+  await expect(p.getByRole("button", { name: /^(Editar|Eliminar|Reabrir) edición$/ })).toHaveCount(
+    0,
+  );
+  await captura(p, "F209", "-ver-como");
+});
+
 const GESTION_AJENA: GestionResumen = {
   idProyecto: 1,
   idExpediente: 1,
@@ -376,12 +474,14 @@ const DATOS_AJENOS: DatosProyectoRespuesta = {
   suministradores: [],
 };
 
-test(titulo("F208"), async ({ page: p, abrir }) => {
+test(titulo("F210"), async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
   const escrituras: string[] = [];
+  let actuando = false;
   puerta.interceptarApi = (rutaApp, metodo) => {
     const { pathname, searchParams } = new URL(rutaApp, puerta.url);
     if (metodo !== "GET" && pathname !== "/api/ultimo-proyecto") escrituras.push(pathname);
+    if (pathname === "/api/me" && actuando) return meSuplantando("actuar", "tecnico");
     if (pathname === "/api/gestiones/opciones-filtro") {
       return { estado: 200, cuerpo: { responsables: ["Persona Prueba02"], calidad: [] } };
     }
@@ -404,19 +504,18 @@ test(titulo("F208"), async ({ page: p, abrir }) => {
   await expect(fila).toHaveCount(1);
   await expect(fila.getByRole("button")).toHaveCount(0);
   await expect(p.getByRole("link", { name: "Nueva gestión", exact: true })).toHaveCount(0);
-  await captura(p, "F208", "-1-buscador");
+  await captura(p, "F210", "-1-buscador");
 
   await p.getByRole("link", { name: "EXP-PRUEBA-01", exact: true }).click();
   await expect(p.getByRole("heading", { name: "Edición 3 · Activa", level: 2 })).toBeVisible();
   await expect(p.getByText("Edición 3 activa de seguimiento.")).toBeVisible();
   await expect(p.getByText("Activa · Solo lectura", { exact: true })).toBeVisible();
-  await expect(
-    p.getByRole("button", {
-      name: /Editar|Nuevo riesgo|Reabrir|Eliminar|Priorización|Publicación/,
-    }),
-  ).toHaveCount(0);
+  const escriturasArbol = p.getByRole("button", {
+    name: /Editar|Nuevo riesgo|Reabrir|Eliminar|Priorización|Publicación/,
+  });
+  await expect(escriturasArbol).toHaveCount(0);
   await expect(p.getByLabel("¿Es última publicación?")).toBeDisabled();
-  await captura(p, "F208", "-2-arbol");
+  await captura(p, "F210", "-2-arbol");
 
   await p.getByRole("link", { name: "Datos del proyecto" }).click();
   await expect(p.getByRole("heading", { name: "Datos del proyecto", level: 1 })).toBeVisible();
@@ -424,13 +523,22 @@ test(titulo("F208"), async ({ page: p, abrir }) => {
   await expect(generales.getByLabel("Elaborado")).toHaveValue("Persona Prueba02");
   await expect(generales.locator("input:enabled, select:enabled, textarea:enabled")).toHaveCount(0);
   await expect(generales.getByRole("button")).toHaveCount(0);
-  await captura(generales, "F208", "-3-datos-principales");
+  await captura(generales, "F210", "-3-datos-principales");
 
   await p.getByRole("tab", { name: /Riesgos de oferta/ }).click();
   await expect(p.getByText("OF-01").first()).toBeVisible();
   await expect(
     p.getByRole("button", { name: /Nuevo riesgo de oferta|Editar|Eliminar/ }),
   ).toHaveCount(0);
-  await captura(p, "F208", "-4-riesgos-oferta");
+  await captura(p, "F210", "-4-riesgos-oferta");
+
+  // Acting as that person offers no more than they have.
+  actuando = true;
+  await p.goto(`${puerta.url}/riesgos/gestiones/1/arbol`);
+  await expect(p.getByText("Activa · Solo lectura", { exact: true })).toBeVisible();
+  await expect(p.getByText("Persona Prueba09").first()).toBeVisible();
+  await expect(escriturasArbol).toHaveCount(0);
+  await expect(p.getByLabel("¿Es última publicación?")).toBeDisabled();
+  await captura(p, "F210", "-5-actuar-como");
   expect(escrituras).toEqual([]);
 });

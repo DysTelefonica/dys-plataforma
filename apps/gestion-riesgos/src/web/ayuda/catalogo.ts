@@ -98,6 +98,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Con perfil de Calidad o Administrador, pulse «Nueva gestión» para dar de alta una gestión o utilice «Editar» y «Eliminar» en cada fila.",
     ],
     contenido: [
+      "En modo «Ver como» no puede crear, editar ni eliminar gestiones. En modo «Actuar como» puede hacerlo si el perfil de esa persona lo permite, con una confirmación antes de cada cambio.",
       "Al abrir la pantalla se muestran las gestiones activas. Con perfil Técnico, además, aquellas en las que consta como responsable del expediente; con perfil de Calidad, aquellas en las que figura como responsable de Calidad.",
       "Cada lista de responsables ofrece los nombres que constan en las gestiones; la de Calidad puede incluir a personas que ya no estén en activo.",
       "La tabla indica la última edición publicada con su fecha, la próxima publicación, el cierre previsto, la fecha de cierre y el responsable de Calidad de cada gestión.",
@@ -106,7 +107,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
     ],
     revisado: {
-      "src/web/BuscadorGestiones.tsx": "470209ad36bb",
+      "src/web/BuscadorGestiones.tsx": "a1d392b631d9",
       "src/web/UltimoProyecto.tsx": "f652146f348f",
     },
   },
@@ -138,9 +139,10 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Esta pantalla está reservada a los perfiles de Calidad y Administrador. La persona que elabora no puede coincidir con la persona que revisa, y el expediente debe contar con al menos un responsable autorizado.",
       "Si el expediente ya dispone de una gestión de riesgo previa, deberá marcar «Para informes y avisos» como «No» para registrar una gestión adicional.",
       "Use el botón «Actualizar desde expediente» si necesita recargar los datos más recientes del contrato antes de guardar.",
+      "En modo «Ver como» no puede registrar la gestión. En modo «Actuar como», al guardar se le pedirá que confirme en nombre de quién lo hace; si cancela, no se guarda nada y conserva los datos del formulario.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "6a6b238fc816",
+      "src/web/NuevaGestion.tsx": "718c74d65972",
     },
   },
   {
@@ -176,10 +178,10 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "La marca «¿Es última publicación?» solo puede modificarla un Técnico responsable del expediente mientras la edición esté activa y no propuesta para publicación; en modo cierre no se exigen acciones en los planes ni priorización, y al publicar se cerrará el proyecto.",
       "En una edición activa, los avisos de publicabilidad se evalúan en su propio nivel: la edición comprueba únicamente sus evidencias obligatorias, el riesgo comprueba sus campos obligatorios y los planes de mitigación o contingencia requieren al menos una acción salvo que el riesgo esté aceptado, retirado o en modo cierre.",
       "Con perfil Técnico puede consultar el árbol de cualquier proyecto. Si no es responsable del expediente, la cabecera indica «Activa · Solo lectura» y no se ofrecen acciones de modificación.",
-      "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas.",
+      "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas. En modo «Actuar como» puede utilizar las que correspondan a esa persona y se le pedirá confirmación antes de guardar cada cambio.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "9b00dfa719ff",
+      "src/web/ArbolRiesgos.tsx": "644a29277171",
     },
   },
   {
@@ -301,12 +303,12 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Pulse «Ir al árbol de riesgos» para regresar a la gestión de riesgo.",
     ],
     contenido: [
-      "Con perfil Técnico, la pantalla es solo de consulta en cualquier proyecto, también en aquellos de los que es responsable. En modo «Ver como» también se muestra únicamente para consulta.",
+      "Con perfil Técnico, la pantalla es solo de consulta en cualquier proyecto, también en aquellos de los que es responsable. En modo «Ver como» también se muestra únicamente para consulta; en modo «Actuar como», si esa persona puede modificar los datos, se le pedirá confirmación antes de guardar cada cambio.",
       "La creación, edición y eliminación de riesgos de oferta solo está permitida en edición 1 activa sin publicar; al marcar un riesgo para traslado se genera automáticamente el riesgo vinculado en la edición.",
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "df021959305c",
+      "src/web/DatosProyecto.tsx": "e6834834573c",
     },
   },
   {
@@ -336,13 +338,25 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     resumen: "Qué ve y qué puede hacer cada perfil: Técnico, Calidad y Administrador.",
     categoria: "explicacion",
     rutas: ["/", "/ayuda"],
-    palabrasClave: ["perfiles", "roles", "permisos", "tecnico", "calidad", "administrador"],
+    palabrasClave: [
+      "perfiles",
+      "roles",
+      "permisos",
+      "tecnico",
+      "calidad",
+      "administrador",
+      "ver como",
+      "actuar como",
+    ],
     contenido: [
       "Un perfil Técnico puede consultar sus tareas pendientes, el último proyecto, el control de cambios y cualquier gestión de riesgo, incluidos los datos del proyecto. Solo puede modificar las gestiones en las que consta como responsable del expediente; el resto se muestra en solo lectura.",
       "Calidad y los administradores pueden modificar cualquier gestión y sus datos principales. Disponen además del alta de nuevas gestiones de riesgo, la biblioteca de riesgos, el informe indicador y el tablero de mejoras y propuestas.",
+      "Una persona administradora puede entrar desde la Lanzadera como otra persona. Con «Ver como» solo consulta: no puede guardar ningún cambio.",
+      "Con «Actuar como» puede guardar cambios en nombre de esa persona. Antes de cada uno, la aplicación le pide que lo confirme: si pulsa «Cancelar», no se guarda nada y conserva lo que haya escrito. Queda registrado quién ha hecho el cambio y en nombre de quién.",
     ],
     revisado: {
-      "src/web/App.tsx": "1695047ce840",
+      "src/web/App.tsx": "16762146675c",
+      "src/web/ConfirmarActuar.tsx": "aed895270b1c",
     },
   },
 ];

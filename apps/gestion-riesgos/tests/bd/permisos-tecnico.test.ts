@@ -100,6 +100,13 @@ const ESCRITURAS: [Metodo, string, object, number, string][] = [
     SIN_AUTORIZACION_PROYECTO,
   ],
   ["POST", "/api/gestiones/1/riesgos", RIESGO, 201, ERROR_SIN_PERMISO_RIESGO],
+  [
+    "PUT",
+    "/api/gestiones/1/riesgos/5",
+    { ...RIESGO, causaRaiz: "Otra causa" },
+    200,
+    ERROR_SIN_PERMISO_RIESGO,
+  ],
 ];
 
 const quitarResponsables = () =>
@@ -225,6 +232,7 @@ describe("consulta de las gestiones: todo el que entra en la aplicación lee tod
     ["Técnico que solo consta en la cadena", SOLO_EN_CADENA, false],
     ["Técnico responsable", RESPONSABLE, true],
     ["«Ver como» un Técnico responsable", suplantado("ver"), false],
+    ["«Actuar como» un Técnico ajeno", { ...suplantado("actuar"), ...AJENO }, false],
   ])("%s lee lo mismo que Calidad y sabe si puede modificar", async (_caso, persona, puede) => {
     const calidad = await leerTodo(DE_CALIDAD);
     expect(calidad.puede).toEqual({ arbol: true, proyecto: true, riesgos: [true, true] });

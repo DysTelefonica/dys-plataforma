@@ -3,6 +3,7 @@ import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { descargarExcel, ErrorApi, fetchConsulta, rutaExportarConsulta } from "./api";
 import {
+  ESTADOS_HPS,
   GRADOS_POR_TIPO,
   POBLACIONES_WEB,
   PRESETS_WEB,
@@ -27,6 +28,11 @@ const PARAMETROS_INICIALES: Parametros = {
   idexpediente: "",
   idempresa: "",
   estado: "todos",
+  nombre: "",
+  dni: "",
+  idempresausuario: "",
+  especialidad: "",
+  operador: "",
 };
 
 /** Query-string parameters that each preset accepts; the rest are dropped. */
@@ -40,6 +46,10 @@ const CAMPOS_POR_PRESET: Record<PresetId, readonly string[]> = {
   observaciones: ["q"],
   global: ["q"],
   indicadores: [],
+  estado: [
+    ...["estado", "nombre", "dni", "idexpediente", "idempresausuario"],
+    ...["nacional", "otan", "ue", "esa", "especialidad", "operador"],
+  ],
 };
 
 const CAMPOS_OBLIGATORIOS: Partial<Record<PresetId, readonly string[]>> = {
@@ -53,11 +63,27 @@ const CAMPOS_OBLIGATORIOS: Partial<Record<PresetId, readonly string[]>> = {
 /** Only the persona search covers every population by default (empty value). */
 const poblacionInicial = (preset: PresetId) => (preset === "persona" ? "" : "activo");
 
+/** The state query gives other values to `estado` and to the grades: they restart on entry and exit. */
+const reiniciarEstado = (preset: PresetId): Parametros => ({
+  estado: preset === "estado" ? "cualquiera" : "todos",
+  ...{ nacional: "cualquiera", otan: "cualquiera", ue: "cualquiera", esa: "cualquiera" },
+});
+
+/** Text and number inputs of the state query. */
+const CAMPOS_ESTADO = [
+  { id: "nombre", etiqueta: "Nombre y apellidos", tipo: "text" },
+  { id: "dni", etiqueta: "DNI exacto", tipo: "text" },
+  { id: "idexpediente", etiqueta: "Número de expediente", tipo: "number" },
+  { id: "idempresausuario", etiqueta: "Número de empresa del usuario", tipo: "number" },
+  { id: "especialidad", etiqueta: "Especialidad", tipo: "text" },
+] as const;
+
 /** Keeps the filled-in parameters that the preset accepts. */
 const limpiar = (preset: PresetId, parametros: Parametros): Parametros => {
   const limpios: Parametros = {};
   for (const campo of CAMPOS_POR_PRESET[preset]) {
-    if (parametros[campo]) limpios[campo] = parametros[campo];
+    const valor = parametros[campo]?.trim();
+    if (valor && !(preset === "estado" && valor === "cualquiera")) limpios[campo] = valor;
   }
   return limpios;
 };
@@ -72,7 +98,12 @@ const leerUrl = (busqueda: URLSearchParams) => {
   const formulario = preset ?? "grado";
   return {
     preset: formulario,
-    parametros: { ...PARAMETROS_INICIALES, poblacion: poblacionInicial(formulario), ...params },
+    parametros: {
+      ...PARAMETROS_INICIALES,
+      ...reiniciarEstado(formulario),
+      poblacion: poblacionInicial(formulario),
+      ...params,
+    },
     ejecutar:
       preset && faltantes(preset, params).length === 0
         ? { preset, params }
@@ -98,6 +129,8 @@ const SEMAFORO: Record<string, string> = {
   No: "gry",
   Caducado: "red",
   Pendiente: "blu",
+  Verde: "grn",
+  Rojo: "red",
 };
 
 /** Rail of specialized queries plus the results table (approved design 02-rail-consultas-lateral). */
@@ -128,8 +161,12 @@ export function PaginaConsultas() {
 
   const cambiarPreset = (id: PresetId) => {
     setPreset(id);
-    if (id !== preset && (id === "persona" || !parametros.poblacion)) {
-      setParametros({ ...parametros, poblacion: poblacionInicial(id) });
+    if (id !== preset) {
+      setParametros({
+        ...parametros,
+        ...(id === "persona" || !parametros.poblacion ? { poblacion: poblacionInicial(id) } : {}),
+        ...(id === "estado" || preset === "estado" ? reiniciarEstado(id) : {}),
+      });
     }
     setAviso(undefined);
     if (!CAMPOS_POR_PRESET[id].length) lanzar(id, parametros);
@@ -226,7 +263,37 @@ export function PaginaConsultas() {
                   </select>
                 </div>
               )}
-              {preset === "grado" &&
+              {preset === "estado" && (
+                <div className="fld">
+                  <label htmlFor="c-estado">Estado</label>
+                  <select
+                    id="c-estado"
+                    value={parametros.estado}
+                    onChange={(e) => setParametros({ ...parametros, estado: e.target.value })}
+                  >
+                    <option value="cualquiera">Cualquiera</option>
+                    {ESTADOS_HPS.map((e) => (
+                      <option key={e} value={e}>
+                        {e}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {preset === "estado" &&
+                CAMPOS_ESTADO.map((c) => (
+                  <div className="fld" key={c.id}>
+                    <label htmlFor={`c-${c.id}`}>{c.etiqueta}</label>
+                    <input
+                      id={`c-${c.id}`}
+                      type={c.tipo}
+                      min={c.tipo === "number" ? 1 : undefined}
+                      value={parametros[c.id]}
+                      onChange={(e) => setParametros({ ...parametros, [c.id]: e.target.value })}
+                    />
+                  </div>
+                ))}
+              {(preset === "grado" || preset === "estado") &&
                 (Object.keys(GRADOS_POR_TIPO) as (keyof typeof GRADOS_POR_TIPO)[]).map((clave) => (
                   <div className="fld" key={clave}>
                     <label htmlFor={`c-${clave}`}>{GRADOS_POR_TIPO[clave].etiqueta}</label>
@@ -241,9 +308,23 @@ export function PaginaConsultas() {
                           {g}
                         </option>
                       ))}
+                      {preset === "estado" && <option value="No Posee">No Posee</option>}
                     </select>
                   </div>
                 ))}
+              {preset === "estado" && (
+                <div className="fld">
+                  <label htmlFor="c-operador">Grados y especialidad</label>
+                  <select
+                    id="c-operador"
+                    value={parametros.operador}
+                    onChange={(e) => setParametros({ ...parametros, operador: e.target.value })}
+                  >
+                    <option value="">O: basta con uno</option>
+                    <option value="Y">Y: se exigen todos</option>
+                  </select>
+                </div>
+              )}
               {preset === "grado" && (
                 <div className="fld">
                   <label htmlFor="c-ambito">Ámbito</label>
@@ -437,7 +518,8 @@ export function PaginaConsultas() {
                     <tr key={clavesFilas[idx]}>
                       {resultado.columnas.map((c) => {
                         const valor = valorCelda(fila[c.id]);
-                        const sem = SEMAFORO[valor];
+                        // «Sí» is not good news in this column: plain text, without a coloured badge.
+                        const sem = c.id === "requiereCurso" ? undefined : SEMAFORO[valor];
                         return (
                           <td key={c.id}>
                             {sem ? <span className={`badge b-${sem}`}>● {valor}</span> : valor}
