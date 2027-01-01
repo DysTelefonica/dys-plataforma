@@ -20,6 +20,7 @@ import type { Database } from "./db.js";
 import { exportarResultadoXlsx } from "./exportar.js";
 import { crearResolverIdentidad, SUPLANTACION_DESACTIVADA } from "./identidad.js";
 import { contarIndicadores, listarIndicador } from "./indicadores.js";
+import { opcionesEstado } from "./opciones.js";
 import { consultaPersonal } from "./personal.js";
 
 const RUTA_SALUD = "/api/healthz";
@@ -163,6 +164,11 @@ export async function buildApp(
         return ejecutarConsulta(db, params.preset, paramsLimpios);
       },
     );
+
+    app.get("/api/consultas/estado/opciones", async ({ identidad }) => {
+      if (!identidad) throw new Error("Falta la identidad: el hook de acceso debe ir antes");
+      return opcionesEstado(db);
+    });
 
     app.get<{ Params: { preset: string }; Querystring: Record<string, string> }>(
       "/api/consultas/:preset/exportar.xlsx",

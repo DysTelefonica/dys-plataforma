@@ -235,11 +235,11 @@ it("preset estado combina el estado con otro filtro y devuelve las columnas del 
     const { titulo, columnas, filas } = await ejecutarConsulta(
       db,
       "estado",
-      { estado: "Activo", idempresausuario: "10", operador: "Y" },
+      { estado: "Activo", empresausuario: "empresa prueba01 s.a.", operador: "Y" },
       HOY,
     );
     expect(titulo).toBe(
-      "Personal activo por estado · Estado: Activo · Empresa del usuario: 10 · Operador: Y",
+      "Personal activo por estado · Estado: Activo · Empresa del usuario: empresa prueba01 s.a. · Operador: Y",
     );
     expect(filas).toHaveLength(1);
     expect(columnas.map((c) => [c.etiqueta, filas[0]?.[c.id]])).toEqual([
@@ -286,6 +286,91 @@ it("preset estado se exporta por la ruta común, con los mismos filtros y errore
   );
   expect(libro.rawPayload.subarray(0, 2).toString("ascii")).toBe("PK");
   expect((await exportar("estado=Otro")).statusCode).toBe(400);
+});
+
+/** Suppliers, expedientes and staff for the option lists; the seeded suppliers are 10 to 12. */
+const sembrarOpciones = async (db: Kysely<Database>) => {
+  await sql`
+    INSERT INTO expedientes_legacy.tbsuministradores
+      (idsuministrador, nombre, cif, nemotecnico, tramitadorahps)
+    VALUES
+      (20, 'Empresa Prueba20', 'P20', NULL, 'Sí'), (21, 'Empresa Prueba21', 'P21', '', 'No'),
+      (22, 'Empresa Prueba20', 'P22', 'ep02', 'Sí'), (23, 'Empresa Prueba23', 'P23', 'ep03', 'Sí'),
+      (24, NULL, 'P24', NULL, 'Sí')`.execute(db);
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientes (idexpediente) VALUES
+      (210), (211), (212), (213)`.execute(db);
+  // 211 repeats the seeded chain EP02|EP03 in lower case; 212 has no usable name; 213 has no suppliers.
+  await sql`
+    INSERT INTO expedientes_legacy.tbexpedientessuministradores
+      (idexpedientesuministrador, idexpediente, idsuministrador)
+    VALUES
+      (310, 210, 21), (311, 210, 24), (312, 210, 20), (313, 210, 10),
+      (314, 211, 23), (315, 211, 22), (316, 212, 24)`.execute(db);
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarios
+      (id, dni, nombre, apellido_1, idempresahps, motivo_hps, cadenacontratistas, referenciabaja)
+    VALUES
+      (931, 'O-20', 'Persona', 'Prueba31', 20, 'SOPORTE TÉCNICO', 'EP02|EP03', 'REF-31'),
+      (932, 'O-22', 'Persona', 'Prueba32', 22, '', 'ep02|ep03', 'REF-31'),
+      (933, 'O-21', 'Persona', 'Prueba33', 21, 'Motivo Prueba33 ', 'EP01', 'REF-310'),
+      (934, 'O-24', 'Persona', 'Prueba34', 24, NULL, NULL, NULL)`.execute(db);
+  await sql`
+    INSERT INTO hpst_legacy.tbusuarioshistoricos (id, dni, motivo_hps)
+    VALUES (935, 'O-HISTORICO', 'Motivo Prueba35')`.execute(db);
+};
+
+it("las opciones del preset estado: jurídicas y motivos en uso, y cadenas de todos los expedientes", async () => {
+  await conDatos(sembrarOpciones, async () => {
+    const { estado, cuerpo } = await pedir("estado/opciones", await pase());
+    expect(estado).toBe(200);
+    expect(cuerpo).toEqual({
+      // One entry per name; companies that do not process HPS or that nobody uses are left out.
+      empresatramitadora: ["Empresa Prueba01 S.A.", "Empresa Prueba02 S.L.", "Empresa Prueba20"],
+      motivo: [
+        ...["Expediente clasificado", "Motivo Prueba33 "],
+        ...["Renovación periódica", "Soporte técnico"],
+      ],
+      // Short name or, failing that, name; by supplier id inside the chain. Nobody uses the last two.
+      cadenacontratistas: ["EP01", "EP01|Empresa Prueba20|Empresa Prueba21", "EP02|EP03"],
+    });
+    const admin = await pedir("estado/opciones", await pase({ EsUsuarioAdministrador: true }));
+    expect(admin.cuerpo).toEqual(cuerpo);
+  });
+  expect((await pedir("estado/opciones", {})).estado).toBe(401);
+  expect((await pedir("estado/opciones", await pase({ EsUsuarioTecnico: true }))).estado).toBe(403);
+});
+
+it("preset estado filtra por jurídica, motivo, referencia de baja y cadena, y los combina", async () => {
+  await conDatos(sembrarOpciones, async () => {
+    const casos: [Record<string, string>, string, string[]][] = [
+      // Two companies share the name: both are found.
+      [{ empresatramitadora: "Empresa Prueba20" }, "Jurídica que tramita", ["O-20", "O-22"]],
+      [{ motivo: "Soporte técnico" }, "Motivo", ["00000004D", "O-20"]],
+      [{ motivo: "Motivo Prueba33 " }, "Motivo", ["O-21"]],
+      [{ referenciabaja: "REF-31" }, "Referencia de baja", ["O-20", "O-22"]],
+      [{ cadenacontratistas: "EP02|EP03" }, "Cadena de contratistas", ["O-20", "O-22"]],
+      // Offered although nobody uses it; a chain longer than the stored column is not an error either.
+      [
+        { cadenacontratistas: "EP01|Empresa Prueba20|Empresa Prueba21" },
+        "Cadena de contratistas",
+        [],
+      ],
+      [{ cadenacontratistas: "EP01|".repeat(60) }, "Cadena de contratistas", []],
+    ];
+    for (const [params, etiqueta, esperados] of casos) {
+      const { estado, cuerpo } = await pedir(`estado?${new URLSearchParams(params)}`, await pase());
+      expect([params, estado, dnis(cuerpo)]).toEqual([params, 200, esperados]);
+      expect(cuerpo.titulo).toBe(
+        `Personal activo por estado · ${etiqueta}: ${Object.values(params)[0]}`,
+      );
+    }
+    const juntos = new URLSearchParams({
+      ...{ empresatramitadora: "Empresa Prueba20", motivo: "Soporte técnico" },
+      ...{ referenciabaja: "REF-31", cadenacontratistas: "EP02|EP03" },
+    });
+    expect(dnis((await pedir(`estado?${juntos}`, await pase())).cuerpo)).toEqual(["O-20"]);
+  });
 });
 
 it("«Habilitaciones vigentes» aplica la regla Activo por día de Madrid", async () => {
@@ -418,6 +503,8 @@ it("el app sin base de datos no registra la ruta de consultas", async () => {
   const headers = await pase();
   const res = await sinBd.inject({ url: "/api/consultas/indicadores", headers });
   expect(res.statusCode).toBe(404);
+  const opciones = await sinBd.inject({ url: "/api/consultas/estado/opciones", headers });
+  expect(opciones.statusCode).toBe(404);
   const resExcel = await sinBd.inject({
     url: "/api/consultas/indicadores/exportar.xlsx",
     headers,

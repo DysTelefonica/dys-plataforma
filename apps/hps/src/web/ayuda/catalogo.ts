@@ -111,7 +111,8 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "La consulta «Por grado y ámbito» filtra las habilitaciones por cada tipo (Nacional, OTAN, UE y ESA) según el catálogo certificado de grados, y admite además un filtro por ámbito del expediente.",
       "La consulta «Caducidades próximas» muestra las habilitaciones que caducan desde hoy hasta los meses elegidos (9 si no los cambia). Elija «Caducadas» en «Situación» para ver las que ya vencieron. No incluye a las personas de baja: tampoco a quien tiene alguna HPS dada de baja o caducada sin renovación.",
       "La lista de «Caducadas» y el indicador «Personas con HPS caducada» pueden dar números distintos, porque la lista deja fuera a las personas de baja y el indicador las cuenta.",
-      "La consulta «Personal activo por estado» muestra el estado de cada HPS (Nacional, OTAN, UE y ESA), si la persona requiere curso y su semáforo. Puede combinar el estado con el nombre, el DNI exacto, el número de expediente o de empresa del usuario, los grados y la especialidad; si no rellena nada, lista a todo el personal activo.",
+      "La consulta «Personal activo por estado» muestra el estado de cada HPS (Nacional, OTAN, UE y ESA), si la persona requiere curso y su semáforo. Puede combinar el estado con el nombre, el DNI exacto, el número de expediente, el nombre exacto de la empresa del usuario, los grados y la especialidad; si no rellena nada, lista a todo el personal activo.",
+      "Las empresas se buscan por su nombre: si dos empresas se llaman igual, el resultado incluye a las personas de ambas.",
       "En esa consulta, «Grados y especialidad» decide si basta con cumplir uno de los grados o la especialidad («O») o si se exigen todos («Y»); los demás filtros se exigen siempre.",
       "El grado «No Posee» devuelve a las personas que no tienen HPS en ese ámbito; es distinto del estado «No Posee».",
       "El estado «No Posee» significa que a la persona le falta la HPS Nacional, la de OTAN o la de UE; la de ESA no cuenta.",
@@ -122,7 +123,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
     ],
     revisado: {
-      "src/web/PaginaConsultas.tsx": "dc8fc7ff04fb",
+      "src/web/PaginaConsultas.tsx": "505ad0367768",
       "src/web/consultas.ts": "c741b1caf32e",
       "src/web/api.ts": "d0bce334a53c",
     },

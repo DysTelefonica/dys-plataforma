@@ -36,11 +36,11 @@ type EstadoConFlag = keyof typeof FLAG_ESTADO;
 const NO_POSEE = "no posee";
 
 // PostgreSQL text cannot hold NUL and legacy ids are int4: reject both here instead of failing in SQL.
-const campoTexto = z
+const campoLargo = z
   .string()
   .min(1)
-  .max(255)
   .refine((v) => !v.includes("\0"));
+const campoTexto = campoLargo.max(255);
 const campoId = z.coerce.number().int().positive().max(2_147_483_647);
 
 export const ESQUEMA = z
@@ -52,9 +52,11 @@ export const ESQUEMA = z
     nombre: campoTexto,
     dni: campoTexto,
     idexpediente: campoId,
-    idempresausuario: campoId,
-    idempresahps: campoId,
-    cadenacontratistas: campoTexto,
+    // By name, as the legacy does: the certified schema does not make supplier names unique.
+    empresausuario: campoTexto,
+    empresatramitadora: campoTexto,
+    // The chains offered come from every expediente and can be longer than the stored column.
+    cadenacontratistas: campoLargo,
     motivo: campoTexto,
     referenciabaja: campoTexto,
     nacional: campoTexto,
@@ -96,8 +98,8 @@ function condiciones(f: Filtros): Condicion[] {
   }
   if (f.dni) lista.push(igual("p.dni", f.dni));
   if (f.idexpediente) lista.push(sql`p.idexpediente = ${f.idexpediente}`);
-  if (f.idempresausuario) lista.push(sql`p.idempresausuario = ${f.idempresausuario}`);
-  if (f.idempresahps) lista.push(sql`p.idempresahps = ${f.idempresahps}`);
+  if (f.empresausuario) lista.push(igual("eu.nombre", f.empresausuario));
+  if (f.empresatramitadora) lista.push(igual("et.nombre", f.empresatramitadora));
   if (f.cadenacontratistas) lista.push(igual("p.cadenacontratistas", f.cadenacontratistas));
   if (f.motivo) lista.push(igual("p.motivo_hps", f.motivo));
   if (f.referenciabaja) lista.push(igual("p.referenciabaja", f.referenciabaja));

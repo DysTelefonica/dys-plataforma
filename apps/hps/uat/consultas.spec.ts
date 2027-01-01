@@ -213,11 +213,12 @@ test(titulo("CO05"), async ({ page: p, abrir }) => {
   await expect.poll(() => peticiones).toEqual([""]);
 
   await estado.selectOption("A punto de Caducar");
-  await rail.getByLabel("Número de empresa del usuario").fill("10");
+  await rail.getByLabel("Nombre exacto de la empresa del usuario").fill("Empresa Prueba01 S.A.");
   await rail.getByLabel("Grado OTAN").selectOption("No Posee");
   await rail.getByLabel("Grados y especialidad").selectOption("Y");
   await ejecutar.click();
-  const filtros = "estado=A+punto+de+Caducar&idempresausuario=10&otan=No+Posee&operador=Y";
+  const filtros =
+    "estado=A+punto+de+Caducar&empresausuario=Empresa+Prueba01+S.A.&otan=No+Posee&operador=Y";
   await expect.poll(() => peticiones).toEqual(["", `?${filtros}`]);
 
   await p.getByRole("button", { name: "Copiar filtros (URL)" }).click();
@@ -228,7 +229,9 @@ test(titulo("CO05"), async ({ page: p, abrir }) => {
   await p.goto(enlace);
   await expect(p.getByRole("cell", { name: "Persona Prueba01 Uno" })).toBeVisible();
   await expect(estado).toHaveValue("A punto de Caducar");
-  await expect(rail.getByLabel("Número de empresa del usuario")).toHaveValue("10");
+  await expect(rail.getByLabel("Nombre exacto de la empresa del usuario")).toHaveValue(
+    "Empresa Prueba01 S.A.",
+  );
   await expect(rail.getByLabel("Grado OTAN")).toHaveValue("No Posee");
   await expect(rail.getByLabel("Grados y especialidad")).toHaveValue("Y");
   expect(peticiones.at(-1)).toBe(`?${filtros}`);
