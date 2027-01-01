@@ -311,6 +311,18 @@ export const CASOS: readonly CasoUat[] = [
       "Lo mismo, con sus propios campos. En RAC salen las observaciones del RAC delegador y las importadas de Word, cada una con su nombre.",
   },
   {
+    id: "DE03",
+    titulo: "Datos específicos de una concesión o desviación",
+    criterio:
+      "Lo mismo, con sus propios campos. «Aplica» dice «Sí» solo cuando la firma tiene nombre.",
+  },
+  {
+    id: "DE04",
+    titulo: "Datos específicos de una concesión o desviación de sub-suministrador",
+    criterio:
+      "Lo mismo, con sus propios campos. «Aplica» sigue al nombre de la firma, cada RAC tiene sus observaciones y la respuesta sobre la Autoridad de Diseño es la del sub-suministrador.",
+  },
+  {
     id: "DE05",
     titulo: "Pestaña que se abre en cada estado",
     criterio: "En los nueve estados, los datos se abren en la pestaña que les corresponde.",
@@ -319,7 +331,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "DE06",
     titulo: "Solicitud sin datos específicos guardados",
     criterio:
-      "En los dos tipos de propuesta de cambio avisa de que no hay nada guardado y de que «General» es una propuesta. Las demás pestañas no enseñan ningún dato.",
+      "En los cuatro tipos avisa de que no hay nada guardado y de que «General» es una propuesta. Las demás pestañas no enseñan ningún dato.",
   },
   {
     id: "DE07",
@@ -337,7 +349,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "DE09",
     titulo: "Fallo de los datos específicos y tipo desconocido",
     criterio:
-      "Si fallan, lo avisa, el resto de la ficha sigue y «Reintentar» los recupera. Con un tipo desconocido, lo explica, y de las concesiones y desviaciones dice que todavía no están.",
+      "Si fallan, lo avisa, el resto de la ficha sigue y «Reintentar» los recupera. Con un tipo desconocido, lo explica.",
   },
   {
     id: "DE10",
