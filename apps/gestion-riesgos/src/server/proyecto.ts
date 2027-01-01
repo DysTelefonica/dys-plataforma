@@ -4,14 +4,15 @@ import { z } from "zod";
 import type { CambiosGlobalRespuesta, DatosProyectoRespuesta } from "../shared/proyecto.js";
 import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
+import { soloVisibles } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
 import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import {
-  escaparLike,
-  esSi,
-  fechaHoraIso,
-  fechaIso,
-  tecnicoAutorizadoEnProyecto,
+  escaparLike,escaparLike, 
+  esSi,esSi, 
+  fechaHoraIso,fechaHoraIso, 
+  fechaIso,fechaIso, 
+  tecnicoAutorizadoEnProyecto
 } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
@@ -257,35 +258,18 @@ async function listarCambiosGlobal(
   identidad: Identidad,
   q: string,
 ): Promise<CambiosGlobalRespuesta> {
-  const verTodo = esDeCalidad(identidad);
   let idsAutorizados: number[] | null = null;
 
-  if (!verTodo) {
-    const idNum = Number(identidad.usuarioId);
-    const [expedientesUsuario, proyectos] = await Promise.all([
-      Number.isInteger(idNum)
-        ? db
-            .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-            .select("idexpediente")
-            .where("idusuario", "=", idNum)
-            .execute()
-            .then((rows) => new Set(rows.map((r) => r.idexpediente)))
-        : Promise.resolve(new Set<number>()),
+  if (!esDeCalidad(identidad)) {
+    const visibles = await soloVisibles(
+      db,
+      identidad,
       db
         .selectFrom("gestion_riesgos_legacy.tbproyectos")
         .select(["idproyecto", "idexpediente", "cadenanombreautorizados"])
         .execute(),
-    ]);
-
-    idsAutorizados = proyectos
-      .filter((p) =>
-        tecnicoAutorizadoEnProyecto(identidad, {
-          responsablesExpedienteIds:
-            p.idexpediente != null && expedientesUsuario.has(p.idexpediente) ? [idNum] : [],
-          cadenaNombreAutorizados: p.cadenanombreautorizados,
-        }),
-      )
-      .map((p) => p.idproyecto);
+    );
+    idsAutorizados = visibles.map((p) => p.idproyecto);
 
     if (idsAutorizados.length === 0) {
       return { elementos: [], total: 0 };
