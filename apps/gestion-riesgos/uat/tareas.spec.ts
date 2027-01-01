@@ -264,12 +264,16 @@ test(titulo("TA01"), async ({ page: p, abrir }) => {
     return undefined;
   };
 
-  // Verify live pending count on Inicio featured card and navigate to /tareas
+  // Entering with pending tasks opens them on top of Inicio, only once.
   await p.goto(`${puerta.url}/riesgos/`);
+  await expect(p).toHaveURL(`${puerta.url}/riesgos/tareas`);
+  await p.goBack();
   await expect(p.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
+  await p.reload();
   const tarjetaTareas = p.locator("a.tarjeta", { hasText: "Tareas pendientes" });
   await expect(tarjetaTareas).toContainText("4 pendientes");
   await expect(tarjetaTareas).toContainText("1 urgente");
+  await expect(p).toHaveURL(`${puerta.url}/riesgos/`);
   await tarjetaTareas.click();
 
   await expect(p).toHaveURL(`${puerta.url}/riesgos/tareas`);

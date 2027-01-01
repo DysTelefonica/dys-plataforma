@@ -8,7 +8,8 @@ export type PresetId =
   | "cursos"
   | "observaciones"
   | "global"
-  | "indicadores";
+  | "indicadores"
+  | "estado";
 
 export type PresetDef = {
   id: PresetId;
@@ -83,7 +84,27 @@ export const PRESETS_WEB: readonly PresetDef[] = [
     descripcion: "Recuentos agregados de personal, habilitaciones y expedientes.",
     conFormulario: false,
   },
+  {
+    id: "estado",
+    numero: 10,
+    etiqueta: "Personal activo por estado",
+    descripcion: "Personal activo con el estado de cada HPS, combinable con los demás filtros.",
+    conFormulario: true,
+  },
 ];
+
+/** State filter options; the server accepts them in any case (`src/server/personal.ts`). */
+export const ESTADOS_HPS = [
+  "Activo",
+  "A punto de Caducar",
+  "Caducada",
+  "Baja",
+  "Solicitada",
+  "Irregular",
+  "Sin Orden de Renovación",
+  "No Posee",
+  "Pendiente de Renovación",
+] as const;
 
 /** Certified degree values per `tipohps` (`hpst_legacy.tbhpsgrado`). */
 export const GRADOS_POR_TIPO = {

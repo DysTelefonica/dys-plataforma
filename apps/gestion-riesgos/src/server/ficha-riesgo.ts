@@ -11,7 +11,8 @@ import {
 } from "../shared/biblioteca.js";
 import type { FichaRiesgoRespuesta } from "../shared/ficha-riesgo.js";
 import type { Database } from "./db.js";
-import { esDeCalidad, type Identidad } from "./identidad.js";
+import type { Identidad } from "./identidad.js";
+import { puedeConsultarGestion } from "./permisos.js";
 import {
   esAccionVencida,
   esRiesgoRetirado,
@@ -20,7 +21,6 @@ import {
   evaluarPublicabilidadRiesgo,
   fechaHoraIso,
   fechaIso,
-  tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
@@ -62,25 +62,11 @@ async function verificarAccesoProyecto(
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
   }
 
-  if (!esDeCalidad(identidad)) {
-    const responsables =
-      proyecto.idexpediente != null
-        ? await db
-            .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-            .select("idusuario")
-            .where("idexpediente", "=", proyecto.idexpediente)
-            .execute()
-        : [];
-    const autorizado = tecnicoAutorizadoEnProyecto(identidad, {
-      responsablesExpedienteIds: responsables.map((r) => r.idusuario),
-      cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-    });
-    if (!autorizado) {
-      return {
-        estado: 403,
-        error: "No tiene permisos para consultar esta gestión de riesgo.",
-      };
-    }
+  if (!(await puedeConsultarGestion(db, identidad, proyecto))) {
+    return {
+      estado: 403,
+      error: "No tiene permisos para consultar esta gestión de riesgo.",
+    };
   }
 
   return { estado: 200, proyecto };

@@ -202,25 +202,277 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect(edRow?.usuarioultimocambio).toBe(REPARTO_PROPIO.tecnico1.usuariored);
     expect(edRow?.fechaultimocambio).not.toBeNull();
     expect(edRow?.fechamaxproximapublicacion).not.toBeNull();
+
+    // Switch away from R-PR-30 to BIB-002 -> locks description, clears fechariesgopararetipificar, sets fechariesgoretipificado.
+    const resRetip = await app.inject({
+      method: "PUT",
+      url: `/api/gestiones/1/riesgos/${creado.idRiesgo}`,
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "BIB-002",
+        descripcion: "Texto ignorado al elegir BIB-002",
+        causaRaiz: "Cambios de alcance en fase de integración.",
+        plazo: "Bajo",
+        coste: "Bajo",
+        calidad: "Bajo",
+        vulnerabilidad: "Bajo",
+      }),
+    });
+    expect(resRetip.statusCode).toBe(200);
+    expect(resRetip.json().impactoGlobal).toBe("Medio"); // Bajo/Bajo/Bajo -> Medio
+    expect(resRetip.json().riesgoPendienteRetipificacion).toBe(false);
+
+    const {
+      rows: [trasRetip],
+    } = await sql<{
+      codriesgobiblioteca: string | null;
+      riesgopendienteretipificacion: string | null;
+      fechariesgopararetipificar: Date | null;
+      fechariesgoretipificado: Date | null;
+      descripcion: string | null;
+    }>`
+      SELECT codriesgobiblioteca, riesgopendienteretipificacion, fechariesgopararetipificar, fechariesgoretipificado, descripcion
+      FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = ${creado.idRiesgo}
+    `.execute(bd.db);
+    expect(trasRetip?.codriesgobiblioteca).toBe("BIB-002");
+    expect(trasRetip?.riesgopendienteretipificacion).toBe("No");
+    expect(trasRetip?.fechariesgopararetipificar).toBeNull();
+    expect(trasRetip?.fechariesgoretipificado).not.toBeNull();
+    expect(trasRetip?.descripcion).toBe(
+      "Desviación de esfuerzo por cambios de alcance no contemplados",
+    );
+  });
+
+  it("limpia campos de aceptación al cambiar mitigación desde Aceptar y rechaza ciclos de principal", async () => {
+    // Seeded risk id=4 (R003) has mitigacion='Aceptar' and acceptance fields populated.
+    const resLimpiar = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "R-PR-30",
+        descripcion: "Cambio menor en el formato de actas de seguimiento.",
+        causaRaiz: "Actualización de plantilla administrativa.",
+        mitigacion: "Reducir",
+        priorizacion: 3,
+      }),
+    });
+    expect(resLimpiar.statusCode).toBe(200);
+
+    const {
+      rows: [r4],
+    } = await sql<{
+      fechamitigacionaceptar: Date | null;
+      justificacionaceptacionriesgo: string | null;
+      fechajustificacionaceptacionriesgo: Date | null;
+      fechaaprobacionaceptacionporcalidad: Date | null;
+      fecharechazoaceptacionporcalidad: Date | null;
+    }>`
+      SELECT fechamitigacionaceptar, justificacionaceptacionriesgo, fechajustificacionaceptacionriesgo,
+             fechaaprobacionaceptacionporcalidad, fecharechazoaceptacionporcalidad
+      FROM gestion_riesgos_legacy.tbriesgos
+      WHERE idriesgo = 4
+    `.execute(bd.db);
+    expect(r4).toEqual({
+      fechamitigacionaceptar: null,
+      justificacionaceptacionriesgo: null,
+      fechajustificacionaceptacionriesgo: null,
+      fechaaprobacionaceptacionporcalidad: null,
+      fecharechazoaceptacionporcalidad: null,
+    });
+
+    // Link R004 (id=5) -> principal R003 (id=4), then try linking R003 (id=4) -> principal R004 (id=5) => cycle 400.
+    const resLink = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/5",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "BIB-003",
+        causaRaiz: "Entorno compartido.",
+        entidadDetecta: "Empresa",
+        detectadoPor: "Empresa Prueba A",
+        idRiesgoPrincipal: 4,
+        priorizacion: 2,
+      }),
+    });
+    expect(resLink.statusCode).toBe(200);
+
+    const resCiclo = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/4",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido({
+        codRiesgoBiblioteca: "R-PR-30",
+        descripcion: "Cambio menor en el formato de actas de seguimiento.",
+        causaRaiz: "Actualización de plantilla administrativa.",
+        idRiesgoPrincipal: 5,
+        priorizacion: 3,
+      }),
+    });
+    expect(resCiclo.statusCode).toBe(400);
+    expect(resCiclo.json().error).toContain("ciclo");
+  });
+
+  it("guarda el estado calculado y no deja dar de alta un riesgo ya aceptado", async () => {
+    const alta = async (mitigacion: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/gestiones/1/riesgos",
+        headers: await cabecerasCalidad(),
+        // Whether there is a contingency plan is not for the client to say.
+        payload: payloadRiesgoValido({ mitigacion, contingencia: "Sí" }),
+      });
+    const leer = async () =>
+      (
+        await sql`SELECT estado, contingencia, requiereplancontingencia
+          FROM gestion_riesgos_legacy.tbriesgos ORDER BY idriesgo`.execute(bd.db)
+      ).rows;
+    const antes = await leer();
+    const rechazo = await alta("Aceptar");
+    expect([rechazo.statusCode, rechazo.json().error]).toEqual([
+      409,
+      "Se ha marcado como aceptado y no se ha justificado.",
+    ]);
+    expect(await leer()).toEqual(antes);
+    expect((await alta("Reducir")).statusCode).toBe(201);
+    expect((await leer()).at(-1)).toEqual({
+      estado: "Detectado",
+      contingencia: "No",
+      requiereplancontingencia: "Sí",
+    });
   });
 
   it.each([
-    ["Reducir", "Detectado"],
-    ["Aceptar", "AceptadoSinJustificar"],
-  ])("guarda el estado calculado al dar de alta con «%s»: %s", async (mitigacion, estado) => {
-    const res = await app.inject({
+    ["Detectado", null, null],
+    ["Planificado", null, "2027-01-15"],
+    ["Activo", "2026-12-01", "2027-01-15"],
+  ])(
+    "al editar recalcula el estado con los planes de mitigación: %s",
+    async (estado, inicio, fin) => {
+      await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET estado = 'Abierto' WHERE idriesgo = 5`.execute(
+        bd.db,
+      );
+      await sql`
+      UPDATE gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle AS d
+      SET fechainicio = ${inicio}::timestamp, fechafinprevista = ${fin}::timestamp, fechafinreal = NULL
+      FROM gestion_riesgos_legacy.tbriesgosplanmitigacionppal AS p
+      WHERE p.idmitigacion = d.idmitigacion AND p.idriesgo = 5
+    `.execute(bd.db);
+      const res = await app.inject({
+        method: "PUT",
+        url: "/api/gestiones/1/riesgos/5",
+        headers: await cabecerasCalidad(),
+        payload: payloadRiesgoValido({ mitigacion: "Reducir" }),
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      const { rows } = await sql`
+      SELECT estado FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = 5
+    `.execute(bd.db);
+      expect(rows).toEqual([{ estado }]);
+    },
+  );
+
+  it("la edición espera su turno: 409 sin cambios si otra sesión publica mientras tanto", async () => {
+    const headers = await cabecerasCalidad();
+    const publicar = sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`;
+    const leer = () =>
+      sql`SELECT * FROM gestion_riesgos_legacy.tbriesgos ORDER BY 1`.execute(bd.db);
+    const antes = (await leer()).rows;
+    const [res] = await bloqueando(
+      bd,
+      (trx) => publicar.execute(trx),
+      () => [
+        app.inject({
+          method: "PUT",
+          url: "/api/gestiones/1/riesgos/4",
+          headers,
+          payload: payloadRiesgoValido(),
+        }),
+      ],
+    );
+    expect(res?.statusCode).toBe(409);
+    expect((await leer()).rows).toEqual(antes);
+  });
+
+  const alta = async (cambios: Record<string, unknown>) =>
+    app.inject({
       method: "POST",
       url: "/api/gestiones/1/riesgos",
       headers: await cabecerasCalidad(),
-      // Whether there is a contingency plan is not for the client to say.
-      payload: payloadRiesgoValido({ mitigacion, contingencia: "Sí" }),
+      payload: payloadRiesgoValido(cambios),
     });
-    expect(res.statusCode).toBe(201);
-    const { rows } = await sql`
-      SELECT estado, contingencia, requiereplancontingencia
-      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${res.json().idRiesgo}
-    `.execute(bd.db);
-    expect(rows).toEqual([{ estado, contingencia: "No", requiereplancontingencia: "Sí" }]);
+  const editar = async (id: number, cambios: Record<string, unknown> = {}) =>
+    app.inject({
+      method: "PUT",
+      url: `/api/gestiones/1/riesgos/${id}`,
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido(cambios),
+    });
+  const guardado = async () => [
+    (await sql`SELECT * FROM gestion_riesgos_legacy.tbriesgos ORDER BY 1`.execute(bd.db)).rows,
+    (await sql`SELECT * FROM gestion_riesgos_legacy.tbproyectosediciones ORDER BY 1`.execute(bd.db))
+      .rows,
+  ];
+
+  it("calcula si tiene plan de contingencia sin hacer caso al cliente", async () => {
+    const { idRiesgo } = (await alta({ contingencia: "Sí" })).json();
+    const leer = async () =>
+      (
+        await sql`SELECT estado, contingencia, requiereplancontingencia
+          FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db)
+      ).rows;
+    const fila = { estado: "Detectado", requiereplancontingencia: "Sí" };
+    expect(await leer()).toEqual([{ ...fila, contingencia: "No" }]);
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciappal
+      (idcontingencia, idriesgo) VALUES (90, ${idRiesgo})`.execute(bd.db);
+    const res = await editar(idRiesgo, { causaRaiz: "Otra causa", contingencia: "No" });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await leer()).toEqual([{ ...fila, contingencia: "Sí" }]);
+  });
+
+  it("no deja aceptar desde la ficha y guardar sin cambios no escribe nada", async () => {
+    const { idRiesgo } = (await alta({})).json();
+    let antes = await guardado();
+    expect((await editar(idRiesgo)).json().error).toBe("Ningún cambio que guardar.");
+    for (const [estado, motivo] of [
+      ["Incompleto", "grabar primero los datos"],
+      ["RetiradoSinVisar", "en fase de ser retirado"],
+      ["Materializado", "está materializado"],
+      ["Detectado", "no se ha justificado"],
+    ] as const) {
+      await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET estado = ${estado}
+        WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+      antes = await guardado();
+      const res = await editar(idRiesgo, { mitigacion: "Aceptar" });
+      expect([res.statusCode, res.json().error]).toEqual([409, expect.stringContaining(motivo)]);
+      expect(await guardado()).toEqual(antes);
+    }
+  });
+
+  it("al editar pone la fecha del día en el estado, como el origen", async () => {
+    const { idRiesgo } = (await alta({})).json();
+    const leer = async () =>
+      (
+        await sql<{ fechaestado: string }>`SELECT fechaestado
+          FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db)
+      ).rows[0]?.fechaestado;
+    const hoy = await leer();
+    await sql`UPDATE gestion_riesgos_legacy.tbriesgos SET fechaestado = '2026-11-03'
+      WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+    expect((await editar(idRiesgo, { causaRaiz: "Otra causa" })).statusCode).toBe(200);
+    expect(await leer()).toBe(hoy);
+  });
+
+  it("solo comprueba duplicados si cambian la descripción o la causa raíz", async () => {
+    const { idRiesgo } = (await alta({})).json();
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgos
+      (idedicion, codigounico, codigoriesgo, descripcion, causaraiz)
+      SELECT idedicion, '001R099', 'R099', descripcion, causaraiz
+      FROM gestion_riesgos_legacy.tbriesgos WHERE idriesgo = ${idRiesgo}`.execute(bd.db);
+    expect((await editar(idRiesgo, { plazo: "Alto" })).statusCode).toBe(200);
+    expect((await editar(idRiesgo, { causaRaiz: "Otra causa" })).statusCode).toBe(200);
+    expect((await editar(idRiesgo)).statusCode).toBe(409);
   });
 
   it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
@@ -285,6 +537,15 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
       payload: payloadRiesgoValido(),
     });
     expect(resVerComo.statusCode).toBe(403);
+
+    // Edit risk belonging to published edition 2 (id=1) -> 409.
+    const resPublicada = await app.inject({
+      method: "PUT",
+      url: "/api/gestiones/1/riesgos/1",
+      headers: await cabecerasCalidad(),
+      payload: payloadRiesgoValido(),
+    });
+    expect(resPublicada.statusCode).toBe(409);
 
     // Publish active edition 3 -> create must fail with 409.
     await sql`
