@@ -1043,7 +1043,7 @@ async function marcarEnAlta(d: Locator, aplicacion: string, ...permisos: string[
   await bloque.locator("summary").click();
   for (const permiso of permisos) await bloque.getByLabel(permiso, { exact: true }).check();
 }
-/** Los enlaces de «Tus aplicaciones» que son aplicaciones: sin «Inicio», que lleva cualquier persona. */
+/** Los enlaces de «Sus aplicaciones» que son aplicaciones: sin «Inicio», que lleva cualquier persona. */
 const aplicacionesDe = (p: Page) =>
   aplicacionesAbiertas(p).getByRole("link").filter({ hasNotText: "Inicio" });
 const SIN_PERMISOS = "Sin permisos, podrá entrar en la Lanzadera pero no abrir ninguna aplicación.";

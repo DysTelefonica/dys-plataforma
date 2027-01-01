@@ -36,9 +36,9 @@ export type ParteDelAdaptador = {
   ) => Pick<AuditoriaPeticion, "suplantacionId" | "motivoActuar">;
 };
 
-const AVISOS_SUPLANTANDO = "No puedes gestionar los avisos de otra persona mientras la ves.";
+const AVISOS_SUPLANTANDO = "No puede gestionar los avisos de otra persona mientras la ve.";
 const CONFIRMACION_SIN_ACTUAR =
-  "X-Confirmar-Actuar solo vale mientras estás actuando como otra persona.";
+  "X-Confirmar-Actuar solo vale mientras está actuando como otra persona.";
 
 /**
  * Un único punto de control para toda petición a `/api` (los estáticos y la SPA no tocan la BD).

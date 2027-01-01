@@ -5,7 +5,7 @@ export function SinAcceso({ titulo = "Solo para personas administradoras" }: { t
     <p className="degbox" role="alert">
       <Icon nombre="lock" />
       <span>
-        <b>{titulo}</b> Esta página no está disponible con tu perfil.
+        <b>{titulo}</b> Esta página no está disponible con su perfil.
       </span>
     </p>
   );

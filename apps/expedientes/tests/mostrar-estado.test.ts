@@ -7,7 +7,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 const URL = "/api/preferencias/mostrar-estado";
 const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
 const SIN_USUARIO_RED = {
-  error: "Tu usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».",
+  error: "Su usuario no tiene un usuario de red asociado: no se puede guardar «Mostrar estado».",
 };
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";
 const MOTIVO_ACTUAR = "Reproducir el error con su perfil exacto";
