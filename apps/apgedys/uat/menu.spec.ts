@@ -66,6 +66,18 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       grupoPlataforma(p).getByRole("link", { name: "Ayuda", exact: true }),
     ).toBeVisible();
 
+    if (perfil.sufijo === "-a-admin") {
+      const botonPlegar = menu(p).getByRole("button", { name: "Plegar el lateral" });
+      await expect(botonPlegar).toHaveAttribute("aria-expanded", "true");
+      await botonPlegar.click();
+      await expect(p.locator(".shell")).toHaveAttribute("data-plegado", "si");
+      await captura(p, "MU01", "-a-plegado");
+      const botonDesplegar = menu(p).getByRole("button", { name: "Desplegar el lateral" });
+      await expect(botonDesplegar).toHaveAttribute("aria-expanded", "false");
+      await botonDesplegar.click();
+      await expect(p.locator(".shell")).toHaveAttribute("data-plegado", "no");
+    }
+
     await captura(p, "MU01", perfil.sufijo);
   }
 });

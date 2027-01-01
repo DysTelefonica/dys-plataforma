@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
@@ -13,6 +13,7 @@ const PaginaAyuda = lazy(() =>
 );
 
 export function App() {
+  const [plegado, setPlegado] = useState(false);
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
   const { estado, codigo } = error instanceof ErrorApi ? error : {};
 
@@ -24,8 +25,12 @@ export function App() {
           Saltar al contenido
         </a>
         <Cabecera me={me} />
-        <div className="shell">
-          <Menu me={me} />
+        <div className="shell" data-plegado={plegado ? "si" : "no"}>
+          <Menu
+            me={me}
+            plegado={plegado}
+            onAlternarPlegado={() => setPlegado((actual) => !actual)}
+          />
           <main id="main">
             {caducada && <SesionCaducada />}
             <Routes>
