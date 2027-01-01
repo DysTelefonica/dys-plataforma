@@ -475,6 +475,186 @@ describe("Fase 3 Slice 3A: CRUD de riesgos, valoración, retipificación, borrad
     expect((await editar(idRiesgo)).statusCode).toBe(409);
   });
 
+  const borrar = async (id: number, proyecto = 1) =>
+    app.inject({
+      method: "DELETE",
+      url: `/api/gestiones/${proyecto}/riesgos/${id}`,
+      headers: await cabecerasCalidad(),
+    });
+  const eliminables = async (proyecto = 1): Promise<number[]> =>
+    (
+      await app.inject({
+        url: `/api/gestiones/${proyecto}/riesgos/opciones`,
+        headers: await cabecerasCalidad(),
+      })
+    ).json().riesgosEliminablesIds;
+
+  const NO_ACTIVA = "Solo se pueden eliminar riesgos en la edición activa sin publicar.";
+  it.each([
+    ["no existe", 999, 1, 404, "No se ha encontrado el riesgo solicitado.", null],
+    [
+      "es de otra gestión",
+      4,
+      2,
+      404,
+      "El riesgo solicitado no pertenece a esta gestión de riesgo.",
+      sql`INSERT INTO gestion_riesgos_legacy.tbproyectos (idproyecto) VALUES (2)`,
+    ],
+    ["es de una edición publicada", 2, 1, 409, NO_ACTIVA, null],
+    [
+      "está en la última edición, ya publicada",
+      4,
+      1,
+      409,
+      NO_ACTIVA,
+      sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29'`,
+    ],
+    [
+      "es de una gestión cerrada",
+      4,
+      1,
+      409,
+      NO_ACTIVA,
+      sql`UPDATE gestion_riesgos_legacy.tbproyectos SET fechacierre = '2026-12-29'`,
+    ],
+    ["nació en una edición anterior", 3, 1, 409, "procede de una edición anterior", null],
+    [
+      "viene de la oferta",
+      5,
+      1,
+      409,
+      "procedente de riesgos de oferta",
+      sql`INSERT INTO gestion_riesgos_legacy.tbriesgosaintegrar
+        (codriesgo, idriesgo, idedicion, trasladar) VALUES ('Re001', 5, 2, 'Sí')`,
+    ],
+    [
+      "es el principal de otro",
+      4,
+      1,
+      409,
+      "tiene riesgos secundarios asociados",
+      sql`UPDATE gestion_riesgos_legacy.tbriesgos SET idriesgoprincipal = 4 WHERE idriesgo = 5`,
+    ],
+  ])(
+    "no borra un riesgo que %s, ni las opciones lo ofrecen",
+    async (_caso, id, proyecto, estado, error, preparar) => {
+      await preparar?.execute(bd.db);
+      const antes = await guardado();
+      expect(await eliminables(proyecto)).not.toContain(id);
+      const res = await borrar(id, proyecto);
+      expect([res.statusCode, res.json().error]).toEqual([estado, expect.stringContaining(error)]);
+      expect(await guardado()).toEqual(antes);
+    },
+  );
+
+  it("borra el riesgo con sus planes, acciones y anexos, y no toca nada más", async () => {
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciappal
+      (idcontingencia, idriesgo) VALUES (90, 5)`.execute(bd.db);
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgosplancontingenciadetalle
+      (idaccioncontingencia, idcontingencia) VALUES (90, 90)`.execute(bd.db);
+    await sql`INSERT INTO gestion_riesgos_legacy.tbanexos
+      (titulo, idriesgo, idedicion, idaccionmitigacion) VALUES
+      ('Riesgo', 5, NULL, NULL), ('Acción', 5, NULL, 3),
+      ('Otro riesgo', 4, NULL, NULL), ('Edición', NULL, 2, NULL)`.execute(bd.db);
+    await sql`INSERT INTO gestion_riesgos_legacy.tbriesgosmaterializaciones
+      (idproyecto, codigoriesgo, idedicion, esmaterializacion) VALUES (1, 'R004', 2, 'Sí')`.execute(
+      bd.db,
+    );
+    const leer = async () =>
+      (
+        await sql`SELECT
+          (SELECT array_agg(idriesgo ORDER BY 1) FROM gestion_riesgos_legacy.tbriesgos) AS riesgos,
+          (SELECT array_agg(idmitigacion ORDER BY 1)
+            FROM gestion_riesgos_legacy.tbriesgosplanmitigacionppal) AS pm,
+          (SELECT array_agg(idaccionmitigacion ORDER BY 1)
+            FROM gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle) AS apm,
+          (SELECT array_agg(idcontingencia ORDER BY 1)
+            FROM gestion_riesgos_legacy.tbriesgosplancontingenciappal) AS pc,
+          (SELECT array_agg(idaccioncontingencia ORDER BY 1)
+            FROM gestion_riesgos_legacy.tbriesgosplancontingenciadetalle) AS apc,
+          (SELECT array_agg(titulo ORDER BY idanexo)
+            FROM gestion_riesgos_legacy.tbanexos) AS anexos,
+          (SELECT array_agg(codigoriesgo)
+            FROM gestion_riesgos_legacy.tbriesgosmaterializaciones) AS materializaciones`.execute(
+          bd.db,
+        )
+      ).rows[0];
+    expect(await leer()).toMatchObject({ riesgos: [1, 2, 3, 4, 5], pm: [1, 2], pc: [1, 90] });
+    expect(await eliminables()).toContain(5);
+    const ediciones = (await guardado())[1];
+    const res = await borrar(5);
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      { eliminado: true, idRiesgo: 5, idEdicion: 2, fechaMaxProximaPublicacion: "2027-01-28" },
+    ]);
+    expect(await leer()).toEqual({
+      riesgos: [1, 2, 3, 4],
+      pm: [1],
+      apm: [1, 2],
+      pc: [1],
+      apc: [1, 2],
+      anexos: ["Otro riesgo", "Edición"],
+      materializaciones: ["R004"], // Kept, as the legacy does.
+    });
+    // Nor does the legacy stamp the edition (`Riesgo.cls:3881`).
+    expect((await guardado())[1]).toEqual(ediciones);
+  });
+
+  it("el borrado espera su turno: 409 sin cambios si otra sesión publica mientras tanto", async () => {
+    const headers = await cabecerasCalidad();
+    const antes = (await guardado())[0];
+    const [res] = await bloqueando(
+      bd,
+      (trx) =>
+        sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones SET fechapublicacion = '2026-12-29' WHERE idedicion = 2`.execute(
+          trx,
+        ),
+      () => [app.inject({ method: "DELETE", url: "/api/gestiones/1/riesgos/4", headers })],
+    );
+    expect([res?.statusCode, res?.json().error]).toEqual([409, NO_ACTIVA]);
+    expect((await guardado())[0]).toEqual(antes);
+  });
+
+  it("ciclo completo: alta, edición y borrado dejan códigos y prioridades como el origen", async () => {
+    const lista = async () =>
+      (
+        await sql<{ codigoriesgo: string; priorizacion: number | null }>`
+          SELECT codigoriesgo, priorizacion FROM gestion_riesgos_legacy.tbriesgos
+          WHERE idedicion = 2 ORDER BY codigoriesgo`.execute(bd.db)
+      ).rows.map((r) => [r.codigoriesgo, r.priorizacion]);
+    const inicial = [
+      ["R001", 1],
+      ["R003", 3],
+      ["R004", 2],
+    ];
+    expect(await lista()).toEqual(inicial);
+
+    const primero = (await alta({})).json();
+    expect(primero).toMatchObject({ codigoRiesgo: "R005", codigoUnico: "001R005" });
+    expect((await editar(primero.idRiesgo, { priorizacion: 4 })).statusCode).toBe(200);
+    expect(await lista()).toEqual([...inicial, ["R005", 4]]);
+
+    // Deleting a risk in the middle renumbers neither codes nor priorities.
+    expect((await borrar(4)).statusCode).toBe(200);
+    expect(await lista()).toEqual([
+      ["R001", 1],
+      ["R004", 2],
+      ["R005", 4],
+    ]);
+
+    // The code of the last risk is free again (`Riesgo.cls:2108`); its identifier is not.
+    expect((await borrar(primero.idRiesgo)).statusCode).toBe(200);
+    expect((await borrar(primero.idRiesgo)).statusCode).toBe(404);
+    const segundo = (await alta({ priorizacion: 3 })).json();
+    expect(segundo).toMatchObject({ codigoRiesgo: "R005", codigoUnico: "001R005" });
+    expect(segundo.idRiesgo).toBeGreaterThan(primero.idRiesgo);
+    expect(await lista()).toEqual([
+      ["R001", 1],
+      ["R004", 2],
+      ["R005", 3],
+    ]);
+  });
+
   it("da códigos distintos y consecutivos a dos altas simultáneas en la misma edición", async () => {
     const headers = await cabecerasCalidad();
     const alta = (descripcion: string) =>

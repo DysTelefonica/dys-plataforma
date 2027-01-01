@@ -122,6 +122,7 @@ it.each([
   ],
   ["el alta de un riesgo", "POST", "/api/gestiones/1/riesgos", 201, FICHA_RIESGO],
   ["la edición de un riesgo", "PUT", "/api/gestiones/1/riesgos/5", 200, FICHA_RIESGO],
+  ["el borrado de un riesgo", "DELETE", "/api/gestiones/1/riesgos/5", 200, undefined],
 ] as const)(
   "%s: actuando y confirmada se guarda y se audita; sin confirmar o viendo, no cambia nada",
   async (_caso, method, url, estado, payload) => {
