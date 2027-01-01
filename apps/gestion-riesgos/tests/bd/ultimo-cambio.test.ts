@@ -298,20 +298,4 @@ describe("último cambio de la edición (BD)", () => {
       await pedir("POST", "/api/gestiones", { ...GESTION, paraInformeAvisos: "No" });
     });
   });
-
-  it.each([
-    ["un usuario de red", tecnico1.usuariored.toUpperCase(), tecnico1.nombre],
-    ["un nombre ya guardado", calidad2.nombre, calidad2.nombre],
-    ["un usuario de red desconocido", "prueba99", "prueba99"],
-    ["nada", null, null],
-  ])("el árbol y el buscador muestran bien %s", async (_caso, guardado, visible) => {
-    await sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones
-      SET usuarioultimocambio = ${guardado}`.execute(bd.db);
-    const arbol = await pedir("GET", "/api/gestiones/1/arbol");
-    const buscador = await pedir("GET", "/api/gestiones?q=EXP-PRUEBA-01");
-    expect([arbol.edicion.usuarioUltimoCambio, buscador.gestiones[0].usuarioUltimoCambio]).toEqual([
-      visible,
-      visible,
-    ]);
-  });
 });

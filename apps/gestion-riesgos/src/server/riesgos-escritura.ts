@@ -14,6 +14,7 @@ import { conProyectoBloqueado } from "./bloqueo-proyecto.js";
 import type { Database } from "./db.js";
 import { calcularEstadoRiesgo } from "./estado-riesgo.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
+import { puedeModificarGestion } from "./permisos.js";
 import { esRiesgoRetirado, esSi, fechaIso, tecnicoAutorizadoEnProyecto } from "./publicabilidad.js";
 import {
   calcularCodigoUnico,
@@ -89,10 +90,11 @@ type ContextoProyecto =
       ultimaEdicion: EdicionRow | null;
       esEdicionActiva: boolean;
       responsablesAutorizados: string[];
+      puedeModificar: boolean;
     }
   | { estado: 403 | 404; error: string };
 
-/** Verifies role & project authorization (Calidad/Admin or Técnico assigned via `tbexpedientesresponsables`). */
+/** Verifies who may consult the project and loads it, with whether the person may write in it. */
 async function cargarContextoAutorizado(
   db: Kysely<Database>,
   identidad: Identidad,
@@ -164,6 +166,7 @@ async function cargarContextoAutorizado(
     ultimaEdicion,
     esEdicionActiva,
     responsablesAutorizados,
+    puedeModificar: await puedeModificarGestion(db, identidad, proyecto.idexpediente),
   };
 }
 
@@ -357,7 +360,7 @@ async function cargarOpcionesRiesgo(
     riesgosEdicion.map((r) => r.idriesgoprincipal).filter((id): id is number => id != null),
   );
 
-  const puedeEditar = esEdicionActiva && identidad.suplantacion?.modo !== "ver";
+  const puedeEditar = esEdicionActiva && ctx.puedeModificar;
 
   const riesgosEliminablesIds = puedeEditar
     ? riesgosEdicion
@@ -446,6 +449,7 @@ async function crearRiesgoDb(
 > {
   const ctx = await cargarContextoAutorizado(trx, identidad, idProyecto);
   if (ctx.estado !== 200) return ctx;
+  if (!ctx.puedeModificar) return { estado: 403, error: ERROR_SIN_PERMISO_RIESGO };
   const { proyecto, ediciones, ultimaEdicion, esEdicionActiva, responsablesAutorizados } = ctx;
 
   if (!esEdicionActiva || !ultimaEdicion) {

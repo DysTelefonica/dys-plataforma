@@ -458,6 +458,7 @@ async function cargarArbol(
   const riesgos = ordenarRiesgos(riesgosSinOrden, false);
   const publicabilidad = resumirPublicabilidad(pubEdicion.incompleto, riesgos);
 
+  const nombreAutor = await nombrarAutores(db, [edicionActiva.usuarioultimocambio]);
   return {
     estado: 200,
     datos: {
