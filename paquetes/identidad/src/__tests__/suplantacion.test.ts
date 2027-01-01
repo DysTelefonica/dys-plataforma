@@ -82,7 +82,7 @@ describe("exigirEscrituraPermitida", () => {
     const res = await app.inject({ method, url: "/api/x" });
     expect(res.statusCode).toBe(428);
     expect(res.json()).toEqual({
-      error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+      error: "Confirme la acción: falta la cabecera X-Confirmar-Actuar.",
     });
     expect(auditoria).toEqual([]);
   });

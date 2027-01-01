@@ -10,7 +10,7 @@ import { CABECERA_PASE, type Claves, crearClaves, firmarPase } from "./ayudas.js
 
 const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
 const FALTA_CONFIRMAR = {
-  error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+  error: "Confirme la acción: falta la cabecera X-Confirmar-Actuar.",
 };
 const SOLO_CALIDAD = {
   error: "Solo Calidad y los administradores pueden hacer cambios en No Conformidades.",

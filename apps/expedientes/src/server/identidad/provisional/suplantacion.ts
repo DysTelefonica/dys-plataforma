@@ -45,7 +45,7 @@ const RUTAS_DE_CONTROL = new Set([
   "/api/suplantacion/salir",
   "/api/auth/logout",
 ]);
-const LOGIN_SUPLANTANDO = "Sal de la suplantación antes de iniciar sesión.";
+const LOGIN_SUPLANTANDO = "Salga de la suplantación antes de iniciar sesión.";
 
 /** El control común con lo que solo sabe este adaptador; además, no deja iniciar sesión suplantando. */
 export function registrarControlProvisional(app: FastifyInstance, deps: AuthDeps): void {

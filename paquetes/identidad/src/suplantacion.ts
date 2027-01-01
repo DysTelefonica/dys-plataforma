@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import { METODOS_SEGUROS } from "./acceso.js";
 
 export const SOLO_LECTURA = "Solo lectura: estás viendo como otra persona";
-export const FALTA_CONFIRMACION = "Confirma la acción: falta la cabecera X-Confirmar-Actuar.";
+export const FALTA_CONFIRMACION = "Confirme la acción: falta la cabecera X-Confirmar-Actuar.";
 
 /**
  * Reglas de escritura durante una suplantación, para `onRequest` (después de `registrarAcceso`):

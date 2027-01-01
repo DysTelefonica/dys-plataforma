@@ -840,7 +840,7 @@
       "Por la API, con cada identidad: POST y PATCH y DELETE sobre /api/expedientes/99732/suministradores.",
       "Compara la huella de las no conformidades (valor y `xmin`) y de los vínculos antes y después."
     ],
-    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirma la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
+    "esperado": "El técnico recibe 403 «Solo las personas tramitadoras pueden modificar las empresas del expediente.», la petición sin sesión 401 «Sesión no iniciada.», «Ver como» 403 «Solo lectura: estás viendo como otra persona» y «Actuar como» sin la cabecera de confirmación 428 «Confirme la acción: falta la cabecera X-Confirmar-Actuar.». La huella no cambia.",
     "ref": "src/server/suministradores.ts (exigirTramitacion) · src/server/identidad/provisional/suplantacion.ts · skill identidad-suplantacion · odd/tasks/nc1-juridicaexp.md S4"
   },
   {

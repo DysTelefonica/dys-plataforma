@@ -417,7 +417,7 @@ describe("modo «Actuar como»", () => {
     const res = await escribir(headers);
     expect(res.statusCode).toBe(428);
     expect(res.json()).toEqual({
-      error: "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+      error: "Confirme la acción: falta la cabecera X-Confirmar-Actuar.",
     });
     expect(await cargoDe(TRAMITADORA)).not.toBe(CARGO_PRUEBA);
     const despues = await filas();

@@ -295,7 +295,7 @@ test(titulo("MD19"), async ({ page, browser }) => {
       "«Actuar como» sin confirmar",
       actuar,
       428,
-      "Confirma la acción: falta la cabecera X-Confirmar-Actuar.",
+      "Confirme la acción: falta la cabecera X-Confirmar-Actuar.",
     ],
   ];
   for (const [quien, p, esperado, mensaje] of identidades) {
