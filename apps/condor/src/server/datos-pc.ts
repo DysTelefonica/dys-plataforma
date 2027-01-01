@@ -35,7 +35,8 @@ export const esTipoPc = (tipo: string): tipo is Tipo => Object.hasOwn(TABLAS, ti
 
 /**
  * Companies of the expediente `e` in the format of the Access. Not the ones of `suministradores`: here it takes the
- * full name, and a company with both roles only counts as main contractor.
+ * full name, and a company with both roles only counts as main contractor. Blank names are skipped: the Access joins
+ * them too, and shows a gap.
  */
 const nombres = (condicion: RawBuilder<unknown>) => sql`(SELECT
     CASE WHEN count(*) > 1 THEN 'UNION TEMPORAL DE EMPRESAS: ' ELSE '' END

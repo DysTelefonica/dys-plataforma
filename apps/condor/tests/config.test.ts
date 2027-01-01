@@ -45,6 +45,18 @@ it("DATABASE_URL es opcional: se recorta y vacía queda sin definir", () => {
   expect(databaseUrl()).toBeUndefined();
 });
 
+it("ANEXOS_ALMACEN y ANEXOS_FS_RAIZ van juntas, recortadas, o no va ninguna", () => {
+  const raiz = (ANEXOS_ALMACEN?: string, ANEXOS_FS_RAIZ?: string) =>
+    loadConfig({ NODE_ENV: "test", ANEXOS_ALMACEN, ANEXOS_FS_RAIZ }).anexosRaiz;
+  expect(raiz()).toBeUndefined();
+  expect(raiz(" ", " ")).toBeUndefined();
+  expect(raiz(" fs ", " /datos/anexos ")).toBe("/datos/anexos");
+  expect(() => raiz("fs")).toThrow("ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ");
+  expect(() => raiz("fs", "  ")).toThrow("ANEXOS_ALMACEN=fs necesita ANEXOS_FS_RAIZ");
+  expect(() => raiz(undefined, "/d")).toThrow("ANEXOS_FS_RAIZ sin ANEXOS_ALMACEN=fs");
+  expect(() => raiz("s3", "/d")).toThrow();
+});
+
 describe("con claves que no valen", () => {
   it("no arranca, tampoco en desarrollo, y no escribe la clave en el error", async () => {
     const { privateKey, jwks } = await crearClaves();

@@ -119,9 +119,10 @@ it("[CON-014/lista-de-adjuntos] de un nombre guardado con ruta solo da el ficher
     "\\\\equipo\\x\\dos.pdf",
     "..\\..\\tres.pdf",
     "/x/cuatro.pdf",
+    "C:\\carpeta\r\n\\x\\cinco.pdf",
   ];
   await insertar(...rutas.map((nombre) => ({ nombre })));
-  const esperados = ["cuatro.pdf", "tres.pdf", "dos.pdf", "uno.pdf"];
+  const esperados = ["cinco.pdf", "cuatro.pdf", "tres.pdf", "dos.pdf", "uno.pdf"];
   expect((await adjuntos(1003)).map((a) => a.nombre)).toEqual(esperados);
 });
 

@@ -459,3 +459,37 @@ it("responde a los errores igual que el resumen", async () => {
   expect((await pedir(1001, undefined, {}, sinBd)).statusCode).toBe(503);
   await sinBd.close();
 });
+
+it("sin datos guardados, limpia los nombres, los ordena por su relación y no cuenta los que están en blanco", async () => {
+  await ejecutarSql("DELETE FROM condor_legacy.tbdatospcsub");
+  const nombre = async () => (await datos(PC_SUB.id)).general.nombreDir;
+  const relaciones = "expedientes_legacy.tbexpedientessuministradores";
+  const relacionar = async (filas: string) => {
+    await ejecutarSql(`DELETE FROM ${relaciones} WHERE idexpediente = 412`);
+    await ejecutarSql(`INSERT INTO ${relaciones} (idexpedientesuministrador, idexpediente,
+      idsuministrador, contratistaprincipal, subcontratista) VALUES ${filas}`);
+  };
+  await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+    SET nombre = '  Ñandú prueba  ' WHERE idsuministrador = 4`);
+  // In the order of the relation, not of the supplier; «Sí» in any case, and without the other role.
+  await relacionar("(90, 412, 4, NULL, 'SÍ'), (91, 412, 3, NULL, 'sí')");
+  expect(await nombre()).toBe("UNION TEMPORAL DE EMPRESAS: ÑANDÚ PRUEBA y SUBCONTRATISTA PRUEBA C");
+  await relacionar("(90, 412, 4, 'SÍ', 'Sí'), (91, 412, 1, 'sí', NULL)");
+  expect(await nombre()).toBe("UNION TEMPORAL DE EMPRESAS: ÑANDÚ PRUEBA y SUMINISTRADOR PRUEBA A");
+  // The Access does count a blank name, and shows «UNION TEMPORAL DE EMPRESAS:  y …».
+  await relacionar("(90, 412, 4, NULL, 'Sí'), (91, 412, 3, NULL, 'Sí')");
+  for (const blanco of ["'  '", "NULL"]) {
+    await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores
+      SET nombre = ${blanco} WHERE idsuministrador = 4`);
+    expect(await nombre()).toBe("SUBCONTRATISTA PRUEBA C");
+  }
+});
+
+it("el aviso de rechazo no distingue mayúsculas, y un número no válido da 400 también sin base", async () => {
+  await ejecutarSql(`UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 4,
+    revisioncalidadestado = 'Rechazado', revisioncalidadcomentarios = 'Motivo'`);
+  for (const { id } of [PC, PC_SUB]) expect((await datos(id)).rechazoCalidad).toBe("Motivo");
+  const sinBd = await buildApp(config(), { logger });
+  expect((await pedir("abc", undefined, {}, sinBd)).statusCode).toBe(400);
+  await sinBd.close();
+});
