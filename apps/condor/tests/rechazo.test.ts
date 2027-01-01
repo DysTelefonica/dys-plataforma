@@ -110,6 +110,14 @@ it("[CON-009/cambios-tras-el-rechazo] no pierde cifras de los números largos, q
   ]);
 });
 
+it("[CON-009/cambios-tras-el-rechazo] conserva un número de 16 cifras que empieza por 0, aunque quepa en un número", () => {
+  const { cambios } = leerCambios(
+    '{"CDCA_Propuesta":{"numSerieLote":{"valor_inicial":"","valor_final":0012345678901234}}}',
+  );
+  expect(cambios.ilegible).toBe(false);
+  expect(cambios.bloques[0]?.campos[0]?.despues).toBe("0012345678901234");
+});
+
 it.each([null, "", "{}"])("[CON-009/cambios-tras-el-rechazo] con «%s» no hay cambios", (json) => {
   expect(leerCambios(json)).toEqual({ hayCambios: false, cambios: SIN_CAMBIOS });
 });

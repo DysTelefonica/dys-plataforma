@@ -9,33 +9,42 @@ import { Dialogo } from "./Dialogo";
 import { SIN_DATOS } from "./ficha";
 import { filasDeAplicacion } from "./filas-aplicacion";
 import { Icon } from "./Icon";
+import { DialogoModificarAplicacion } from "./ModificarAplicacion";
 import { SinAcceso } from "./SinAcceso";
 import { DialogoUso } from "./UsoAplicacion";
 
 const mensajeDe = (error: unknown, respaldo: string) =>
   error instanceof ApiError ? error.message : respaldo;
 
-/** La ficha de una aplicación, de solo lectura: lo que el legacy guarda de ella. */
+/** La ficha de una aplicación: lo que el legacy guarda de ella; se cambia en otro diálogo, con «Modificar». */
 function DialogoAplicacion({
   aplicacion,
   onCerrar,
+  onRenombrada,
 }: {
   aplicacion: ResumenAplicacion;
   onCerrar: () => void;
+  /** La aplicación se ha guardado con otro nombre. */
+  onRenombrada: (nombre: string) => void;
 }) {
   const ficha = useQuery({
     queryKey: ["aplicacion", aplicacion.id],
     queryFn: () => fetchAplicacion(aplicacion.id),
     gcTime: 0,
   });
+  const [modificando, setModificando] = useState(false);
+  const [guardada, setGuardada] = useState(false);
   return (
     <Dialogo
       icono="file"
       titulo={`Ficha de ${aplicacion.nombre}`}
-      descripcion="Los datos se muestran bloqueados: desde aquí no se pueden modificar."
+      descripcion="Los datos se muestran bloqueados; para cambiarlos, pulse «Modificar»."
       onCerrar={onCerrar}
     >
       <div className="db">
+        <p className="hint" role="status">
+          {guardada ? "Datos guardados." : ""}
+        </p>
         {ficha.isPending && <p className="hint">Cargando…</p>}
         {ficha.isError && (
           <p className="err" role="alert">
@@ -48,7 +57,23 @@ function DialogoAplicacion({
         <button className="btn" type="button" onClick={onCerrar}>
           Cerrar
         </button>
+        {ficha.data && (
+          <button className="btn pri" type="button" onClick={() => setModificando(true)}>
+            Modificar
+          </button>
+        )}
       </div>
+      {modificando && (
+        <DialogoModificarAplicacion
+          aplicacion={aplicacion}
+          onCerrar={() => setModificando(false)}
+          onGuardada={({ nombre }) => {
+            setModificando(false);
+            setGuardada(true);
+            if (nombre && nombre !== aplicacion.nombre) onRenombrada(nombre);
+          }}
+        />
+      )}
     </Dialogo>
   );
 }
@@ -72,8 +97,8 @@ function ListaAplicaciones() {
           <p className="eyebrow">Administración · Fichas de aplicaciones</p>
           <h1>Fichas de aplicaciones</h1>
           <p>
-            La ficha de cada aplicación es de solo lectura desde aquí: estos datos los usa la
-            versión de Access.
+            Estos datos los usa la versión de Access. Para modificar los de una aplicación, abra su
+            ficha.
           </p>
         </div>
       </div>
@@ -181,7 +206,13 @@ function ListaAplicaciones() {
           )}
         </section>
       )}
-      {abierta && <DialogoAplicacion aplicacion={abierta} onCerrar={() => setAbierta(null)} />}
+      {abierta && (
+        <DialogoAplicacion
+          aplicacion={abierta}
+          onCerrar={() => setAbierta(null)}
+          onRenombrada={(nombre) => setAbierta({ ...abierta, nombre })}
+        />
+      )}
       {consultada && <DialogoUso aplicacion={consultada} onCerrar={() => setConsultada(null)} />}
     </>
   );

@@ -27,6 +27,7 @@ import {
   nombreNuevo,
   obligatorios,
   SESSION_SECRET,
+  sesionDe,
 } from "./helpers.js";
 
 /*
@@ -523,6 +524,65 @@ describe("rol de solo lectura sobre lanzadera_legacy (S8)", () => {
         await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
       }
       expect(sinEditables(await legacy(persona.correo))).toEqual(antes);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("«Ver como» y «Actuar como» funcionan sin poder modificar ni borrar su auditoría", async () => {
+    const tablas = ["lanzadera.auditoria", "lanzadera.auditoria_resultados"];
+    for (const tabla of tablas) {
+      await sql.raw(`REVOKE ALL ON ${tabla} FROM ${ROL}`).execute(dueno);
+      await sql.raw(`GRANT SELECT, INSERT ON ${tabla} TO ${ROL}`).execute(dueno);
+      for (const orden of [
+        `UPDATE ${tabla} SET resultado = 200`,
+        `DELETE FROM ${tabla}`,
+        `TRUNCATE ${tabla} CASCADE`,
+      ])
+        await expect(sql.raw(orden).execute(lector), orden).rejects.toThrow(/permission denied/);
+    }
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    url.username = ROL;
+    url.password = CLAVE;
+    const app = await construirApp({
+      commit: "test",
+      db: createDb(url.href),
+      sessionSecret: SESSION_SECRET,
+      plugins: [
+        async (instancia) => {
+          instancia.put("/api/pruebas/hecha", async () => ({ ok: true }));
+          instancia.put("/api/pruebas/rechazada", async (_request, reply) =>
+            reply.code(409).send({ error: "No se puede." }),
+          );
+        },
+      ],
+    });
+    try {
+      const headers = await sesionDe(app, MARTA);
+      const { id: sujetoId } = await dueno
+        .selectFrom("usuarios")
+        .select("id")
+        .where("email", "=", LUCIA)
+        .executeTakeFirstOrThrow();
+      const pedir = async (method: "POST" | "PUT", ruta: string, payload?: object) => {
+        const confirmar = method === "PUT" ? { "x-confirmar-actuar": "1" } : {};
+        return app.inject({ method, url: ruta, headers: { ...headers, ...confirmar }, payload });
+      };
+      const motivo = "Comprobar los permisos del rol";
+      const inicio = await pedir("POST", "/api/suplantacion", { sujetoId, motivo, minutos: 15 });
+      expect(inicio.statusCode, inicio.body).toBe(201);
+      // En solo lectura se rechaza antes de llegar a la ruta; actuando, la propia ruta puede rechazarla.
+      expect((await pedir("PUT", "/api/pruebas/hecha")).statusCode).toBe(403);
+      expect((await pedir("POST", "/api/suplantacion/actuar", { motivo })).statusCode).toBe(200);
+      expect((await pedir("PUT", "/api/pruebas/hecha")).statusCode).toBe(200);
+      expect((await pedir("PUT", "/api/pruebas/rechazada")).statusCode).toBe(409);
+      const salida = await pedir("POST", "/api/suplantacion/salir");
+      expect(salida.statusCode, salida.body).toBe(200);
+      expect(salida.json()).toMatchObject({ modo: "actuar", escrituras: 1 });
+      const res = await app.inject({ method: "GET", url: "/api/suplantaciones", headers });
+      expect(res.json().suplantaciones).toEqual([
+        expect.objectContaining({ finalizadaPor: "actor", escriturasSinResultado: 0 }),
+      ]);
     } finally {
       await app.close();
     }

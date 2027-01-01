@@ -1,5 +1,8 @@
 import {
   aplicacionesAdminSchema,
+  aplicacionGuardadaSchema,
+  conflictoAplicacionSchema,
+  type DatosAplicacion,
   type FichaAplicacion,
   fichaAplicacionSchema,
   type ResumenAplicacion,
@@ -426,6 +429,37 @@ export async function guardarDatos(
     if (!(error instanceof ApiError)) throw error;
     const conflicto = error.status === 409 ? conflictoDatosSchema.safeParse(error.cuerpo) : null;
     if (conflicto?.success) throw new ConflictoDatos(error.message, conflicto.data.actual);
+    return conCampos(error);
+  }
+}
+
+/** La ficha de una aplicación ha cambiado desde que se mostró: `actual` es lo que hay ahora. */
+export class ConflictoAplicacion extends ApiError {
+  constructor(
+    message: string,
+    readonly actual: DatosAplicacion,
+  ) {
+    super(409, message);
+  }
+}
+
+export async function guardarAplicacion(
+  id: number,
+  anterior: DatosAplicacion,
+  nuevo: DatosAplicacion,
+): Promise<DatosAplicacion> {
+  try {
+    const res = await enviar(`/api/admin/aplicaciones/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ anterior, nuevo }),
+    });
+    return aplicacionGuardadaSchema.parse(await res.json()).datos;
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    const conflicto =
+      error.status === 409 ? conflictoAplicacionSchema.safeParse(error.cuerpo) : null;
+    if (conflicto?.success) throw new ConflictoAplicacion(error.message, conflicto.data.actual);
     return conCampos(error);
   }
 }
