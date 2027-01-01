@@ -59,7 +59,7 @@ export function FormularioMotivo({
             required
             aria-invalid={intentado && invalido}
             aria-describedby={`${id}-h ${id}-e`}
-            placeholder="Qué ha comunicado la persona o qué quieres comprobar"
+            placeholder="Qué ha comunicado la persona o qué quiere comprobar"
           />
           <p className="hint" id={`${id}-h`}>
             {ayuda}

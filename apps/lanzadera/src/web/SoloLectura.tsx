@@ -5,7 +5,7 @@ import { Icon } from "./Icon";
 export const enSoloLectura = (me: Me) => me.suplantacion?.modo === "ver";
 
 export const explicacionBloqueo = (accion: string) =>
-  `Bloqueado: estás en modo solo lectura («Ver como»). Las escrituras están bloqueadas, así que no puedes ${accion}.`;
+  `Bloqueado: está en modo solo lectura («Ver como»). Las escrituras están bloqueadas, así que no puede ${accion}.`;
 
 /** Candado que marca una acción de escritura bloqueada. */
 export function Candado() {

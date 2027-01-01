@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useId, useRef } from "react";
 import { Link, type To } from "react-router";
-import { ErrorApi, fetchHistorial, fetchRequisitos, fetchResumen } from "../api";
+import { ErrorApi, fetchDatos, fetchHistorial, fetchRequisitos, fetchResumen } from "../api";
 import { SesionCaducada } from "../SesionCaducada";
+import { Datos } from "./Datos";
 import { duracion, o } from "./formato";
 import { EnviosRac, Estados, Parte, Rechazos, recuentoRechazos } from "./Historial";
 import { Requisitos } from "./Requisitos";
@@ -50,6 +51,10 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
     queryKey: ["solicitud", id, "requisitos"],
     queryFn: ({ signal }) => fetchRequisitos(id, signal),
   });
+  const datos = useQuery({
+    queryKey: ["solicitud", id, "datos"],
+    queryFn: ({ signal }) => fetchDatos(id, signal),
+  });
   const historial = useQuery({
     queryKey: ["solicitud", id, "historial"],
     queryFn: ({ signal }) => fetchHistorial(id, signal),
@@ -60,7 +65,7 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
 
   const r = resumen.data;
   const h = historial.data;
-  const sinSesion = [resumen, requisitos, historial].some((q) => estadoDe(q.error) === 401);
+  const sinSesion = [resumen, requisitos, datos, historial].some((q) => estadoDe(q.error) === 401);
   // These answers are about the solicitud or the database, so the other parts would only repeat them.
   const sinSolicitud = !r && [400, 404, 503].includes(estadoDe(resumen.error) ?? 0);
 
@@ -114,6 +119,24 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
             />
           )}
           {requisitos.data && <Requisitos requisitos={requisitos.data} />}
+          {!datos.data && <h3>Datos específicos</h3>}
+          {datos.isPending && <p className="sub">Cargando los datos específicos…</p>}
+          {datos.error && (
+            <Fallo
+              error={datos.error}
+              que="la parte «Datos específicos»"
+              reintentar={datos.refetch}
+            />
+          )}
+          {datos.data && (
+            <Parte
+              key={`datos-${id}`}
+              titulo="Datos específicos"
+              cuenta={datos.data.guardados ? undefined : "(sin guardar)"}
+            >
+              <Datos datos={datos.data} />
+            </Parte>
+          )}
           {!h && <h3>Historial</h3>}
           {historial.isPending && <p className="sub">Cargando el historial…</p>}
           {historial.error && (

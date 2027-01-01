@@ -289,6 +289,59 @@ export const CASOS: readonly CasoUat[] = [
       "Con una ficha abierta, los filtros quedan en el botón «Filtros», que dice cuántos hay puestos. Al abrirlos, la ficha no se mueve ni se tapa. Escape los cierra, devuelve el foco y no cambia los filtros, la dirección ni la lista.",
   },
   {
+    id: "DE01",
+    titulo: "Datos específicos de una propuesta de cambio",
+    criterio:
+      "Las seis pestañas enseñan todos los datos que da el servidor: los textos, la opción elegida, y «Sí» o «No» en cada casilla. No hay nada que parezca editable.",
+  },
+  {
+    id: "DE02",
+    titulo: "Datos específicos de una propuesta de cambio de sub-suministrador",
+    criterio:
+      "Lo mismo, con sus propios campos. En RAC salen las observaciones del RAC delegador y las importadas de Word, cada una con su nombre.",
+  },
+  {
+    id: "DE05",
+    titulo: "Pestaña que se abre en cada estado",
+    criterio: "En los nueve estados, los datos se abren en la pestaña que les corresponde.",
+  },
+  {
+    id: "DE06",
+    titulo: "Solicitud sin datos específicos guardados",
+    criterio:
+      "En los dos tipos de propuesta de cambio avisa de que no hay nada guardado y de que «General» es una propuesta. Las demás pestañas no enseñan ningún dato.",
+  },
+  {
+    id: "DE07",
+    titulo: "Textos largos, vacíos y opciones desconocidas",
+    criterio:
+      "Los textos conservan sus líneas, no ensanchan la ficha y salen como texto. Lo vacío dice «N/A». Una opción desconocida no marca ninguna y enseña lo guardado.",
+  },
+  {
+    id: "DE08",
+    titulo: "Aviso de rechazo de Calidad en los datos",
+    criterio:
+      "En Modificación, el aviso sale encima de las pestañas; en Desarrollo Técnico, en el estado actual. Nunca salen los dos.",
+  },
+  {
+    id: "DE09",
+    titulo: "Fallo de los datos específicos y tipo desconocido",
+    criterio:
+      "Si fallan, lo avisa, el resto de la ficha sigue y «Reintentar» los recupera. Con un tipo desconocido, lo explica, y de las concesiones y desviaciones dice que todavía no están.",
+  },
+  {
+    id: "DE10",
+    titulo: "Pestañas con el teclado",
+    criterio:
+      "El tabulador llega a la pestaña elegida y a su contenido; las flechas, Inicio y Fin cambian de pestaña. Cada solicitud abre la suya. En estrecho, la parte empieza cerrada.",
+  },
+  {
+    id: "DE11",
+    titulo: "Datos específicos en los dos temas y de 1920 a 360",
+    criterio:
+      "Las seis pestañas se ven siempre, en varias líneas si hace falta, y no hay desplazamiento horizontal en ningún tema.",
+  },
+  {
     id: "HI01",
     titulo: "Estados y tiempos",
     criterio:
