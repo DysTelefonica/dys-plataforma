@@ -73,6 +73,18 @@ export function psql(
   return { columnas: cabecera.split("¦"), filas: cuerpo.map((l) => l.split("¦")), texto };
 }
 
+/**
+ * Hace lo que el proceso de Automatización al entregar las filas pendientes de esas raíces: quedan «Enviado», con
+ * su fecha, y la raíz guarda en `HashUltimaExportacion` el hash de la última. En la UAT nadie consume la cola.
+ */
+export function entregarPendientes(registro: Registro, ...raices: (number | string)[]): void {
+  const pendientes = `idexpediente IN (${raices.join(", ")}) AND estado = 'Pendiente'`;
+  psql(
+    registro,
+    `WITH ultima AS (SELECT DISTINCT ON (idexpediente) idexpediente, hashdetectado FROM expedientes_legacy.tbe2ecola WHERE ${pendientes} ORDER BY idexpediente, idcola DESC), hashes AS (UPDATE expedientes_legacy.tbexpedientes e SET hashultimaexportacion = u.hashdetectado FROM ultima u WHERE e.idexpediente = u.idexpediente) UPDATE expedientes_legacy.tbe2ecola SET estado = 'Enviado', fechaprocesado = now() AT TIME ZONE 'Europe/Madrid' WHERE ${pendientes};`,
+  );
+}
+
 const CACHE = "expedientes_legacy.tbexpedientesconentidades";
 
 /**

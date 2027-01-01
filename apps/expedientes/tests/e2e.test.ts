@@ -1,12 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/server/app.js";
-import {
-  adaptadorColaMvp,
-  type PuertoColaExportacionE2E,
-  type SolicitudColaE2E,
-} from "../src/server/e2e.js";
+import type { PuertoColaExportacionE2E } from "../src/server/e2e.js";
+import type { FilaColaE2E } from "../src/server/e2e-exportacion/exportar.js";
 import { sembrarUsuarios } from "../src/server/identidad/provisional/seed-usuarios.js";
 import { sembrar } from "../src/server/seed-datos.js";
 import { MENSAJES_E2E, mensajeResultado } from "../src/shared/e2e.js";
@@ -32,7 +29,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 let bd: BdTemporal;
 let app: FastifyInstance;
 let cookie: { cookie: string };
-let llamadas: SolicitudColaE2E[];
+let llamadas: FilaColaE2E[];
 let cola: PuertoColaExportacionE2E;
 
 const AM = 9301; // raíz de la familia
@@ -67,14 +64,14 @@ async function lanzaderaDe(email: string): Promise<number> {
   return u.id_lanzadera;
 }
 
-async function montarApp(puerto?: PuertoColaExportacionE2E): Promise<FastifyInstance> {
+async function montarApp(puerto: PuertoColaExportacionE2E): Promise<FastifyInstance> {
   await sembrarUsuarios(bd.db, PASSWORD_PRUEBAS, PASSWORD_PRUEBAS);
   return buildApp({
     commit: "test",
     db: bd.db,
     sessionSecret: SESSION_SECRET,
     ahora: () => new Date("2026-12-14T10:00:00Z"),
-    ...(puerto && { colaExportacionE2E: puerto }),
+    colaExportacionE2E: puerto,
   });
 }
 
@@ -110,8 +107,8 @@ beforeEach(async () => {
   );
   llamadas = [];
   cola = {
-    encolar: async (_trx, solicitud) => {
-      llamadas.push({ ...solicitud, miembros: solicitud.miembros.map((m) => ({ ...m })) });
+    encolar: async (_trx, fila) => {
+      llamadas.push(fila);
     },
   };
   app = await montarApp(cola);
@@ -272,7 +269,7 @@ describe("familias a medias", () => {
     expect((await enlaces())[0]).toMatchObject({ idexpediente: LOTE_A, ordinale2e: 7, baja: null });
   });
 
-  it("la cola recibe la familia completa, con los ordinales y cuáles son nuevos", async () => {
+  it("la cola recibe la familia completa, también los miembros que ya estaban enlazados", async () => {
     await enlazarYa(LOTE_A, 7);
     await alternar(AM);
     expect(llamadas).toHaveLength(1);
@@ -280,13 +277,7 @@ describe("familias a medias", () => {
       raiz: AM,
       tipoOrigen: "Auto",
       idUsuario: await lanzaderaDe(TRAMITADORA),
-      miembros: [
-        { id: AM, ordinal: 801, nuevo: true },
-        { id: LOTE_A, ordinal: 7, nuevo: false },
-        { id: LOTE_B, ordinal: 802, nuevo: true },
-        { id: BAS_AM, ordinal: 803, nuevo: true },
-        { id: BAS_LOTE, ordinal: 804, nuevo: true },
-      ],
+      ids: FAMILIA,
     });
   });
 
@@ -520,29 +511,5 @@ describe("suplantación", () => {
     const tramitadora1 = await lanzaderaDe(TRAMITADORA);
     expect((await enlaces()).every((l) => l.idusuarioalta === tramitadora1)).toBe(true);
     expect(llamadas[0]?.idUsuario).toBe(tramitadora1);
-  });
-});
-
-describe("cola de exportación E2E (puerto)", () => {
-  it("el adaptador del MVP no escribe en TbE2ECola y deja una traza", async () => {
-    await app.close();
-    app = await montarApp();
-    cookie = await sesionDe(app, TRAMITADORA);
-    expect((await alternar(AM)).statusCode).toBe(200);
-    expect((await sql`SELECT 1 FROM expedientes_legacy.tbe2ecola`.execute(bd.db)).rows).toEqual([]);
-
-    const info = vi.fn();
-    await bd.db.transaction().execute(async (trx) => {
-      await adaptadorColaMvp.encolar(trx, {
-        raiz: AM,
-        miembros: [{ id: AM, ordinal: 1, nuevo: true }],
-        tipoOrigen: "Auto",
-        idUsuario: 1,
-        usuario: "tramitadora01",
-        log: { info, error: vi.fn() },
-      });
-    });
-    expect(info).toHaveBeenCalledTimes(1);
-    expect(String(info.mock.calls[0]?.[1])).toMatch(/cola/i);
   });
 });

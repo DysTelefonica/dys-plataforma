@@ -567,8 +567,6 @@ describe("GET /api/expedientes/:id: ids para la edición", () => {
     "idorganocontratacion",
     "idejercito",
     "idoficinaprograma",
-    "idresponsablecalidad",
-    "idresponsableseguridad",
     "agedysaplica",
     "agedysgenerico",
     "postagedo",
@@ -603,13 +601,12 @@ describe("GET /api/expedientes/:id: ids para la edición", () => {
     try {
       await sql`
         UPDATE expedientes_legacy.tbexpedientes
-        SET idejercito = NULL, idresponsablecalidad = NULL, agedysgenerico = NULL,
+        SET idejercito = NULL, agedysgenerico = NULL,
             garantiameses = NULL, ordinal = NULL
         WHERE idexpediente = ${id}`.execute(bd.db);
       const { edicion } = await ficha();
       expect(edicion).toMatchObject({
         idejercito: null,
-        idresponsablecalidad: null,
         agedysgenerico: null,
         garantiameses: null,
         ordinal: null,
@@ -617,7 +614,7 @@ describe("GET /api/expedientes/:id: ids para la edición", () => {
     } finally {
       await sql`
         UPDATE expedientes_legacy.tbexpedientes
-        SET idejercito = ${antes.idejercito}, idresponsablecalidad = ${antes.idresponsablecalidad},
+        SET idejercito = ${antes.idejercito},
             agedysgenerico = ${antes.agedysgenerico}, garantiameses = ${antes.garantiameses},
             ordinal = ${antes.ordinal}
         WHERE idexpediente = ${id}`.execute(bd.db);

@@ -165,6 +165,18 @@ test(titulo("DO02"), async ({ page: p, abrirConBase }) => {
   await campo(p, "Título").fill("Fotos impresas");
   await grabar(p);
   await expect(panel(p).locator("tbody tr")).toHaveText([/Fotos impresas.*Tarea 1\.1/]);
+
+  // El de la no conformidad tampoco puede llamarse como el de la tarea.
+  await boton(p, "Añadir documento").click();
+  await campo(p, "Fichero").setInputFiles(fichero("fotos impresas.pdf"));
+  await boton(p, "Grabar").click();
+  await expect(campo(p, "Título")).toHaveAccessibleDescription(
+    "Ya hay otro documento con ese título en la tarea 1.1",
+  );
+  await captura(p, "DO02", "-c-titulo-repetido");
+  await campo(p, "Título").fill("Fotos del cliente");
+  await grabar(p);
+  await expect(panel(p).locator("tbody tr")).toHaveCount(2);
 });
 
 test(titulo("DO03"), async ({ page: p, servidorConBase: { anexos }, enLaBase, abrirConBase }) => {

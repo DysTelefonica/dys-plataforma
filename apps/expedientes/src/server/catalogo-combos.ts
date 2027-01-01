@@ -17,7 +17,7 @@ import { nombreVisible, PERSONAS } from "./nombres-personas.js";
  *  - responsables de calidad y de seguridad: las personas con ese rol en `TbResponsablesPorRol` más el
  *    responsable que ya tiene el expediente aunque no tenga el rol (`modResponsablePorRolHelper.bas
  *    :70-150`, regla 4). Quien está de baja no se ofrece, salvo si es el que ya tiene: el Access lo quita también
- *    entonces (`:213-218`), y al guardar otro dato se podría perder el responsable. La opción «N/A» de seguridad (id 0, `:537`) la añade la interfaz.
+ *    entonces (`:213-218`). Estas dos listas son de la pestaña Entidades: General no elige responsables.
  * Los ids de las opciones son los de la Lanzadera (`TbUsuariosAplicaciones.ID`), los que el legacy guarda
  * en `IDResponsableCalidad`/`IDResponsableSeguridad` y `TbResponsablesPorRol.IDUsuario`. Los nombres, en
  * `nombres-personas.ts`.
@@ -65,15 +65,13 @@ const porRol = async (
     ).execute(db)
   ).rows;
 
-export type Combos = Pick<
-  DatosEdicion,
-  "grados" | "organos" | "ejercitos" | "oficinas" | "calidad" | "seguridad"
->;
+type Catalogos = Pick<DatosEdicion, "grados" | "organos" | "ejercitos" | "oficinas">;
+export type Combos = Catalogos & Pick<DatosEdicion, "calidad" | "seguridad">;
 
 /**
- * Las listas de los seis combos; `actual` son los responsables que ya tiene el expediente (o el
- * padre en un alta derivada). Con `soloActivos` (alta), `actual` solo se añade si sigue activo
- * (`USUARIOS_ELEGIBLES`); en edición se conserva aunque esté de baja para no perderlo al guardar.
+ * Los catálogos de General y las personas con cada rol; `actual` son los responsables que ya tiene el
+ * expediente (o el padre en un alta derivada). Con `soloActivos` (alta), `actual` solo se añade si sigue activo
+ * (`USUARIOS_ELEGIBLES`); en edición se conserva aunque esté de baja.
  */
 export async function cargarCombos(
   db: QueryExecutorProvider,
@@ -81,6 +79,15 @@ export async function cargarCombos(
   opciones: { soloActivos?: boolean } = {},
 ): Promise<Combos> {
   const soloActivos = opciones.soloActivos ?? false;
+  return {
+    ...(await cargarCatalogos(db)),
+    calidad: await porRol(db, "Calidad", actual.calidad, soloActivos),
+    seguridad: await porRol(db, "Seguridad", actual.seguridad, soloActivos),
+  };
+}
+
+/** Los cuatro catálogos enteros que se eligen en General. */
+export async function cargarCatalogos(db: QueryExecutorProvider): Promise<Catalogos> {
   return {
     grados: await catalogo(
       db,
@@ -96,8 +103,6 @@ export async function cargarCombos(
     ),
     ejercitos: await catalogo(db, "tbejercitos", "idejercito", "ejercito"),
     oficinas: await catalogo(db, "tboficinasprograma", "idoficinaprograma", "oficinaprograma"),
-    calidad: await porRol(db, "Calidad", actual.calidad, soloActivos),
-    seguridad: await porRol(db, "Seguridad", actual.seguridad, soloActivos),
   };
 }
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Me } from "../shared/auth";
 import {
@@ -11,6 +11,7 @@ import {
   TEXTO_MAX,
   USUARIO_RED_MAX,
   type ValoresLegacy,
+  validarCambios,
   validarDatos,
 } from "../shared/personas";
 import { MINUTOS_PERMITIDOS, type Persona } from "../shared/suplantacion";
@@ -27,6 +28,7 @@ import {
   fetchOpcionesAlta,
   fetchPermisosPersona,
   fetchPersonas,
+  fetchPersonasSinCuenta,
   guardarDatos,
   guardarPermisos,
   iniciarSuplantacion,
@@ -48,21 +50,16 @@ import {
 import { FormularioMotivo } from "./FormularioMotivo";
 import { fechaLegible } from "./ficha";
 import { Icon } from "./Icon";
+import { BotonPermisosLectura } from "./PermisosLectura";
+import { FilasSinCuenta } from "./PersonasSinCuenta";
+import { iniciales } from "./personas-lista";
+import { ReactivarConBaja } from "./ReactivarConBaja";
 import { SinAcceso } from "./SinAcceso";
 
 const SUGERENCIAS = [
   "Incidencia: no ve la tesela de Condor",
   "Comprobar el acceso tras un cambio de permisos",
 ];
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 /**
  * Lo que recibe quien administra al crear un enlace: hoy, la dirección completa para copiarla. Es el único sitio
@@ -93,7 +90,7 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
     <Dialogo
       icono="eye"
       titulo={`Ver como ${persona.nombre}`}
-      descripcion="Verás Lanzadera exactamente como la ve esa persona, para reproducir lo que te cuenta."
+      descripcion="Verá la Lanzadera exactamente como la ve esa persona, para reproducir lo que le cuenta."
       onCerrar={onCerrar}
     >
       <FormularioMotivo
@@ -132,15 +129,15 @@ function DialogoVerComo({ persona, onCerrar }: { persona: Persona; onCerrar: () 
               </label>
             ))}
           </div>
-          <p className="hint">La sesión termina sola al agotarse el tiempo. Puedes salir antes.</p>
+          <p className="hint">La sesión termina sola al agotarse el tiempo. Puede salir antes.</p>
         </fieldset>
         <div className="note" style={{ marginTop: 14 }}>
           <Icon nombre="lock" />
           <div>
-            <b>Solo lectura · quedará registrado con tu usuario</b>
+            <b>Solo lectura · quedará registrado con su usuario</b>
             <br />
-            No podrás modificar nada ni aprobar solicitudes. Un aviso fijo te recordará en todo
-            momento que estás en esta vista.
+            No podrá modificar nada ni aprobar solicitudes. Un aviso fijo le recordará en todo
+            momento que está en esta vista.
           </div>
         </div>
       </FormularioMotivo>
@@ -194,7 +191,7 @@ function DialogoRegistrar({
 
   /** El primer campo con error, en el orden de la pantalla. */
   function enfocarPrimero(campos: Record<string, string>) {
-    const orden = ["matricula", "usuarioRed", "telefono", "movil", "responsable"];
+    const orden = ["correo", ...CAMPOS_DE_TEXTO.map((c) => c.campo), "responsable"];
     const primero = orden.find((c) => campos[c]);
     if (primero) document.getElementById(`${id}-${primero}`)?.focus();
   }
@@ -206,8 +203,8 @@ function DialogoRegistrar({
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    // Las mismas reglas que al modificar. Del nombre se ocupa el servidor, con su mensaje de siempre.
-    const invalidos: Record<string, string> = validarDatos(
+    // Del nombre, y de si hacen falta la matrícula y el usuario de red, se ocupa el servidor, con sus mensajes.
+    const invalidos: Record<string, string> = validarCambios(
       datosDe(datos),
       datosDe(formularioVacio),
     );
@@ -241,8 +238,18 @@ function DialogoRegistrar({
               maxLength={CORREO_MAX}
               autoComplete="off"
               value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
+              aria-invalid={errores.correo !== undefined}
+              aria-describedby={errores.correo && `${id}-correo-error`}
+              onChange={(e) => {
+                setErrores(({ correo: _quitado, ...resto }) => resto);
+                setCorreo(e.target.value);
+              }}
             />
+            {errores.correo && (
+              <p className="err" id={`${id}-correo-error`} role="alert">
+                {errores.correo}
+              </p>
+            )}
           </div>
           <div className="fld">
             <label htmlFor={`${id}-nombre`}>Nombre y apellidos</label>
@@ -253,18 +260,31 @@ function DialogoRegistrar({
               maxLength={NOMBRE_MAX}
               autoComplete="off"
               value={datos.nombre}
+              aria-invalid={errores.nombre !== undefined}
+              aria-describedby={errores.nombre && `${id}-nombre-error`}
               onChange={(e) => cambiar("nombre", e.target.value)}
             />
+            {errores.nombre && (
+              <p className="err" id={`${id}-nombre-error`} role="alert">
+                {errores.nombre}
+              </p>
+            )}
           </div>
           {CAMPOS_DE_TEXTO.filter((c) => c.campo !== "nombre").map(
-            ({ campo, etiqueta, maximo }) => (
+            ({ campo, etiqueta, obligatorio, maximo }) => (
               <CampoDeTexto
                 key={campo}
                 id={`${id}-${campo}`}
                 etiqueta={etiqueta}
+                obligatorio={obligatorio}
                 maximo={maximo}
                 valor={datos[campo]}
                 error={errores[campo]}
+                ayuda={
+                  obligatorio
+                    ? "Obligatorio, salvo que la persona ya esté en la Lanzadera de Access."
+                    : undefined
+                }
                 onCambio={(v) => cambiar(campo, v)}
               />
             ),
@@ -512,13 +532,14 @@ const marcadosDe = (valores: ValoresLegacy | null): PermisosMarcados => ({
 });
 
 /** Confirmación de un cambio importante: «No» es la respuesta que tiene el foco al abrirse. */
-function DialogoConfirmar({
+export function DialogoConfirmar({
   titulo,
   descripcion,
   etiquetaSi,
   enviando,
   onConfirmar,
   onCerrar,
+  children,
 }: {
   titulo: string;
   descripcion: string;
@@ -526,6 +547,7 @@ function DialogoConfirmar({
   enviando: boolean;
   onConfirmar: () => void;
   onCerrar: () => void;
+  children?: ReactNode;
 }) {
   const no = useRef<HTMLButtonElement>(null);
   // Al abrirse, el diálogo da el foco a la cruz: se pasa a «No» cuando ya está abierto.
@@ -534,6 +556,7 @@ function DialogoConfirmar({
   }, []);
   return (
     <Dialogo icono="alert" titulo={titulo} descripcion={descripcion} onCerrar={onCerrar}>
+      {children}
       <div className="dfoot">
         <button className="btn pri" type="button" ref={no} onClick={onCerrar}>
           No
@@ -737,7 +760,7 @@ function DialogoPermisos({
 
 type CampoTexto = "nombre" | "matricula" | "usuarioRed" | "telefono" | "movil";
 
-function CampoDeTexto({
+export function CampoDeTexto({
   id,
   etiqueta,
   obligatorio,
@@ -806,36 +829,44 @@ const CAMPOS_DE_TEXTO: {
   maximo: number;
 }[] = [
   { campo: "nombre", etiqueta: "Nombre", obligatorio: true, maximo: NOMBRE_MAX },
-  { campo: "matricula", etiqueta: "Matrícula", maximo: TEXTO_MAX },
-  { campo: "usuarioRed", etiqueta: "Usuario de red", maximo: USUARIO_RED_MAX },
+  { campo: "matricula", etiqueta: "Matrícula", obligatorio: true, maximo: TEXTO_MAX },
+  { campo: "usuarioRed", etiqueta: "Usuario de red", obligatorio: true, maximo: USUARIO_RED_MAX },
   { campo: "telefono", etiqueta: "Teléfono", maximo: TEXTO_MAX },
   { campo: "movil", etiqueta: "Móvil", maximo: TEXTO_MAX },
 ];
 
-function SiNo({
+export function SiNo({
   nombre,
   etiqueta,
   valor,
   deshabilitado,
   ayuda,
+  error,
   onCambio,
 }: {
   nombre: string;
   etiqueta: string;
-  valor: boolean;
+  /** `null`: sin valor, ninguna de las dos marcada. */
+  valor: boolean | null;
   deshabilitado: boolean;
   ayuda?: string;
+  error?: string;
   onCambio: (valor: boolean) => void;
 }) {
   const ayudaId = `${nombre}-ayuda`;
+  const errorId = `${nombre}-error`;
   return (
-    <fieldset className="dur" aria-describedby={ayuda ? ayudaId : undefined}>
+    <fieldset
+      className="dur"
+      aria-describedby={[ayuda && ayudaId, error && errorId].filter(Boolean).join(" ") || undefined}
+    >
       <legend>{etiqueta}</legend>
       <div className="seg">
         {[true, false].map((v) => (
           <label key={String(v)}>
             <input
               type="radio"
+              id={v ? nombre : undefined}
               name={nombre}
               checked={valor === v}
               disabled={deshabilitado}
@@ -848,6 +879,11 @@ function SiNo({
       {ayuda && (
         <p className="hint" id={ayudaId}>
           {ayuda}
+        </p>
+      )}
+      {error && (
+        <p className="err" id={errorId} role="alert">
+          {error}
         </p>
       )}
     </fieldset>
@@ -922,8 +958,13 @@ function FormularioDatos({
   useEffect(() => setValores(formularioDe(anterior)), [anterior]);
   useEffect(() => document.getElementById(`${id}-nombre`)?.focus(), [id]);
 
+  const { fechaBaja, fechaBloqueo } = edicion;
+  const conBaja = !anterior.activado && fechaBaja !== null;
+  // Reactivar a quien tiene fecha de baja: la confirmación la enseña y el servidor comprueba que sigue siendo esa.
+  const bajaVista = conBaja && valores.activado ? { fechaBaja, fechaBloqueo } : undefined;
+
   const guardar = useMutation({
-    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores)),
+    mutationFn: () => guardarDatos(persona.id, anterior, datosDe(valores), bajaVista),
     onSuccess: async (datos) => {
       await Promise.all(
         [["personas"], ["ficha", persona.id], ["me"], ["perfil"]].map((queryKey) =>
@@ -941,6 +982,8 @@ function FormularioDatos({
           ...edicion,
           datos: error.actual,
         });
+        // La respuesta no trae las fechas de baja y de bloqueo, que también pueden haber cambiado.
+        queryClient.invalidateQueries({ queryKey: ["edicion", persona.id] });
       } else if (error instanceof CamposRechazados) {
         setAviso(null);
         setErrores(error.campos);
@@ -972,7 +1015,6 @@ function FormularioDatos({
 
   const cambios = hayCambios(anterior, valores);
   const frases = confirmaciones(persona.nombre, anterior, valores);
-  const sinReactivar = !anterior.activado && edicion.fechaBaja !== null;
   const bloqueada = !anterior.activado && edicion.fechaBaja === null;
 
   return (
@@ -1040,12 +1082,12 @@ function FormularioDatos({
           nombre={`${id}-activado`}
           etiqueta="Activado"
           valor={valores.activado}
-          deshabilitado={esPropia || sinReactivar}
+          deshabilitado={esPropia}
           ayuda={
             esPropia
               ? "No puede cambiar su propia activación."
-              : sinReactivar && edicion.fechaBaja
-                ? `Tiene fecha de baja (${fechaLegible(edicion.fechaBaja)}): no se puede reactivar desde aquí.`
+              : conBaja
+                ? `Tiene fecha de baja (${fechaLegible(fechaBaja)}): para reactivarla, marque «Sí» y guarde.`
                 : !anterior.activado && edicion.fechaBloqueo
                   ? "Bloqueada: marque «Sí» y guarde para desbloquearla."
                   : undefined
@@ -1093,7 +1135,9 @@ function FormularioDatos({
             guardar.mutate();
           }}
           onCerrar={() => setConfirmando(false)}
-        />
+        >
+          {bajaVista && <ReactivarConBaja baja={bajaVista} />}
+        </DialogoConfirmar>
       )}
     </form>
   );
@@ -1220,11 +1264,18 @@ function DialogoFicha({
 
 function ListaPersonas({ yo }: { yo: number }) {
   const personas = useQuery({ queryKey: ["personas"], queryFn: fetchPersonas });
+  // Bajo «personas» para que se vuelva a pedir con ella: al registrar a una de estas personas, pasa a tener cuenta.
+  const sinCuenta = useQuery({
+    queryKey: ["personas", "sin-cuenta"],
+    queryFn: fetchPersonasSinCuenta,
+  });
   const idBusqueda = useId();
   const campoBusqueda = useRef<HTMLInputElement>(null);
   const [busqueda, setBusqueda] = useState("");
   const [conFicha, setConFicha] = useState<{ id: number; nombre: string } | null>(null);
   const visibles = personas.data ? filtrarPorNombre(personas.data, busqueda) : [];
+  const visiblesSinCuenta = filtrarPorNombre(sinCuenta.data ?? [], busqueda);
+  const total = visibles.length + visiblesSinCuenta.length;
   const [elegida, setElegida] = useState<Persona | null>(null);
   const [registrando, setRegistrando] = useState(false);
   const [conEnlace, setConEnlace] = useState<{
@@ -1258,6 +1309,12 @@ function ListaPersonas({ yo }: { yo: number }) {
           <span>No se ha podido cargar la lista de personas.</span>
         </p>
       )}
+      {sinCuenta.isError && (
+        <p className="degbox" role="alert">
+          <Icon nombre="alert" />
+          <span>No se ha podido cargar a las personas sin cuenta en la web.</span>
+        </p>
+      )}
       {personas.data && (
         <section className="card panel" aria-label="Personas">
           <search className="busca">
@@ -1288,13 +1345,13 @@ function ListaPersonas({ yo }: { yo: number }) {
               )}
             </div>
             <p className="hint" role="status" id={`${idBusqueda}-resultados`}>
-              {anuncioDeResultados(visibles.length, busqueda)}
+              {anuncioDeResultados(total, busqueda)}
             </p>
           </search>
-          {visibles.length > 0 && (
+          {total > 0 && (
             <div className="tblw">
               <table className="tbl">
-                <caption className="sr">Personas con acceso a la Lanzadera</caption>
+                <caption className="sr">Personas de la Lanzadera</caption>
                 <thead>
                   <tr>
                     <th scope="col">Persona</th>
@@ -1340,6 +1397,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                               Ficha<span className="sr"> de {p.nombre}</span>
                             </button>
                           </div>
+                          {(!p.activa || p.esAdmin) && <BotonPermisosLectura persona={p} />}
                           {p.activa && !p.esAdmin && (
                             <div className="vwrap">
                               <button
@@ -1396,6 +1454,7 @@ function ListaPersonas({ yo }: { yo: number }) {
                       </td>
                     </tr>
                   ))}
+                  <FilasSinCuenta personas={visiblesSinCuenta} />
                 </tbody>
               </table>
             </div>

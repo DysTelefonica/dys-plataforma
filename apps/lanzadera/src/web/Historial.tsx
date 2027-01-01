@@ -51,6 +51,9 @@ function Fila({ s, desde }: { s: SuplantacionHistorial; desde: string | null }) 
         ) : (
           <span className="badge b-gry">Solo lectura</span>
         )}
+        {s.escriturasSinResultado > 0 && (
+          <span className="s2">Escrituras sin resultado: {s.escriturasSinResultado}</span>
+        )}
       </td>
       <td data-l="Inicio – fin">
         {dia.format(new Date(s.inicio))}

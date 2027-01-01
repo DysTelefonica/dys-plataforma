@@ -875,7 +875,7 @@ export async function seccionUsuarioTecnico(run: Run): Promise<void> {
   comprobar(
     run,
     S,
-    "tbusuariosaplicaciones: la fila exacta (id de la identidad, activado -1, banderas a 0, observaciones, fechaalta de Madrid) y el resto de columnas a NULL",
+    "tbusuariosaplicaciones: la fila exacta (id de la identidad, activado y tienequecambiarlacontrasenia a -1, las demás banderas a 0, observaciones, fechaalta de Madrid) y el resto de columnas a NULL",
     !!usuario &&
       fila.correousuario === correo &&
       fila.nombre === nombre &&
@@ -887,7 +887,7 @@ export async function seccionUsuarioTecnico(run: Run): Promise<void> {
       fila.usuarioimborrable === 0 &&
       fila.passwordnuncacaduca === 0 &&
       fila.mantenerlanzaderaabierta === 0 &&
-      fila.tienequecambiarlacontrasenia === 0 &&
+      fila.tienequecambiarlacontrasenia === -1 &&
       fila.permisosasignados === 0 &&
       fila.paratareasprogramadas === 0 &&
       fila.observaciones === `Usuario dado de alta desde Expedientes por ${quien?.nombre}` &&

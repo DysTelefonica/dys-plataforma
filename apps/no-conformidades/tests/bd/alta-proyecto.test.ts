@@ -219,6 +219,24 @@ describe("lo que se ofrece", () => {
     ]);
   });
 
+  it("un técnico los busca para filtrar, sin sus personas ni sus jurídicas", async () => {
+    const res = await pedir("/api/expedientes?q=uno&calidad=3", { permiso: "EsUsuarioTecnico" });
+    expect([res.statusCode, res.json().items]).toEqual([
+      200,
+      [
+        {
+          id: 1,
+          codexp: "EXP-PRUEBA-01",
+          nemotecnico: "PRUEBA UNO",
+          titulo: "Expediente de prueba 1",
+          juridicas: "",
+          responsableCalidad: null,
+          jefeProyecto: null,
+        },
+      ],
+    ]);
+  });
+
   it("van por páginas, con el tope de las demás búsquedas", async () => {
     const pagina = (await pedir("/api/expedientes?size=1&page=2")).json();
     expect(pagina).toMatchObject({ total: 4, page: 2, size: 1, paginas: 4, items: [{ id: 30 }] });

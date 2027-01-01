@@ -12,6 +12,7 @@ import {
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest, LogController } from "fastify";
 import type { Kysely } from "kysely";
+import { PLAZO_PETICION_MS, SUBIDA_AGOTADA } from "../shared/fase3.js";
 import type { Health } from "../shared/health.js";
 import { type Me, SUPLANTACION } from "../shared/me.js";
 import { registrarAdjuntosEscritura } from "./adjuntos-escritura.js";
@@ -59,8 +60,21 @@ export async function buildApp(
   });
 
   const app = Fastify({
+    // Fastify disables the one of Node.
+    requestTimeout: PLAZO_PETICION_MS,
     loggerInstance: createFastifyLogger(logger),
     logController: sinDirecciones(new LogController({ disableRequestLogging: true })),
+  });
+
+  // Node cuts the connection by itself when the time runs out, and Fastify answers in English. Only an upload is large
+  // enough to get here. The other connection errors go on to the listener of Fastify.
+  app.server.prependListener("clientError", (error: NodeJS.ErrnoException, socket) => {
+    if (error.code !== "ERR_HTTP_REQUEST_TIMEOUT" || !socket.writable) return;
+    const cuerpo = JSON.stringify({ error: SUBIDA_AGOTADA });
+    socket.write(
+      `HTTP/1.1 408 Request Timeout\r\nConnection: close\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${Buffer.byteLength(cuerpo)}\r\n\r\n${cuerpo}`,
+    );
+    socket.destroy(error);
   });
 
   if (db) app.addHook("onClose", () => db.destroy());

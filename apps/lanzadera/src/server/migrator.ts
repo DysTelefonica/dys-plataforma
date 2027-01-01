@@ -1,8 +1,9 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Kysely } from "kysely";
+import { type Kysely, sql } from "kysely";
 import {
+  DEFAULT_MIGRATION_TABLE,
   type Migration,
   type MigrationProvider,
   type MigrationResultSet,
@@ -32,6 +33,26 @@ export async function migrateToLatest<T>(db: Kysely<T>) {
 }
 
 /**
+ * Compara las migraciones de esta versión con las aplicadas en la base, con un solo SELECT sobre la tabla de control.
+ * `Migrator.getMigrations()` tampoco escribe, pero da por no aplicadas todas si la tabla no existe y no dice cuáles
+ * tiene la base que esta versión no conoce.
+ */
+export async function compararMigraciones<T>(
+  db: Kysely<T>,
+): Promise<{ faltan: string[]; desconocidas: string[] }> {
+  const { rows } = await sql<{ name: string }>`
+    SELECT name FROM ${sql.table(`${SCHEMA}.${DEFAULT_MIGRATION_TABLE}`)} ORDER BY name`.execute(
+    db,
+  );
+  const aplicadas = rows.map((r) => r.name);
+  const propias = Object.keys(await provider.getMigrations()).sort();
+  return {
+    faltan: propias.filter((m) => !aplicadas.includes(m)),
+    desconocidas: aplicadas.filter((m) => !propias.includes(m)),
+  };
+}
+
+/**
  * Migraciones de la web y, solo con `replica` (MIGRAR_REPLICA=1, bases desechables), la réplica de
  * `lanzadera_legacy`. La comprobación de la réplica va antes de nada: si se niega, no se toca la base.
  */
@@ -40,7 +61,8 @@ export async function migrar<T>(
   { replica }: { replica: boolean },
 ): Promise<MigrationResultSet> {
   if (replica) {
-    const error = await comprobarReplica(db);
+    // Si ni siquiera se puede preguntar a la base, es un fallo como los demás: se devuelve, para que quede en el registro.
+    const error = await comprobarReplica(db).catch((e: unknown) => e);
     if (error) return { error };
   }
   const resultado = await migrateToLatest(db);

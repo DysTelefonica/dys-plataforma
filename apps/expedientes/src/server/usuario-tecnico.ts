@@ -221,6 +221,7 @@ export function registrarUsuarioTecnico(
           if (await existeValor(trx, "usuariored", matricula)) {
             throw new Rechazo(409, M.usuarioRedRepetido);
           }
+          // `tienequecambiarlacontrasenia` a -1: aún no tiene contraseña en la Lanzadera y debe obtener una.
           const { rows } = await sql<{
             id: number;
           }>`INSERT INTO lanzadera_legacy.tbusuariosaplicaciones
@@ -229,7 +230,7 @@ export function registrarUsuarioTecnico(
                tienequecambiarlacontrasenia, permisosasignados, paratareasprogramadas, observaciones)
             VALUES (${datos.correo}, ${datos.nombre}, ${matricula}, ${matricula},
               (${momento.toISOString()}::timestamptz AT TIME ZONE 'Europe/Madrid'), -1, 'No',
-              0, 0, 0, 0, 0, 0, ${`Usuario dado de alta desde Expedientes por ${registradoPor}`})
+              0, 0, 0, -1, 0, 0, ${`Usuario dado de alta desde Expedientes por ${registradoPor}`})
             RETURNING id`.execute(trx);
           await asegurarPermisoTecnico(trx, datos.correo);
           respuesta = {

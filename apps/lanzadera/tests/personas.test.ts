@@ -14,6 +14,7 @@ import {
   login,
   MARTA,
   nombreNuevo,
+  obligatorios,
   sesionDe,
 } from "./helpers.js";
 
@@ -74,6 +75,16 @@ const filasLegacy = (correo: string) =>
       ).rows,
   );
 
+/** La fecha de alta tal como está guardada, sin pasar por la zona del proceso. */
+const fechaAltaDe = (correo: string) =>
+  conBd(
+    async (db) =>
+      (
+        await sql<{ alta: string }>`SELECT fechaalta::text AS alta
+          FROM lanzadera_legacy.tbusuariosaplicaciones WHERE correousuario = ${correo}`.execute(db)
+      ).rows[0]?.alta,
+  );
+
 const insertarLegacy = (
   correo: string,
   {
@@ -118,7 +129,7 @@ async function registrar() {
   const { cookie } = await sesionDe(app, MARTA);
   const correo = correoNuevo();
   const nombre = nombreNuevo();
-  const res = await alta(cookie, { correo, nombre });
+  const res = await alta(cookie, { correo, nombre, ...obligatorios() });
   expect(res.statusCode).toBe(201);
   return { cookie, correo, nombre, id: res.json().id as number };
 }
@@ -140,6 +151,7 @@ describe("S1 · registrar a una persona", () => {
     const res = await alta(cookie, {
       correo: `  ${correo.toUpperCase()}  `,
       nombre: `  ${nombre}  `,
+      ...obligatorios(),
     });
     expect(res.statusCode).toBe(201);
     const id = await idDe(correo);
@@ -156,7 +168,8 @@ describe("S1 · registrar a una persona", () => {
       usuarioimborrable: 0,
       permisosasignados: 0,
       passwordnuncacaduca: 0,
-      mantenerlanzaderaabierta: 0,
+      mantenerlanzaderaabierta: -1,
+      observaciones: `Usuario dado de Registrar por ${MARTA}`,
       paratareasprogramadas: 0,
       fechabaja: null,
       fechabloqueo: null,
@@ -164,12 +177,12 @@ describe("S1 · registrar a una persona", () => {
       passincialplana: null,
     });
     expect(filas[0]?.id).toEqual(expect.any(Number));
-    const alta_ = filas[0]?.fechaalta as Date;
-    expect(Math.abs(alta_.getTime() - ahora.getTime())).toBeLessThan(60_000);
+    expect(await fechaAltaDe(correo)).toBe("2030-03-01 11:00:00");
 
     const despues = await foto();
     const cuenta = despues.usuarios.find((u) => u.id === id);
     expect(cuenta).toMatchObject({ email: correo, nombre, cargo: "", fallos_login: 0 });
+    expect(cuenta?.contrasena_desde).toEqual(ahora);
     expect(cuenta?.bloqueado_hasta).toBeNull();
     expect(cuenta?.password_hash).toMatch(/^\$argon2/);
     // Nadie conoce esa contraseña: ni una cualquiera ni la del nombre entran.
@@ -246,7 +259,11 @@ describe("S1 · registrar a una persona", () => {
 
   it("admite un nombre de 200 caracteres", async () => {
     const { cookie } = await sesionDe(app, MARTA);
-    const res = await alta(cookie, { correo: correoNuevo(), nombre: "n".repeat(200) });
+    const res = await alta(cookie, {
+      correo: correoNuevo(),
+      nombre: "n".repeat(200),
+      ...obligatorios(),
+    });
     expect(res.statusCode).toBe(201);
   });
 
@@ -334,8 +351,8 @@ describe("S1 · registrar a una persona", () => {
     const correo = correoNuevo();
     const antes = await foto();
     const respuestas = await Promise.all([
-      alta(cookie, { correo, nombre: nombreNuevo() }),
-      alta(cookie, { correo, nombre: nombreNuevo() }),
+      alta(cookie, { correo, nombre: nombreNuevo(), ...obligatorios() }),
+      alta(cookie, { correo, nombre: nombreNuevo(), ...obligatorios() }),
     ]);
     expect(respuestas.map((r) => r.statusCode).sort()).toEqual([201, 409]);
     expect(await filasLegacy(correo)).toHaveLength(1);
@@ -356,7 +373,11 @@ describe("S1 · registrar a una persona", () => {
       );
     });
     try {
-      const res = await alta(cookie, { correo: correoNuevo(), nombre: nombreNuevo() });
+      const res = await alta(cookie, {
+        correo: correoNuevo(),
+        nombre: nombreNuevo(),
+        ...obligatorios(),
+      });
       expect(res.statusCode).toBe(500);
       expect(await foto()).toEqual(antes);
     } finally {
@@ -382,7 +403,11 @@ describe("S1 · nombres con caracteres que no se ven", () => {
 
   it("admite acentos, guiones y apóstrofos", async () => {
     const { cookie } = await sesionDe(app, MARTA);
-    const res = await alta(cookie, { correo: correoNuevo(), nombre: "Íñigo Prueba O'Ñandú-Zeta" });
+    const res = await alta(cookie, {
+      correo: correoNuevo(),
+      nombre: "Íñigo Prueba O'Ñandú-Zeta",
+      ...obligatorios(),
+    });
     expect(res.statusCode).toBe(201);
   });
 });
@@ -417,6 +442,8 @@ describe("S2 · enlace de un solo uso", () => {
     expect(new Date(expiraEn).getTime()).toBe(ahora.getTime() + 24 * HORA);
 
     const despues = await foto();
+    // Restablecer es solo crear el enlace: ni la contraseña ni su fecha cambian hasta que se usa.
+    expect(despues.usuarios).toEqual(antes.usuarios);
     const nuevos = despues.enlaces.slice(antes.enlaces.length);
     expect(nuevos).toHaveLength(1);
     expect(nuevos[0]).toMatchObject({
@@ -582,7 +609,12 @@ describe("S3 · usar el enlace", () => {
 
     const despues = await foto();
     const cuenta = despues.usuarios.find((u) => u.id === lucia);
-    expect(cuenta).toMatchObject({ fallos_login: 0, bloqueado_hasta: null });
+    expect(cuenta).toMatchObject({
+      fallos_login: 0,
+      bloqueado_hasta: null,
+      contrasena_desde: ahora,
+    });
+    expect(despues.legacy).toEqual(antes.legacy);
     expect(cuenta?.password_hash).not.toBe(
       antes.usuarios.find((u) => u.id === lucia)?.password_hash,
     );
@@ -694,6 +726,7 @@ describe("S3 · usar el enlace", () => {
     respuestas.push(["sin token", await acceso({ password })]);
 
     const caducado = await crearEnlace(cookie, id);
+    const sinUsar = (await foto()).usuarios;
     ahora = new Date(ahora.getTime() + 24 * HORA);
     // La sesión de la persona administradora dura 8 horas: se vuelve a entrar con el reloj nuevo.
     cookie = (await sesionDe(app, MARTA)).cookie;
@@ -702,10 +735,14 @@ describe("S3 · usar el enlace", () => {
     const cancelado = await crearEnlace(cookie, id);
     await crearEnlace(cookie, id);
     respuestas.push(["cancelado", await acceso({ token: cancelado.token, password })]);
+    expect((await foto()).usuarios).toEqual(sinUsar);
 
     const usado = await crearEnlace(cookie, id);
     expect((await acceso({ token: usado.token, password })).statusCode).toBe(204);
+    const fijadaEn = ahora;
+    ahora = new Date(ahora.getTime() + 60_000);
     respuestas.push(["usado", await acceso({ token: usado.token, password })]);
+    expect((await foto()).usuarios.find((u) => u.id === id)?.contrasena_desde).toEqual(fijadaEn);
 
     const vigente = await crearEnlace(cookie, id);
     await conBd((db) =>

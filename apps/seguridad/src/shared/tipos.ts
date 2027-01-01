@@ -14,6 +14,8 @@ export type CampoExtra = Readonly<{
   maxLongitud?: number;
   /** True for legacy `text` columns that accept multi-line input. */
   multilinea?: boolean;
+  /** True for free-text columns that suggest the values already used. */
+  sugerencias?: boolean;
 }>;
 
 export type DefinicionTipo = Readonly<{
@@ -55,6 +57,7 @@ function campo(
         opcionesEstaticas?: readonly string[];
         maxLongitud?: number;
         multilinea?: boolean;
+        sugerencias?: boolean;
       },
 ): CampoExtra {
   if (!opciones) return Object.freeze({ columna, etiqueta, tipo });
@@ -70,6 +73,7 @@ function campo(
     opcionesEstaticas?: readonly string[];
     maxLongitud?: number;
     multilinea?: boolean;
+    sugerencias?: boolean;
   };
   return Object.freeze({
     columna,
@@ -80,8 +84,11 @@ function campo(
       : {}),
     ...(opts.maxLongitud !== undefined ? { maxLongitud: opts.maxLongitud } : {}),
     ...(opts.multilinea !== undefined ? { multilinea: opts.multilinea } : {}),
+    ...(opts.sugerencias !== undefined ? { sugerencias: opts.sugerencias } : {}),
   });
 }
+
+const CON_SUGERENCIAS = { sugerencias: true };
 
 function definirTipo(def: DefinicionTipo): DefinicionTipo {
   return Object.freeze({
@@ -108,7 +115,12 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("numerorecibomatclasificadosintegracion", "N.º de recibo", "texto"),
       campo("fecharecibidomatclasificadosintegracion", "Fecha de recibo", "fecha"),
-      campo("refdelcontratomatclasificadosintegracion", "Referencia del contrato", "texto"),
+      campo(
+        "refdelcontratomatclasificadosintegracion",
+        "Referencia del contrato",
+        "texto",
+        CON_SUGERENCIAS,
+      ),
       campo("clasificacion", "Clasificación", "lista"),
     ],
   }),
@@ -127,7 +139,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("numeromatclasificadoreciboentrega", "N.º de recibo", "texto"),
-      campo("destinatariomatclasificadoreciboentrega", "Destinatario", "texto"),
+      campo("destinatariomatclasificadoreciboentrega", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("expedientematclasificadoreciboentrega", "Expediente", "texto", {
         maxLongitud: MAX_LONGITUD_TEXTO_LARGO,
         multilinea: true,
@@ -151,7 +163,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("numeromatclasificadorecibotransporte", "N.º de recibo", "texto"),
       campo("remitentematclasificadorecibotransporte", "Remitente", "texto"),
-      campo("destinatariomatclasificadorecibotransporte", "Destinatario", "texto"),
+      campo("destinatariomatclasificadorecibotransporte", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("expedientematclasificadorecibotransporte", "Expediente", "texto", {
         maxLongitud: MAX_LONGITUD_TEXTO_LARGO,
         multilinea: true,
@@ -173,8 +185,8 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     fecha: "fechasolicitudsoldocclas",
     subtipo: null,
     campos: [
-      campo("empresasolicitasoldocclas", "Empresa solicitante", "texto"),
-      campo("solicitantesoldocclas", "Solicitante", "texto"),
+      campo("empresasolicitasoldocclas", "Empresa solicitante", "texto", CON_SUGERENCIAS),
+      campo("solicitantesoldocclas", "Solicitante", "texto", CON_SUGERENCIAS),
     ],
   }),
   definirTipo({
@@ -192,8 +204,8 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     fecha: "fechabuzonte",
     subtipo: null,
     campos: [
-      campo("remitentebuzonte", "Remitente", "texto"),
-      campo("destinatariobuzonte", "Destinatario", "texto"),
+      campo("remitentebuzonte", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatariobuzonte", "Destinatario", "texto", CON_SUGERENCIAS),
     ],
   }),
   definirTipo({
@@ -211,8 +223,8 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("numeroreferencianombramientojs", "N.º de referencia", "texto"),
-      campo("remitentenombramientojs", "Remitente", "texto"),
-      campo("destinatarionombramientojs", "Destinatario", "texto"),
+      campo("remitentenombramientojs", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatarionombramientojs", "Destinatario", "texto", CON_SUGERENCIAS),
     ],
   }),
   definirTipo({
@@ -231,9 +243,9 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("subtipoelevaciongradohsem", "Subtipo", "lista"),
       campo("gradoelevaciongradohsem", "Grado", "lista"),
-      campo("remitenteelevaciongradohsem", "Remitente", "texto"),
-      campo("destinatarioelevaciongradohsem", "Destinatario", "texto"),
-      campo("ubicacionelevaciongradohsem", "Ubicación", "texto"),
+      campo("remitenteelevaciongradohsem", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatarioelevaciongradohsem", "Destinatario", "texto", CON_SUGERENCIAS),
+      campo("ubicacionelevaciongradohsem", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soporteelevaciongradohsem", "Soporte", "lista"),
     ],
   }),
@@ -253,7 +265,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("referenciaseguridadedificio", "Referencia", "texto"),
       campo("numeroasiseguridadedificio", "N.º ASI", "texto"),
-      campo("ubicacionseguridadedificio", "Ubicación", "texto"),
+      campo("ubicacionseguridadedificio", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soporteseguridadedificio", "Soporte", "lista"),
     ],
   }),
@@ -272,10 +284,10 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("referenciainformeseguimiento", "Referencia", "texto"),
-      campo("remitenteinformeseguimiento", "Remitente", "texto"),
-      campo("destinatarioinformeseguimiento", "Destinatario", "texto"),
+      campo("remitenteinformeseguimiento", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatarioinformeseguimiento", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("numeroasiinformeseguimiento", "N.º ASI", "texto"),
-      campo("ubicacioninformeseguimiento", "Ubicación", "texto"),
+      campo("ubicacioninformeseguimiento", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soporteinformeseguimiento", "Soporte", "lista"),
     ],
   }),
@@ -294,8 +306,8 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("numeroreferenciaacreditacionsistema", "N.º de referencia", "texto"),
-      campo("remitenteacreditacionsistema", "Remitente", "texto"),
-      campo("destinatarioacreditacionsistema", "Destinatario", "texto"),
+      campo("remitenteacreditacionsistema", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatarioacreditacionsistema", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("fechaentradaacreditacionsistema", "Fecha de entrada", "fecha"),
       campo("fechasalidaacreditacionsistema", "Fecha de salida", "fecha"),
     ],
@@ -329,8 +341,13 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     fecha: "fechalistadodocumentacionclasificada",
     subtipo: null,
     campos: [
-      campo("remitentelistadodocumentacionclasificada", "Remitente", "texto"),
-      campo("destinatariolistadodocumentacionclasificada", "Destinatario", "texto"),
+      campo("remitentelistadodocumentacionclasificada", "Remitente", "texto", CON_SUGERENCIAS),
+      campo(
+        "destinatariolistadodocumentacionclasificada",
+        "Destinatario",
+        "texto",
+        CON_SUGERENCIAS,
+      ),
     ],
   }),
   definirTipo({
@@ -349,8 +366,8 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     campos: [
       campo("tipocorrespondenciaacreditacionsistema", "Tipo de correspondencia", "lista"),
       campo("referenciacorrespondencia", "Referencia", "texto"),
-      campo("remitentecorrespondencia", "Remitente", "texto"),
-      campo("destinatariocorrespondencia", "Destinatario", "texto"),
+      campo("remitentecorrespondencia", "Remitente", "texto", CON_SUGERENCIAS),
+      campo("destinatariocorrespondencia", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("numeroasicorrespondencia", "N.º ASI", "texto"),
       campo(
         "modoentradacorrespondencia",
@@ -359,7 +376,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
         OPCIONES_MODO_CORRESPONDENCIA,
       ),
       campo("modosalidacorrespondencia", "Modo de salida", "lista", OPCIONES_MODO_CORRESPONDENCIA),
-      campo("ubicacioncorrespondencia", "Ubicación", "texto"),
+      campo("ubicacioncorrespondencia", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soportecorrespondencia", "Soporte", "lista"),
     ],
   }),
@@ -423,10 +440,10 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("referenciacertificado", "Referencia", "texto"),
-      campo("emisorautorcertificado", "Emisor / Autor", "texto"),
-      campo("destinatariocertificado", "Destinatario", "texto"),
+      campo("emisorautorcertificado", "Emisor / Autor", "texto", CON_SUGERENCIAS),
+      campo("destinatariocertificado", "Destinatario", "texto", CON_SUGERENCIAS),
       campo("numeroasicertificado", "N.º ASI", "texto"),
-      campo("ubicacioncertificado", "Ubicación", "texto"),
+      campo("ubicacioncertificado", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soportecertificado", "Soporte", "lista"),
     ],
   }),
@@ -445,7 +462,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("referenciapoderesseguridad", "Referencia", "texto"),
-      campo("ubicacionpoderesseguridad", "Ubicación", "texto"),
+      campo("ubicacionpoderesseguridad", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soportepoderesseguridad", "Soporte", "lista"),
     ],
   }),
@@ -464,7 +481,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     subtipo: null,
     campos: [
       campo("referenciaplanseguridad", "Referencia", "texto"),
-      campo("ubicacionplanseguridad", "Ubicación", "texto"),
+      campo("ubicacionplanseguridad", "Ubicación", "texto", CON_SUGERENCIAS),
       campo("soporteplanseguridad", "Soporte", "lista"),
     ],
   }),
@@ -481,7 +498,7 @@ export const TIPOS_CERTIFICADOS: readonly DefinicionTipo[] = Object.freeze([
     notas: "notasens",
     fecha: "fechaens",
     subtipo: null,
-    campos: [campo("responsableproyecto", "Responsable del proyecto", "texto")],
+    campos: [campo("responsableproyecto", "Responsable del proyecto", "texto", CON_SUGERENCIAS)],
   }),
   definirTipo({
     id: 22,
@@ -522,6 +539,11 @@ export function esIdTipoValido(id: number): boolean {
 
 export function obtenerCampoDeTipo(tipo: DefinicionTipo, columna: string): CampoExtra | undefined {
   return tipo.campos.find((c) => c.columna === columna);
+}
+
+/** Whether the values already used in the column are offered. */
+export function ofreceValoresUsados(campoExtra: CampoExtra): boolean {
+  return campoExtra.tipo === "lista" || campoExtra.sugerencias === true;
 }
 
 export function maxLongitudCampo(campoExtra: CampoExtra): number {

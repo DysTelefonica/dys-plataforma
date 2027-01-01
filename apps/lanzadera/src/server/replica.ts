@@ -1,4 +1,5 @@
 import { type Kysely, sql } from "kysely";
+import { ponerAplicacionesLegacy } from "./seed-datos.js";
 
 /*
  * Réplica de las tablas de `lanzadera_legacy` que lee la Lanzadera, para bases DESECHABLES (pruebas y ensayo).
@@ -12,8 +13,10 @@ import { type Kysely, sql } from "kysely";
  * Una réplica ya creada conserva su forma salvo en una cosa: con MIGRAR_REPLICA=1, y solo si el registro propio de la web
  * (`lanzadera.replica_legacy`) dice que esta réplica creó el esquema, se le añaden a `tbaplicaciones` las columnas que
  * le faltan (`COLUMNAS_AÑADIDAS`: todas opcionales, sin valor por defecto, con `ADD COLUMN IF NOT EXISTS`). Nada más: ni
- * borrados, ni cambios de tipo, ni restricciones, ni se toca ninguna fila. Sin MIGRAR_REPLICA, con un esquema que la
- * réplica no creó o con la marca de base común, no se ejecuta ningún DDL.
+ * borrados, ni cambios de tipo, ni restricciones, ni se toca ninguna fila. Si `tbaplicaciones` está vacía (recién creada o
+ * de una versión anterior) se le ponen las filas ficticias, que `alta-admin` necesita; con alguna, no se toca. Sin
+ * MIGRAR_REPLICA, con un esquema que la réplica no creó o con la marca de base común, no se ejecuta ningún DDL ni se
+ * pone ninguna fila.
  *
  * La cola común de correo (`correos_legacy.tbcorreosenviados`), a la que la web solo añade filas, se crea con la misma
  * forma que en la réplica de No Conformidades y se anota también en el registro propio. Una réplica anterior la gana
@@ -238,7 +241,14 @@ export async function comprobarReplica<DB>(db: Kysely<DB>): Promise<Error | unde
   return undefined;
 }
 
-/** Crea la réplica y su registro en una sola transacción. Si ya la creó antes, solo le añade a `tbaplicaciones` las columnas que le faltan y la cola de correo, si no la tiene (ver arriba). El esquema `lanzadera` debe existir. */
+/** Con el cerrojo de la réplica tomado: dos arranques a la vez no las ponen dos veces. */
+async function ponerAplicacionesSiVacia<DB>(trx: Kysely<DB>): Promise<void> {
+  const { rows } = await sql<{ hay: boolean }>`
+    SELECT EXISTS (SELECT 1 FROM lanzadera_legacy.tbaplicaciones) AS hay`.execute(trx);
+  if (!rows[0]?.hay) await ponerAplicacionesLegacy(trx);
+}
+
+/** Crea la réplica y su registro en una sola transacción. Si ya la creó antes, solo le añade a `tbaplicaciones` las columnas que le faltan, sus filas si está vacía, y la cola de correo, si no la tiene (ver arriba). El esquema `lanzadera` debe existir. */
 export async function crearReplica<DB>(db: Kysely<DB>): Promise<void> {
   const error = await comprobarReplica(db);
   if (error) throw error;
@@ -261,6 +271,7 @@ export async function crearReplica<DB>(db: Kysely<DB>): Promise<void> {
           )
           .execute(trx);
       }
+      await ponerAplicacionesSiVacia(trx);
       await crearCola(trx);
       return;
     }
@@ -270,6 +281,7 @@ export async function crearReplica<DB>(db: Kysely<DB>): Promise<void> {
     await sql`INSERT INTO lanzadera.replica_legacy (nombre) VALUES (${NOMBRE_REPLICA})`.execute(
       trx,
     );
+    await ponerAplicacionesSiVacia(trx);
     await crearCola(trx);
   });
 }

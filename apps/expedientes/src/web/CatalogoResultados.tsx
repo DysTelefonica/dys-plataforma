@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { Me } from "../shared/auth";
-import { ETIQUETA_DECISION } from "../shared/catalogo";
+import { ETIQUETA_DECISION, ETIQUETA_MARCA, sePregunto } from "../shared/catalogo";
 import { exportarResultadosCatalogo, fetchCatalogo, fetchResultadosCatalogo } from "./api";
+import { TextoPreguntado } from "./Catalogo";
 import { filtrarResultados, hayDiscrepancia } from "./catalogo-filtros";
 import { Icon } from "./Icon";
 import { SinAcceso } from "./SinAcceso";
@@ -40,6 +41,10 @@ function Resultados() {
     datos && catalogo.data
       ? filtrarResultados(funciones, datos.funciones, { area, soloDiscrepancias })
       : [];
+  // No tienen resultado que enseñar: van al final, sin recuentos, y no pueden discrepar.
+  const posteriores = soloDiscrepancias
+    ? []
+    : funciones.filter((f) => !sePregunto(f) && (!area || f.area === area));
   const terminadas = datos?.personas.filter((p) => p.terminado).length ?? 0;
 
   return (
@@ -160,7 +165,11 @@ function Resultados() {
                   <tr key={funcion.id} className={hayDiscrepancia(resultado) ? "flag" : undefined}>
                     <th scope="row" className="ct-nombre">
                       <span className="ct-id">{funcion.id}</span> {funcion.nombre}
+                      {funcion.marca && (
+                        <span className="badge b-blu">{ETIQUETA_MARCA[funcion.marca]}</span>
+                      )}
                       {hayDiscrepancia(resultado) && <span className="badge b-amb">Discrepan</span>}
+                      <TextoPreguntado funcion={funcion} />
                     </th>
                     <td className="num" data-l="Se queda">
                       {resultado.queda}
@@ -185,6 +194,17 @@ function Resultados() {
                           ))}
                         </ul>
                       )}
+                    </td>
+                  </tr>
+                ))}
+                {posteriores.map((f) => (
+                  <tr key={f.id}>
+                    <th scope="row" className="ct-nombre">
+                      <span className="ct-id">{f.id}</span> {f.nombre}
+                      <span className="badge b-blu">{ETIQUETA_MARCA.posterior}</span>
+                    </th>
+                    <td colSpan={5} data-l="Respuestas">
+                      No se preguntó
                     </td>
                   </tr>
                 ))}

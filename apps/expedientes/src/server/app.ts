@@ -29,7 +29,7 @@ import type {
   PuertoUsoExpediente,
 } from "./dependencias-externas/puerto.js";
 import { crearAdaptadorDependencias } from "./dependencias-externas/real.js";
-import { adaptadorColaMvp, type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
+import { type PuertoColaExportacionE2E, registrarE2E } from "./e2e.js";
 import { crearAdaptadorAvisoE2E, crearAdaptadorColaE2E } from "./e2e-exportacion/index.js";
 import { registrarGestorE2E } from "./e2e-gestor.js";
 import { registrarEliminar } from "./eliminar.js";
@@ -37,7 +37,6 @@ import { registrarEmpresasEscritura } from "./empresas-escritura.js";
 import { registrarEntidades } from "./entidades.js";
 import { registrarEntidadesEscritura } from "./entidades-escritura.js";
 import { registrarEntidadesFicha } from "./entidades-ficha.js";
-import { adaptadorEntregaCarpeta } from "./entrega-e2e/carpeta.js";
 import { registrarErrores } from "./errores.js";
 import { registrarExpedientes } from "./expedientes.js";
 import { registrarExportacion } from "./exportar.js";
@@ -50,7 +49,7 @@ import { type OpcionesLimitesOperacion, registrarLimitesOperacion } from "./limi
 import { userContextFromIdentity } from "./logging-identidad.js";
 import { registrarModificados } from "./modificados.js";
 import { registrarMostrarEstado } from "./mostrar-estado.js";
-import { adaptadorAvisoMvp, type PuertoAvisoCambioE2E } from "./notificar-e2e.js";
+import type { PuertoAvisoCambioE2E } from "./notificar-e2e.js";
 import { registrarOrdenes, TODAS_LAS_ORDENES } from "./ordenes.js";
 import { registrarRegistrar } from "./registrar.js";
 import { registrarResumen } from "./resumen.js";
@@ -83,22 +82,9 @@ export type AppOptions = {
    * adaptador real, que cuenta en la transacción de la eliminación y falla cerrado si no puede leer una tabla.
    */
   usoExpediente?: PuertoUsoExpediente;
-  /**
-   * Cola de exportación E2E: donde Enlazar encola la familia. Por defecto, el adaptador del MVP, que
-   * NO escribe en TbE2ECola y NO vale contra datos reales (requisito previo de la convivencia).
-   */
+  /** Donde Enlazar encola la familia; por defecto, `TbE2ECola`. */
   colaExportacionE2E?: PuertoColaExportacionE2E;
-  /**
-   * Carpeta de entrada de E2E (`E2E_CARPETA_ENTRADA`). Si se da y no hay `colaExportacionE2E`, Enlazar
-   * usa el adaptador real: fila en TbE2ECola y JSON entregado a esa carpeta. Sin ella, el del MVP.
-   */
-  carpetaEntradaE2E?: string;
-  /**
-   * Aviso de cambio a E2E tras escribir un expediente (`HashActual`). Si no se da y hay
-   * `carpetaEntradaE2E`, el adaptador real (`NotifyChange`: fila en TbE2ECola, JSON entregado y
-   * `HashActual`); sin ella, el del MVP, que NO escribe `HashActual` ni encola nada y NO vale contra
-   * datos reales (requisito previo de la convivencia).
-   */
+  /** Aviso de cambio a E2E tras escribir un expediente; por defecto, el real (`NotifyChange`). */
   avisoCambioE2E?: PuertoAvisoCambioE2E;
   /**
    * Almacén de los anexos del expediente (`ANEXOS_ALMACEN`): carpeta del servidor, normalmente un volumen.
@@ -125,9 +111,8 @@ export async function buildApp({
   plugins = [],
   dependenciasExternas,
   usoExpediente,
-  colaExportacionE2E,
-  carpetaEntradaE2E,
-  avisoCambioE2E,
+  colaExportacionE2E = crearAdaptadorColaE2E(ahora),
+  avisoCambioE2E: avisoE2E = crearAdaptadorAvisoE2E({ db, ahora }),
   almacenAnexos,
   logger,
   limitesOperacion,
@@ -152,36 +137,6 @@ export async function buildApp({
       level: fallbackLevel,
       enabled: process.env.NODE_ENV !== "test",
     });
-
-  const entregaE2E = carpetaEntradaE2E ? adaptadorEntregaCarpeta(carpetaEntradaE2E) : undefined;
-  const colaE2E =
-    colaExportacionE2E ??
-    (entregaE2E ? crearAdaptadorColaE2E({ entrega: entregaE2E, ahora }) : adaptadorColaMvp);
-  if (colaE2E === adaptadorColaMvp) {
-    observability.warn(
-      "e2e.cola",
-      "E2E_CARPETA_ENTRADA sin definir: Enlazar a E2E no escribe en TbE2ECola ni entrega ficheros (adaptador del MVP; no vale contra datos reales)",
-    );
-  } else {
-    observability.info(
-      "e2e.cola",
-      "Exportación a E2E activa: Enlazar escribe en TbE2ECola y entrega el JSON a la carpeta de entrada de E2E",
-    );
-  }
-  const avisoE2E =
-    avisoCambioE2E ??
-    (entregaE2E ? crearAdaptadorAvisoE2E({ db, entrega: entregaE2E, ahora }) : adaptadorAvisoMvp);
-  if (avisoE2E === adaptadorAvisoMvp) {
-    observability.warn(
-      "e2e.aviso",
-      "E2E_CARPETA_ENTRADA sin definir: los cambios de un expediente enlazado no se exportan a E2E ni escriben HashActual (adaptador del MVP; no vale contra datos reales)",
-    );
-  } else {
-    observability.info(
-      "e2e.aviso",
-      "Aviso de cambios a E2E activo: un cambio en un expediente enlazado se exporta a la carpeta de entrada de E2E y escribe HashActual",
-    );
-  }
 
   if (almacenAnexos) {
     observability.info(
@@ -277,7 +232,7 @@ export async function buildApp({
   registrarSuministradores(app, db, ahora, avisoE2E);
   registrarCambiarTipo(app, db, ahora, avisoE2E);
   registrarEliminar(app, db, usoExpediente ?? adaptadorDependencias);
-  registrarE2E(app, db, ahora, colaE2E);
+  registrarE2E(app, db, ahora, colaExportacionE2E);
   registrarGestorE2E(app, db, ahora);
   registrarCatalogo(app, db, ahora);
   registrarEntidades(app, db);

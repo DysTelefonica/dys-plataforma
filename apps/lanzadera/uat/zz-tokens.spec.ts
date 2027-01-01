@@ -5,7 +5,9 @@ import {
   cabecera,
   captura,
   caso,
+  correoNuevo,
   menu,
+  obligatorios,
   type Persona,
   paginaConSesion,
   sesion,
@@ -517,9 +519,13 @@ caso("UAT-97", async ({ browser }) => {
   const token = await crearPorApi(personaAdmin, `Alta por asistente ${azar()}`, 30, [
     "personas.registro:cambiar",
   ]);
-  const correo = `n${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = `Persona Asistente ${azar()}`;
-  const alta = await conToken(token.valor, "POST", "/api/admin/personas", { correo, nombre });
+  const alta = await conToken(token.valor, "POST", "/api/admin/personas", {
+    correo,
+    nombre,
+    ...obligatorios(),
+  });
   expect(alta.status, JSON.stringify(alta)).toBe(202);
   expect(alta.codigo).toBe("confirmacion_pendiente");
   expect(alta.mensaje).toBe("Esta operación requiere su confirmación en la Lanzadera.");
@@ -557,11 +563,12 @@ caso("UAT-97", async ({ browser }) => {
   expect(tras.personas.map((p) => p.email)).toContain(correo);
 
   // Una rechazada no se ejecuta.
-  const correoNo = `n${azar()}@ejemplo.invalid`;
+  const correoNo = correoNuevo();
   const nombreNo = `Persona Rechazada ${azar()}`;
   const otra = await conToken(token.valor, "POST", "/api/admin/personas", {
     correo: correoNo,
     nombre: nombreNo,
+    ...obligatorios(),
   });
   expect(otra.status).toBe(202);
   await pagina.reload();
@@ -589,9 +596,13 @@ caso("UAT-98", async ({ browser }) => {
   const token = await crearPorApi(personaAdmin, `Alta para aislar ${azar()}`, 30, [
     "personas.registro:cambiar",
   ]);
-  const correo = `n${azar()}@ejemplo.invalid`;
+  const correo = correoNuevo();
   const nombre = `Persona Pendiente ${azar()}`;
-  const alta = await conToken(token.valor, "POST", "/api/admin/personas", { correo, nombre });
+  const alta = await conToken(token.valor, "POST", "/api/admin/personas", {
+    correo,
+    nombre,
+    ...obligatorios(),
+  });
   expect(alta.status, JSON.stringify(alta)).toBe(202);
   const confId = alta.confirmacionId ?? 0;
 

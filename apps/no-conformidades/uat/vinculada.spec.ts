@@ -1,5 +1,19 @@
 import { expect, type Page } from "@playwright/test";
+import { TITULOS_ESTADO } from "../src/shared/estado.js";
 import { captura, conBasePropia, titulo } from "./ayudas.js";
+import {
+  abrirFicha,
+  estado,
+  fichero,
+  grabar,
+  hecho,
+  nuevaAccion,
+  nuevaNc,
+  nuevaTarea,
+  panel,
+  pedir,
+  pestana,
+} from "./edicion.js";
 import {
   boton,
   buscar,
@@ -136,14 +150,35 @@ test(titulo("VI05"), async ({ page: p, abrirConBase }) => {
 
 test(titulo("VI03"), async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
-  await p.goto(`${url}/nc/proyecto/15/vinculada`);
-  await expect(p.getByRole("alert")).toHaveText(
-    "NC0015 está borrada. Para vincularle otra, primero hay que habilitarla.",
-  );
-  await expect(p.locator("main form")).toHaveCount(0);
-  await captura(p, "VI03");
-  await p.getByRole("link", { name: "Volver a la no conformidad" }).click();
-  await expect(p.getByRole("heading", { level: 1, name: "NC0015" })).toBeVisible();
+  await p.goto(`${url}/nc/proyecto/15`);
+  await p.getByRole("link", { name: "Alta NC vinculada" }).click();
+  await expect(p.locator("main form .note.amb")).toHaveText("La original, NC0015, está borrada.");
+  await captura(p, "VI03", "-a-aviso");
+  await p.setViewportSize({ width: 390, height: 844 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await captura(p, "VI03", "-b-aviso-390-oscuro");
+  await grabar(p);
+  await p.getByRole("link", { name: /^Abrir NC/ }).click();
+  await expect(p.locator("main")).toContainText("Vinculada a NC0015, que está borrada.");
+  await expect(estado(p)).not.toHaveText("Borrada");
+  await expect(p.getByRole("link", { name: "Editar", exact: true })).toBeVisible();
+  await captura(p, "VI03", "-c-ficha-390-oscuro");
+
+  // La borran con el formulario ya abierto: se pregunta antes de grabar.
+  const { id, codigo } = await nuevaNc(p, url);
+  await p.goto(`${url}/nc/proyecto/${id}/vinculada`);
+  await campo(p, "Descripción").fill("No se pierde.");
+  await pedir(p, "POST", `/${id}/borrado`, { motivo: "Por error." });
+  await boton(p, "Grabar").click();
+  await expect(dialogo(p)).toContainText(`La original, ${codigo}, está borrada.`);
+  await captura(p, "VI03", "-d-pregunta-390-oscuro");
+  await boton(p, "No seguir").click();
+  await expect(p.getByRole("alert")).toContainText("No se ha guardado ningún cambio.");
+  await expect(campo(p, "Descripción")).toHaveValue("No se pierde.");
+  await boton(p, "Grabar").click();
+  await boton(p, "Seguir").click();
+  await expect(hecho(p)).toHaveText(/^Registro correcto/);
 });
 
 test(titulo("VI04"), async ({ page: p, abrirConBase }) => {
@@ -164,4 +199,88 @@ test(titulo("VI04"), async ({ page: p, abrirConBase }) => {
     await recorrerHastaGrabar(p);
     await captura(p, "VI04", `-${ancho}`);
   }
+});
+
+test(titulo("VI06"), async ({ page: p, abrirConBase }) => {
+  const { url } = await abrirConBase(CALIDAD);
+  const { id, codigo } = await nuevaNc(p, url);
+  const accion = await nuevaAccion(p, id, "Corregir");
+  const tarea = await nuevaTarea(p, id, accion.id, "Imprimir");
+  const vinculada = await pedir<{ id: number; codigo: string }>(p, "POST", `/${id}/vinculada`, {
+    ...{ idExpediente: 2, descripcion: "Vinculada de la UAT." },
+    ...{ fechaApertura: dia(0), detectadoPor: "Cliente" },
+  });
+  // Lo de después: un documento en la tarea de la original y otra acción, sin tareas.
+  const subido = await p.evaluate(async (ruta) => {
+    const datos = new FormData();
+    datos.set("titulo", "Acta");
+    datos.set("fichero", new File(["Un acta inventada"], "acta.pdf"));
+    return (await fetch(ruta, { method: "POST", body: datos })).status;
+  }, `/nc/api/nc-proyecto/${id}/tareas/${tarea.id}/documentos`);
+  expect(subido).toBe(201);
+  const fila = p.getByRole("row").filter({ has: p.getByRole("link", { name: vinculada.codigo }) });
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  await expect(fila).toContainText("En ejecución");
+  await p.getByRole("link", { name: codigo, exact: true }).click();
+  await pestana(p, "Acciones y tareas").click();
+  await boton(p, "Añadir acción").click();
+  await campo(p, "Acción correctiva").fill("Acción posterior");
+  await grabar(p);
+  await expect(hecho(p)).toHaveText(/Acción/);
+  await p.getByRole("link", { name: "Volver a los resultados" }).click();
+  await expect(fila).toContainText(TITULOS_ESTADO.ACSSINTAREAS);
+  await captura(p, "VI06", "-a-lista");
+
+  await fila.getByRole("link", { name: vinculada.codigo }).click();
+  await expect(estado(p)).toHaveText(TITULOS_ESTADO.ACSSINTAREAS);
+  await pestana(p, "Acciones y tareas").click();
+  await expect(panel(p)).toContainText(`Está vinculada a ${codigo}: las acciones y tareas son las`);
+  await expect(panel(p).getByRole("article")).toHaveCount(2);
+  await expect(panel(p).getByRole("button", { name: /^(Editar|Eliminar)/ })).toHaveCount(0);
+  await expect(panel(p).getByRole("button", { name: /^Añadir/ })).toHaveCount(1);
+  await panel(p)
+    .getByRole("row", { name: /Imprimir/ })
+    .getByRole("button", { name: /^Notas/ })
+    .click();
+  const descarga = p.waitForEvent("download");
+  await panel(p)
+    .getByRole("button", { name: /^Acta / })
+    .click();
+  expect((await descarga).suggestedFilename()).toMatch(/\.pdf$/);
+  await captura(p, "VI06", "-b-acciones");
+
+  // Desde ella se añade un documento a la tarea de la original, y se guarda allí.
+  const anadir = boton(p, "Añadir un documento a la tarea 1.1");
+  await anadir.click();
+  await expect(dialogo(p)).toContainText(`Se guarda en la tarea 1.1 de ${codigo}, que es`);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await sinDesplazamiento(p, 390);
+  await p.emulateMedia({ colorScheme: "dark" });
+  await campo(p, "Fichero").setInputFiles(fichero("Plano.pdf"));
+  await captura(p, "VI06", "-e-anadir-390-oscuro");
+  await grabar(p);
+  await expect(hecho(p)).toHaveText(`Documento añadido a la tarea 1.1 de ${codigo}.`);
+  await captura(p, "VI06", "-f-anadido-390-oscuro");
+  await p.emulateMedia({ colorScheme: "light" });
+  await expect(panel(p).getByText("Alta de Documento de AR de Proyecto")).toHaveCount(2);
+  await pedir(p, "POST", `/${id}/borrado`, { motivo: "Por error." });
+  await abrirFicha(p, url, vinculada.id, "Acciones y tareas");
+  await expect(panel(p).getByRole("article")).toHaveCount(2);
+  await expect(anadir).toHaveCount(0);
+  // Se dice, y sigue el estado que tendría sin borrar, también en la lista.
+  await expect(p.locator("main .note.amb")).toContainText(
+    `Vinculada a ${codigo}, que está borrada.`,
+  );
+  await expect(p.locator("main .note.amb").getByRole("link", { name: codigo })).toBeVisible();
+  await expect(estado(p)).toHaveText(TITULOS_ESTADO.ACSSINTAREAS);
+  await captura(p, "VI06", "-g-original-borrada");
+  await p.goto(`${url}/nc/proyecto?estado=todos`);
+  await expect(fila).toContainText(TITULOS_ESTADO.ACSSINTAREAS);
+  await captura(p, "VI06", "-h-lista-original-borrada");
+
+  await pedir(p, "POST", `/${vinculada.id}/borrado`, { motivo: "Por error." });
+  await abrirFicha(p, url, vinculada.id);
+  await expect(estado(p)).toHaveText("Borrada");
+  await expect(p.locator("main .note.amb")).not.toContainText("cuyo estado es");
+  await captura(p, "VI06", "-c-borrada");
 });

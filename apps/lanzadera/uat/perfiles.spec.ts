@@ -11,12 +11,14 @@ import {
   guardados,
   marcar,
   menu,
+  paginaConSesion,
   permisosDe,
   sesion,
   sesionAdmin,
+  sql,
 } from "./comun.js";
 
-/* El menú según el perfil. No provoca fallos de contraseña. */
+/* El menú según el perfil y el historial de suplantaciones. No provoca fallos de contraseña. */
 const SOLO_ADMINISTRADORAS = "Solo para personas administradoras";
 
 caso("UAT-33", async ({ browser }) => {
@@ -131,4 +133,44 @@ caso("UAT-34", async ({ browser }) => {
     guardados("EsUsuarioCalidad"),
   );
   await Promise.all([quien.dispose(), propia.dispose()]);
+});
+
+caso("UAT-104", async ({ browser }) => {
+  const jefa = await sesionAdmin();
+  const vista = await conAcceso(jefa, "Persona Prueba104");
+  const motivo = "Comprobar el historial";
+  for (const [ruta, data] of [
+    ["/api/suplantacion", { sujetoId: vista.id, motivo, minutos: 15 }],
+    ["/api/suplantacion/actuar", { motivo }],
+    ["/api/suplantacion/salir", {}],
+  ] as const)
+    expect((await jefa.post(ruta, { data })).ok(), ruta).toBe(true);
+
+  const { contexto, pagina } = await paginaConSesion(browser, admin(), "/admin/suplantaciones");
+  const fila = pagina.locator("tbody tr").filter({ hasText: vista.nombre });
+  await expect(fila).toContainText("Actuar como");
+  await expect(fila).not.toContainText("sin resultado");
+  await captura(pagina, "UAT-104-completa");
+
+  // Una escritura que empezó y no terminó: solo está anotado su inicio, como si el servidor se hubiera parado.
+  expect(
+    sql(`INSERT INTO lanzadera.auditoria
+      (momento, actor_id, sujeto_id, suplantacion_id, metodo, ruta, ip, detalle)
+      SELECT inicio, actor_id, sujeto_id, id, 'PUT', '/api/pruebas', '127.0.0.1',
+        '{"modo": "actuar", "escritura": true}'
+      FROM lanzadera.suplantaciones WHERE sujeto_id = ${vista.id}`),
+  ).toBe("INSERT 0 1");
+  for (const ancho of [1366, 390]) {
+    await pagina.setViewportSize({ width: ancho, height: 844 });
+    await pagina.reload();
+    await expect(fila.getByText("Escrituras sin resultado: 1", { exact: true })).toBeVisible();
+    expect(
+      await pagina.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+    await fila.scrollIntoViewIfNeeded();
+    await captura(pagina, `UAT-104-${ancho}`);
+  }
+  await Promise.all([jefa.dispose(), contexto.close()]);
 });
