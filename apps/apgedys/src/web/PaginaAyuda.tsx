@@ -11,7 +11,7 @@ export function PaginaAyuda({ me }: { me: Me }) {
 
   return (
     <CentroAyuda
-      aplicacion="APGEDYS"
+      aplicacion="AGEDYS"
       articulos={ARTICULOS_APGEDYS}
       novedades={NOVEDADES_APGEDYS}
       soporte={soporteApgedys(me.tablero)}

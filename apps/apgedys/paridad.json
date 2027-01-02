@@ -1,0 +1,1366 @@
+{
+  "huella": "38d8b88526329f4190b964ab6261438e46be2e5606c57ec6c7c637e1bed0f164",
+  "funciones": {
+    "APG-002": {
+      "comportamientos": {
+        "ver-contadores": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:38 @ a49d269",
+          "pendiente": 605
+        },
+        "actualizar-contadores": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:69 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-version": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:110 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-dpd": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:184 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-alta": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:196 @ a49d269",
+          "pendiente": 605
+        },
+        "solicitudes-por-realizar": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:268 @ a49d269",
+          "pendiente": 605
+        },
+        "solicitudes-por-enviar": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:277 @ a49d269",
+          "pendiente": 605
+        },
+        "ofertas-por-registrar": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:286 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-visado": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:295 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-pendientes-de-calidad": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:302 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-buscador": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:200 @ a49d269",
+          "pendiente": 605
+        },
+        "pendientes-de-visado": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:226 @ a49d269",
+          "pendiente": 605
+        },
+        "otros-comerciales-pendientes": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:247 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-valoracion": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:306 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-consultas": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:207 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-005": {
+      "comportamientos": {
+        "ver-detalle-tecnico": {
+          "legacy": "src/forms/Form_FormDPDDetalle.cls:197 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-obligaciones": {
+          "legacy": "src/forms/Form_FormDPDDetalle.cls:277 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-detalle-economico": {
+          "legacy": "src/forms/Form_FormDPDDetalle.cls:105 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-expediente": {
+          "legacy": "src/forms/Form_FormDPDDetalle.cls:82 @ a49d269",
+          "pendiente": 605
+        },
+        "editar": {
+          "legacy": "src/forms/Form_FormDPDDetalle.cls:113 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-006": {
+      "comportamientos": {
+        "ver-detalle-economico": {
+          "legacy": "src/forms/Form_FormDPDDetalleEconomico.cls:88 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-007": {
+      "comportamientos": {
+        "ver-gasto": {
+          "legacy": "src/forms/Form_FormDPDExpedienteDetalle.cls:174 @ a49d269",
+          "pendiente": 605
+        },
+        "exportar-gasto": {
+          "legacy": "src/forms/Form_FormDPDExpedienteDetalle.cls:55 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-008": {
+      "comportamientos": {
+        "elegir-expediente": {
+          "legacy": "src/forms/Form_FormDPDAltaSeleccionExpediente.cls:144 @ a49d269",
+          "pendiente": 605
+        },
+        "elegir-tipo-de-alta": {
+          "legacy": "src/forms/Form_FormDPDAltaSeleccionExpediente.cls:79 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-009": {
+      "comportamientos": {
+        "elegir-contrato": {
+          "legacy": "src/forms/Form_FormDPDAltaSeleccionContrato.cls:117 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-documentos-del-contrato": {
+          "legacy": "src/forms/Form_FormDPDAltaSeleccionContrato.cls:234 @ a49d269",
+          "pendiente": 605
+        },
+        "registrar": {
+          "legacy": "src/forms/Form_FormDPDAltaDeContrato.cls:13 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-010": {
+      "comportamientos": {
+        "registrar": {
+          "legacy": "src/forms/Form_FormDPDAltaNoDeContrato.cls:11 @ a49d269",
+          "pendiente": 605
+        },
+        "buscar-articulo": {
+          "legacy": "src/forms/Form_FormDPDAltaNoDeContrato.cls:662 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-011": {
+      "comportamientos": {
+        "modificar": {
+          "legacy": "src/forms/Form_FormDPDEdicionDeContrato.cls:77 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-012": {
+      "comportamientos": {
+        "modificar": {
+          "legacy": "src/forms/Form_FormDPDEdicionNoDeContrato.cls:206 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-013": {
+      "comportamientos": {
+        "cambiar-expediente": {
+          "legacy": "src/forms/Form_FormDPDEdicionCambioExpediente.cls:49 @ a49d269",
+          "pendiente": 605
+        },
+        "cambiar-contrato": {
+          "legacy": "src/forms/Form_FormDPDEdicionCambioNContratoGTV.cls:7 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-014": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:162 @ a49d269",
+          "pendiente": 605
+        },
+        "limpiar-filtros": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:207 @ a49d269",
+          "pendiente": 605
+        },
+        "exportar-lista": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:214 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-documento": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:351 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-de-factura": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:182 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-del-expediente": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:19 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-detalle": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:240 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-pedido": {
+          "legacy": "src/forms/Form_FormFacturasBusqueda.cls:274 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-015": {
+      "comportamientos": {
+        "informe-de-factura": {
+          "legacy": "src/forms/Form_FormFacturasPrincipal.cls:209 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-arbol": {
+          "legacy": "src/forms/Form_FormFacturasPrincipal.cls:347 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-anexos": {
+          "legacy": "src/forms/Form_FormFacturasPrincipal.cls:130 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-016": {
+      "comportamientos": {
+        "ver-factura": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormDetalleFactura.cls:46 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-pedido": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormDetalleDPD.cls:49 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-017": {
+      "comportamientos": {
+        "visar": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:381 @ a49d269",
+          "pendiente": 605
+        },
+        "rechazar": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:236 @ a49d269",
+          "pendiente": 605
+        },
+        "quitar-visado": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:1126 @ a49d269",
+          "pendiente": 605
+        },
+        "quitar-rechazo": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:966 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-normativa": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:347 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-informe-de-material": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnico.cls:190 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-018": {
+      "comportamientos": {
+        "capturar": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnicoInformeIV02.cls:202 @ a49d269",
+          "pendiente": 605
+        },
+        "generar": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnicoInformeIV02.cls:22 @ a49d269",
+          "pendiente": 605
+        },
+        "registrar": {
+          "legacy": "src/forms/Form_FormFacturasPrincipalSubFormVisadoTecnicoInformeIV02.cls:58 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-020": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:265 @ a49d269",
+          "pendiente": 605
+        },
+        "filtrar-por-estado": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:350 @ a49d269",
+          "pendiente": 605
+        },
+        "limpiar-filtros": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:593 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-021": {
+      "comportamientos": {
+        "exportar-lista": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:637 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-informacion": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:799 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-facturas": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:767 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-historial": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:444 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:502 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-del-expediente": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:532 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-de-anexos-por-lotes": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:476 @ a49d269",
+          "pendiente": 605
+        },
+        "recalcular-estado": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:96 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-adjuntos": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:118 @ a49d269",
+          "pendiente": 605
+        },
+        "nuevo-dpd": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:152 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-solicitud": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:734 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-recepcion": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:704 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-motivacion": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:669 @ a49d269",
+          "pendiente": 605
+        },
+        "ir-a-visado": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:562 @ a49d269",
+          "pendiente": 605
+        },
+        "buscar-acreedor": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:200 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-022": {
+      "comportamientos": {
+        "anular": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:1688 @ a49d269",
+          "pendiente": 605
+        },
+        "habilitar": {
+          "legacy": "src/forms/Form_FormGestionProyectos.cls:1975 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-023": {
+      "comportamientos": {
+        "preparar-carta": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:1751 @ a49d269",
+          "pendiente": 605
+        },
+        "cargar-plantilla": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:323 @ a49d269",
+          "pendiente": 605
+        },
+        "anadir-suministrador": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:71 @ a49d269",
+          "pendiente": 605
+        },
+        "quitar-suministrador": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:106 @ a49d269",
+          "pendiente": 605
+        },
+        "enviar-individual": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:157 @ a49d269",
+          "pendiente": 605
+        },
+        "enviar-a-todos": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:751 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-documento": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:655 @ a49d269",
+          "pendiente": 605
+        },
+        "eliminar-datos": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:602 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-requisitos": {
+          "legacy": "src/forms/Form_FormSolicitudOferta.cls:232 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-024": {
+      "comportamientos": {
+        "cumplimentar": {
+          "legacy": "src/forms/Form_FormSolicitudOfertaSTG.cls:568 @ a49d269",
+          "pendiente": 605
+        },
+        "guardar": {
+          "legacy": "src/forms/Form_FormSolicitudOfertaSTG.cls:281 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-025": {
+      "comportamientos": {
+        "registrar": {
+          "legacy": "src/forms/Form_FormRecepcionOferta.cls:374 @ a49d269",
+          "pendiente": 605
+        },
+        "elegir-suministrador": {
+          "legacy": "src/forms/Form_FormRecepcionOferta.cls:602 @ a49d269",
+          "pendiente": 605
+        },
+        "anexar-documento": {
+          "legacy": "src/forms/Form_FormRecepcionOferta.cls:198 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-documento": {
+          "legacy": "src/forms/Form_FormRecepcionOferta.cls:1024 @ a49d269",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormRecepcionOferta.cls:285 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-026": {
+      "comportamientos": {
+        "cargar-motivos": {
+          "legacy": "src/forms/Form_FormCondicionamientoMotivos.cls:171 @ a49d269",
+          "pendiente": 605
+        },
+        "eliminar-motivos": {
+          "legacy": "src/forms/Form_FormCondicionamientoMotivos.cls:249 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-carta": {
+          "legacy": "src/forms/Form_FormCondicionamientoMotivos.cls:530 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-027": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormVisadoDocumental.cls:13 @ a49d269",
+          "pendiente": 605
+        },
+        "filtrar-por-responsable": {
+          "legacy": "src/forms/Form_FormVisadoDocumental.cls:392 @ a49d269",
+          "pendiente": 605
+        },
+        "actualizar-agenda": {
+          "legacy": "src/forms/Form_FormVisadoDocumental.cls:82 @ a49d269",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormVisadoDocumental.cls:145 @ a49d269",
+          "pendiente": 605
+        },
+        "ir-a-visado": {
+          "legacy": "src/forms/Form_FormVisadoDocumental.cls:174 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-028": {
+      "comportamientos": {
+        "corregir-datos": {
+          "legacy": "src/forms/Form_FormVisadoOfertas.cls:35 @ a49d269",
+          "pendiente": 605
+        },
+        "visar": {
+          "legacy": "src/forms/Form_FormVisadoDocumentalObservaciones.cls:69 @ a49d269",
+          "pendiente": 605
+        },
+        "rechazar": {
+          "legacy": "src/forms/Form_FormVisadoOfertas.cls:408 @ a49d269",
+          "pendiente": 605
+        },
+        "quitar-visado": {
+          "legacy": "src/forms/Form_FormVisadoOfertas.cls:343 @ a49d269",
+          "pendiente": 605
+        },
+        "quitar-rechazo": {
+          "legacy": "src/forms/Form_FormVisadoOfertas.cls:566 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-029": {
+      "comportamientos": {
+        "ver-general": {
+          "legacy": "src/forms/Form_FormVisadoOfertasGeneral.cls:39 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-030": {
+      "comportamientos": {
+        "ver-oferta": {
+          "legacy": "src/forms/Form_FormVisadoOfertaDeDpD.cls:65 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-documentos": {
+          "legacy": "src/forms/Form_FormVisadoOfertaDeDpD.cls:142 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-anexos": {
+          "legacy": "src/forms/Form_FormVisadoOfertaDeDpD.cls:12 @ a49d269",
+          "pendiente": 605
+        },
+        "corregir-datos": {
+          "legacy": "src/forms/Form_FormVisadoOfertaDeDpD.cls:8 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-031": {
+      "comportamientos": {
+        "ver-oferta": {
+          "legacy": "src/forms/Form_FormViasdoOfertaDeCompraGeneral.cls:67 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-documentos": {
+          "legacy": "src/forms/Form_FormViasdoOfertaDeCompraGeneral.cls:154 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-anexos": {
+          "legacy": "src/forms/Form_FormViasdoOfertaDeCompraGeneral.cls:13 @ a49d269",
+          "pendiente": 605
+        },
+        "corregir-datos": {
+          "legacy": "src/forms/Form_FormViasdoOfertaDeCompraGeneral.cls:67 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-032": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormSuministradoresBusqueda.cls:123 @ a49d269",
+          "pendiente": 605
+        },
+        "mas-usados": {
+          "legacy": "src/forms/Form_FormSuministradoresBusqueda.cls:167 @ a49d269",
+          "pendiente": 605
+        },
+        "asignar": {
+          "legacy": "src/forms/Form_FormSuministradoresBusqueda.cls:55 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-033": {
+      "comportamientos": {
+        "ver": {
+          "legacy": "src/forms/Form_FormDireccionesSuministradores.cls:242 @ a49d269",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormDireccionesSuministradores.cls:127 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-034": {
+      "comportamientos": {
+        "generar": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:9 @ a49d269",
+          "pendiente": 605
+        },
+        "ver-normativa": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:96 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir-parametros": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:92 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-035": {
+      "comportamientos": {
+        "guardar": {
+          "legacy": "src/forms/Form_FormSuministradoresValoracionParametros.cls:56 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-036": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormGrupoArticulosBusqueda.cls:121 @ a49d269",
+          "pendiente": 605
+        },
+        "mas-usados": {
+          "legacy": "src/forms/Form_FormGrupoArticulosBusqueda.cls:258 @ a49d269",
+          "pendiente": 605
+        },
+        "asignar": {
+          "legacy": "src/forms/Form_FormGrupoArticulosBusqueda.cls:30 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-037": {
+      "comportamientos": {
+        "elegir": {
+          "legacy": "src/forms/Form_FormConsultas.cls:221 @ a49d269",
+          "pendiente": 605
+        },
+        "ejecutar": {
+          "legacy": "src/forms/Form_FormConsultas.cls:48 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-038": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:193 @ a49d269",
+          "pendiente": 605
+        },
+        "abrir": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:268 @ a49d269",
+          "pendiente": 605
+        },
+        "anadir": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:50 @ a49d269",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:102 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-039": {
+      "comportamientos": {
+        "ver": {
+          "legacy": "src/forms/Form_FormDatosFijosParaCartas.cls:314 @ a49d269",
+          "pendiente": 605
+        },
+        "guardar": {
+          "legacy": "src/forms/Form_FormDatosFijosParaCartas.cls:221 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-040": {
+      "comportamientos": {
+        "ver": {
+          "legacy": "src/forms/Form_FormSolicitudOfertaDatosFijos.cls:110 @ a49d269",
+          "pendiente": 605
+        },
+        "guardar": {
+          "legacy": "src/forms/Form_FormSolicitudOfertaDatosFijos.cls:235 @ a49d269",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-044": {
+      "comportamientos": {
+        "actualizar-indicadores": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:24 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-version": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:388 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-tareas-pendientes": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:314 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-pedidos": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:258 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-compras-generales": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:228 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-facturas-proveedor": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:145 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-facturas-nodys": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:200 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-facturas-cliente": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:170 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-suministradores": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:286 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-consultas": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:88 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-datos-para-cartas": {
+          "legacy": "src/forms/Form_Form0BDOpciones.cls:116 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-045": {
+      "comportamientos": {
+        "elegir": {
+          "legacy": "src/forms/Form_FormConsultas.cls:59 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ejecutar": {
+          "legacy": "src/forms/Form_FormConsultas.cls:227 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-046": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:208 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:283 @ a7f44a1",
+          "pendiente": 605
+        },
+        "anadir": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:50 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormAnexarDocumentacion.cls:106 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-047": {
+      "comportamientos": {
+        "ver": {
+          "legacy": "src/forms/Form_FormDatosFijosParaCartas.cls:175 @ a7f44a1",
+          "pendiente": 605
+        },
+        "guardar": {
+          "legacy": "src/forms/Form_FormDatosFijosParaCartas.cls:100 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-048": {
+      "comportamientos": {
+        "ver-datos": {
+          "legacy": "src/forms/Form_FormProyectoDetalleDatos.cls:35 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-visado": {
+          "legacy": "src/forms/Form_FormProyectoDetalleVisado.cls:35 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-pedido": {
+          "legacy": "src/forms/Form_FormProyectoDetallePedido.cls:62 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-pedido": {
+          "legacy": "src/forms/Form_FormProyectoDetallePedido.cls:8 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormProyectoDetalle.cls:56 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-anexos": {
+          "legacy": "src/forms/Form_FormProyectoDetalle.cls:11 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-049": {
+      "comportamientos": {
+        "listar-facturas": {
+          "legacy": "src/forms/Form_FormProyectoDetalleFacturas.cls:76 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-factura": {
+          "legacy": "src/forms/Form_FormProyectoDetalleFacturas.cls:8 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-documento": {
+          "legacy": "src/forms/Form_FormProyectoDetalleFacturas.cls:118 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-050": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:162 @ a7f44a1",
+          "pendiente": 605
+        },
+        "limpiar-filtros": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:313 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-dpd": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:329 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-facturas": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:231 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:276 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-cesta": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:194 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-pedido": {
+          "legacy": "src/forms/Form_FormPedidosGestion.cls:373 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-051": {
+      "comportamientos": {
+        "ver-dpd": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:499 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormPedido.cls:55 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-detalle": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:248 @ a7f44a1",
+          "pendiente": 605
+        },
+        "grabar": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:180 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:135 @ a7f44a1",
+          "pendiente": 605
+        },
+        "buscar-acreedor": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:52 @ a7f44a1",
+          "pendiente": 605
+        },
+        "anexar-oferta": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:19 @ a7f44a1",
+          "pendiente": 605
+        },
+        "rellenar-datos": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:449 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-anexos": {
+          "legacy": "src/forms/Form_FormPedido.cls:10 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-condicionamiento": {
+          "legacy": "src/forms/Form_FormPedidoDetalleDatos.cls:82 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-052": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormPedidoAdjudicacion.cls:13 @ a7f44a1",
+          "pendiente": 605
+        },
+        "generar": {
+          "legacy": "src/forms/Form_FormCartaAdjudicacion.cls:42 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-datos": {
+          "legacy": "src/forms/Form_FormPedidoAdjudicacion.cls:227 @ a7f44a1",
+          "pendiente": 605
+        },
+        "enviar": {
+          "legacy": "src/forms/Form_FormCartaAdjudicacionEnvio.cls:99 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormPedidoAdjudicacion.cls:68 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-archivo": {
+          "legacy": "src/forms/Form_FormPedidoAdjudicacion.cls:349 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-053": {
+      "comportamientos": {
+        "ver-estado": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:205 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-motivos": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:306 @ a7f44a1",
+          "pendiente": 605
+        },
+        "generar-carta": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:143 @ a7f44a1",
+          "pendiente": 605
+        },
+        "adjuntar-firmada": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:16 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar-firmada": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:87 @ a7f44a1",
+          "pendiente": 605
+        },
+        "copiar-ruta": {
+          "legacy": "src/forms/Form_FormCondicionamiento.cls:361 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-054": {
+      "comportamientos": {
+        "registrar": {
+          "legacy": "src/forms/Form_FormCesta.cls:368 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": { "legacy": "src/forms/Form_FormCesta.cls:265 @ a7f44a1", "pendiente": 605 },
+        "fechas-de-hoy": {
+          "legacy": "src/forms/Form_FormCesta.cls:357 @ a7f44a1",
+          "pendiente": 605
+        },
+        "copiar-datos": {
+          "legacy": "src/forms/Form_FormCesta.cls:131 @ a7f44a1",
+          "pendiente": 605
+        },
+        "generar-dpa": {
+          "legacy": "src/forms/Form_FormCesta.cls:305 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-documentacion": {
+          "legacy": "src/forms/Form_FormCesta.cls:672 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-condicionamiento": {
+          "legacy": "src/forms/Form_FormCesta.cls:47 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-055": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "src/forms/Form_FormCestaCompraGeneralGrabacion.cls:36 @ a7f44a1",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormCestaCompraGeneral.cls:80 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta-baja-de-envio": {
+          "legacy": "src/forms/Form_FormCestaCompraGeneral.cls:61 @ a7f44a1",
+          "pendiente": 605
+        },
+        "adjuntar-solicitud": {
+          "legacy": "src/forms/Form_FormCestaCompraGeneral.cls:35 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-056": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormFacturaAlClienteGestion.cls:116 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-adjunto": {
+          "legacy": "src/forms/Form_FormFacturaAlClienteGestion.cls:503 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta": {
+          "legacy": "src/forms/Form_FormFacturaAlClienteGestion.cls:52 @ a7f44a1",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormFacturaAlClienteGestion.cls:357 @ a7f44a1",
+          "pendiente": 605
+        },
+        "calcular-total": {
+          "legacy": "src/forms/Form_FormFacturaAlCliente.cls:513 @ a7f44a1",
+          "pendiente": 605
+        },
+        "adjuntar": {
+          "legacy": "src/forms/Form_FormFacturaAlCliente.cls:313 @ a7f44a1",
+          "pendiente": 605
+        },
+        "borrar": {
+          "legacy": "src/forms/Form_FormFacturaAlClienteGestion.cls:146 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-057": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:74 @ a7f44a1",
+          "pendiente": 605
+        },
+        "limpiar-filtros": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:450 @ a7f44a1",
+          "pendiente": 605
+        },
+        "exportar-lista": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:466 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-de-factura": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:412 @ a7f44a1",
+          "pendiente": 605
+        },
+        "nueva": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:496 @ a7f44a1",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormFacturaProveedor.cls:126 @ a7f44a1",
+          "pendiente": 605
+        },
+        "rellenar-datos": {
+          "legacy": "src/forms/Form_FormFacturaProveedor.cls:46 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-pedido": {
+          "legacy": "src/forms/Form_FormFacturaProveedor.cls:232 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:344 @ a7f44a1",
+          "pendiente": 605
+        },
+        "cerrar-pedido": {
+          "legacy": "src/forms/Form_FormFacturasAProveedorGestion.cls:249 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-058": {
+      "comportamientos": {
+        "dar-orden": {
+          "legacy": "src/forms/Form_FormFacturaProveedorOrdenDePago.cls:43 @ a7f44a1",
+          "pendiente": 605
+        },
+        "quitar-orden": {
+          "legacy": "src/forms/Form_FormFacturaProveedorOrdenDePago.cls:124 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-059": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormFacturasNODYSGestion.cls:46 @ a7f44a1",
+          "pendiente": 605
+        },
+        "nueva": {
+          "legacy": "src/forms/Form_FormFacturasNODYSGestion.cls:172 @ a7f44a1",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormFacturasNODYS.cls:174 @ a7f44a1",
+          "pendiente": 605
+        },
+        "adjuntar": {
+          "legacy": "src/forms/Form_FormFacturasNODYS.cls:243 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormFacturasNODYSGestion.cls:72 @ a7f44a1",
+          "pendiente": 605
+        },
+        "exportar-lista": {
+          "legacy": "src/forms/Form_FormFacturasNODYSGestion.cls:142 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-060": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:519 @ a7f44a1",
+          "pendiente": 605
+        },
+        "actualizar-indicadores": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:54 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta-de-cesta": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:119 @ a7f44a1",
+          "pendiente": 605
+        },
+        "editar-cesta": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:154 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar-cesta": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:192 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-adjuntos": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:582 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta-de-contrato": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:243 @ a7f44a1",
+          "pendiente": 605
+        },
+        "editar-contrato": {
+          "legacy": "src/forms/Form_FormGTV.cls:239 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar-contrato": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:324 @ a7f44a1",
+          "pendiente": 605
+        },
+        "anadir-expediente": {
+          "legacy": "src/forms/Form_FormGTV.cls:16 @ a7f44a1",
+          "pendiente": 605
+        },
+        "quitar-expediente": {
+          "legacy": "src/forms/Form_FormGTV.cls:115 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-dpd": {
+          "legacy": "src/forms/Form_FormGTVGestion.cls:379 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-061": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormCalendarioProvisiones.cls:44 @ a7f44a1",
+          "pendiente": 605
+        },
+        "filtrar-con-detalle": {
+          "legacy": "src/forms/Form_FormCalendarioProvisiones.cls:293 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe": {
+          "legacy": "src/forms/Form_FormCalendarioProvisiones.cls:240 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta": {
+          "legacy": "src/forms/Form_FormCalendarioProvisiones.cls:97 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormCalendarioProvisiones.cls:180 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-062": {
+      "comportamientos": {
+        "buscar": {
+          "legacy": "src/forms/Form_FormSuministradores.cls:120 @ a7f44a1",
+          "pendiente": 605
+        },
+        "mas-usados": {
+          "legacy": "src/forms/Form_FormSuministradoresGestion.cls:170 @ a7f44a1",
+          "pendiente": 605
+        },
+        "asignar": {
+          "legacy": "src/forms/Form_FormSuministradoresGestion.cls:20 @ a7f44a1",
+          "pendiente": 605
+        },
+        "alta": {
+          "legacy": "src/forms/Form_FormSuministradores.cls:18 @ a7f44a1",
+          "pendiente": 605
+        },
+        "modificar": {
+          "legacy": "src/forms/Form_FormSuministrador.cls:43 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar": {
+          "legacy": "src/forms/Form_FormSuministradores.cls:186 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-063": {
+      "comportamientos": {
+        "generar": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:41 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-normativa": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:126 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-parametros": {
+          "legacy": "src/forms/Form_FormSuministradoresInformeValoracion.cls:122 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-064": {
+      "comportamientos": {
+        "ver-resumen": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:176 @ a7f44a1",
+          "pendiente": 605
+        },
+        "actualizar-resumen": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:13 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-tareas-de-facturas": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:94 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-tareas-de-proyectos": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:148 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-tareas-de-compras-generales": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:65 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-provisiones": {
+          "legacy": "src/forms/Form_FormTareasPendientes.cls:123 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-065": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:18 @ a7f44a1",
+          "pendiente": 605
+        },
+        "filtrar-por-tecnico": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:768 @ a7f44a1",
+          "pendiente": 605
+        },
+        "nueva-factura": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:205 @ a7f44a1",
+          "pendiente": 605
+        },
+        "tramitar-orden-de-pago": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:265 @ a7f44a1",
+          "pendiente": 605
+        },
+        "eliminar-factura": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:347 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-factura": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:435 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-de-factura": {
+          "legacy": "src/forms/Form_FormTareasSobreFacturasPendientes.cls:305 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-066": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:17 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-cesta": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:215 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-pedido": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:365 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-dpd": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:407 @ a7f44a1",
+          "pendiente": 605
+        },
+        "ver-anexos": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:151 @ a7f44a1",
+          "pendiente": 605
+        },
+        "informe-del-dpd": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:326 @ a7f44a1",
+          "pendiente": 605
+        },
+        "devolver-a-agenda-tecnica": {
+          "legacy": "src/forms/Form_FormTareasSobreProyectosPendientes.cls:256 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-067": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormTareasSobreCestasDeComprasGenerales.cls:17 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir-cesta": {
+          "legacy": "src/forms/Form_FormTareasSobreCestasDeComprasGenerales.cls:142 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    },
+    "APG-068": {
+      "comportamientos": {
+        "listar": {
+          "legacy": "src/forms/Form_FormCestaOrdinariaAnexos.cls:42 @ a7f44a1",
+          "pendiente": 605
+        },
+        "abrir": {
+          "legacy": "src/forms/Form_FormCestaOrdinariaAnexos.cls:220 @ a7f44a1",
+          "pendiente": 605
+        },
+        "copiar-enlace": {
+          "legacy": "src/forms/Form_FormCestaOrdinariaAnexos.cls:98 @ a7f44a1",
+          "pendiente": 605
+        }
+      }
+    }
+  }
+}

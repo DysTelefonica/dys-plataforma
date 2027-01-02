@@ -14,7 +14,7 @@ export type ModoMarco = "contesta" | "no-esta" | "falla" | "invalido" | "lento";
 
 const aplicacion = (clave: string, nombre: string, url: string | null) => ({ clave, nombre, url });
 const APLICACIONES = [
-  aplicacion("apgedys", "APGEDYS", "/apgedys/"),
+  aplicacion("apgedys", "AGEDYS", "/apgedys/"),
   aplicacion("expedientes", "Expedientes", "/expedientes/"),
   aplicacion("riesgos", "Riesgos", null),
 ];
@@ -58,7 +58,7 @@ export async function abrirPuerta(
       res.writeHead(bien ? 200 : 502, { "content-type": "application/json; charset=utf-8" });
       res.end(
         JSON.stringify({
-          persona: { nombre: "Persona Prueba01", cargo: "APGEDYS" },
+          persona: { nombre: "Persona Prueba01", cargo: "AGEDYS" },
           aplicaciones: APLICACIONES,
           suplantacion: null,
         }),

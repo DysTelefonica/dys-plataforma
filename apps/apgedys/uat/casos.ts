@@ -7,7 +7,7 @@ export type CasoUat = {
 export const CASOS: readonly CasoUat[] = [
   {
     id: "EU01",
-    titulo: "Entrada con pase válido de Técnico de APGEDYS",
+    titulo: "Entrada con pase válido de Técnico de AGEDYS",
     criterio: "Entra con rol tecnico, ve Inicio, su nombre en la cabecera y el menú lateral.",
   },
   {
@@ -19,7 +19,7 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "EU03",
     titulo: "Entrada sin permisos rechazada con 403",
-    criterio: "Muestra aviso de falta de acceso a APGEDYS y enlace a la Lanzadera.",
+    criterio: "Muestra aviso de falta de acceso a AGEDYS y enlace a la Lanzadera.",
   },
   {
     id: "EU04",
@@ -71,7 +71,7 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "MA01",
     titulo: "Selector de aplicaciones en la cabecera",
-    criterio: "Abre el panel, marca APGEDYS como actual y permite navegar a otra aplicación.",
+    criterio: "Abre el panel, marca AGEDYS como actual y permite navegar a otra aplicación.",
   },
   {
     id: "MA02",
@@ -87,7 +87,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MA04",
     titulo: "Respaldo si /api/marco falla o no responde",
     criterio:
-      "Muestra la marca de APGEDYS y el enlace Volver a la Lanzadera sin alertas de error; el nombre se lee entero a 360, 390 y 1366.",
+      "Muestra la marca de AGEDYS y el enlace Volver a la Lanzadera sin alertas de error; el nombre se lee entero a 360, 390 y 1366.",
   },
   {
     id: "MA05",
@@ -107,15 +107,15 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "IN01",
-    titulo: "Inicio con los ámbitos técnico y económico",
+    titulo: "Inicio con una tarjeta por apartado",
     criterio:
-      "Cada perfil ve los dos bloques con sus cuatro áreas en «Próximamente», en dos columnas a 1366 y en una a 360 y 390, sin desplazamiento horizontal.",
+      "Cada perfil ve una tarjeta «Próximamente» por cada apartado de su menú, sin desplazamiento horizontal.",
   },
   {
     id: "MU01",
-    titulo: "Menú lateral unificado (Ámbito técnico, Ámbito económico y Plataforma)",
+    titulo: "Menú lateral ordenado por lo que se hace",
     criterio:
-      "Muestra Inicio, bloques Ámbito técnico y Ámbito económico con Próximamente y grupo Plataforma.",
+      "Muestra Inicio, los grupos Trabajo y Consulta y datos con sus apartados y el grupo Plataforma.",
   },
   {
     id: "MU02",
@@ -137,6 +137,18 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU05",
     titulo: "Enlaces a Catálogo de funciones y Mejoras y propuestas",
     criterio: "Navegan a /desarrollo/catalogo/apgedys y /desarrollo/tareas/apgedys.",
+  },
+  {
+    id: "PD01",
+    titulo: "Todo lo que falta, a la vista en su apartado",
+    criterio:
+      "El Administrador recorre por el menú todas las páginas y encuentra cada acción en su sección, marcada «Próximamente», sin que pulsarla llame a nada y sin textos cortados a 360 y 1366.",
+  },
+  {
+    id: "PD02",
+    titulo: "Cada perfil ve lo suyo",
+    criterio:
+      "El visado de Calidad, el visado técnico, las provisiones y los datos de la solicitud de oferta aparecen solo a los perfiles que pueden usarlos.",
   },
   {
     id: "CA01",

@@ -6,6 +6,7 @@ import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { PaginaSeccion } from "./PaginaSeccion";
 import { SesionCaducada } from "./SesionCaducada";
 
 const PaginaAyuda = lazy(() =>
@@ -47,6 +48,33 @@ export function App() {
                   </Suspense>
                 }
               />
+              <Route path="/tareas" element={<PaginaSeccion ruta="/tareas" rol={me.rol} />} />
+              <Route path="/dpd" element={<PaginaSeccion ruta="/dpd" rol={me.rol} />} />
+              <Route path="/ofertas" element={<PaginaSeccion ruta="/ofertas" rol={me.rol} />} />
+              <Route path="/visado" element={<PaginaSeccion ruta="/visado" rol={me.rol} />} />
+              <Route path="/pedidos" element={<PaginaSeccion ruta="/pedidos" rol={me.rol} />} />
+              <Route
+                path="/compras-generales"
+                element={<PaginaSeccion ruta="/compras-generales" rol={me.rol} />}
+              />
+              <Route path="/facturas" element={<PaginaSeccion ruta="/facturas" rol={me.rol} />} />
+              <Route
+                path="/facturas-cliente"
+                element={<PaginaSeccion ruta="/facturas-cliente" rol={me.rol} />}
+              />
+              <Route
+                path="/provisiones"
+                element={<PaginaSeccion ruta="/provisiones" rol={me.rol} />}
+              />
+              <Route
+                path="/suministradores"
+                element={<PaginaSeccion ruta="/suministradores" rol={me.rol} />}
+              />
+              <Route path="/consultas" element={<PaginaSeccion ruta="/consultas" rol={me.rol} />} />
+              <Route
+                path="/datos-cartas"
+                element={<PaginaSeccion ruta="/datos-cartas" rol={me.rol} />}
+              />
               <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>
@@ -57,15 +85,15 @@ export function App() {
 
   return (
     <main>
-      <h1>APGEDYS</h1>
+      <h1>AGEDYS</h1>
       {estado === 403 && codigo === SUPLANTACION ? (
         <p className="note amb" role="alert">
-          <b>No se puede entrar en APGEDYS con este modo de ver o actuar como otra persona.</b>{" "}
-          Salga antes de ese modo en la Lanzadera.
+          <b>No se puede entrar en AGEDYS con este modo de ver o actuar como otra persona.</b> Salga
+          antes de ese modo en la Lanzadera.
         </p>
       ) : estado === 403 ? (
         <p className="note amb" role="alert">
-          <b>No tiene acceso a APGEDYS.</b> Pídalo a quien administra la Lanzadera.
+          <b>No tiene acceso a AGEDYS.</b> Pídalo a quien administra la Lanzadera.
         </p>
       ) : estado === 401 ? (
         <p className="note amb" role="alert">

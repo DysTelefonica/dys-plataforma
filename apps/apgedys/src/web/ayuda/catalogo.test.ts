@@ -91,6 +91,7 @@ describe("catálogo de ayuda de APGEDYS", () => {
   it("etiquetaPantallaApgedys devuelve nombres legibles para las rutas", () => {
     expect(etiquetaPantallaApgedys("/")).toBe("Inicio");
     expect(etiquetaPantallaApgedys("/ayuda")).toBe("Centro de Ayuda");
-    expect(etiquetaPantallaApgedys("/otra")).toBe("APGEDYS");
+    expect(etiquetaPantallaApgedys("/visado")).toBe("Visado de Calidad");
+    expect(etiquetaPantallaApgedys("/otra")).toBe("AGEDYS");
   });
 });
