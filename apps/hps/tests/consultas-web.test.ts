@@ -17,7 +17,7 @@ describe("web de consultas (rail + tabla)", () => {
     }
   });
 
-  it("los grados del formulario son los certificados en tbhpsgrado", () => {
+  it("los grados del formulario son los certificados en tbhpsgrado [HPS-042/desplegable-de-grados-nacionales][HPS-042/desplegable-de-grados-otan][HPS-042/desplegable-de-grados-ue][HPS-042/desplegable-de-grados-esa]", () => {
     expect({
       nacional: GRADOS_POR_TIPO.nacional.valores,
       otan: GRADOS_POR_TIPO.otan.valores,
@@ -31,7 +31,7 @@ describe("web de consultas (rail + tabla)", () => {
     });
   });
 
-  it("los estados del formulario son los que admite el servidor", async () => {
+  it("los estados del formulario son los que admite el servidor [HPS-038/desplegable-con-los-nueve-estados][HPS-040/desplegable-de-estado-con-los-nueve-estados][HPS-041/desplegable-de-estado-con-los-nueve-estados][HPS-042/desplegable-de-estado-con-los-nueve-estados][HPS-043/desplegable-de-estado-con-los-nueve-estados]", async () => {
     const { ESQUEMA } = await import("../src/server/personal.js");
     expect(ESTADOS_HPS).toHaveLength(9);
     for (const estado of ESTADOS_HPS)
@@ -40,7 +40,7 @@ describe("web de consultas (rail + tabla)", () => {
 
   it("la página está conectada al enrutador y al menú de secciones", () => {
     const app = readFileSync(resolve(WEB, "App.tsx"), "utf8");
-    expect(app).toMatch(/path="\/consultas" element=\{<PaginaConsultas \/>\}/);
+    expect(app).toMatch(/path="\/consultas" element=\{<PaginaConsultas rol=\{me\.rol\} \/>\}/);
     const secciones = readFileSync(resolve(WEB, "secciones.ts"), "utf8");
     const entrada = secciones.slice(secciones.indexOf('"Consultas especializadas"'));
     expect(entrada.slice(0, 200)).toMatch(/ruta: "\/consultas"/);

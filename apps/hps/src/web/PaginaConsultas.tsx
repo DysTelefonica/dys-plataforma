@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import type { Me } from "../shared/me";
 import { descargarExcel, ErrorApi, fetchConsulta, rutaExportarConsulta } from "./api";
 import {
   ESTADOS_HPS,
@@ -10,6 +11,7 @@ import {
   type PresetDef,
   type PresetId,
 } from "./consultas";
+import { Pendientes } from "./pendientes/Pendientes";
 
 type Parametros = Record<string, string>;
 
@@ -134,7 +136,7 @@ const SEMAFORO: Record<string, string> = {
 };
 
 /** Rail of specialized queries plus the results table (approved design 02-rail-consultas-lateral). */
-export function PaginaConsultas() {
+export function PaginaConsultas({ rol }: { rol: Me["rol"] }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [inicial] = useState(() => leerUrl(searchParams));
   const [preset, setPreset] = useState<PresetId>(inicial.preset);
@@ -243,6 +245,7 @@ export function PaginaConsultas() {
               </button>
             ))}
           </div>
+          <Pendientes lugar="consultas-menu" rol={rol} etiqueta="Más consultas" />
 
           {def.conFormulario && (
             <form className="rail-form" onSubmit={enviar}>
@@ -442,6 +445,12 @@ export function PaginaConsultas() {
               </button>
             </form>
           )}
+          <Pendientes
+            lugar="consultas-parametros"
+            rol={rol}
+            preset={preset}
+            etiqueta="Más opciones de esta consulta"
+          />
         </aside>
 
         <section className="results" aria-label="Resultados de consulta">
@@ -477,6 +486,8 @@ export function PaginaConsultas() {
               </button>
             </div>
           </div>
+
+          <Pendientes lugar="consultas-acciones" rol={rol} etiqueta="Acciones sobre las personas" />
 
           {aviso && (
             <p className="note blu" role="status">

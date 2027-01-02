@@ -206,7 +206,7 @@ const CASOS: [string, Ambitos, string[], string | null, string | null, Fila?][] 
   ],
 ];
 
-it("calcula filtros de estado, estado visible y motivo irregular de cada caso", async () => {
+it("calcula filtros de estado, estado visible y motivo irregular de cada caso [HPS-038/activo][HPS-038/activo-incluye-la-que-caduca-hoy][HPS-038/activo-exige-fechas-de-concesion-y-caducidad][HPS-038/a-punto-de-caducar][HPS-038/a-punto-de-caducar-incluye-la-que-caduca-hoy][HPS-038/a-punto-de-caducar-incluye-el-dia-que-cumple-nueve-meses][HPS-038/a-punto-de-caducar-no-exige-fecha-de-concesion][HPS-038/caducada][HPS-038/caducada-no-incluye-la-que-caduca-hoy][HPS-038/baja][HPS-038/baja-no-cuenta-la-baja-de-la-persona][HPS-038/solicitada][HPS-038/irregular][HPS-038/sin-orden-de-renovacion][HPS-038/sin-orden-de-renovacion-incluye-las-de-baja][HPS-038/pendiente-de-renovacion][HPS-038/pendiente-de-renovacion-excluye-renovacion-no][HPS-038/irregular-solicitada-con-renovacion-no][HPS-038/irregular-con-concesion-y-sin-caducidad][HPS-038/irregular-con-caducidad-y-sin-concesion][HPS-038/irregular-caducidad-anterior-a-la-concesion][HPS-038/irregular-concedida-sin-grado-reconocido][HPS-038/irregular-solicitud-anterior-a-la-concesion][HPS-038/irregular-solicitada-sin-grado-reconocido][HPS-038/irregular-excluye-personas-de-baja][HPS-038/activo-excluye-personas-de-baja][HPS-038/solicitada-excluye-personas-de-baja][HPS-038/pendiente-de-renovacion-excluye-personas-de-baja][HPS-038/persona-de-baja-por-su-fecha-de-baja][HPS-038/persona-de-baja-por-tener-una-hps-de-baja][HPS-038/persona-de-baja-por-una-hps-caducada-con-renovacion-no][HPS-038/basta-con-que-lo-cumpla-la-hps-nacional][HPS-038/basta-con-que-lo-cumpla-la-hps-esa][HPS-037/estado-a-punto-de-caducar-con-renovacion-no][HPS-037/estado-a-punto-de-caducar-sin-solicitud][HPS-037/estado-a-punto-de-caducar-con-solicitud][HPS-037/estado-caducada-sin-solicitud][HPS-037/estado-caducada-con-solicitud][HPS-037/estado-activo-con-solicitud][HPS-037/estado-activo-sin-solicitud][HPS-037/estado-caducada-con-renovacion-no][HPS-037/estado-solicitud-nueva][HPS-037/estado-pendiente-de-renovacion][HPS-037/estado-vacio-con-la-persona-de-baja]", async () => {
   // Rows without dates in OTAN and UE match no state filter, not even «No Posee».
   for (const [i, [, ambitos, , , , campos]] of CASOS.entries())
     await persona(i + 1, { OTAN: {}, UE: {}, ...ambitos }, campos);
@@ -228,14 +228,14 @@ it("calcula filtros de estado, estado visible y motivo irregular de cada caso", 
   );
 });
 
-it("No Posee exige que falte Nacional, OTAN o UE; ESA y las bajas no cuentan", async () => {
+it("No Posee exige que falte Nacional, OTAN o UE; ESA y las bajas no cuentan [HPS-038/no-posee][HPS-038/no-posee-no-cuenta-la-falta-de-esa][HPS-038/no-posee-incluye-personas-de-baja]", async () => {
   await persona(1, { Nacional: {}, OTAN: {}, UE: {} });
   await persona(2, { Nacional: {}, OTAN: {}, ESA: {} });
   await persona(3, {}, { f_baja: "2030-01-01" });
   expect(await ids({ estado: "no posee" })).toEqual([2, 3]);
 });
 
-it("devuelve cada columna del listado y tolera empresas y expedientes que no existen", async () => {
+it("devuelve cada columna del listado y tolera empresas y expedientes que no existen [HPS-037/estado-vacio-sin-hps-en-el-ambito]", async () => {
   await persona(
     1,
     { Nacional: ACTIVA, OTAN: { fc: "2028-01-01", grado: "Confidencial" }, UE: { fs: FS } },
@@ -273,7 +273,7 @@ it("devuelve cada columna del listado y tolera empresas y expedientes que no exi
   ]);
 });
 
-it("requiere curso con alguna concesión sin fecha de curso; verde si además hay ámbito activo", async () => {
+it("requiere curso con alguna concesión sin fecha de curso; verde si además hay ámbito activo [HPS-037/requiere-curso-si-hay-concesion-sin-fecha-de-curso][HPS-037/semaforo-verde-con-hps-activa-y-sin-curso-pendiente][HPS-037/semaforo-rojo-sin-ninguna-hps-activa][HPS-037/semaforo-rojo-si-requiere-curso]", async () => {
   const curso = { f_curso: "2029-01-01" };
   await persona(1, { ESA: ACTIVA }, curso);
   await persona(2, { ESA: ACTIVA });
@@ -290,7 +290,7 @@ it("requiere curso con alguna concesión sin fecha de curso; verde si además ha
   ]);
 });
 
-it("ordena por apellidos, nombre e ID", async () => {
+it("ordena por apellidos, nombre e ID [HPS-037/ordenar-por-apellidos-nombre-e-id]", async () => {
   const orden = { 5: "B A A", 4: "A B A", 3: "A A B", 2: "A A A", 1: "A A A" };
   for (const [id, clave] of Object.entries(orden)) {
     const [apellido_1, apellido_2, nombre] = clave.split(" ");
@@ -299,7 +299,7 @@ it("ordena por apellidos, nombre e ID", async () => {
   expect(await ids({})).toEqual([1, 2, 3, 4, 5]);
 });
 
-it("aplica cada filtro y los combina con Y", async () => {
+it("aplica cada filtro y los combina con Y [HPS-040/filtrar-por-expediente][HPS-041/filtrar-por-texto-contenido-en-el-nombre][HPS-041/filtrar-por-texto-contenido-en-el-primer-apellido][HPS-041/filtrar-por-texto-contenido-en-el-segundo-apellido][HPS-041/filtrar-por-nombre-y-apellidos-seguidos][HPS-041/nombre-sin-distinguir-mayusculas][HPS-041/nombre-con-comodines-como-texto-literal][HPS-041/filtrar-por-dni-exacto][HPS-042/filtrar-por-grado-nacional][HPS-042/filtrar-por-grado-otan][HPS-042/grado-no-posee-nacional][HPS-042/grado-no-posee-esa][HPS-042/filtrar-por-especialidad-en-la-hps-otan][HPS-042/filtrar-por-especialidad-en-la-hps-esa][HPS-042/combinar-grados-con-o][HPS-042/combinar-grados-con-y][HPS-042/operador-o-por-defecto][HPS-042/combinar-grados-y-especialidad-con-o][HPS-042/combinar-grados-y-especialidad-con-y][HPS-042/combinar-con-el-estado][HPS-043/filtrar-por-empresa-del-usuario][HPS-043/combinar-con-el-estado]", async () => {
   const otan = { grado: "Confidencial" };
   await persona(
     1,

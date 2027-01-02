@@ -4,40 +4,25 @@ import { useEffect } from "react";
 import { NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
+import { pendientesDe } from "./pendientes/lista";
 import { type Entrada, type ModuloHps, SECCIONES_HPS, SECCIONES_SOLICITUDES } from "./secciones";
 
 /** Served by `servicios-comunes` on the same domain, outside `/hps/`. */
 const CATALOGO = "/desarrollo/catalogo/hps";
 const TABLERO = "/desarrollo/tareas/hps";
 
-/** Focusable so keyboard users can read why an upcoming section is not yet active. */
-function Pendiente({ entrada }: { entrada: Entrada }) {
-  return (
-    <li>
-      <button className="nv" type="button" aria-disabled="true">
+const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
+  entradas.map((entrada) => (
+    <li key={entrada.nombre}>
+      <NavLink to={entrada.ruta}>
         <Icon nombre={entrada.icono} />
         <span className="nm">
           {entrada.nombre}
-          <small className="pd">Próximamente</small>
+          {entrada.pagina && <small className="pd">Próximamente</small>}
         </span>
-      </button>
+      </NavLink>
     </li>
-  );
-}
-
-const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
-  entradas.map((entrada) =>
-    entrada.ruta ? (
-      <li key={entrada.nombre}>
-        <NavLink to={entrada.ruta}>
-          <Icon nombre={entrada.icono} />
-          <span className="nm">{entrada.nombre}</span>
-        </NavLink>
-      </li>
-    ) : (
-      <Pendiente key={entrada.nombre} entrada={entrada} />
-    ),
-  );
+  ));
 
 export function Menu({
   me,
@@ -100,6 +85,30 @@ export function Menu({
       <SeccionLateral titulo={tituloModulo} id={idModulo}>
         <Entradas entradas={entradas} />
       </SeccionLateral>
+
+      {modulo === "hps" && (
+        <>
+          <div className="sep" aria-hidden="true" />
+          <SeccionLateral titulo="Alertas de personal" id="alertas">
+            {pendientesDe({ lugar: "menu-alertas", rol: me.rol }).map((pendiente) => (
+              <li key={pendiente.clave}>
+                <button
+                  className="nv"
+                  type="button"
+                  aria-disabled="true"
+                  data-pendiente={pendiente.clave}
+                >
+                  <Icon nombre="clock" />
+                  <span className="nm">
+                    {pendiente.nombre}
+                    <small className="pd">Próximamente</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </SeccionLateral>
+        </>
+      )}
 
       <div className="sep" aria-hidden="true" />
       <SeccionLateral etiqueta="Ayuda">

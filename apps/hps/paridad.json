@@ -1,0 +1,1973 @@
+{
+  "huella": "47bd6085aa78e704a308c51016a594ad416b2ee9f442602cfb4a5b1a125d5ea3",
+  "funciones": {
+    "HPS-003": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial00Principal.cls:123 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-005": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:5 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-007": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormExpedientesBusqueda.cls:13 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-012": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormSolicitudesGestion.cls:13 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-013": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormTareasTramitadorPendientes.cls:11 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-014": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormSolicitudAlta.cls:8 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-015": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormSolicitudesAltaFechas.cls:11 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-016": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormSolicitudRenovacion.cls:8 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-017": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormSolicitudesTraspasoFechas.cls:12 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-018": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormAdjuntarExcelSolicitante.cls:9 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-019": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormCambioTipo.cls:8 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-022": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormCorreosGestion.cls:17 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-023": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormCorreo.cls:11 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-024": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormEnvioCorreo.cls:14 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-025": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormCorreoPruebas.cls:11 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-026": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormCorreosGestion.cls:25 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-027": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormPlantillasHTML.cls:15 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-028": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_Automatizacion/bats/pasos/EnviarCorreosHPS.ps1:1 @ v4.0.0-rc3",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-029": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_Automatizacion/bats/pasos/HPS_SOLICITUDES.ps1:1 @ v4.0.0-rc3",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-031": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/frmBuscarJustificacion.cls:24 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-032": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormResponsablesGestion.cls:13 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-033": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormMotivosHPS.cls:9 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-034": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormConfiguracion.cls:12 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-035": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormExpedientesBusqueda.cls:15 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-036": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS_SOLICITUDES/src/forms/Form_FormUsuariosHPSBusqueda.cls:14 @ 2026-004",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-037": {
+      "comportamientos": {
+        "mostrar-la-lista-de-consultas": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:300 @ 2026-009",
+          "pendiente": 371
+        },
+        "mostrar-los-filtros-de-la-consulta-elegida": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:272 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-con-la-primera-consulta-elegida": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:207 @ 2026-009",
+          "pendiente": 371
+        },
+        "avisar-si-la-consulta-no-esta-configurada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:260 @ 2026-009",
+          "pendiente": 371
+        },
+        "cambiar-de-consulta-quita-los-filtros-anteriores": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:252 @ 2026-009",
+          "pendiente": 371
+        },
+        "cambiar-de-consulta-quita-la-persona-seleccionada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:248 @ 2026-009",
+          "pendiente": 371
+        },
+        "repetir-la-misma-consulta-conserva-los-filtros": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:242 @ 2026-009",
+          "pendiente": 371
+        },
+        "listar-todo-el-personal-activo-sin-filtros": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:478 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "incluir-personas-con-fecha-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:269 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "excluir-usuarios-historicos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:269 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "ordenar-por-apellidos-nombre-e-id": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:467 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "mostrar-el-total-de-personas": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasDatos.cls:71 @ 2026-009",
+          "pendiente": 371
+        },
+        "columna-id": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:439 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-dni": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:439 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-nombre-completo": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:439 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-empresa-del-usuario": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:439 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-empresa-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:440 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-codigo-de-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:440 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-estado-hps-nacional": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:440 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-estado-hps-otan": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:440 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-estado-hps-ue": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:441 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-estado-hps-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:441 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-requiere-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:441 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "columna-referencia-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:442 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "requiere-curso-si-hay-concesion-sin-fecha-de-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:347 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-vacio-sin-hps-en-el-ambito": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:381 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-vacio-con-la-persona-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:381 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-a-punto-de-caducar-con-renovacion-no": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:383 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-a-punto-de-caducar-sin-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:384 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-a-punto-de-caducar-con-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:385 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-caducada-sin-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:387 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-caducada-con-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:388 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-activo-con-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:389 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-activo-sin-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:390 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-caducada-con-renovacion-no": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:391 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-solicitud-nueva": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:392 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "estado-pendiente-de-renovacion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:393 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "semaforo-verde-con-hps-activa-y-sin-curso-pendiente": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:442 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "semaforo-rojo-sin-ninguna-hps-activa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:437 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "semaforo-rojo-si-requiere-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:442 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "semaforo-oculto-sin-persona-seleccionada": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Datos.bas:235 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-con-el-boton": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:56 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-con-doble-clic": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasDatos.cls:169 @ 2026-009",
+          "pendiente": 371
+        },
+        "avisar-al-abrir-la-ficha-sin-persona-seleccionada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:49 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-los-anexos-de-la-persona": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:30 @ 2026-009",
+          "pendiente": 371
+        },
+        "avisar-al-abrir-los-anexos-sin-persona-seleccionada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:21 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-el-alta-de-usuario-nuevo": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:154 @ 2026-009",
+          "pendiente": 371
+        },
+        "avisar-al-eliminar-sin-persona-seleccionada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:76 @ 2026-009",
+          "pendiente": 371
+        },
+        "pedir-confirmacion-antes-de-eliminar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "no-eliminar-si-no-se-confirma": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:83 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-la-persona": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1612 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-tambien-sus-hps": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1612 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-tambien-sus-observaciones": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1610 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-tambien-sus-anexos-registrados": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1611 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-tambien-los-ficheros-de-anexos-actuales": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1624 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-tambien-los-ficheros-de-anexos-historicos": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1629 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-no-deja-datos-a-medio-borrar-si-falla": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1656 @ 2026-009",
+          "pendiente": 371
+        },
+        "eliminar-actualiza-los-contadores": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1615 @ 2026-009",
+          "pendiente": 371
+        },
+        "en-solo-lectura-no-se-puede-dar-de-alta": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:338 @ 2026-009",
+          "pendiente": 371
+        },
+        "en-solo-lectura-no-se-puede-eliminar": {
+          "legacy": "00_HPS/src/classes/UsuarioHPS.cls:1601 @ 2026-009",
+          "pendiente": 371
+        },
+        "actualizar-la-lista-conserva-los-filtros": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasDatos.cls:87 @ 2026-009",
+          "pendiente": 371
+        },
+        "actualizar-la-lista-conserva-la-persona-seleccionada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasDatos.cls:92 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-con-las-mismas-personas-que-la-lista": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:124 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-con-el-mismo-orden-que-la-lista": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:467 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-con-las-102-columnas-en-su-orden": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:461 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-con-una-cabecera-por-columna": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Datos.bas:194 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-con-las-fechas-en-dia-mes-y-ano": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Datos.bas:201 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-avisa-si-no-hay-personas": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Datos.bas:184 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-se-abre-al-terminar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial02ConsultasPrincipal.cls:132 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-datos-personales-y-de-contacto": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:412 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-empresa-del-usuario-y-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:412 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-cadena-de-contratistas": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:413 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-motivo": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:413 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-id-de-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:413 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-codigo-de-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:414 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-fecha-de-baja-de-la-persona": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:414 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-referencia-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:414 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-aviso-de-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:414 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-fecha-de-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:413 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-curso-en-vigor": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:414 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-si-requiere-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:415 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-fechas-de-las-dos-convocatorias": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:415 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-fecha-de-correo-al-jefe-de-seguridad": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:415 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-fechas-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:418 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-grado-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:418 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-especialidad-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:418 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-renovacion-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:418 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-si-falta-la-hps-de-cada-ambito": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:418 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-situacion-calculada-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:419 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-estado-de-cada-hps": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:420 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-si-cada-hps-es-irregular": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:420 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-incluye-el-primer-motivo-irregular-que-se-cumple": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:323 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-meses-hasta-la-caducidad": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:333 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-la-primera-fecha-de-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:272 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-curso-realizado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:348 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-si-falta-la-primera-convocatoria": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:349 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-si-falta-la-segunda-convocatoria-a-los-15-dias": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:351 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-si-falta-el-correo-al-jefe-de-seguridad-a-los-7-dias": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:353 @ 2026-009",
+          "pendiente": 371
+        },
+        "excel-calcula-si-falta-comunicar-la-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:355 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-038": {
+      "comportamientos": {
+        "desplegable-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/modules/Funciones Generales.bas:523 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "sin-estado-elegido-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:84 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-estado": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEstado.cls:10 @ 2026-009",
+          "pendiente": 371
+        },
+        "activo": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:312 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "activo-incluye-la-que-caduca-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:312 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "activo-exige-fechas-de-concesion-y-caducidad": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:311 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "a-punto-de-caducar": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:316 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "a-punto-de-caducar-incluye-la-que-caduca-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:316 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "a-punto-de-caducar-incluye-el-dia-que-cumple-nueve-meses": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:316 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "a-punto-de-caducar-no-exige-fecha-de-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:315 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "caducada": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:318 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "caducada-no-incluye-la-que-caduca-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:318 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "caducada-exige-fecha-de-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:317 @ 2026-009",
+          "pendiente": 371
+        },
+        "baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:310 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "baja-no-cuenta-la-baja-de-la-persona": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:310 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "solicitada": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:313 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:403 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "sin-orden-de-renovacion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:69 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "sin-orden-de-renovacion-incluye-las-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:263 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "no-posee": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:308 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "no-posee-no-cuenta-la-falta-de-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:306 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "no-posee-incluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:308 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "pendiente-de-renovacion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:320 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "pendiente-de-renovacion-excluye-renovacion-no": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:319 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-solicitada-con-renovacion-no": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:325 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-con-concesion-y-sin-caducidad": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:326 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-con-caducidad-y-sin-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:327 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-caducidad-anterior-a-la-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:328 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-concedida-sin-grado-reconocido": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:329 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-solicitud-anterior-a-la-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:330 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-solicitada-sin-grado-reconocido": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:331 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "irregular-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:324 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "activo-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:311 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "a-punto-de-caducar-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:315 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducada-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:317 @ 2026-009",
+          "pendiente": 371
+        },
+        "solicitada-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:313 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "pendiente-de-renovacion-excluye-personas-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:319 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "persona-de-baja-por-su-fecha-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:253 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "persona-de-baja-por-tener-una-hps-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:273 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "persona-de-baja-por-una-hps-caducada-con-renovacion-no": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:273 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "basta-con-que-lo-cumpla-la-hps-nacional": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:90 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "basta-con-que-lo-cumpla-la-hps-otan": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:90 @ 2026-009",
+          "pendiente": 371
+        },
+        "basta-con-que-lo-cumpla-la-hps-ue": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:90 @ 2026-009",
+          "pendiente": 371
+        },
+        "basta-con-que-lo-cumpla-la-hps-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:90 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "acceso-directo-a-los-irregulares-desde-el-menu": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:354 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-irregulares-en-el-menu": {
+          "legacy": "00_HPS/src/modules/Funciones Generales.bas:677 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-039": {
+      "comportamientos": {
+        "filtrar-por-cadena-de-contratistas-exacta": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:180 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-con-las-cadenas-de-todos-los-expedientes": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:294 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-usa-el-nemotecnico-o-el-nombre-si-falta": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:219 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-une-las-empresas-del-expediente-con-barra": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:223 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-sin-cadenas-repetidas": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:241 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-en-orden-alfabetico": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:256 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-cadena-de-contratistas": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasContratistas.cls:7 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasContratistas.cls:84 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasContratistas.cls:11 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-040": {
+      "comportamientos": {
+        "filtrar-por-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:175 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-con-expedientes-de-usuarios-activos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:117 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-con-expedientes-de-usuarios-historicos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:149 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-muestra-el-nemotecnico": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:129 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-muestra-el-codigo-si-falta-el-nemotecnico": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:131 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-sin-expedientes-repetidos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:168 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-ordenado-por-codigo-de-expediente": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:118 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-expediente": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:31 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:89 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasProyectoAsignado.cls:35 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "HPS-041": {
+      "comportamientos": {
+        "filtrar-por-texto-contenido-en-el-nombre": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:169 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-texto-contenido-en-el-primer-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:169 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-texto-contenido-en-el-segundo-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:169 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-nombre-y-apellidos-seguidos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:169 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "nombre-sin-distinguir-mayusculas": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:169 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "nombre-con-comodines-como-texto-literal": {
+          "legacy": "00_HPS/src/modules/Mod_EscapeLike.bas:23 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-dni-exacto": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:180 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-con-los-dni-de-usuarios-activos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:107 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-nombre-y-dni": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:185 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-al-salir-del-campo-nombre": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:50 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-nombre": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:40 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-dni": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:35 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:111 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasNombre.cls:44 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "HPS-042": {
+      "comportamientos": {
+        "filtrar-por-grado-nacional": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:140 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-grado-otan": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:140 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-grado-ue": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:141 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-grado-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:141 @ 2026-009",
+          "pendiente": 371
+        },
+        "grado-no-posee-nacional": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:99 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "grado-no-posee-otan": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:99 @ 2026-009",
+          "pendiente": 371
+        },
+        "grado-no-posee-ue": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:99 @ 2026-009",
+          "pendiente": 371
+        },
+        "grado-no-posee-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:99 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "grado-incluye-hps-caducadas": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "grado-incluye-hps-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-grados-nacionales": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:222 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-grados-otan": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:228 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-grados-ue": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:234 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-grados-esa": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:240 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "avisar-si-falta-la-lista-de-grados-de-un-ambito": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:203 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-especialidad-en-la-hps-nacional": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:136 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-especialidad-en-la-hps-otan": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:136 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-especialidad-en-la-hps-esa": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:137 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-por-especialidad-en-la-hps-ue": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:137 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-con-las-cuatro-especialidades-fijas": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.form.txt:1673 @ 2026-009",
+          "pendiente": 371
+        },
+        "especialidad-escrita-a-mano-fuera-de-la-lista": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:111 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-grados-con-o": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:132 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "combinar-grados-con-y": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:130 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "operador-o-por-defecto": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:242 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "combinar-grados-y-especialidad-con-o": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:153 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "combinar-grados-y-especialidad-con-y": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:153 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-grado-nacional": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:21 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-grado-otan": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:26 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-grado-ue": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:31 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-grado-esa": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:16 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-especialidad": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:7 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:190 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasGrado.cls:12 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "HPS-043": {
+      "comportamientos": {
+        "filtrar-por-empresa-del-usuario": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:70 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-con-empresas-de-usuarios-activos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:134 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-con-empresas-de-usuarios-historicos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:143 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-excluye-empresas-sin-uso": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:165 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-excluye-empresas-sin-nombre": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:169 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-muestra-nombre-y-cif": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:172 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-ordenado-por-nombre": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:158 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-empresa-del-usuario": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:10 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:105 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasEmpresaUsuario.cls:15 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "HPS-044": {
+      "comportamientos": {
+        "filtrar-por-juridica-que-tramita": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasJuridicaTramitacion.cls:19 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-solo-con-empresas-tramitadoras": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:145 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-muestra-nemotecnico-y-cif": {
+          "legacy": "00_HPS/src/modules/Funciones Generales.bas:411 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-ordenado-por-nombre": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:145 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-juridica-que-tramita": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasJuridicaTramitacion.cls:36 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasJuridicaTramitacion.cls:89 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasJuridicaTramitacion.cls:40 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-045": {
+      "comportamientos": {
+        "filtrar-por-motivo-exacto": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:180 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-con-los-motivos-de-usuarios-activos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasMotivoHPS.cls:76 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-sin-motivos-repetidos": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:2001 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-sin-motivos-vacios": {
+          "legacy": "00_HPS/src/modules/Constructor.bas:2010 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-motivo": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasMotivoHPS.cls:27 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasMotivoHPS.cls:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasMotivoHPS.cls:31 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-046": {
+      "comportamientos": {
+        "filtrar-por-referencia-de-baja-exacta": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:178 @ 2026-009",
+          "pendiente": 371
+        },
+        "mostrar-todas-las-personas-con-la-misma-referencia": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:178 @ 2026-009",
+          "pendiente": 371
+        },
+        "quitar-espacios-al-principio-y-al-final": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasReferenciaBaja.cls:15 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-al-salir-del-campo-de-referencia": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasReferenciaBaja.cls:42 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-referencia-de-baja": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasReferenciaBaja.cls:30 @ 2026-009",
+          "pendiente": 371
+        },
+        "combinar-con-el-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:217 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-solo-por-estado": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:221 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-estado-con-los-nueve-estados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasReferenciaBaja.cls:83 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-el-estado-conserva-el-otro-criterio": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial03ConsultasReferenciaBaja.cls:35 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-criterios-muestra-a-todos": {
+          "legacy": "00_HPS/src/modules/Mod_Consultas_Backend.bas:466 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-047": {
+      "comportamientos": {
+        "buscar-desde-la-cabecera-con-el-boton": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial00Principal.cls:71 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-desde-la-cabecera-con-intro": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial00Principal.cls:191 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-busqueda-sin-palabra": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial00Principal.cls:65 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-con-intro-en-la-propia-pantalla": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:411 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-al-salir-del-campo": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:364 @ 2026-009",
+          "pendiente": 371
+        },
+        "palabra-vacia-deja-la-lista-vacia": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:455 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-coincidencias-deja-la-lista-vacia": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:470 @ 2026-009",
+          "pendiente": 371
+        },
+        "encontrar-la-palabra-en-cualquier-parte-del-campo": {
+          "legacy": "00_HPS/src/modules/Mod_EscapeLike.bas:31 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sin-distinguir-mayusculas": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:33 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-comodines-como-texto-literal": {
+          "legacy": "00_HPS/src/modules/Mod_EscapeLike.bas:23 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-nombre": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-primer-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-segundo-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-dni": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pruebas": ["servidor"]
+        },
+        "buscar-usuarios-por-correo": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-referencia-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:47 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-empresa-del-usuario": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:50 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-empresa-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:52 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-usuarios-por-codigo-de-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:54 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-nombre": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-primer-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-segundo-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-dni": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-correo": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-referencia-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-empresa-del-usuario": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-empresa-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-historicos-por-codigo-de-expediente": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sica-por-nombre": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:62 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sica-por-primer-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:62 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sica-por-segundo-apellido": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:62 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sica-por-correo": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:62 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-sica-por-empresa-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:65 @ 2026-009",
+          "pendiente": 371
+        },
+        "buscar-expedientes-por-codigo": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:93 @ 2026-009",
+          "pendiente": 371
+        },
+        "una-fila-por-cada-campo-que-coincide": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:48 @ 2026-009",
+          "pendiente": 371
+        },
+        "resultado-con-id-apartado-campo-y-valor": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:480 @ 2026-009",
+          "pendiente": 371
+        },
+        "resultados-agrupados-por-apartado": {
+          "legacy": "00_HPS/src/modules/Mod_BusquedaGlobal_Backend.bas:22 @ 2026-009",
+          "pendiente": 371
+        },
+        "elegir-solo-el-resultado-si-es-unico": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:485 @ 2026-009",
+          "pendiente": 371
+        },
+        "boton-de-ver-solo-con-un-resultado-elegido": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:131 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-del-usuario": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:161 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-un-usuario-lo-deja-elegido-en-su-lista": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:157 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-del-usuario-historico": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:248 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-del-usuario-sica": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:324 @ 2026-009",
+          "pendiente": 371
+        },
+        "avisar-de-que-el-expediente-no-tiene-ficha": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:61 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-el-resultado-con-doble-clic": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:340 @ 2026-009",
+          "pendiente": 371
+        },
+        "limpiar-la-palabra-y-los-resultados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:19 @ 2026-009",
+          "pendiente": 371
+        },
+        "salir-borra-la-palabra-de-la-cabecera": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial06BusquedaGlobal.cls:12 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-048": {
+      "comportamientos": {
+        "a-punto-de-caducar": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "a-punto-de-caducar-incluye-la-que-caduca-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "a-punto-de-caducar-incluye-el-dia-que-cumple-nueve-meses": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "a-punto-de-caducar-excluye-hps-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducados": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducados-no-incluye-la-que-caduca-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducados-excluye-hps-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "en-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:142 @ 2026-009",
+          "pendiente": 371
+        },
+        "en-solicitud-incluye-hps-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:142 @ 2026-009",
+          "pendiente": 371
+        },
+        "pendientes-de-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:121 @ 2026-009",
+          "pendiente": 371
+        },
+        "pendientes-de-curso-usa-el-valor-guardado": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:121 @ 2026-009",
+          "pendiente": 371
+        },
+        "pendientes-de-primera-convocatoria": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:162 @ 2026-009",
+          "pendiente": 371
+        },
+        "primera-convocatoria-no-incluye-la-de-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:162 @ 2026-009",
+          "pendiente": 371
+        },
+        "pendientes-de-segunda-convocatoria": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:182 @ 2026-009",
+          "pendiente": 371
+        },
+        "segunda-convocatoria-no-incluye-la-de-hoy": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:182 @ 2026-009",
+          "pendiente": 371
+        },
+        "pendientes-de-correo-al-jefe-de-seguridad": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:202 @ 2026-009",
+          "pendiente": 371
+        },
+        "correo-al-jefe-de-seguridad-con-mas-de-quince-dias": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:202 @ 2026-009",
+          "pendiente": 371
+        },
+        "incluir-personas-con-fecha-de-baja": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:60 @ 2026-009",
+          "pendiente": 371
+        },
+        "excluir-usuarios-historicos": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:60 @ 2026-009",
+          "pendiente": 371
+        },
+        "a-punto-de-caducar-basta-con-un-ambito": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:80 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducados-basta-con-un-ambito": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "en-solicitud-basta-con-un-ambito": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:142 @ 2026-009",
+          "pendiente": 371
+        },
+        "caducados-no-exige-fecha-de-concesion": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:101 @ 2026-009",
+          "pendiente": 371
+        },
+        "primera-convocatoria-exige-curso-pendiente": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:162 @ 2026-009",
+          "pendiente": 371
+        },
+        "segunda-convocatoria-exige-curso-pendiente": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:182 @ 2026-009",
+          "pendiente": 371
+        },
+        "correo-al-jefe-de-seguridad-exige-curso-pendiente": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:202 @ 2026-009",
+          "pendiente": 371
+        },
+        "una-fila-por-persona": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Datos.bas:75 @ 2026-009",
+          "pendiente": 371
+        },
+        "ordenar-por-apellidos-y-nombre": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Backend.bas:81 @ 2026-009",
+          "pendiente": 371
+        },
+        "columna-id": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Datos.bas:112 @ 2026-009",
+          "pendiente": 371
+        },
+        "columna-nombre-completo": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Datos.bas:113 @ 2026-009",
+          "pendiente": 371
+        },
+        "columna-dni": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Datos.bas:113 @ 2026-009",
+          "pendiente": 371
+        },
+        "sin-indicador-elegido-la-lista-esta-vacia": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:491 @ 2026-009",
+          "pendiente": 371
+        },
+        "rotulo-del-indicador-aplicado": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:90 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-pendientes-de-curso": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:50 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-a-punto-de-caducar": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:50 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-caducados": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:50 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-en-solicitud": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:51 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-primera-convocatoria": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:51 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-segunda-convocatoria": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:51 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-de-correo-al-jefe-de-seguridad": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:51 @ 2026-009",
+          "pendiente": 371
+        },
+        "contadores-tambien-en-el-menu": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:60 @ 2026-009",
+          "pendiente": 371
+        },
+        "contador-con-interrogacion-si-no-se-puede-calcular": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:57 @ 2026-009",
+          "pendiente": 371
+        },
+        "contadores-se-calculan-al-abrir": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:496 @ 2026-009",
+          "pendiente": 371
+        },
+        "actualizar-los-contadores": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:59 @ 2026-009",
+          "pendiente": 371
+        },
+        "actualizar-vuelve-a-cargar-el-indicador-elegido": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:118 @ 2026-009",
+          "pendiente": 371
+        },
+        "actualizar-confirma-con-un-mensaje": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:65 @ 2026-009",
+          "pendiente": 371
+        },
+        "contadores-se-actualizan-tras-guardar-cambios": {
+          "legacy": "00_HPS/src/modules/Mod_Indicadores_Contadores.bas:157 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtro-de-empresa-visible-en-pendientes-de-curso": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:355 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtro-de-empresa-oculto-en-los-demas-indicadores": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:91 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-empresa-del-usuario": {
+          "legacy": "00_HPS/src/modules/Mod_Suministradores_Backend.bas:41 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-empresa-tramitadora": {
+          "legacy": "00_HPS/src/modules/Mod_Suministradores_Backend.bas:43 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtrar-por-juridica-de-contratacion": {
+          "legacy": "00_HPS/src/modules/Mod_Suministradores_Backend.bas:45 @ 2026-009",
+          "pendiente": 371
+        },
+        "empresa-reconocida-por-nombre-o-nemotecnico": {
+          "legacy": "00_HPS/src/modules/Mod_Suministradores_Backend.bas:78 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-tipos-de-empresa": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:501 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-empresas-del-usuario": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:464 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-empresas-tramitadoras": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:469 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-juridicas-de-contratacion": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:463 @ 2026-009",
+          "pendiente": 371
+        },
+        "desplegable-de-empresas-muestra-el-nemotecnico": {
+          "legacy": "00_HPS/src/modules/Funciones Generales.bas:413 @ 2026-009",
+          "pendiente": 371
+        },
+        "cambiar-el-tipo-de-empresa-vacia-la-empresa-elegida": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:461 @ 2026-009",
+          "pendiente": 371
+        },
+        "cambiar-de-indicador-quita-el-filtro-de-empresa": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:84 @ 2026-009",
+          "pendiente": 371
+        },
+        "filtro-de-empresa-no-cambia-los-contadores": {
+          "legacy": "00_HPS/src/modules/Funciones Generales.bas:1826 @ 2026-009",
+          "pendiente": 371
+        },
+        "detalle-disponible-solo-con-persona-elegida": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:46 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-con-el-boton": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:174 @ 2026-009",
+          "pendiente": 371
+        },
+        "abrir-la-ficha-con-doble-clic": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:574 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-los-correos-de-la-lista": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:409 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-solo-los-correos-de-la-lista-filtrada": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:401 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-separados-por-punto-y-coma": {
+          "legacy": "00_HPS/src/modules/Mod_IndicadoresLegacy.bas:98 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-omite-los-que-no-llevan-arroba": {
+          "legacy": "00_HPS/src/modules/Mod_IndicadoresLegacy.bas:97 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-quita-espacios-sobrantes": {
+          "legacy": "00_HPS/src/modules/Mod_IndicadoresLegacy.bas:96 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-confirma-con-un-mensaje": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:410 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-avisa-si-no-hay-indicador-elegido": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:398 @ 2026-009",
+          "pendiente": 371
+        },
+        "copiar-correos-avisa-si-no-hay-correos-validos": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Indicadores.cls:406 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-punto-de-caducar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:327 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-caducados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:334 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-solicitados": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:436 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-pendientes-de-curso": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:363 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-primera-convocatoria": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:370 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-segunda-convocatoria": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:377 @ 2026-009",
+          "pendiente": 371
+        },
+        "acceso-directo-desde-el-menu-a-correo-al-jefe-de-seguridad": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial01Lateral.cls:384 @ 2026-009",
+          "pendiente": 371
+        }
+      }
+    },
+    "HPS-049": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02Alta.cls:9 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-050": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02Edicion.cls:12 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-051": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02Edicion.cls:282 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-052": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02Edicion.cls:458 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-053": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02HPS.cls:8 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-054": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario02Anexos.cls:8 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-056": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial08UsuariosHistoricos.cls:9 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-057": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial08UsuariosHistoricos.cls:34 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-058": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuarioHistorico02Edicion.cls:5 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-059": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuarioHistorico02Anexos.cls:8 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-060": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuarioHistorico00Principal.cls:14 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-062": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial07UsuariosSICA.cls:9 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-063": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial07UsuariosSICA.cls:34 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-064": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario07SICAAlta.cls:9 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-065": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormUsuario07SICAEdicion.cls:13 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-066": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormInicial09Subcontratas.cls:12 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-067": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormSubcontrata02General.cls:13 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-068": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormSubcontrata02HPS.cls:15 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    },
+    "HPS-069": {
+      "comportamientos": {
+        "sin-desglosar": {
+          "legacy": "00_HPS/src/forms/Form_FormSubcontrata02Anexos.cls:13 @ 2026-009",
+          "pendiente": 606
+        }
+      }
+    }
+  }
+}

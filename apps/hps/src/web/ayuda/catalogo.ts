@@ -45,11 +45,11 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
     ],
     contenido: [
       "En «Inicio» dispone de una vista unificada de «Personal y habilitaciones» y «Solicitudes HPS», organizada en dos paneles de acceso rápido.",
-      "Las secciones marcadas como «Próximamente» muestran la estructura prevista de trabajo y se activarán de forma progresiva.",
+      "Las secciones marcadas como «Próximamente» abren una pantalla con las acciones que tendrán, y se activarán de forma progresiva.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "f6252c5f97e8",
-      "src/web/Menu.tsx": "de2cc1726317",
+      "src/web/Inicio.tsx": "454dbec2919c",
+      "src/web/Menu.tsx": "80974215448a",
       "src/web/Cabecera.tsx": "9d668541eb23",
     },
   },
@@ -66,7 +66,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "25be203a7790",
+      "src/web/App.tsx": "b84c0243cfde",
     },
   },
   {
@@ -122,9 +122,55 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Pulse «Exportar resultado a Excel» para descargar un libro .xlsx con el título de los filtros aplicados, las mismas columnas y hasta 10 000 registros.",
     ],
     revisado: {
-      "src/web/PaginaConsultas.tsx": "dc8fc7ff04fb",
+      "src/web/PaginaConsultas.tsx": "866b155a888a",
       "src/web/consultas.ts": "c741b1caf32e",
       "src/web/api.ts": "d0bce334a53c",
+    },
+  },
+  {
+    id: "lo-que-llegara",
+    titulo: "Lo que todavía no está disponible",
+    resumen: "Cómo reconocer las acciones de HPS y Solicitudes que llegarán próximamente.",
+    categoria: "explicacion",
+    rutas: [
+      "/",
+      "/consultas",
+      "/personal",
+      "/historico",
+      "/sica",
+      "/subcontratas",
+      "/indicadores",
+      "/solicitudes",
+      "/tareas",
+      "/responsables",
+      "/justificaciones",
+      "/informe-control",
+      "/motivos-plantillas",
+      "/correos",
+      "/configuracion",
+    ],
+    palabrasClave: [
+      "proximamente",
+      "pendiente",
+      "alertas",
+      "historico",
+      "sica",
+      "subcontratas",
+      "solicitudes",
+      "correos",
+      "configuracion",
+    ],
+    contenido: [
+      "Las acciones marcadas como «Próximamente» todavía no están disponibles: pulsarlas no hace nada. Aparecen donde las buscaría, para que vea todo lo que tendrá la aplicación.",
+      "En el menú lateral, bajo «HPS», están las «Alertas de personal». En «Consultas» están, junto a la lista, las consultas que faltan; bajo los parámetros, lo que falta de la consulta elegida; y sobre el resultado, las acciones sobre las personas.",
+      "Las entradas del menú marcadas como «Próximamente» abren una pantalla que agrupa por apartados las acciones que tendrá.",
+      "Con el perfil «Calidad (solo lectura)» solo se anuncian las acciones de consulta: no las altas, los cambios ni las eliminaciones.",
+    ],
+    revisado: {
+      "src/web/PaginaSeccion.tsx": "8a64310ea94a",
+      "src/web/pendientes/Pendientes.tsx": "34cf56c1af3d",
+      "src/web/pendientes/lista.ts": "66502472f779",
+      "src/web/secciones.ts": "de29134d4bab",
     },
   },
   {
@@ -160,6 +206,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 
 export const NOVEDADES_HPS: readonly NovedadAyuda[] = [
   {
+    fecha: "2027-01",
+    titulo: "Todo lo que tendrá HPS, a la vista",
+    resumen:
+      "Las acciones de HPS y Solicitudes que faltan aparecen ya en su sitio, marcadas como «Próximamente».",
+  },
+  {
     fecha: "2026-12",
     titulo: "Armazón inicial unificado de HPS con ayuda integrada",
     resumen:
@@ -187,6 +239,20 @@ export function soporteHps(tablero: boolean): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/ayuda", "Centro de Ayuda"],
+  ["/consultas", "Consultas"],
+  ["/personal", "Personal activo"],
+  ["/historico", "Histórico"],
+  ["/sica", "Personal SICA"],
+  ["/subcontratas", "Subcontratas"],
+  ["/indicadores", "Indicadores"],
+  ["/solicitudes", "Bandeja general"],
+  ["/tareas", "Tareas pendientes"],
+  ["/responsables", "Responsables"],
+  ["/justificaciones", "Justificaciones"],
+  ["/informe-control", "Informe de control"],
+  ["/motivos-plantillas", "Motivos y plantillas"],
+  ["/correos", "Correos"],
+  ["/configuracion", "Configuración"],
 ];
 
 export function etiquetaPantallaHps(pathname: string): string {
