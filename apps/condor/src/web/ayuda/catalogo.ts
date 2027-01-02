@@ -51,7 +51,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
     ],
     contenido: [
       "Condor reúne las propuestas de cambio, las concesiones y las desviaciones de los expedientes. Cada una es una solicitud, con sus datos, sus documentos y su historial, desde que se crea hasta que se aprueba o se rechaza.",
-      "Por ahora, aquí solo se consulta: todavía no se puede crear ni cambiar una solicitud, hacerla avanzar ni registrar una petición. Lo que falta sale donde se usará, desactivado y con «Próximamente». Esta guía explica qué significa cada estado y quién actúa en él.",
+      "Por ahora, aquí solo se consulta: todavía no se puede crear ni cambiar una solicitud, hacerla avanzar ni registrar una petición. Lo que falta sale donde se usará, con «Próximamente». Esta guía explica qué significa cada estado y quién actúa en él.",
       "Hay cuatro tipos de solicitud: «Propuesta de Cambio», «Concesión/Desviación», «Propuesta de Cambio de subcontratista» y «Concesión/Desviación de subcontratista». Los dos de subcontratista son para los expedientes en los que Telefónica no es el contratista principal.",
       "Una solicitud pasa por ocho estados, en este orden. Donde dice Calidad, también puede actuar un Administrador.",
       "1. «PREREGISTRO». Calidad crea la solicitud para un expediente y rellena los datos generales. Al guardarlos, pasa al estado siguiente.",
@@ -70,7 +70,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Para seguir: «Buscar solicitudes» explica la lista y las tareas pendientes; «Consultar una solicitud», su ficha, sus requisitos y su historial; «Buscar peticiones de sub-suministradores» y «Consultar una petición de sub-suministrador», las peticiones; y «Perfiles y acceso en Condor», qué ve cada perfil.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "d8a5452bfc9e",
+      "src/web/solicitudes/FichaSolicitud.tsx": "b1118f6220ef",
       "src/web/peticiones/FichaPeticion.tsx": "b61394872f18",
     },
   },
@@ -98,12 +98,12 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "En «Inicio» están las secciones de Condor para su perfil. Ya puede abrir la lista de solicitudes, las tareas pendientes y las peticiones de sub-suministradores.",
       "Con el perfil Administrador, «Administración» tiene además el «Registro de cambios», el «Registro de errores» y «Expedientes», la búsqueda de expedientes con PECAL.",
       "El número de «Tareas pendientes», en el menú y en «Inicio», es el total de la lista que abre: lo pendiente para su perfil. Se actualiza al cambiar de pantalla, al volver a la pestaña y al pulsar «Buscar» en la lista. Si no hay ninguno, es que no tiene tareas pendientes o que no se han podido contar: abra la lista para comprobarlo.",
-      "Las demás secciones se activarán de forma progresiva. Lo que todavía no se puede hacer sale donde se usará, desactivado y con «Próximamente». Por ejemplo, «Nueva solicitud», para Administrador y Calidad.",
+      "Las demás secciones se activarán de forma progresiva. Lo que todavía no se puede hacer sale donde se usará, con «Próximamente». Por ejemplo, «Nueva solicitud», para Administrador y Calidad, enseña cómo será su pantalla.",
     ],
     revisado: {
-      "src/web/pendientes/Pendientes.tsx": "c7d8026950d6",
-      "src/web/Inicio.tsx": "b0bbeb7987ec",
-      "src/web/Menu.tsx": "b6fd73f2747c",
+      "src/web/pendientes/Pendientes.tsx": "e8b633c9db8b",
+      "src/web/Inicio.tsx": "6aaa9b8cf1e7",
+      "src/web/Menu.tsx": "e8d6bd878d34",
       "src/web/ContadorPendientes.tsx": "598dac6eaf12",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
     },
@@ -144,7 +144,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Solo tareas pendientes» enseña lo pendiente para su perfil. Con Administrador y Calidad son todas, salvo las que están en desarrollo técnico y las aprobadas. Con Técnico son las que están en desarrollo técnico. Al marcarlo se quitan los estados elegidos.",
       "Con el perfil Técnico solo aparecen las solicitudes de los expedientes de los que usted es responsable, y los filtros son el texto y «Solo tareas pendientes».",
       "Con Administrador y Calidad, «Solo mis solicitudes» enseña las de los expedientes de los que usted es responsable de calidad. Mientras está marcado, los filtros de responsable no se aplican.",
-      "Con Administrador y Calidad, encima de la lista salen «Nueva solicitud» y «Elegir el expediente de la nueva solicitud», desactivadas y con «Próximamente»: todavía no se puede crear una solicitud.",
+      "Con Administrador y Calidad, encima de la lista salen, con «Próximamente», «Nueva solicitud», la elección de su expediente, la No Conformidad asociada y el cambio del número de orden. Todavía no se puede crear una solicitud, pero cada una enseña cómo será su pantalla.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
       "Para ver una solicitud, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
     ],
@@ -219,10 +219,10 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Si la solicitud viene de una petición de sub-suministrador, lo dice al principio. Pulse «Ver solicitud SUB» para abrirla, o «Ver documento original» para guardar su documento.",
       "Si la solicitud está rechazada, un aviso al principio dice cuándo, quién y por qué.",
       "Con el perfil Técnico también puede abrir, con su enlace, una solicitud que no esté en su lista.",
-      "La ficha es solo de consulta. Las acciones que todavía no están, como hacer avanzar la solicitud, rechazarla, guardar sus datos o añadir y eliminar adjuntos, salen desactivadas y con «Próximamente». Aparecen según la fase y su perfil; si hay una condición que la pantalla no comprueba, la dice al lado.",
+      "La ficha es solo de consulta. Las acciones que todavía no están, como hacer avanzar la solicitud, rechazarla, guardar sus datos o añadir y eliminar adjuntos, salen con «Próximamente». Las que dicen «Ver la pantalla» enseñan cómo será; las demás no hacen nada al pulsarlas. Aparecen según la fase y su perfil; si hay una condición que la pantalla no comprueba, la dice al lado. Debajo de todo, «Sin pulsar nada» reúne los correos que la aplicación enviará sola.",
     ],
     revisado: {
-      "src/web/solicitudes/FichaSolicitud.tsx": "d8a5452bfc9e",
+      "src/web/solicitudes/FichaSolicitud.tsx": "b1118f6220ef",
       "src/web/solicitudes/Resumen.tsx": "6ffc6b328807",
       "src/web/solicitudes/Requisitos.tsx": "2e3978c797c4",
       "src/web/solicitudes/FaseActual.tsx": "1fce52c992c1",
@@ -275,7 +275,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Si la fecha desde es posterior a la fecha hasta, un aviso lo dice junto a las fechas y la lista no sale hasta que las corrija.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla.",
       "Para ver una petición, pulse su fila. Mientras está abierta, los filtros quedan en el botón «Filtros». Con la tecla Escape se vuelven a recoger.",
-      "La lista es solo de consulta. Todavía no se puede registrar una petición nueva: Administrador y Calidad ven «Nueva petición» desactivada y con «Próximamente».",
+      "La lista es solo de consulta. Todavía no se puede registrar una petición nueva: Administrador y Calidad ven «Nueva petición» con «Próximamente», que enseña cómo será su pantalla.",
     ],
     revisado: {
       "src/web/PanelFiltros.tsx": "577221f1c6ac",
@@ -323,7 +323,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«ID Solicitud» es el número interno de la solicitud de Condor vinculada. «Pendiente» indica que todavía no tiene ninguna.",
       "Si la petición no se abre porque falta su expediente, un aviso lo dice, aunque salga en la lista.",
       "El documento original se guarda en su equipo, como cualquier descarga del navegador. Si no se puede descargar, un aviso junto a él explica el motivo.",
-      "La ficha es solo de consulta. Todavía no se puede cambiar la petición ni su documento, vincularla a una solicitud, dar de alta la solicitud ni eliminarla. Administrador y Calidad ven esas acciones desactivadas y con «Próximamente».",
+      "La ficha es solo de consulta. Todavía no se puede cambiar la petición ni su documento, vincularla a una solicitud, quitarle la vinculada, dar de alta la solicitud ni eliminarla. Administrador y Calidad ven esas acciones con «Próximamente»: cada una enseña la pantalla en la que estará.",
     ],
     revisado: {
       "src/web/peticiones/FichaPeticion.tsx": "b61394872f18",
@@ -459,13 +459,42 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "«Suplantado por» es la persona que actuaba en nombre del usuario. En los errores puede faltar aunque la hubiera, porque no siempre se guardó.",
       "Los registros pueden contener datos personales y rutas internas: revise el texto antes de copiarlo fuera de Condor.",
       "Los filtros se guardan en la dirección de la página: puede recargarla, volver atrás o compartirla. El detalle no tiene dirección propia.",
-      "Los registros son solo de consulta.",
+      "Los registros son solo de consulta. Debajo, «Sin pulsar nada» anuncia lo que la aplicación todavía no anota por sí sola.",
     ],
     revisado: {
-      "src/web/registros/PaginaRegistro.tsx": "1c76216fc2f1",
+      "src/web/registros/PaginaRegistro.tsx": "c03a85184de1",
       "src/web/registros/FiltrosRegistro.tsx": "21c3fbb922da",
       "src/web/registros/TablaRegistro.tsx": "770b6eb35863",
       "src/web/registros/DetalleRegistro.tsx": "a21de1e69735",
+    },
+  },
+  {
+    id: "pantallas-proximamente",
+    titulo: "Pantallas que todavía no están disponibles",
+    resumen: "Qué enseña una pantalla con el aviso «Próximamente» y cómo volver.",
+    categoria: "explicacion",
+    rutas: ["/pantallas/:clave"],
+    palabrasClave: [
+      "proximamente",
+      "pendiente",
+      "ver la pantalla",
+      "señalado",
+      "nueva solicitud",
+      "nueva peticion",
+      "rechazar",
+    ],
+    contenido: [
+      "Las acciones marcadas como «Próximamente» todavía no están disponibles. Las que dicen «Ver la pantalla» llevan a la pantalla en la que estarán, con la acción señalada.",
+      "Esa pantalla enseña cómo será: sus campos, listas y botones. No se puede escribir en ella ni enseña datos. Solo funcionan los botones que abren otra pantalla.",
+      "«Volver a…» regresa a donde estaba. Si la pantalla se abre como ventana, se cierra con «Cerrar» o con la tecla Esc.",
+      "Cada perfil ve solo las pantallas de lo que podrá hacer. El Técnico solo ve la de los comentarios del RAC.",
+    ],
+    revisado: {
+      "src/web/PaginaPantalla.tsx": "cc9a694c85dd",
+      "src/web/PaginaPendiente.tsx": "14b741ecb650",
+      "src/web/pendientes/destinos.ts": "95038e9d479d",
+      "src/web/pendientes/Pendientes.tsx": "e8b633c9db8b",
+      "src/web/pendientes/pantallas.json": "9a88bc497346",
     },
   },
   {
@@ -497,7 +526,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Si al entrar así un aviso dice que no se puede, es que esa instalación de Condor no tiene base de datos donde registrarlo: salga antes de ese modo en la Lanzadera.",
     ],
     revisado: {
-      "src/web/App.tsx": "f37c6728903f",
+      "src/web/App.tsx": "3cb185a6cc43",
       "src/web/Banner.tsx": "9f73378cd79f",
     },
   },
@@ -531,6 +560,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_CONDOR: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Todo lo que tendrá Condor, a la vista",
+    resumen:
+      "Las acciones y las pantallas que faltan se ven ya en su sitio, marcadas como «Próximamente».",
+  },
   {
     fecha: "2027-01",
     titulo: "Guía general de Condor",
@@ -633,6 +668,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/expedientes/:id", "Ficha del expediente"],
   ["/registros/cambios", "Registro de cambios"],
   ["/registros/errores", "Registro de errores"],
+  ["/pantallas/:clave", "Próximamente"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

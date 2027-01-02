@@ -39,7 +39,12 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       "page",
     );
 
-    await expect(grupo(p, "Gestión").getByRole("link")).toHaveText([...perfil.abiertas]);
+    // «Nueva solicitud» leads to its painted screen, for those who will be able to do it.
+    const pendientes = perfil.sufijo === "-c-tecnico" ? [] : ["Nueva solicitudPróximamente"];
+    await expect(grupo(p, "Gestión").getByRole("link")).toHaveText([
+      ...perfil.abiertas,
+      ...pendientes,
+    ]);
     await expect(grupo(p, "Administración").getByRole("link")).toHaveText([
       ...perfil.administracion,
     ]);

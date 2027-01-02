@@ -128,7 +128,7 @@ test(titulo("VC02"), async ({ page: p, abrir }) => {
   constancia("VC02", p, puerta, me);
 });
 
-test(`${titulo("VC03")} [CON-004/volver-a-la-sesion-propia]`, async ({
+test(`${titulo("VC03")} [CON-114/volver-a-la-sesion-propia]`, async ({
   page: p,
   context,
   abrir,

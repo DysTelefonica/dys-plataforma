@@ -285,7 +285,7 @@ test(titulo("EX05"), async ({ page: p, abrir, context }) => {
   await ve(p, [412, 398]);
 });
 
-test(`${titulo("EX06")} [CON-019/ficha-del-expediente]`, async ({ page: p, abrir, context }) => {
+test(`${titulo("EX06")} [CON-090/ficha-del-expediente]`, async ({ page: p, abrir, context }) => {
   const { url } = await abrir(ADMIN);
   const lista = "/condor/expedientes?jefeProyecto=900003&q=prueba";
   await p.goto(`${url}${lista}`);

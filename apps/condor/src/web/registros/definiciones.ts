@@ -29,6 +29,8 @@ type Lector<T> = { parse: (dato: unknown) => T };
 export type Registro<Fila extends Linea> = {
   /** Address of the screen, and of the API under `/api`. */
   ruta: string;
+  /** Place of its pending actions. */
+  pendientes: "registro-cambios" | "registro-errores";
   titulo: string;
   singular: string;
   plural: string;
@@ -48,6 +50,7 @@ const USUARIO = { campo: "usuario", etiqueta: "Usuario", valores: "usuarios" };
 /** `frmVerLogCambios` and `frmDetalleLogCambio` at 26be0a2. */
 export const CAMBIOS: Registro<FilaCambio> = {
   ruta: "/registros/cambios",
+  pendientes: "registro-cambios",
   titulo: "Registro de cambios",
   singular: "cambio",
   plural: "cambios",
@@ -76,6 +79,7 @@ export const CAMBIOS: Registro<FilaCambio> = {
 /** `frmVerLogErrores` and `frmDetalleLogError` at 26be0a2. */
 export const ERRORES: Registro<FilaError> = {
   ruta: "/registros/errores",
+  pendientes: "registro-errores",
   titulo: "Registro de errores",
   singular: "error",
   plural: "errores",

@@ -57,7 +57,7 @@ const estados = async (id: number, estado: number) => {
   return (await requisitos(id)).map((r) => r.estado);
 };
 
-it("[CON-009/lista-de-requisitos] cada estado tiene los suyos, con el texto del Access, y los dos finales ninguno", async () => {
+it("[CON-080/lista-de-requisitos] cada estado tiene los suyos, con el texto del Access, y los dos finales ninguno", async () => {
   const LISTAS = [
     [["datos-generales", "Completar pestaña 'Datos Generales'", "cumplido"]],
     [["revision-alcance", "Revisión del alcance (Manual)", "cumplido"]],
@@ -92,7 +92,7 @@ it.each([
   ["CD_CA", 1002, "tbdatoscdca"],
   ["CD_CA_SUB", 1004, "tbdatoscdcasub"],
 ])(
-  "[CON-009/lista-de-requisitos] %s: los calculados siguen a lo guardado, y sin fila quedan pendientes",
+  "[CON-080/lista-de-requisitos] %s: los calculados siguen a lo guardado, y sin fila quedan pendientes",
   async (_tipo, id, tabla) => {
     const todos = async () => [
       ...(await estados(id, 1)),
@@ -110,7 +110,7 @@ it.each([
   },
 );
 
-it("[CON-009/lista-de-requisitos] con rechazo de Calidad, Desarrollo Técnico no enseña lista y Modificación sí", async () => {
+it("[CON-080/lista-de-requisitos] con rechazo de Calidad, Desarrollo Técnico no enseña lista y Modificación sí", async () => {
   await poner(1003, 3, "rechazado");
   // It still says whether the technical part is complete, which advancing needs.
   expect(await requisitos(1003)).toMatchObject([{ clave: "parte-tecnica", oculto: true }]);
@@ -118,7 +118,7 @@ it("[CON-009/lista-de-requisitos] con rechazo de Calidad, Desarrollo Técnico no
   expect(await requisitos(1003)).toHaveLength(1);
 });
 
-it("[CON-009/lista-de-requisitos] el borrador es el de la última vuelta al RAC abierta o con un Word importado", async () => {
+it("[CON-080/lista-de-requisitos] el borrador es el de la última vuelta al RAC abierta o con un Word importado", async () => {
   const borrador = async () => (await estados(1002, 5))[0];
   const vuelta = (ordinal: number, adjunto: number | null, recibida = false, texto = "") =>
     sql`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, idadjunto,
@@ -138,7 +138,7 @@ it("[CON-009/lista-de-requisitos] el borrador es el de la última vuelta al RAC 
   expect(await borrador()).toBe("pendiente");
 });
 
-it("[CON-009/lista-de-requisitos] el cierre solo cuenta con la etapa «Cierre»", async () => {
+it("[CON-080/lista-de-requisitos] el cierre solo cuenta con la etapa «Cierre»", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbadjuntos SET idsolicitud = 1001");
   for (const [etapa, esperado] of [
     ["FORMALIZACIÓN", "pendiente"],
@@ -194,7 +194,7 @@ it("responde a los errores igual que el resumen", async () => {
   expect((await pedir(1001, {})).statusCode).toBe(403);
 });
 
-it("[CON-009/lista-de-requisitos] Preregistro mira General; Desarrollo Técnico y Revisión, la parte técnica", async () => {
+it("[CON-080/lista-de-requisitos] Preregistro mira General; Desarrollo Técnico y Revisión, la parte técnica", async () => {
   const tres = async () => [
     ...(await estados(1005, 1)),
     ...(await estados(1005, 3)),
@@ -209,7 +209,7 @@ it("[CON-009/lista-de-requisitos] Preregistro mira General; Desarrollo Técnico 
   expect(await tres()).toEqual([si, no, no]);
 });
 
-it("[CON-009/lista-de-requisitos] el borrador no mira vueltas de otra solicitud, sin ordinal ni «Importacion» sin tilde", async () => {
+it("[CON-080/lista-de-requisitos] el borrador no mira vueltas de otra solicitud, sin ordinal ni «Importacion» sin tilde", async () => {
   const borrador = async () => (await estados(1002, 5))[0];
   const vuelta = (id: number, ordinal: number | null, adjunto: number, texto: string | null) =>
     sql`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, idadjunto,
@@ -227,7 +227,7 @@ it("[CON-009/lista-de-requisitos] el borrador no mira vueltas de otra solicitud,
   expect(await borrador()).toBe("pendiente");
 });
 
-it("[CON-009/lista-de-requisitos] una etapa que solo empieza por «Cierre» no cuenta", async () => {
+it("[CON-080/lista-de-requisitos] una etapa que solo empieza por «Cierre» no cuenta", async () => {
   await ejecutarSql(
     "UPDATE condor_legacy.tbadjuntos SET idsolicitud = 1001, etapawf = 'Cierre anterior'",
   );

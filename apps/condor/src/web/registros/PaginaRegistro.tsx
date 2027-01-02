@@ -1,7 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
+import type { Me } from "../../shared/me";
 import { ErrorApi, pedir } from "../api";
+import { Pendientes } from "../pendientes/Pendientes";
 import { SesionCaducada } from "../SesionCaducada";
 import { numeroDePaginas } from "../solicitudes/filtros";
 import { DetalleRegistro } from "./DetalleRegistro";
@@ -19,12 +21,13 @@ import { TablaRegistro } from "./TablaRegistro";
 
 type Props<Fila extends Linea> = {
   registro: Registro<Fila>;
+  rol: Me["rol"];
   /** Somebody already says that the session expired. */
   caducada: boolean;
 };
 
 /** One of the two logs of the Administrador. The URL has the filters; the server decides who can read it. */
-export function PaginaRegistro<Fila extends Linea>({ registro, caducada }: Props<Fila>) {
+export function PaginaRegistro<Fila extends Linea>({ registro, rol, caducada }: Props<Fila>) {
   const { titulo, singular, plural, texto: campoTexto } = registro;
   const [params, setParams] = useSearchParams();
   const recuento = useRef<HTMLParagraphElement>(null);
@@ -148,6 +151,10 @@ export function PaginaRegistro<Fila extends Linea>({ registro, caducada }: Props
             </button>
           </nav>
         )}
+      </section>
+      <section>
+        <h2>Sin pulsar nada</h2>
+        <Pendientes etiqueta="Anotaciones automáticas" lugar={registro.pendientes} rol={rol} />
       </section>
       {/* Going back or forward leaves the list that it was opened from. */}
       {abierta?.ruta === ruta && (

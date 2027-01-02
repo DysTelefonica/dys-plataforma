@@ -841,12 +841,30 @@ export const CASOS: readonly CasoUat[] = [
     id: "PD01",
     titulo: "Lo que falta se ve donde se buscaría",
     criterio:
-      "Cada acción de la lista de pendientes sale en su pantalla, con cada fase en la que se ofrece, desactivada y con «Próximamente».",
+      "Cada acción de la lista de pendientes sale en su pantalla, con cada fase en la que se ofrece, y con «Próximamente». La que tiene pantalla pintada lleva a ella; la que no, recibe el foco y al pulsarla no pide nada al servidor.",
   },
   {
     id: "PD02",
     titulo: "Lo que falta, según la fase y el perfil",
     criterio:
       "Una solicitud aprobada o rechazada solo ofrece lo suyo, y el Técnico no ve lo que el Access reserva a Calidad.",
+  },
+  {
+    id: "PD03",
+    titulo: "Todas las pantallas pendientes se ven pintadas",
+    criterio:
+      "Cada pantalla pendiente enseña su título, un solo aviso «Próximamente» y sus listas vacías; no deja escribir, no pide datos al servidor y cabe en 1366 y en 390, en los dos temas.",
+  },
+  {
+    id: "PD04",
+    titulo: "Cada acción pendiente lleva a su pantalla y la señala",
+    criterio:
+      "La pantalla nombra la acción y la señala. Por el menú y los botones se llega a las pantallas hijas, y cerrar, con el ratón o con Esc, o volver lleva a la misma ficha de la que se venía. El botón de ayuda abre la de esa pantalla.",
+  },
+  {
+    id: "PD05",
+    titulo: "El Técnico solo ve pintado lo que le toca",
+    criterio:
+      "Con Calidad se abren todas las pantallas; con el Técnico, solo la de los comentarios del RAC.",
   },
 ];

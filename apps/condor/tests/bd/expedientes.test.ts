@@ -184,7 +184,7 @@ async function ficha(id: number, pase = admin()): Promise<FichaExpediente> {
 
 const NO_ENCONTRADO = { error: "No se ha encontrado el expediente." };
 
-it("[CON-019/ficha-del-expediente] da los datos de la ficha del Access, y ninguno más", async () => {
+it("[CON-090/ficha-del-expediente] da los datos de la ficha del Access, y ninguno más", async () => {
   await ejecutarSql(`UPDATE expedientes_legacy.tbexpedientes SET codexplargo = 'EXP-LARGO-0412',
     codigoactividad = 'ACT-PRUEBA-1', fechafingarantia = '2029-12-31 10:30:00'
     WHERE idexpediente = 412`);
@@ -206,7 +206,7 @@ it("[CON-019/ficha-del-expediente] da los datos de la ficha del Access, y ningun
   });
 });
 
-it("[CON-019/ficha-del-expediente] Administración y Calidad abren los que tienen PECAL o petición; el Técnico, solo con petición; lo demás responde como si no existiera", async () => {
+it("[CON-090/ficha-del-expediente] Administración y Calidad abren los que tienen PECAL o petición; el Técnico, solo con petición; lo demás responde como si no existiera", async () => {
   await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal)
     VALUES (501, 'No'), (502, NULL)`);
   // PECAL and petition, only PECAL, only petition, neither (two) and missing.
@@ -228,7 +228,7 @@ it("[CON-019/ficha-del-expediente] Administración y Calidad abren los que tiene
   }
 });
 
-it("[CON-019/ficha-del-expediente] vale «Sí» con cualquier mayúscula, pero no «Si», y cualquier petición, vinculada o no", async () => {
+it("[CON-090/ficha-del-expediente] vale «Sí» con cualquier mayúscula, pero no «Si», y cualquier petición, vinculada o no", async () => {
   await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal)
     VALUES (501, 'SÍ'), (502, 'sí'), (503, 'Si'), (504, 'No'), (505, 'No')`);
   await ejecutarSql(`INSERT INTO condor_legacy.tbpeticionessub (idpeticionsub, idexpediente,
@@ -243,7 +243,7 @@ it("[CON-019/ficha-del-expediente] vale «Sí» con cualquier mayúscula, pero n
   expect(await estados(tecnico)).toEqual([404, 404, 404, 200, 200]);
 });
 
-it("[CON-019/ficha-del-expediente] uno que no se puede abrir lleva las mismas cabeceras que uno que no existe", async () => {
+it("[CON-090/ficha-del-expediente] uno que no se puede abrir lleva las mismas cabeceras que uno que no existe", async () => {
   const cabeceras = async (id: number) => {
     const { date, "x-correlation-id": _, ...resto } = (await pedirFicha(id, tecnico())).headers;
     return resto;
@@ -251,7 +251,7 @@ it("[CON-019/ficha-del-expediente] uno que no se puede abrir lleva las mismas ca
   expect(await cabeceras(398)).toEqual(await cabeceras(999));
 });
 
-it("[CON-019/ficha-del-expediente] al ver como un Técnico, cuenta el perfil de esa persona, y queda anotado", async () => {
+it("[CON-090/ficha-del-expediente] al ver como un Técnico, cuenta el perfil de esa persona, y queda anotado", async () => {
   const suplantacion = {
     actor_id_lanzadera: "900001",
     actor_nombre: "Persona Prueba01",
@@ -270,7 +270,7 @@ it("[CON-019/ficha-del-expediente] al ver como un Técnico, cuenta el perfil de 
   );
 });
 
-it("[CON-019/ficha-del-expediente] con varios, da el jefe de proyecto y el RAC de menor número, y todos los suministradores", async () => {
+it("[CON-090/ficha-del-expediente] con varios, da el jefe de proyecto y el RAC de menor número, y todos los suministradores", async () => {
   await insertarResponsables("(398, 900001, 'SÍ'), (398, 900004, 'Sí'), (412, 900001, 'No')");
   await ejecutarSql(`INSERT INTO expedientes_legacy.tbexpedientesracs (idexpediente, idrac)
     VALUES (398, 1), (398, 3)`);
@@ -289,7 +289,7 @@ it("[CON-019/ficha-del-expediente] con varios, da el jefe de proyecto y el RAC d
   expect((await ficha(412)).responsableTecnico).toBe("Persona Prueba03");
 });
 
-it("[CON-019/ficha-del-expediente] lo que falta va nulo o como lista vacía, y los textos, sin tocar", async () => {
+it("[CON-090/ficha-del-expediente] lo que falta va nulo o como lista vacía, y los textos, sin tocar", async () => {
   const titulo = "<b>Título</b> & «prueba»; ";
   await sql`INSERT INTO expedientes_legacy.tbexpedientes (idexpediente, pecal, titulo, codexplargo)
     VALUES (501, 'Sí', NULL, NULL), (502, 'Sí', ${titulo}, '')`.execute(bd.db);

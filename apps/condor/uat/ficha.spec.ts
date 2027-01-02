@@ -196,7 +196,7 @@ test(`${titulo("FI04")} [CON-009/resumen]`, async ({
   }
 });
 
-test(`${titulo("FI05")} [CON-009/aviso-de-rechazada]`, async ({
+test(`${titulo("FI05")} [CON-091/aviso-de-rechazada]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -303,7 +303,7 @@ test(titulo("FI06"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   );
 });
 
-test(`${titulo("FI07")} [CON-009/lista-de-requisitos]`, async ({
+test(`${titulo("FI07")} [CON-080/lista-de-requisitos]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },

@@ -135,7 +135,7 @@ test(`${titulo("AD02")} [CON-014/descargar-adjunto]`, async ({
   }
 });
 
-test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de-cada-envio-rac] [CON-009/documento-original-de-la-peticion] [CON-016/abrir-documento]`, async ({
+test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de-cada-envio-rac] [CON-111/documento-original-de-la-peticion] [CON-016/abrir-documento]`, async ({
   page: p,
   abrir,
   servidorConBase: { anexos },
@@ -171,7 +171,10 @@ test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de
   await expect(aviso(p)).toHaveCount(0);
 });
 
-test(`${titulo("AD04")} [CON-009/peticion-vinculada]`, async ({ page: p, abrir }) => {
+test(`${titulo("AD04")} [CON-110/abrir-la-peticion] [CON-083/peticion-vinculada]`, async ({
+  page: p,
+  abrir,
+}) => {
   for (const [perfil, pase] of PERFILES) {
     const { url } = await abrir(pase);
     await p.goto(`${url}/condor/solicitudes/1003`);

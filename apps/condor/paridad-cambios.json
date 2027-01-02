@@ -679,6 +679,311 @@
       "funcion": "CON-078",
       "comportamiento": "restaurar-datos-del-bloque",
       "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-002",
+      "comportamiento": "contador-pendientes",
+      "motivo": "Pasa a CON-113, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-113",
+      "comportamiento": "contador-pendientes",
+      "motivo": "Viene de CON-002: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-006",
+      "comportamiento": "contador-pendientes-propias",
+      "motivo": "Pasa a CON-113, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-113",
+      "comportamiento": "contador-pendientes-propias",
+      "motivo": "Viene de CON-006: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-008",
+      "comportamiento": "pendientes-segun-perfil",
+      "motivo": "Pasa a CON-084, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-084",
+      "comportamiento": "pendientes-segun-perfil",
+      "motivo": "Viene de CON-008: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-004",
+      "comportamiento": "volver-a-la-sesion-propia",
+      "motivo": "Pasa a CON-114, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-114",
+      "comportamiento": "volver-a-la-sesion-propia",
+      "motivo": "Viene de CON-004: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "tiempo-por-estado",
+      "motivo": "Pasa a CON-082, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-082",
+      "comportamiento": "tiempo-por-estado",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "tiempo-de-ciclo",
+      "motivo": "Pasa a CON-082, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-082",
+      "comportamiento": "tiempo-de-ciclo",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "historial-de-estados",
+      "motivo": "Pasa a CON-081, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-081",
+      "comportamiento": "historial-de-estados",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "rechazos-de-calidad",
+      "motivo": "Pasa a CON-081, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-081",
+      "comportamiento": "rechazos-de-calidad",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "hitos-del-rac",
+      "motivo": "Pasa a CON-081, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-081",
+      "comportamiento": "hitos-del-rac",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "descripcion-segun-perfil-y-cambios",
+      "motivo": "Pasa a CON-080, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-080",
+      "comportamiento": "descripcion-segun-perfil-y-cambios",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "lista-de-requisitos",
+      "motivo": "Pasa a CON-080, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-080",
+      "comportamiento": "lista-de-requisitos",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "aviso-de-rechazada",
+      "motivo": "Pasa a CON-091, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-091",
+      "comportamiento": "aviso-de-rechazada",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "peticion-vinculada",
+      "motivo": "Pasa a CON-083, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-083",
+      "comportamiento": "peticion-vinculada",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "documento-original-de-la-peticion",
+      "motivo": "Pasa a CON-111, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-111",
+      "comportamiento": "documento-original-de-la-peticion",
+      "motivo": "Viene de CON-009: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-019",
+      "comportamiento": "ficha-del-expediente",
+      "motivo": "Pasa a CON-090, capacidad propia en el catálogo completo, con sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-090",
+      "comportamiento": "ficha-del-expediente",
+      "motivo": "Viene de CON-019: el catálogo completo le da su propia capacidad. Conserva sus mismas pruebas."
+    },
+    {
+      "funcion": "CON-007",
+      "comportamiento": "asociar-no-conformidad",
+      "motivo": "Pasa a CON-086, capacidad propia en el catálogo completo, con su misma issue."
+    },
+    {
+      "funcion": "CON-086",
+      "comportamiento": "asociar-no-conformidad",
+      "motivo": "Viene de CON-007: el catálogo completo le da su propia capacidad. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-055",
+      "comportamiento": "editar-motivo-del-rechazo",
+      "motivo": "Pasa a CON-109, capacidad propia en el catálogo completo, con su misma issue."
+    },
+    {
+      "funcion": "CON-109",
+      "comportamiento": "editar-motivo-del-rechazo",
+      "motivo": "Viene de CON-055: el catálogo completo le da su propia capacidad. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-revision",
+      "motivo": "Pasa a CON-100, capacidad propia en el catálogo completo, con su misma issue."
+    },
+    {
+      "funcion": "CON-100",
+      "comportamiento": "deshacer-revision",
+      "motivo": "Viene de CON-057: el catálogo completo le da su propia capacidad. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-formalizacion",
+      "motivo": "Pasa a CON-101, capacidad propia en el catálogo completo, con su misma issue."
+    },
+    {
+      "funcion": "CON-101",
+      "comportamiento": "deshacer-formalizacion",
+      "motivo": "Viene de CON-057: el catálogo completo le da su propia capacidad. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "reabrir-desde-aprobada",
+      "motivo": "Pasa a CON-102, capacidad propia en el catálogo completo, con su misma issue."
+    },
+    {
+      "funcion": "CON-102",
+      "comportamiento": "reabrir-desde-aprobada",
+      "motivo": "Viene de CON-057: el catálogo completo le da su propia capacidad. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-modificacion-y-validacion",
+      "motivo": "Se reparte entre CON-098 y CON-099, con su misma issue."
+    },
+    {
+      "funcion": "CON-098",
+      "comportamiento": "deshacer-modificacion",
+      "motivo": "Viene de CON-057: el catálogo completo separa cada fase que se deshace. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-099",
+      "comportamiento": "deshacer-validacion",
+      "motivo": "Viene de CON-057: el catálogo completo separa cada fase que se deshace. Conserva su misma issue."
+    },
+    {
+      "funcion": "CON-079",
+      "comportamiento": "fases-y-su-situacion",
+      "motivo": "Capacidad nueva del catálogo que la web ya tiene, con su prueba."
+    },
+    {
+      "funcion": "CON-110",
+      "comportamiento": "abrir-la-peticion",
+      "motivo": "Capacidad nueva del catálogo que la web ya tiene, con su prueba."
+    },
+    {
+      "funcion": "CON-087",
+      "comportamiento": "cambiar-numero-de-orden",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-088",
+      "comportamiento": "asignar-al-tecnico-al-guardar",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-089",
+      "comportamiento": "enviar-a-calidad-al-completar",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-092",
+      "comportamiento": "correo-al-cambiar-de-fase",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-093",
+      "comportamiento": "correo-al-deshacer-una-fase",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-094",
+      "comportamiento": "correo-al-eliminar-la-solicitud",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-095",
+      "comportamiento": "correo-al-rechazar-el-condor",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-096",
+      "comportamiento": "anotar-los-cambios",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-097",
+      "comportamiento": "anotar-los-errores",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-103",
+      "comportamiento": "pasar-a-registro",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-104",
+      "comportamiento": "pasar-a-desarrollo-tecnico",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-105",
+      "comportamiento": "anotar-no-aprobado",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-106",
+      "comportamiento": "anotar-no-aprobado",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-107",
+      "comportamiento": "anotar-no-aprobado",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-108",
+      "comportamiento": "anotar-no-aprobado",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
+    },
+    {
+      "funcion": "CON-112",
+      "comportamiento": "quitar-solicitud-vinculada",
+      "motivo": "Capacidad nueva del catálogo: falta en la web."
     }
   ]
 }

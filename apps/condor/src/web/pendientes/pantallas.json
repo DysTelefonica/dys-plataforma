@@ -1,0 +1,56 @@
+{
+"solicitud-nueva":{
+"titulo":"Alta de nueva solicitud",
+"de":"/solicitudes",
+"solo":["administrador","calidad"],
+"secciones":[{"titulo":"Paso 1: Seleccionar expediente","elementos":[{"campo":"ID expediente","tipo":"texto"},{"boton":"Ver detalle expediente","caps":["CON-090"]},{"campo":"Buscar por código o nemotécnico","tipo":"texto","ancho":true,"caps":["CON-007"]},{"boton":"Buscar","caps":["CON-007"]},{"boton":"Búsqueda Avanzada","abre":"elegir-expediente","caps":["CON-007"]},{"campo":"Contratista Principal","tipo":"texto"},{"campo":"Sub-suministrador","tipo":"texto"}]},{"titulo":"Paso 2: Definir la solicitud","elementos":[{"campo":"Tipo de Solicitud","tipo":"lista","ancho":true,"caps":["CON-007"]},{"campo":"No Conformidad asociada","tipo":"lista","caps":["CON-086"]},{"campo":"Código de Solicitud Propuesto","tipo":"texto","ancho":true,"caps":["CON-007"]},{"campo":"Forzar Ordinal (opcional)","tipo":"texto","caps":["CON-087"]},{"boton":"Crear Solicitud","caps":["CON-007","CON-076","CON-086","CON-087"]}]}],
+"caps":["CON-074"]
+},
+"elegir-expediente":{
+"titulo":"Búsqueda de expedientes",
+"dialogo":true,
+"de":"solicitud-nueva",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Resp. Calidad","tipo":"lista","caps":["CON-019"]},{"boton":"Quitar el responsable de calidad"},{"campo":"Palabra clave","tipo":"texto","caps":["CON-019"]},{"boton":"Quitar la palabra clave"},{"campo":"Resp. Técnico","tipo":"lista","caps":["CON-019"]},{"boton":"Quitar el responsable técnico"},{"tabla":"Expedientes","columnas":["ID expediente","Cód. exp.","Nemotécnico","F. inicio","F. fin","Resp. técnico","RAC asignado"],"caps":["CON-019"]},{"boton":"Ver detalle del expediente","caps":["CON-090"]},{"boton":"Elegir","caps":["CON-019"]}]}]
+},
+"peticion":{
+"titulo":"Petición de sub-suministrador",
+"de":"/peticiones",
+"solo":["administrador","calidad"],
+"secciones":[{"titulo":"Paso 1: Seleccionar expediente","elementos":[{"campo":"ID expediente","tipo":"texto"},{"boton":"Ver detalle expediente","caps":["CON-090"]},{"campo":"Buscar por código o nemotécnico","tipo":"texto","ancho":true,"caps":["CON-069","CON-070"]},{"boton":"Buscar","caps":["CON-069","CON-070"]},{"boton":"Búsqueda Avanzada","abre":"elegir-expediente","caps":["CON-069","CON-070"]},{"campo":"Cadena de Contratación","tipo":"texto"},{"campo":"Sub-suministrador","tipo":"lista","caps":["CON-069","CON-070"]}]},{"titulo":"Paso 2: Datos de la petición","elementos":[{"campo":"Tipo de Petición","tipo":"lista","ancho":true,"caps":["CON-069","CON-070"]},{"campo":"Resultado de la evaluación interna","tipo":"lista","caps":["CON-069","CON-070"]},{"campo":"Documento Original (obligatorio)","tipo":"texto","ancho":true},{"boton":"Examinar","caps":["CON-069"]},{"boton":"Abrir Documento","caps":["CON-016"]},{"boton":"Cambiar el documento","caps":["CON-072"]}]},{"titulo":"Paso 3: Vinculación con CONDOR","elementos":[{"texto":"Si se aprueba, podrá iniciar el alta de su CONDOR o indicar el ID Solicitud de uno ya existente."},{"boton":"Alta de CONDOR","abre":"solicitud-nueva","caps":["CON-074"]},{"boton":"Ver CONDOR","caps":["CON-016"]},{"campo":"ID Solicitud","tipo":"texto","caps":["CON-073","CON-112"]},{"boton":"Eliminar","caps":["CON-071"]},{"boton":"Guardar","caps":["CON-069","CON-070","CON-072","CON-073","CON-112"]}]}]
+},
+"rechazar-condor":{
+"titulo":"Rechazar CONDOR",
+"dialogo":true,
+"de":"/solicitudes",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"texto":"El rechazo deja el CONDOR en estado Rechazado y guarda su fase actual. Calidad o un administrador pueden deshacerlo: el CONDOR vuelve a esa fase y se borran el motivo, la fecha y el dictamen RAC."},{"campo":"Motivo del rechazo","tipo":"nota","ancho":true,"caps":["CON-011"]},{"campo":"Fecha del rechazo","tipo":"fecha","caps":["CON-011"]},{"boton":"Aceptar","caps":["CON-011"]}]}]
+},
+"clasificar-adjunto":{
+"titulo":"Clasificar documento adjunto",
+"dialogo":true,
+"de":"/solicitudes",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Descripción","tipo":"nota","ancho":true,"caps":["CON-067"]},{"boton":"Aceptar","caps":["CON-067"]}]}]
+},
+"rechazo-tecnica":{
+"titulo":"Registrar rechazo",
+"dialogo":true,
+"de":"/solicitudes",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Motivo","tipo":"nota","ancho":true,"caps":["CON-054"]},{"boton":"Confirmar rechazo","caps":["CON-054"]}]}]
+},
+"envio-rac":{
+"titulo":"Notificar envío al RAC",
+"dialogo":true,
+"de":"/solicitudes",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Fecha de envío","tipo":"fecha","caps":["CON-059"]},{"boton":"Confirmar envío","caps":["CON-059"]}]}]
+},
+"comentarios-rac":{
+"titulo":"Comentarios del RAC",
+"dialogo":true,
+"de":"/solicitudes",
+"secciones":[{"elementos":[{"campo":"Observaciones","tipo":"nota","ancho":true,"caps":["CON-061"]},{"boton":"Confirmar","caps":["CON-061"]}]}]
+}
+}

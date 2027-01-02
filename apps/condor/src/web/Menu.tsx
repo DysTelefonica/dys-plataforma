@@ -5,7 +5,8 @@ import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
-import { pendientesDe } from "./pendientes/lista";
+import { DESTINOS, rutaDe, rutaDePendiente } from "./pendientes/destinos";
+import { type Pendiente, pendientesDe } from "./pendientes/lista";
 import { administracionParaRol, type Entrada, esActual, seccionesParaRol } from "./secciones";
 
 /** Served by `servicios-comunes` on the same domain, outside `/condor/`. */
@@ -29,6 +30,38 @@ function Entradas({ entradas }: { entradas: readonly Entrada[] }) {
       </Link>
     </li>
   ));
+}
+
+/** It leads to its painted screen; without one, it does nothing. */
+function EntradaPendiente({ clave, nombre }: Pendiente) {
+  const { pathname, search } = useLocation();
+  const destino = rutaDePendiente(clave);
+  const contenido = (
+    <>
+      <Icon nombre="file" />
+      <span className="nm">
+        {nombre}
+        <small className="pd">Próximamente</small>
+      </span>
+    </>
+  );
+  if (!destino) {
+    return (
+      <button className="nv" type="button" aria-disabled="true" data-pendiente={clave}>
+        {contenido}
+      </button>
+    );
+  }
+  return (
+    <Link
+      to={destino}
+      state={{ desde: `${pathname}${search}` }}
+      data-pendiente={clave}
+      aria-current={pathname === rutaDe(DESTINOS[clave]?.pantalla ?? "") ? "page" : undefined}
+    >
+      {contenido}
+    </Link>
+  );
 }
 
 export function Menu({ me }: { me: Me }) {
@@ -61,18 +94,7 @@ export function Menu({ me }: { me: Me }) {
         <Entradas entradas={secciones} />
         {pendientesDe({ lugar: "menu", rol: me.rol }).map((pendiente) => (
           <li key={pendiente.clave}>
-            <button
-              className="nv"
-              type="button"
-              aria-disabled="true"
-              data-pendiente={pendiente.clave}
-            >
-              <Icon nombre="file" />
-              <span className="nm">
-                {pendiente.nombre}
-                <small className="pd">Próximamente</small>
-              </span>
-            </button>
+            <EntradaPendiente {...pendiente} />
           </li>
         ))}
       </SeccionLateral>

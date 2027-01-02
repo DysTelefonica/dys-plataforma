@@ -20,7 +20,11 @@ export type Lugar =
   /** One tab of «Datos específicos». */
   | "bloque"
   | "peticiones"
-  | "peticion";
+  | "peticion"
+  /** What the application does alone: the mails of a solicitud and the entries of each log. */
+  | "correos"
+  | "registro-cambios"
+  | "registro-errores";
 
 export type Pendiente = {
   /** Unique, as one capability can show in several places. */
@@ -78,31 +82,37 @@ const ENTRADAS: readonly Lugar[] = ["solicitudes", "menu", "inicio"];
 
 const DE_LA_FASE: readonly Pendiente[] = (
   [
-    ["avanzar", "CON-052", "Avanzar a la fase siguiente", [1, 2], GESTION],
-    ["avanzar-desarrollo", "CON-052", "Avanzar a la fase siguiente", [3]],
-    ["aceptar-tecnica", "CON-053", "Aceptar y Avanzar", [4], GESTION],
-    ["devolver-tecnica", "CON-054", "Rechazar (Devolver a Técnico)", [4], GESTION],
-    ["exportar-borrador", "CON-058", "Exportar borrador", [5], GESTION],
-    ["enviar-rac", "CON-059", "Enviado a RAC", [5], GESTION],
-    ["aprobar-rac", "CON-060", "Aprobado sin comentarios", [6]],
-    ["comentarios-rac", "CON-061", "Revisado con comentarios", [6]],
-    ["importar-rac", "CON-062", "Importar Word con comentarios RAC", [6]],
-    ["generar-pdf", "CON-064", "Generar PDF firma", [7]],
-    ["adjuntar-firmado", "CON-065", "Adjuntar PDF firmado (Aprobar)", [7]],
-    ["deshacer-fase", "CON-057", "RESET FASE", [3, 4, 5, 7], GESTION],
-    ["deshacer-revision", "CON-057", "RESET FASE", [6]],
-    ["reabrir", "CON-057", "RESET FASE", [8], GESTION],
+    ["avanzar", ["CON-103", "CON-104"], "Avanzar a la fase siguiente", [1, 2], GESTION],
+    ["avanzar-desarrollo", ["CON-052"], "Avanzar a la fase siguiente", [3]],
+    ["aceptar-tecnica", ["CON-053"], "Aceptar y Avanzar", [4], GESTION],
+    ["devolver-tecnica", ["CON-054"], "Rechazar (Devolver a Técnico)", [4], GESTION],
+    ["exportar-borrador", ["CON-058"], "Exportar borrador", [5], GESTION],
+    ["enviar-rac", ["CON-059"], "Enviado a RAC", [5], GESTION],
+    ["aprobar-rac", ["CON-060"], "Aprobado sin comentarios", [6]],
+    ["comentarios-rac", ["CON-061"], "Revisado con comentarios", [6]],
+    ["importar-rac", ["CON-062"], "Importar Word con comentarios RAC", [6]],
+    ["generar-pdf", ["CON-064"], "Generar PDF firma", [7]],
+    ["adjuntar-firmado", ["CON-065"], "Adjuntar PDF firmado (Aprobar)", [7]],
+    [
+      "deshacer-fase",
+      ["CON-057", "CON-098", "CON-099", "CON-101"],
+      "RESET FASE",
+      [3, 4, 5, 7],
+      GESTION,
+    ],
+    ["deshacer-revision", ["CON-100"], "RESET FASE", [6]],
+    ["reabrir", ["CON-102"], "RESET FASE", [8], GESTION],
   ] as const
 ).map(
   ([clave, con, nombre, estados, roles]: readonly [
     string,
-    string,
+    readonly string[],
     string,
     readonly number[],
     (readonly Rol[])?,
   ]) => ({
     clave,
-    con: [con],
+    con,
     nombre,
     estados,
     roles,
@@ -121,18 +131,22 @@ const BLOQUES: [Pestana, nombre: string, conPredeterminados: boolean][] = [
   ["autoridad", "Autoridad competente", false],
 ];
 
-/** For each type: its guided form and the first of the six ids of its blocks, in the order of the tabs. */
-const TIPOS: [Tipo, guiada: string, primero: number][] = [
-  ["PC", "CON-022", 24],
-  ["PC_SUB", "CON-030", 32],
-  ["CD_CA", "CON-038", 39],
-  ["CD_CA_SUB", "CON-045", 46],
+/**
+ * For each type: its guided form, the first of the six ids of its blocks, in the order of the tabs, and the decision
+ * «No aprobado», which is saved in the last one.
+ */
+const TIPOS: [Tipo, guiada: string, primero: number, noAprobado: string][] = [
+  ["PC", "CON-022", 24, "CON-105"],
+  ["PC_SUB", "CON-030", 32, "CON-106"],
+  ["CD_CA", "CON-038", 39, "CON-107"],
+  ["CD_CA_SUB", "CON-045", 46, "CON-108"],
 ];
 
-const DE_LOS_DATOS: readonly Pendiente[] = TIPOS.flatMap(([tipo, guiada, primero]) => [
+const DE_LOS_DATOS: readonly Pendiente[] = TIPOS.flatMap(([tipo, guiada, primero, noAprobado]) => [
   {
     clave: `avance-guiado-${tipo}`,
-    con: [guiada],
+    // Saving «General» can hand it to the Técnico, and completing the technical part, to Calidad.
+    con: [guiada, "CON-088", "CON-089"],
     nombre: "Guardar y avanzar de fase",
     lugares: ["datos"],
     tipo,
@@ -150,7 +164,7 @@ const DE_LOS_DATOS: readonly Pendiente[] = TIPOS.flatMap(([tipo, guiada, primero
     return acciones.map(
       ([accion, con, nombre]): Pendiente => ({
         clave: `${accion}-${tipo}-${pestana}`,
-        con: [con],
+        con: accion === "guardar" && pestana === "autoridad" ? [con, noAprobado] : [con],
         nombre,
         lugares: ["bloque"],
         tipo,
@@ -175,10 +189,24 @@ export const PENDIENTES: readonly Pendiente[] = [
     lugares: ["solicitudes"],
     roles: GESTION,
   },
+  {
+    clave: "asociar-no-conformidad",
+    con: ["CON-086"],
+    nombre: "Asociar una No Conformidad",
+    lugares: ["solicitudes"],
+    roles: GESTION,
+  },
+  {
+    clave: "cambiar-ordinal",
+    con: ["CON-087"],
+    nombre: "Cambiar el número de orden del código",
+    lugares: ["solicitudes"],
+    roles: GESTION,
+  },
   ...DE_LA_FASE,
   {
     clave: "corregir-motivo",
-    con: ["CON-055"],
+    con: ["CON-109"],
     nombre: "Actualizar",
     lugares: ["fase"],
     roles: GESTION,
@@ -266,7 +294,14 @@ export const PENDIENTES: readonly Pendiente[] = [
   {
     clave: "vincular-solicitud",
     con: ["CON-073"],
-    nombre: "Vincular, cambiar o quitar la solicitud",
+    nombre: "Vincular o cambiar la solicitud",
+    lugares: ["peticion"],
+    roles: GESTION,
+  },
+  {
+    clave: "quitar-solicitud",
+    con: ["CON-112"],
+    nombre: "Quitar la solicitud vinculada",
     lugares: ["peticion"],
     roles: GESTION,
   },
@@ -277,6 +312,48 @@ export const PENDIENTES: readonly Pendiente[] = [
     lugares: ["peticion"],
     roles: GESTION,
     si: "altaPosible",
+  },
+  {
+    clave: "correo-fase",
+    con: ["CON-092"],
+    nombre: "Correo al cambiar de fase",
+    lugares: ["correos"],
+    estados: [1, 2, 3, 4, 5, 6, 7],
+  },
+  {
+    clave: "correo-deshacer",
+    con: ["CON-093"],
+    nombre: "Correo al deshacer una fase",
+    lugares: ["correos"],
+    estados: [3, 4, 5, 6, 7, 8],
+  },
+  {
+    clave: "correo-rechazo",
+    con: ["CON-095"],
+    nombre: "Correo al rechazar el CONDOR",
+    lugares: ["correos"],
+    estados: ABIERTAS,
+  },
+  {
+    clave: "correo-eliminar",
+    con: ["CON-094"],
+    nombre: "Correo al eliminar la solicitud",
+    lugares: ["correos"],
+    estados: [1, 2, 3, 4, 5, 6, 7, 9],
+  },
+  {
+    clave: "anotar-cambios",
+    con: ["CON-096"],
+    nombre: "Anotar cada cambio de una solicitud",
+    lugares: ["registro-cambios"],
+    roles: ["administrador"],
+  },
+  {
+    clave: "anotar-errores",
+    con: ["CON-097"],
+    nombre: "Anotar cada error de la aplicación",
+    lugares: ["registro-errores"],
+    roles: ["administrador"],
   },
 ];
 

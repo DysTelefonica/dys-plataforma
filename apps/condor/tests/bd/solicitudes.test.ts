@@ -118,7 +118,7 @@ it("[CON-008/texto-en-codigo-nemotecnico-o-expediente] busca el texto contenido 
   expect(await buscar("  ")).toHaveLength(6);
 });
 
-it("[CON-008/pendientes-segun-perfil] cada perfil tiene pendientes sus estados", async () => {
+it("[CON-084/pendientes-segun-perfil] cada perfil tiene pendientes sus estados", async () => {
   await insertarSolicitud(2006, 412, 6);
   await insertarSolicitud(2003, 305, 3);
   await insertarSolicitud(2004, 412, 4);

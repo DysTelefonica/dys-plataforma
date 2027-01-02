@@ -193,7 +193,7 @@ test(`${titulo("FP04")} [CON-016/ficha-en-consulta]`, async ({
   try {
     await ponerCadenas(databaseUrl, false);
     expect(await abrirFicha(1)).toEqual(completa);
-    await expect(ficha(p).getByRole("link")).toHaveText([
+    await expect(ficha(p).locator("a:not(.pendiente)")).toHaveText([
       "Cerrar la ficha",
       "1003",
       "Ver expediente",
@@ -277,11 +277,14 @@ test(`${titulo("FP05")} [CON-016/abrir-solicitud-vinculada]`, async ({
   await p.reload();
   await abierta(p, 2);
   expect((await campos(ficha(p)))["ID Solicitud"]).toBe("Pendiente");
-  await expect(ficha(p).getByRole("link")).toHaveText(["Cerrar la ficha", "Ver expediente"]);
+  await expect(ficha(p).locator("a:not(.pendiente)")).toHaveText([
+    "Cerrar la ficha",
+    "Ver expediente",
+  ]);
   await captura(p, "FP05", "-sin-vincular");
 });
 
-test(`${titulo("FP06")} [CON-016/ver-expediente] [CON-019/ficha-del-expediente]`, async ({
+test(`${titulo("FP06")} [CON-016/ver-expediente] [CON-090/ficha-del-expediente]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -348,7 +351,7 @@ test(`${titulo("FP06")} [CON-016/ver-expediente] [CON-019/ficha-del-expediente]`
   }
 });
 
-test(`${titulo("FP07")} [CON-019/ficha-del-expediente]`, async ({ page: p, abrir }) => {
+test(`${titulo("FP07")} [CON-090/ficha-del-expediente]`, async ({ page: p, abrir }) => {
   const aviso = p.getByRole("alert");
   // 398 has PECAL and no petition.
   for (const [perfil, pase] of PERFILES) {
