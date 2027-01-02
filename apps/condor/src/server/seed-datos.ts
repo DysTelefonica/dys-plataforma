@@ -16,20 +16,27 @@ import { TABLAS_SOLICITUDES } from "./seed-solicitudes.js";
 export type Fila = Record<string, string | number | null>;
 export type TablaSemilla = { tabla: string; filas: readonly Fila[]; identidad?: string };
 
+/** The sentences of 1 to 7 are those of the program. Those of 8 and 9 are unconfirmed. */
 const ESTADOS: readonly Fila[] = [
-  "PRE-REGISTRO",
-  "REGISTRO",
-  "DESARROLLO TÉCNICO",
-  "MODIFICACIÓN",
-  "VALIDACIÓN",
-  "REVISIÓN",
-  "FORMALIZACIÓN",
-  "APROBADA",
-  "Rechazado",
-].map((nombreestado, i) => ({
+  ["PREREGISTRO", "La solicitud ha sido registrada."],
+  ["REGISTRO", "Cuando calidad rellena su parte del suministrador y el objeto del expediente"],
+  ["DESARROLLO TÉCNICO", "Los técnicos rellenan su parte"],
+  ["MODIFICACIÓN", "Cuando Calidad cambia algún dato técnico con el que no esté de acuerdo"],
+  [
+    "VALIDACIÓN",
+    "Cuando Calidad genera el documento en word para la revisión del RAC o Cliente. Esto implica que ha aceptado los datos de los técnicos",
+  ],
+  ["REVISIÓN", "Cuando el rac puede poner observaciones o el cliente"],
+  [
+    "FORMALIZACIÓN",
+    "Calidad rellena lo que falta del documento para que pueda exportarse a pdf y preparado para las firmas",
+  ],
+  ["APROBADA", null],
+  ["Rechazado", null],
+].map(([nombreestado = "", descripcion = null], i) => ({
   idestado: i + 1,
   nombreestado,
-  descripcion: null,
+  descripcion,
   esestadoinicial: i === 0 ? -1 : 0,
   esestadofinal: nombreestado === "APROBADA" ? -1 : 0,
   orden: (i + 1) * 10,

@@ -17,7 +17,7 @@ const TIPOS = [
   "«Concesión/Desviación de subcontratista»",
 ];
 const ESTADOS = [
-  "PRE-REGISTRO",
+  "PREREGISTRO",
   "REGISTRO",
   "DESARROLLO TÉCNICO",
   "MODIFICACIÓN",
@@ -96,7 +96,7 @@ test(titulo("GU03"), async ({ page: p, abrir }) => {
     await expect(guia(p)).toBeVisible();
     await p.getByRole("searchbox").fill("");
 
-    const primero = guia(p).getByText(/^1\. «PRE-REGISTRO»/);
+    const primero = guia(p).getByText(/^1\. «PREREGISTRO»/);
     await guia(p).locator("summary").focus();
     await p.keyboard.press("Enter");
     await expect(primero).toBeHidden();

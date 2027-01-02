@@ -21,8 +21,21 @@ const celdas = (t: Locator) =>
     .locator("> tbody > tr")
     .evaluateAll((filas) => filas.map((f) => [...f.children].map((c) => c.textContent)));
 const estados = (p: Page) => tabla(p, "Tiempos por Fase (Acumulado)");
-const rechazos = (p: Page) => tabla(p, "Rechazos de Calidad");
-const envios = (p: Page) => tabla(p, "Envíos al RAC");
+const rechazos = (p: Page) =>
+  parte(p, "Rechazos de Calidad").getByRole("list", { name: "Rechazos de Calidad" });
+const envios = (p: Page) => parte(p, "Envíos al RAC").getByRole("list", { name: "Hitos RAC" });
+const hitos = (p: Page) => ficha(p).getByRole("list", { name: "Hitos RAC" });
+/** Values of the lines of each entry of a list, after its heading if it has one. */
+const entradas = (lista: Locator) =>
+  lista
+    .locator(":scope > li")
+    .evaluateAll((items) =>
+      items.map((li) =>
+        [...li.querySelectorAll(":scope > p.sol-ventana-titulo, :scope > dl > dd")].map((e) =>
+          e.textContent?.trim(),
+        ),
+      ),
+    );
 const fases = (p: Page) => ficha(p).getByRole("list", { name: "Fases de la solicitud" });
 const titulos = (p: Page) => fases(p).getByRole("heading", { level: 4 });
 const lupa = (p: Page, fase: string) =>
@@ -34,7 +47,7 @@ const detalleDe = async (p: Page, fase: string) => {
   const datos = await fases(p)
     .getByRole("listitem")
     .filter({ has: p.getByRole("button", { name: `Ver detalle de ${fase}`, exact: true }) })
-    .locator(".sol-fase-datos")
+    .locator(".sol-fase-detalle > .sol-fase-datos")
     .evaluate((dl) => [...dl.querySelectorAll("dd")].map((dd) => dd.textContent));
   await lupa(p, fase).click();
   return datos;
@@ -96,7 +109,7 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
     await abierta(p, "PC-2026-0118");
     const PERSONA = "Persona Prueba02";
     const hechas = [
-      "PRE-REGISTRO",
+      "PREREGISTRO",
       "REGISTRO",
       "DESARROLLO TÉCNICO",
       "MODIFICACIÓN",
@@ -130,7 +143,7 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
     await verTiempos(p).click();
     await expect(parte(p, "Tiempos por Fase (Acumulado)").locator("> summary")).toBeFocused();
     expect(await celdas(estados(p))).toEqual([
-      ["PRE-REGISTRO", "1d 0m"],
+      ["PREREGISTRO", "1d 0m"],
       ["REGISTRO", "2d 0m"],
       ["DESARROLLO TÉCNICO", "20d 0m"],
       ["MODIFICACIÓN", "10d 0m"],
@@ -189,8 +202,7 @@ test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-r
     await expect(parte(p, "Rechazos de Calidad").locator("> summary")).toHaveText(
       "Rechazos de Calidad (4, 2 con cambios)",
     );
-    const filas = await celdas(rechazos(p));
-    expect(filas.filter((fila) => fila.length > 1)).toEqual([
+    expect(await entradas(rechazos(p))).toEqual([
       [
         "18/12/2026",
         "Persona Prueba02",
@@ -198,12 +210,13 @@ test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-r
         "Se pide adjuntar el plano actualizado (datos inventados).",
       ],
       ["05/12/2026", "Persona Prueba09", "<i>Motivo</i> de prueba", "Primera línea\nSegunda línea"],
-      ["04/12/2026", "Persona Prueba09", LARGO, "N/A"],
-      ["-", "N/A", "N/A", "N/A"],
+      ["04/12/2026", "Persona Prueba09", LARGO, ""],
+      ["-", "", "", ""],
     ]);
-    expect(filas.filter((fila) => fila.length === 1).flat()).toEqual([
+    // Under each one, what was changed after it.
+    await expect(rechazos(p).locator(":scope > li > :not(dl)")).toHaveText([
       "No se guardó ningún cambio tras este rechazo.",
-      expect.stringMatching(/^Ver cambios tras el rechazo del 05\/12\/2026 12:30/),
+      /^Ver cambios tras el rechazo del 05\/12\/2026 12:30/,
       "Hay cambios guardados tras este rechazo, pero no se pueden leer.",
       "Los datos que se cambiaron tras este rechazo volvieron a su valor anterior.",
     ]);
@@ -247,24 +260,22 @@ test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-063/historial-del-rac]`, as
   try {
     await p.goto(`${url}/condor/solicitudes/1005`);
     await lupa(p, "REVISIÓN").click();
-    await expect(parte(p, "Hitos RAC").locator("> summary")).toHaveText("Hitos RAC (3)");
-    expect(await celdas(tabla(p, "Hitos RAC"))).toEqual([
-      ["Vuelta 3", "PENDIENTE", "20/12/2026", "-", "N/A", "(Vacio)"],
-      ["Vuelta 2", "APROBADO", "26/11/2026", "15/12/2026", "Persona Prueba02", "(Vacio)"],
+    expect(await entradas(hitos(p))).toEqual([
+      ["Vuelta 3", "20/12/2026", "-", "", "PENDIENTE ", "(Vacio)"].map((v) => v.trim()),
+      ["Vuelta 2", "26/11/2026", "15/12/2026", "Persona Prueba02", "APROBADO", "(Vacio)"],
       [
         "Vuelta 1",
-        "COMENTARIOS",
         "04/11/2026",
         "20/11/2026",
         "Persona Prueba02",
+        "COMENTARIOS [Word] de la vuelta 1",
         "Falta el ensayo (inventado).",
       ],
-      ["[Word] de la vuelta 1"],
     ]);
     await lupa(p, "MODIFICACIÓN").click();
     // As the Access, a phase without rejections says nothing about them.
     await expect(parte(p, "Rechazos de Calidad")).toHaveCount(0);
-    await tabla(p, "Hitos RAC").scrollIntoViewIfNeeded();
+    await hitos(p).scrollIntoViewIfNeeded();
     await captura(p, "HI03");
   } finally {
     await ejecutar(databaseUrl, "DELETE FROM condor_legacy.tbvalidacionrevision WHERE id = 9001");
@@ -360,18 +371,6 @@ test(titulo("HI05"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
         await expect(rechazos(p).getByText("(Vacío)")).toBeVisible();
         await sinDesplazamiento(p, width);
         expect(await ficha(p).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
-        // Side by side where their column is wide enough, one under the other where it is not.
-        const columna = await ficha(p)
-          .locator(".sol-linea")
-          .evaluate((e) => e.clientWidth);
-        const [primera, segunda] = await envios(p)
-          .locator("tbody tr")
-          .first()
-          .locator("> *")
-          .evaluateAll((c) => c.map((celda) => celda.getBoundingClientRect().top));
-        expect(primera === segunda).toBe(columna >= 540);
-        if (width >= 900 && width < 1280) expect(columna).toBeGreaterThanOrEqual(540);
-        if (width < 900) expect(columna).toBeLessThan(540);
         for (const [nombre, t] of [
           ["estados", estados(p)],
           ["rechazos", rechazos(p)],

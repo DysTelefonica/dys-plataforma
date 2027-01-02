@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import type { EnvioRac, EstadoHistorial, RechazoCalidad } from "../../shared/historial";
 import type { CambiosRechazo } from "../../shared/rechazo";
 import { rutaAdjunto } from "../api";
@@ -142,7 +142,7 @@ function Cambios({ rechazo: { fecha: rechazado, cambios } }: { rechazo: RechazoC
                 libre(c.campo),
                 libre(c.antes, "(Vacío)"),
                 libre(c.despues, "(Vacío)"),
-                `${o(c.modificadoPor)}${c.fecha ? ` el ${fechaYHora(c.fecha)}` : ""}`,
+                `${o(c.modificadoPor, "")}${c.fecha ? ` el ${fechaYHora(c.fecha)}` : ""}`,
               ],
             }))}
           />
@@ -158,30 +158,54 @@ export function recuentoRechazos(rechazos: RechazoCalidad[]): string {
   return `(${rechazos.length}${con.length > 0 ? `, ${con.length} con cambios` : ""})`;
 }
 
-/** `ConstruirListadoRechazos` (`WorkflowServicio.cls:678` at 26be0a2), newest first. */
-export function Rechazos({ rechazos }: { rechazos: RechazoCalidad[] }) {
-  if (rechazos.length === 0) return <p className="sub">No hay rechazos de Calidad.</p>;
+/** Label and value lines, as the Access writes each entry of its lists. */
+function Lineas({ filas }: { filas: [etiqueta: string, valor: ReactNode][] }) {
   return (
-    <Tabla
-      nombre="Rechazos de Calidad"
-      columnas={["Fecha", "Autor", "Motivo", "Comentarios"]}
-      filas={rechazos.map((r, i) => ({
-        // They have no number. Counting from the oldest one, a new rejection does not move the open ones.
-        clave: rechazos.length - i,
-        celdas: [dia(r.fecha), o(r.autor), libre(r.motivo), libre(r.comentarios)],
-        debajo: <Cambios rechazo={r} />,
-      }))}
-    />
+    <dl className="sol-fase-datos">
+      {filas.map(([etiqueta, valor]) => (
+        <Fragment key={etiqueta}>
+          <dt>{etiqueta}:</dt>
+          <dd>{valor}</dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }
 
-const RESULTADOS: Record<EnvioRac["resultado"], [nombre: string, clase: string]> = {
-  APROBADO: ["APROBADO", "b-grn"],
-  COMENTARIOS: ["COMENTARIOS", "b-amb"],
-  PENDIENTE: ["PENDIENTE", "b-gry"],
+/** `ConstruirListadoRechazos` (`WorkflowServicio.cls:678` at 26be0a2), newest first. */
+export function Rechazos({ rechazos }: { rechazos: RechazoCalidad[] }) {
+  if (rechazos.length === 0) return <p className="sub">No hay rechazos de Calidad.</p>;
+  // They have no number. Counting from the oldest one, a new rejection does not move the open ones.
+  const numerados = rechazos.map((r, i) => ({ r, numero: rechazos.length - i }));
+  return (
+    <ol className="sol-entradas" aria-label="Rechazos de Calidad">
+      {numerados.map(({ r, numero }) => (
+        <li key={numero}>
+          <Lineas
+            filas={[
+              ["Fecha", dia(r.fecha)],
+              ["Autor", libre(r.autor, "")],
+              ["Motivo", libre(r.motivo, "")],
+              ["Comentarios", libre(r.comentarios, "")],
+            ]}
+          />
+          <Cambios rechazo={r} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const RESULTADOS: Record<EnvioRac["resultado"], string> = {
+  APROBADO: "b-grn",
+  COMENTARIOS: "b-amb",
+  PENDIENTE: "b-gry",
 };
 
-/** `GenerarHTML_HistorialRAC` (`WorkflowServicio.cls:4039` at 26be0a2), last round first. */
+/**
+ * Rounds with the RAC, last one first: the «Hitos RAC» of a phase (`ConstruirListadoRAC`,
+ * `WorkflowServicio.cls:721`) or, with `titulo`, the history page (`GenerarHTML_HistorialRAC`, `:4039`).
+ */
 export function EnviosRac({
   idSolicitud,
   envios,
@@ -189,37 +213,64 @@ export function EnviosRac({
 }: {
   idSolicitud: string;
   envios: EnvioRac[];
-  /** Heading of the history page; the lists inside a phase have none. */
+  /** Heading of the history page. */
   titulo?: string;
 }) {
   if (envios.length === 0) return <p className="sub">No hay envíos al RAC.</p>;
   return (
-    <Tabla
-      nombre={titulo ?? "Envíos al RAC"}
-      conTitulo={titulo !== undefined}
-      columnas={["Vuelta", "Resultado", "Envio", "Recepcion", "Usuario", "Obs"]}
-      filas={envios.map((e, i) => {
-        const [resultado, clase] = RESULTADOS[e.resultado];
-        return {
-          clave: envios.length - i,
-          celdas: [
-            e.vuelta === null ? "Sin número" : `Vuelta ${e.vuelta}`,
-            <span key="resultado" className={`badge ${clase}`}>
-              {resultado}
-            </span>,
-            dia(e.envio),
-            dia(e.recepcion),
-            o(e.usuario),
-            libre(e.observaciones, "(Vacio)"),
-          ],
-          debajo: e.idAdjunto !== null && (
+    <ol className="sol-entradas" aria-label={titulo ?? "Hitos RAC"}>
+      {envios
+        .map((e, i) => ({ e, numero: envios.length - i }))
+        .map(({ e, numero }) => {
+          const version = e.vuelta === null ? "Sin número" : `Vuelta ${e.vuelta}`;
+          const resultado = (
+            <span className={`badge ${RESULTADOS[e.resultado]}`}>{e.resultado}</span>
+          );
+          const word = e.idAdjunto !== null && (
             <Descargar ruta={rutaAdjunto(idSolicitud, e.idAdjunto)}>
               [Word]
               {e.vuelta !== null && <span className="sr"> de la vuelta {e.vuelta}</span>}
             </Descargar>
-          ),
-        };
-      })}
-    />
+          );
+          const datos: [string, ReactNode][] = [
+            ["Envio", dia(e.envio)],
+            ["Recepcion", dia(e.recepcion)],
+            ["Usuario", libre(e.usuario, "")],
+          ];
+          const observaciones = libre(e.observaciones, "(Vacio)");
+          return (
+            <li key={numero}>
+              {titulo ? (
+                <>
+                  <p className="sol-ventana-titulo">
+                    {titulo}
+                    {e.vuelta !== null && ` (v${e.vuelta})`}
+                  </p>
+                  <div>{word}</div>
+                  <div>{resultado}</div>
+                  <Lineas filas={datos} />
+                  <p>{observaciones}</p>
+                </>
+              ) : (
+                <>
+                  {envios.length > 1 && <p className="sol-ventana-titulo">{version}</p>}
+                  <Lineas
+                    filas={[
+                      ...datos,
+                      [
+                        "Resultado",
+                        <Fragment key="resultado">
+                          {resultado} {word}
+                        </Fragment>,
+                      ],
+                      ["Obs", observaciones],
+                    ]}
+                  />
+                </>
+              )}
+            </li>
+          );
+        })}
+    </ol>
   );
 }

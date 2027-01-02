@@ -105,7 +105,7 @@ export function Delta({ cambios }: { cambios: CambiosRechazo | null | undefined 
   return (
     <>
       <p>
-        Modificado por: <b>{o(cambios.modificadoPor)}</b>
+        Modificado por: <b>{o(cambios.modificadoPor, "")}</b>
         {cambios.fecha && ` el ${fechaYHora(cambios.fecha)}`}
       </p>
       {cambios.bloques.map(({ nombre, campos }) => (

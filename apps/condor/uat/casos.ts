@@ -387,6 +387,12 @@ export const CASOS: readonly CasoUat[] = [
       "Como en el Access: panel con el estado y sus accesos, y las fases unidas por una línea. Solo la actual lleva requisitos y botones, con «RESET FASE» aparte. En estrecho, el panel va encima. Se ve bien en los dos temas y de 1920 a 360.",
   },
   {
+    id: "FI14",
+    titulo: "Al abrir, la fase actual a la vista",
+    criterio:
+      "Al abrir una solicitud, su panel se desplaza solo hasta centrar la fase actual, sin mover la página ni quitar el foco del título.",
+  },
+  {
     id: "HI01",
     titulo: "Fases terminadas y tiempos",
     criterio:

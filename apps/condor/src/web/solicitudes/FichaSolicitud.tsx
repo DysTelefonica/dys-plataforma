@@ -129,11 +129,6 @@ export function FichaSolicitud({ id, rol, lista, caducada }: Props) {
   );
   const parteRechazosSi = h && h.rechazos.length > 0 && parteRechazos;
   const parteRacSi = h && h.enviosRac.length > 0 && parteRac;
-  const parteHitos = h && h.enviosRac.length > 0 && (
-    <Parte titulo="Hitos RAC" cuenta={`(${h.enviosRac.length})`}>
-      <EnviosRac idSolicitud={id} envios={h.enviosRac} />
-    </Parte>
-  );
   const siguiente = hayLinea
     ? fases[fases.findIndex((f) => f.situacion === "actual") + 1]?.estado.nombre
     : undefined;
@@ -195,8 +190,18 @@ export function FichaSolicitud({ id, rol, lista, caducada }: Props) {
           <Delta cambios={h.rechazos[0]?.cambios} />
         </Ventana>
       )}
-      {e.id === MODIFICACION && parteRechazosSi}
-      {(e.id === VALIDACION || e.id === REVISION) && parteHitos}
+      {e.id === MODIFICACION && h && h.rechazos.length > 0 && (
+        <>
+          <h5 className="sol-ventana-titulo">Rechazos de Calidad</h5>
+          <Rechazos rechazos={h.rechazos} />
+        </>
+      )}
+      {(e.id === VALIDACION || e.id === REVISION) && h && h.enviosRac.length > 0 && (
+        <>
+          <h5 className="sol-ventana-titulo">Hitos RAC</h5>
+          <EnviosRac idSolicitud={id} envios={h.enviosRac} />
+        </>
+      )}
     </>
   );
 

@@ -842,6 +842,24 @@ fieldset:disabled {
   border-radius: 8px;
   background: var(--surface);
 }
+.sol-entradas {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sol-entradas .sol-libre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sol-entradas li {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
 .sol-fase-datos {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

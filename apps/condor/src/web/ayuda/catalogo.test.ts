@@ -107,7 +107,7 @@ describe("catálogo de ayuda de Condor", () => {
     }
     const estados = parrafos.flatMap((t) => /^\d\. «([^»]+)»/.exec(t)?.[1] ?? []);
     expect(estados).toEqual([
-      "PRE-REGISTRO",
+      "PREREGISTRO",
       "REGISTRO",
       "DESARROLLO TÉCNICO",
       "MODIFICACIÓN",

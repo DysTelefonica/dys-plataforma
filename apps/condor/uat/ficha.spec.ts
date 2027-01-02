@@ -25,7 +25,7 @@ const direccion = (p: Page) => {
 
 const campos = (p: Page): Promise<Record<string, string>> =>
   ficha(p)
-    .locator("dl")
+    .locator('[id$="-resumen"] dl')
     .first()
     .evaluate((dl) =>
       Object.fromEntries(
@@ -131,7 +131,9 @@ test(`${titulo("FI04")} [CON-009/resumen]`, async ({
   const abrirFicha = async (id: number, codigo: string) => {
     await p.goto(`${url}/condor/solicitudes/${id}`);
     await abierta(p, codigo);
-    await expect(ficha(p).locator("dl").first().locator("dd").last()).toHaveText(/\dm/);
+    await expect(ficha(p).locator('[id$="-resumen"] dl').first().locator("dd").last()).toHaveText(
+      /\dm/,
+    );
     return campos(p);
   };
   const enCurso = expect.stringMatching(/^(\d+d )?(\d+h )?\d+m \(en curso\)$/);
@@ -564,5 +566,29 @@ test(titulo("FI13"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   } finally {
     await ponerEstado(databaseUrl, 1003, 3);
     await describir("NULL");
+  }
+});
+
+test(titulo("FI14"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
+  const { url } = await abrir(CALIDAD);
+  await p.setViewportSize({ width: 1366, height: 500 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await ponerEstado(databaseUrl, 1005, 7);
+  try {
+    await p.goto(`${url}/condor/solicitudes/1005`);
+    // The current phase ends up in sight, in the middle of the record, without moving the page.
+    const margenes = () =>
+      ficha(p).evaluate((caja) => {
+        const paso = caja.querySelector('[aria-current="step"]')?.getBoundingClientRect();
+        const { top, bottom } = caja.getBoundingClientRect();
+        return paso ? Math.abs(paso.top - top - (bottom - paso.bottom)) : Number.NaN;
+      });
+    await expect.poll(margenes).toBeLessThan(4);
+    expect(await ficha(p).evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await p.evaluate(() => window.scrollY)).toBe(0);
+    await expect(cabecera(p)).toBeFocused();
+    await captura(p, "FI14");
+  } finally {
+    await ponerEstado(databaseUrl, 1005, 8, "APROBADO");
   }
 });

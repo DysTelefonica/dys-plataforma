@@ -1,5 +1,5 @@
 import { TRAZOS_COMUNES, Trazo } from "@dys/ui/Icon";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { EstadoHistorial } from "../../shared/historial";
 import type { ResumenSolicitud } from "../../shared/solicitud";
 import { rutaAdjunto } from "../api";
@@ -107,6 +107,22 @@ export function DetalleFase({
   );
 }
 
+/**
+ * Brings a step to the middle of the box that scrolls it, as the Access does on opening (`WorkflowServicio.cls:513`).
+ * The page itself is left where it is, and so is the focus.
+ */
+function centrar(paso: Element | null | undefined) {
+  let caja = paso?.parentElement;
+  while (caja && !/auto|scroll/.test(getComputedStyle(caja).overflowY)) caja = caja.parentElement;
+  if (!paso || !caja || caja === document.body || caja === document.documentElement) return;
+  const { top, height } = paso.getBoundingClientRect();
+  const margen = Math.max(0, (caja.clientHeight - height) / 2);
+  caja.scrollTo({
+    top: caja.scrollTop + top - caja.getBoundingClientRect().top - margen,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
+}
+
 type Props = {
   estados: EstadoHistorial[];
   idActual: number;
@@ -121,6 +137,14 @@ type Props = {
 /** Every phase of the solicitud, one under the other and joined by a line. */
 export function Fases({ estados, idActual, actual, detalle, trazoActual }: Props) {
   const base = useId();
+  const lista = useRef<HTMLOListElement>(null);
+  // In the next frame: the record takes the focus to its title when it opens, which would undo it.
+  useEffect(() => {
+    const cuadro = requestAnimationFrame(() =>
+      centrar(lista.current?.querySelector('[aria-current="step"]')),
+    );
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
   const [abiertas, setAbiertas] = useState<ReadonlySet<number>>(new Set());
   const alternar = (id: number) =>
     setAbiertas((antes) => {
@@ -129,7 +153,7 @@ export function Fases({ estados, idActual, actual, detalle, trazoActual }: Props
       return ahora;
     });
   return (
-    <ol className="sol-fases" aria-label="Fases de la solicitud">
+    <ol className="sol-fases" aria-label="Fases de la solicitud" ref={lista}>
       {fasesVisibles(estados, idActual).map((fase) => {
         const { estado, situacion } = fase;
         const abierta = abiertas.has(estado.id);
