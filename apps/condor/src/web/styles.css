@@ -911,25 +911,6 @@ fieldset:disabled {
 }
 
 /* What is not available yet: where it will be, disabled */
-.pendientes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 8px 0;
-}
-.btn.sm.pendiente {
-  display: grid;
-  justify-items: start;
-  max-width: 100%;
-  height: auto;
-  gap: 0;
-  padding-block: 6px;
-  border-radius: 16px;
-  line-height: 1.35;
-  text-align: left;
-  white-space: normal;
-}
-.pendiente .pd,
 .nv small.pd {
   color: var(--amb);
   font-size: 12px;

@@ -101,8 +101,8 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Las demás secciones se activarán de forma progresiva. Lo que todavía no se puede hacer sale donde se usará, desactivado y con «Próximamente». Por ejemplo, «Nueva solicitud», para Administrador y Calidad.",
     ],
     revisado: {
-      "src/web/pendientes/Pendientes.tsx": "04d266a19ea6",
-      "src/web/Inicio.tsx": "7d0ac51052d8",
+      "src/web/pendientes/Pendientes.tsx": "6172c4e1b4f3",
+      "src/web/Inicio.tsx": "b0bbeb7987ec",
       "src/web/Menu.tsx": "b6fd73f2747c",
       "src/web/ContadorPendientes.tsx": "598dac6eaf12",
       "src/web/Cabecera.tsx": "0ecd22878fe3",
