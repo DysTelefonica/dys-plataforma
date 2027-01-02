@@ -4,45 +4,16 @@ import { Fragment, useEffect } from "react";
 import { NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
-import { bloquesParaRol, type Entrada } from "./secciones";
+import { seccionesPara } from "./pendientes/lista";
 
 /** Served by `servicios-comunes` on the same domain, outside `/apgedys/`. */
 const CATALOGO = "/desarrollo/catalogo/apgedys";
 const TABLERO = "/desarrollo/tareas/apgedys";
 
-/** Focusable so keyboard users can read why an upcoming section is not yet active. */
-function Pendiente({ entrada }: { entrada: Entrada }) {
-  return (
-    <li>
-      <button
-        className="nv"
-        type="button"
-        aria-disabled="true"
-        title={`${entrada.nombre} · Próximamente`}
-      >
-        <Icon nombre={entrada.icono} />
-        <span className="nm">
-          {entrada.nombre}
-          <small className="pd">Próximamente</small>
-        </span>
-      </button>
-    </li>
-  );
-}
-
-const Entradas = ({ entradas }: { entradas: readonly Entrada[] }) =>
-  entradas.map((entrada) =>
-    entrada.ruta ? (
-      <li key={entrada.nombre}>
-        <NavLink to={entrada.ruta} title={entrada.nombre}>
-          <Icon nombre={entrada.icono} />
-          <span className="nm">{entrada.nombre}</span>
-        </NavLink>
-      </li>
-    ) : (
-      <Pendiente key={entrada.nombre} entrada={entrada} />
-    ),
-  );
+const BLOQUES = [
+  ["trabajo", "Trabajo"],
+  ["datos", "Consulta y datos"],
+] as const;
 
 export function Menu({
   me,
@@ -54,7 +25,7 @@ export function Menu({
   onAlternarPlegado: () => void;
 }) {
   const { pathname } = useLocation();
-  const bloques = bloquesParaRol(me.rol);
+  const secciones = seccionesPara(me.rol);
 
   // On narrow screens each list scrolls horizontally: keep the active entry in view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-center when the active route changes.
@@ -67,7 +38,7 @@ export function Menu({
   }, [pathname]);
 
   return (
-    <Lateral etiqueta="Menú principal de APGEDYS">
+    <Lateral etiqueta="Menú principal de AGEDYS">
       <div className="side-head">
         <span className="eyebrow">Menú</span>
         <button
@@ -99,11 +70,20 @@ export function Menu({
           </NavLink>
         </li>
       </SeccionLateral>
-      {bloques.map((bloque) => (
-        <Fragment key={bloque.id}>
+      {BLOQUES.map(([id, titulo]) => (
+        <Fragment key={id}>
           <div className="sep" aria-hidden="true" />
-          <SeccionLateral titulo={bloque.titulo} id={bloque.id}>
-            <Entradas entradas={bloque.entradas} />
+          <SeccionLateral titulo={titulo} id={id}>
+            {secciones
+              .filter((seccion) => seccion.bloque === id)
+              .map((seccion) => (
+                <li key={seccion.ruta}>
+                  <NavLink to={seccion.ruta} title={seccion.titulo}>
+                    <Icon nombre={seccion.icono} />
+                    <span className="nm">{seccion.titulo}</span>
+                  </NavLink>
+                </li>
+              ))}
           </SeccionLateral>
         </Fragment>
       ))}

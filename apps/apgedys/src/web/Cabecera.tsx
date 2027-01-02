@@ -9,7 +9,7 @@ import { ARTICULOS_APGEDYS, etiquetaPantallaApgedys } from "./ayuda/catalogo";
 import { Icon } from "./Icon";
 import { ROLES_APGEDYS } from "./secciones";
 
-const NOMBRE = "APGEDYS";
+const NOMBRE = "AGEDYS";
 
 /** This application does not yet have notifications: the shared bell stays empty. */
 const SIN_AVISOS = {

@@ -6,6 +6,7 @@ import {
   type SoporteAyuda,
 } from "@dys/ui/ayuda";
 import type { Me } from "../../shared/me";
+import { SECCIONES } from "../pendientes/lista";
 
 export type RolApgedys = Me["rol"];
 
@@ -24,15 +25,20 @@ const captura = (archivo: string, alt: string, pie: string): CapturaAyuda => ({
 export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
   {
     id: "primeros-pasos-inicio",
-    titulo: "Primeros pasos en APGEDYS",
-    resumen: "Cómo moverse por el menú lateral unificado, el inicio y la cabecera corporativa.",
+    titulo: "Primeros pasos en AGEDYS",
+    resumen:
+      "Cómo moverse por el menú lateral, el inicio y la cabecera, y qué significa «Próximamente».",
     categoria: "primeros-pasos",
     rutas: ["/"],
     palabrasClave: [
       "inicio",
       "menu lateral",
-      "ambito tecnico",
-      "ambito economico",
+      "dpd",
+      "ofertas",
+      "pedidos",
+      "facturas",
+      "suministradores",
+      "proximamente",
       "lanzadera",
       "navegacion",
       "tema",
@@ -40,29 +46,59 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     capturas: [
       captura(
         "inicio.webp",
-        "Pantalla de inicio de APGEDYS con el menú lateral unificado y los ámbitos técnico y económico",
-        "La pantalla «Inicio», con los bloques «Ámbito técnico», «Ámbito económico» y «Plataforma».",
+        "Pantalla de inicio de AGEDYS con el menú lateral y una tarjeta para cada apartado",
+        "La pantalla «Inicio», con el menú lateral y los apartados.",
       ),
     ],
     pasos: [
-      "Use el menú lateral para abrir «Inicio», consultar las áreas previstas en «Ámbito técnico» y «Ámbito económico» o acceder al bloque «Plataforma». Puede plegarlo a una barra de iconos con el botón situado junto al título «Menú».",
+      "Abra un apartado desde el menú lateral o desde las tarjetas de «Inicio». Puede plegar el menú a una barra de iconos con el botón situado junto al título «Menú».",
+      "En cada apartado verá, agrupado, lo que se podrá hacer en él. Lo marcado como «Próximamente» todavía no hace nada al pulsarlo.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "APGEDYS reúne en una única interfaz web las áreas de «Ámbito técnico» (DPDs, facturación y visado técnico, expedientes, ofertas, visado documental, consultas, informes y anexos técnicos) y de «Ámbito económico» (proyectos y pedidos, cestas, condicionamientos y adjudicación, facturación, pagos NoDYS, GTV, suministradores, provisiones y tareas).",
-      "En esta fase inicial de solo lectura, las entradas marcadas como «Próximamente» muestran la estructura unificada y se activarán de forma progresiva.",
+      "AGEDYS reúne en una sola aplicación la parte técnica y la económica, ordenada por lo que se hace: tareas pendientes, DPD, ofertas, pedidos y cestas, compras generales, facturas de proveedor y a clientes, provisiones, suministradores, consultas y datos para cartas.",
+      "Algunos apartados y acciones solo aparecen para los perfiles que pueden usarlos; por ejemplo, «Visado de Calidad» solo lo ven «Administrador» y «Calidad». Bajo algunas acciones se indica la condición en la que estarán disponibles.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "e8d4950bd11d",
-      "src/web/Menu.tsx": "1127781fad9e",
-      "src/web/Cabecera.tsx": "0524b42575bf",
+      "src/web/Inicio.tsx": "9e899dddbc63",
+      "src/web/Menu.tsx": "daa2b9809cde",
+      "src/web/Cabecera.tsx": "2318960fe3e5",
+    },
+  },
+  {
+    id: "apartados-y-proximamente",
+    titulo: "Qué hay en cada apartado",
+    resumen: "Cómo leer las acciones marcadas como «Próximamente».",
+    categoria: "explicacion",
+    rutas: [
+      "/tareas",
+      "/dpd",
+      "/ofertas",
+      "/visado",
+      "/pedidos",
+      "/compras-generales",
+      "/facturas",
+      "/facturas-cliente",
+      "/provisiones",
+      "/suministradores",
+      "/consultas",
+      "/datos-cartas",
+    ],
+    palabrasClave: ["proximamente", "apartado", "pendiente", "condicion"],
+    contenido: [
+      "Cada apartado agrupa lo que se podrá hacer en él. Lo marcado como «Próximamente» todavía no funciona: se puede recorrer con el teclado para leerlo, pero no hace nada al pulsarlo.",
+      "Cuando una acción depende de algo, como el estado de un DPD o de una factura, la condición aparece debajo de su nombre.",
+    ],
+    revisado: {
+      "src/web/PaginaSeccion.tsx": "4e22545b69dd",
+      "src/web/pendientes/Pendientes.tsx": "0d6127860cba",
     },
   },
   {
     id: "perfiles-y-acceso",
-    titulo: "Perfiles y acceso en APGEDYS",
+    titulo: "Perfiles y acceso en AGEDYS",
     resumen:
       "Qué perfiles acceden a la aplicación unificada: Administrador, Calidad, Economía, Secretaría y Técnico.",
     categoria: "explicacion",
@@ -79,13 +115,13 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "lanzadera",
     ],
     contenido: [
-      "El acceso a APGEDYS se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
+      "El acceso a AGEDYS se gestiona exclusivamente desde la Lanzadera. Si su cuenta no dispone de permiso en esta aplicación, solicítelo a quien administra la Lanzadera.",
       "La aplicación reconoce cinco perfiles: «Administrador», «Calidad», «Economía», «Secretaría» y «Técnico». Todos consultan la aplicación unificada; las futuras operaciones de edición y visado quedarán acotadas a la capacidad de cada perfil.",
       "Todos los perfiles autorizados acceden a la ayuda integrada y a los módulos comunes de «Catálogo de funciones» y «Mejoras y propuestas» en el bloque «Plataforma».",
-      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en APGEDYS.",
+      "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en AGEDYS.",
     ],
     revisado: {
-      "src/web/App.tsx": "ae9371e9c679",
+      "src/web/App.tsx": "feed0986215b",
     },
   },
   {
@@ -104,7 +140,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "En la parte inferior de «Centro de Ayuda» tiene acceso directo al canal de «Mejoras y propuestas» para comunicar incidencias o sugerir nuevas consultas.",
     ],
     revisado: {
-      "src/web/PaginaAyuda.tsx": "8e1d31755933",
+      "src/web/PaginaAyuda.tsx": "d057d88cbbc1",
     },
   },
 ];
@@ -119,8 +155,14 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 
 export const NOVEDADES_APGEDYS: readonly NovedadAyuda[] = [
   {
+    fecha: "2027-01",
+    titulo: "Todo lo que tendrá AGEDYS, a la vista",
+    resumen:
+      "El menú se ordena por lo que se hace y cada apartado enseña sus acciones marcadas como «Próximamente».",
+  },
+  {
     fecha: "2026-12",
-    titulo: "Armazón inicial de APGEDYS con ayuda integrada",
+    titulo: "Armazón inicial de AGEDYS con ayuda integrada",
     resumen:
       "Ya dispone del acceso desde la Lanzadera, la cabecera corporativa con modo oscuro compartido, el menú lateral unificado de los ámbitos técnico y económico y el Centro de Ayuda.",
   },
@@ -131,7 +173,7 @@ export function soporteApgedys(tablero: boolean): SoporteAyuda {
     canal: "Mejoras y propuestas",
     indicaciones: tablero
       ? "Para avisar de un fallo o proponer una mejora, regístrela en el tablero de mejoras y propuestas indicando en qué pantalla estaba y qué esperaba ver."
-      : "Para avisar de un fallo o proponer una mejora, comuníquelo a quien administra APGEDYS indicando en qué pantalla estaba y qué esperaba ver.",
+      : "Para avisar de un fallo o proponer una mejora, comuníquelo a quien administra AGEDYS indicando en qué pantalla estaba y qué esperaba ver.",
     ...(tablero
       ? {
           enlacePropuestas: {
@@ -146,9 +188,10 @@ export function soporteApgedys(tablero: boolean): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/ayuda", "Centro de Ayuda"],
+  ...SECCIONES.map(({ ruta, titulo }): [string, string] => [ruta, titulo]),
 ];
 
 export function etiquetaPantallaApgedys(pathname: string): string {
   const encontrada = ETIQUETAS_PANTALLA.find(([patron]) => coincideRutaAyuda(patron, pathname));
-  return encontrada?.[1] ?? "APGEDYS";
+  return encontrada?.[1] ?? "AGEDYS";
 }

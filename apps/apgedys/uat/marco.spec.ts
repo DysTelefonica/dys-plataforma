@@ -2,10 +2,10 @@ import { expect, type Page } from "@playwright/test";
 import { captura, conLetraAncha, DESPLIEGUE_UAT, test, titulo } from "./ayudas.js";
 
 const cambio = (p: Page) =>
-  p.getByRole("button", { name: "Cambiar de aplicación. Está en APGEDYS" });
+  p.getByRole("button", { name: "Cambiar de aplicación. Está en AGEDYS" });
 const panel = (p: Page) => p.locator("#panel-aplicaciones");
 const volver = (p: Page) => p.getByRole("link", { name: "Volver a la Lanzadera" });
-const marca = (p: Page) => p.getByRole("link", { name: "APGEDYS, inicio" });
+const marca = (p: Page) => p.getByRole("link", { name: "AGEDYS, inicio" });
 
 test(titulo("MA01"), async ({ page: p, abrir }) => {
   const { url } = await abrir({ permisos: { EsUsuarioAdministrador: true } });
@@ -17,11 +17,11 @@ test(titulo("MA01"), async ({ page: p, abrir }) => {
   await cambio(p).click();
   await expect(panel(p).locator(".apps-item")).toHaveText([
     "Inicio de la Lanzadera",
-    "APGEDYSAbierta",
+    "AGEDYSAbierta",
     "Expedientes",
     "RiesgosEn Access",
   ]);
-  await expect(panel(p).getByRole("link", { name: /^APGEDYS/ })).toHaveAttribute(
+  await expect(panel(p).getByRole("link", { name: /^AGEDYS/ })).toHaveAttribute(
     "aria-current",
     "true",
   );

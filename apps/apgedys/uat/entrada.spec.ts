@@ -8,7 +8,7 @@ const inicio = (p: Page) => p.getByRole("heading", { name: "Inicio", level: 1 })
 const entrado = (p: Page, nombre = NOMBRE) =>
   p.locator(".me-datos").getByText(nombre, { exact: true });
 const lanzadera = (p: Page) => p.getByRole("link", { name: "Volver a la Lanzadera" });
-const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de APGEDYS" });
+const menu = (p: Page) => p.getByRole("navigation", { name: "Menú principal de AGEDYS" });
 
 async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<void> {
   expect(Object.keys(JSON.parse(cuerpo))).toEqual(campos);
@@ -74,7 +74,7 @@ for (const [id, permisos] of [
     const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/apgedys/`));
     expect(me.estado).toBe(403);
     await expect(p.getByRole("alert")).toHaveText(
-      "No tiene acceso a APGEDYS. Pídalo a quien administra la Lanzadera.",
+      "No tiene acceso a AGEDYS. Pídalo a quien administra la Lanzadera.",
     );
     await sinDatos(p, me.cuerpo);
     await expect(lanzadera(p)).toBeVisible();
@@ -211,7 +211,7 @@ test(titulo("EU11"), async ({ page: p, abrir }) => {
     const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/apgedys/`));
     expect(me.estado).toBe(403);
     await expect(p.getByRole("alert")).toHaveText(
-      "No se puede entrar en APGEDYS con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
+      "No se puede entrar en AGEDYS con este modo de ver o actuar como otra persona. Salga antes de ese modo en la Lanzadera.",
     );
     await sinDatos(p, me.cuerpo, ["error", "codigo"]);
     await captura(p.locator("main"), "EU11", sufijo);
