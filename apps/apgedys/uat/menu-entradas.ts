@@ -10,4 +10,4 @@ export const TRABAJO = [
   "Facturas a clientes",
   "Provisiones",
 ];
-export const CONSULTA = ["Suministradores", "Consultas", "Datos para cartas"];
+export const CONSULTA = ["Suministradores", "Consultas", "Datos para cartas", "Histórico"];

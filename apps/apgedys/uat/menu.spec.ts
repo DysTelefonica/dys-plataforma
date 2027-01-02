@@ -23,11 +23,13 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       "page",
     );
 
-    const visado = perfil.sufijo === "-a-admin";
+    const admin = perfil.sufijo === "-a-admin";
     await expect(grupo(p, "Trabajo").getByRole("link")).toHaveText(
-      TRABAJO.filter((nombre) => visado || nombre !== "Visado de Calidad"),
+      TRABAJO.filter((nombre) => admin || nombre !== "Visado de Calidad"),
     );
-    await expect(grupo(p, "Consulta y datos").getByRole("link")).toHaveText(CONSULTA);
+    await expect(grupo(p, "Consulta y datos").getByRole("link")).toHaveText(
+      CONSULTA.filter((nombre) => admin || nombre !== "Histórico"),
+    );
 
     await expect(
       grupoPlataforma(p).getByRole("link", { name: "Catálogo de funciones" }),

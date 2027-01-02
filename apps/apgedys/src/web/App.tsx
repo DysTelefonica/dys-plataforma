@@ -6,7 +6,7 @@ import { ErrorApi, fetchMe } from "./api";
 import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
-import { PaginaSeccion } from "./PaginaSeccion";
+import { PaginaPantalla, PaginaSeccion } from "./PaginaSeccion";
 import { SesionCaducada } from "./SesionCaducada";
 
 const PaginaAyuda = lazy(() =>
@@ -75,6 +75,8 @@ export function App() {
                 path="/datos-cartas"
                 element={<PaginaSeccion ruta="/datos-cartas" rol={me.rol} />}
               />
+              <Route path="/historico" element={<PaginaSeccion ruta="/historico" rol={me.rol} />} />
+              <Route path="/pantallas/:clave" element={<PaginaPantalla rol={me.rol} />} />
               <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>

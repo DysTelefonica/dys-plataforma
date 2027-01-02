@@ -142,13 +142,31 @@ export const CASOS: readonly CasoUat[] = [
     id: "PD01",
     titulo: "Todo lo que falta, a la vista en su apartado",
     criterio:
-      "El Administrador recorre por el menú todas las páginas y encuentra cada acción en su sección, marcada «Próximamente», sin que pulsarla llame a nada y sin textos cortados a 360 y 1366.",
+      "El Administrador recorre por el menú todas las páginas y encuentra cada acción en su sección, marcada «Próximamente». La que tiene pantalla pintada lleva a ella; la que no, no pide nada al servidor. Sin textos cortados a 360 y 1366.",
   },
   {
     id: "PD02",
     titulo: "Cada perfil ve lo suyo",
     criterio:
       "El visado de Calidad, el visado técnico, las provisiones y los datos de la solicitud de oferta aparecen solo a los perfiles que pueden usarlos.",
+  },
+  {
+    id: "PD03",
+    titulo: "Todas las pantallas pendientes se ven pintadas",
+    criterio:
+      "Cada pantalla pendiente enseña su título, un solo aviso «Próximamente», sus pestañas y sus listas vacías; no deja escribir, no pide datos al servidor y cabe en 1366 y en 390.",
+  },
+  {
+    id: "PD04",
+    titulo: "Cada acción pendiente lleva a su pantalla y la señala",
+    criterio:
+      "La pantalla nombra la acción y la señala. Por el menú y los botones se llega a las pantallas hijas; las pestañas y las ventanas se manejan con el teclado, y cerrar o volver lleva a la pantalla de la que se venía. El botón de ayuda abre la de esa pantalla.",
+  },
+  {
+    id: "PD05",
+    titulo: "Cada perfil solo ve pintado lo que puede usar",
+    criterio:
+      "Con Calidad, Economía y Técnico no se abren las pantallas de otros perfiles, y las demás no enseñan los botones que no pueden usar.",
   },
   {
     id: "CA01",
