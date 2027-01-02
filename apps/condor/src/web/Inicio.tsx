@@ -1,9 +1,8 @@
-import { BotonProximamente } from "@dys/ui/BotonProximamente";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
 import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
-import { pendientesDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 import { administracionParaRol, type Entrada, seccionesParaRol } from "./secciones";
 
 function Tarjeta({ entrada }: { entrada: Entrada }) {
@@ -49,11 +48,7 @@ export function Inicio({ me }: { me: Me }) {
       <section className="area" aria-labelledby="area-gestion">
         <h2 id="area-gestion">Gestión de Condor</h2>
         <Tarjetas entradas={seccionesParaRol(me.rol)} />
-        {pendientesDe({ lugar: "inicio", rol: me.rol }).map((pendiente) => (
-          <p key={pendiente.clave}>
-            <BotonProximamente {...pendiente} />
-          </p>
-        ))}
+        <Pendientes etiqueta="Alta de solicitudes" lugar="inicio" rol={me.rol} />
       </section>
       {administracion.length > 0 && (
         <section className="area" aria-labelledby="area-administracion">

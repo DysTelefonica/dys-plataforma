@@ -40,7 +40,7 @@ const minutos = (cambios: Partial<DatosHistorial>) =>
 const detalles = (cambios: Partial<DatosHistorial>) =>
   calcular(cambios).estados.map((e) => e.detalle);
 
-it("[CON-009/tiempo-de-ciclo] llega al último cambio si el estado es final, y si no, hasta ahora", () => {
+it("[CON-082/tiempo-de-ciclo] llega al último cambio si el estado es final, y si no, hasta ahora", () => {
   const transiciones = [paso(1, 2, "02T09:00:00"), paso(2, 8, "04T10:30:00")];
   const cerrada = { minutos: 3 * DIA + 90, enCurso: false };
   expect(calcular({ idEstado: 8, transiciones }).tiempoCiclo).toEqual(cerrada);
@@ -73,7 +73,7 @@ it("«ahora» es la hora de Madrid aunque el servidor tenga otra zona, también 
   expect(ahoraEnMadrid(new Date("2026-10-25T01:30:00Z"))).toBe("2026-10-25T02:30:00");
 });
 
-it("[CON-009/tiempo-por-estado] cada tramo cuenta para el estado que se deja y las visitas se suman", () => {
+it("[CON-082/tiempo-por-estado] cada tramo cuenta para el estado que se deja y las visitas se suman", () => {
   const transiciones = [
     paso(1, 2, "02T09:00:00"),
     paso(2, 3, "02T09:00:40"),
@@ -90,7 +90,7 @@ it("[CON-009/tiempo-por-estado] cada tramo cuenta para el estado que se deja y l
   expect(minutos({ idEstado: 8, transiciones: [paso(1, 8, "01T08:00:00")] })[0]).toBe(0);
 });
 
-it("[CON-009/historial-de-estados] de cada estado anterior al actual da la última entrada, la última salida y quién lo cerró", () => {
+it("[CON-081/historial-de-estados] de cada estado anterior al actual da la última entrada, la última salida y quién lo cerró", () => {
   const transiciones = [
     paso(1, 3, "02T09:00:00"),
     paso(3, 4, "03T09:00:00", "Persona Prueba08"),
@@ -109,11 +109,11 @@ it("[CON-009/historial-de-estados] de cada estado anterior al actual da la últi
   expect(resto).toEqual(Array(6).fill(null));
 });
 
-it("[CON-009/historial-de-estados] una rechazada no da detalle de Aprobada", () => {
+it("[CON-081/historial-de-estados] una rechazada no da detalle de Aprobada", () => {
   expect(detalles({ idEstado: 9 }).map(Boolean).lastIndexOf(true)).toBe(6);
 });
 
-it("[CON-009/historial-de-estados] Rechazado no da detalle aunque el catálogo lo ordene antes", () => {
+it("[CON-081/historial-de-estados] Rechazado no da detalle aunque el catálogo lo ordene antes", () => {
   const estados = [9, 1, 2].map((id, orden) => ({
     id,
     nombre: `Estado ${id}`,
@@ -124,7 +124,7 @@ it("[CON-009/historial-de-estados] Rechazado no da detalle aunque el catálogo l
   expect(detalles({ idEstado: 2, estados }).map(Boolean)).toEqual([false, true, false]);
 });
 
-it("[CON-009/tiempo-por-estado] una rechazada y rehabilitada sigue abierta y cuenta lo que pasó en Rechazado", () => {
+it("[CON-082/tiempo-por-estado] una rechazada y rehabilitada sigue abierta y cuenta lo que pasó en Rechazado", () => {
   const transiciones = [
     paso(1, 2, "02T09:00:00"),
     paso(2, 9, "05T09:00:00"),

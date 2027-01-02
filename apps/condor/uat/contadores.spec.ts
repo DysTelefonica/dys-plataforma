@@ -33,7 +33,7 @@ const ponerEstado = (databaseUrl: string, id: number, estado: number) =>
     `UPDATE condor_legacy.tbsolicitudes SET idestadointerno = ${estado} WHERE idsolicitud = ${id}`,
   );
 
-test(`${titulo("CP01")} [CON-002/contador-pendientes]`, async ({ page: p, abrir }) => {
+test(`${titulo("CP01")} [CON-113/contador-pendientes]`, async ({ page: p, abrir }) => {
   for (const [sufijo, pase] of [
     ["-a-admin", ADMIN],
     ["-b-calidad", CALIDAD],
@@ -51,7 +51,7 @@ test(`${titulo("CP01")} [CON-002/contador-pendientes]`, async ({ page: p, abrir 
   }
 });
 
-test(`${titulo("CP02")} [CON-006/contador-pendientes-propias]`, async ({
+test(`${titulo("CP02")} [CON-113/contador-pendientes-propias]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },

@@ -331,6 +331,17 @@ export function FichaSolicitud({ id, rol, lista, caducada }: Props) {
               />
             )}
           </div>
+          {r && faseConocida && (
+            <div>
+              <h3>Sin pulsar nada</h3>
+              <Pendientes
+                etiqueta="Correos automáticos"
+                lugar="correos"
+                rol={rol}
+                estado={estado}
+              />
+            </div>
+          )}
         </>
       )}
     </section>

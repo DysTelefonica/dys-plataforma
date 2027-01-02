@@ -135,7 +135,7 @@ it("[CON-009/contratistas-y-subsuministradores] van por separado, con nemotécni
   expect(await resumen(1004)).toMatchObject({ contratistas: [], subsuministradores: ["SUB-D"] });
 });
 
-it("[CON-009/peticion-vinculada] da a cualquier perfil el número de su petición, el menor si hay varias, o nada", async () => {
+it("[CON-083/peticion-vinculada] da a cualquier perfil el número de su petición, el menor si hay varias, o nada", async () => {
   expect((await resumen(1001)).idPeticion).toBeNull();
   for (const pase of [admin, calidad, tecnico])
     expect((await resumen(1003, pase())).idPeticion).toBe(1);
@@ -269,7 +269,7 @@ const suplantando = (EsUsuarioTecnico: boolean) =>
     },
   });
 
-it("[CON-009/descripcion-segun-perfil-y-cambios] en Desarrollo Técnico con rechazo, el aviso depende de si hay cambios y del perfil de la persona vista", async () => {
+it("[CON-080/descripcion-segun-perfil-y-cambios] en Desarrollo Técnico con rechazo, el aviso depende de si hay cambios y del perfil de la persona vista", async () => {
   await describir();
   await poner(3, "rechazado");
   const comprobar = async (titulos: string[], textos: string[]) => {
@@ -301,7 +301,7 @@ it("[CON-009/descripcion-segun-perfil-y-cambios] en Desarrollo Técnico con rech
   );
 });
 
-it("[CON-009/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es fija, sea cual sea el perfil y haya o no cambios", async () => {
+it("[CON-080/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es fija, sea cual sea el perfil y haya o no cambios", async () => {
   await describir();
   await poner(4, "RECHAZADO");
   const comprobar = async () => {
@@ -319,7 +319,7 @@ it("[CON-009/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es
   await comprobar();
 });
 
-it("[CON-009/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, nula si no la hay, y solo Aprobada y Rechazada llevan aviso", async () => {
+it("[CON-080/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, nula si no la hay, y solo Aprobada y Rechazada llevan aviso", async () => {
   await poner(2, "PENDIENTE");
   await ejecutarSql("UPDATE condor_legacy.tbestados SET descripcion = NULL");
   expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });

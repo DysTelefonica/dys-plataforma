@@ -45,7 +45,7 @@ async function historial(id: number): Promise<HistorialSolicitud> {
 
 const ejecutarSql = (orden: string) => sql.raw(orden).execute(bd.db);
 
-it("[CON-009/tiempo-por-estado] de una aprobada suma las visitas repetidas y da todos los estados", async () => {
+it("[CON-082/tiempo-por-estado] de una aprobada suma las visitas repetidas y da todos los estados", async () => {
   const { tiempoCiclo, estados } = await historial(1005);
   expect(tiempoCiclo).toEqual({ minutos: 86 * DIA, enCurso: false });
   const dias = [1, 2, 20, 10, 3, 35, 15, 0, 0];
@@ -54,14 +54,14 @@ it("[CON-009/tiempo-por-estado] de una aprobada suma las visitas repetidas y da 
   expect(estados.slice(3, 5).map((e) => e.detalle?.vueltas)).toEqual([null, 2]);
 });
 
-it("[CON-009/tiempo-de-ciclo] de una abierta cuenta hasta ahora en Madrid, con el servidor en otra zona", async () => {
+it("[CON-082/tiempo-de-ciclo] de una abierta cuenta hasta ahora en Madrid, con el servidor en otra zona", async () => {
   vi.stubEnv("TZ", "America/New_York");
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-31T08:30:00Z") });
   const abierta = await historial(1001);
   expect(abierta.tiempoCiclo).toEqual({ minutos: 41 * DIA + 30, enCurso: true });
 });
 
-it("[CON-009/historial-de-estados] ordena los cambios por fecha y, en el mismo segundo, por número", async () => {
+it("[CON-081/historial-de-estados] ordena los cambios por fecha y, en el mismo segundo, por número", async () => {
   await ejecutarSql("DELETE FROM condor_legacy.tblogestados WHERE idsolicitud = 1003");
   await ejecutarSql(`INSERT INTO condor_legacy.tblogestados
     (idsolicitud, idestadoanterior, idestadonuevo, fechatransicion, usuariotransicion) VALUES
@@ -75,7 +75,7 @@ it("[CON-009/historial-de-estados] ordena los cambios por fecha y, en el mismo s
   expect(estados[1]?.detalle).toMatchObject({ inicio: fecha, cerradoPor: "Persona Prueba07" });
 });
 
-it("[CON-009/historial-de-estados] las vueltas cuentan los rechazos activos o no, y la última con el RAC", async () => {
+it("[CON-081/historial-de-estados] las vueltas cuentan los rechazos activos o no, y la última con el RAC", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 7");
   await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos (idsolicitud, esactivo)
     VALUES (1004, 0), (1002, 0)`);
@@ -87,7 +87,7 @@ it("[CON-009/historial-de-estados] las vueltas cuentan los rechazos activos o no
   expect(estados.slice(0, 6).map((e) => e.detalle?.vueltas)).toEqual([null, null, 2, 2, 4, 4]);
 });
 
-it("[CON-009/rechazos-de-calidad] da todos los rechazos, activos o no, del más reciente al más antiguo", async () => {
+it("[CON-081/rechazos-de-calidad] da todos los rechazos, activos o no, del más reciente al más antiguo", async () => {
   await ejecutarSql(`INSERT INTO condor_legacy.tbrechazos
     (idsolicitud, fecharechazo, motivoprincipal, comentarios, usuariorechazo, esactivo) VALUES
     (1004, NULL, NULL, NULL, NULL, 0),
@@ -166,7 +166,7 @@ it("[CON-056/cambios-tras-el-rechazo] cada rechazo lleva sus propios cambios, nu
   ]);
 });
 
-it("[CON-009/historial-de-estados] cada estado, pasado, actual o futuro, lleva su descripción del catálogo, o nulo", async () => {
+it("[CON-081/historial-de-estados] cada estado, pasado, actual o futuro, lleva su descripción del catálogo, o nulo", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbestados SET descripcion = NULL");
   await ejecutarSql(`UPDATE condor_legacy.tbestados SET descripcion = '<b>Catálogo</b> ' || idestado
     WHERE idestado <> 7`);
@@ -200,7 +200,7 @@ it("[CON-066/documento-de-cada-envio-rac] conserva el número aunque el adjunto 
   expect((await historial(1005)).enviosRac.map((e) => e.idAdjunto)).toEqual([null, 5]);
 });
 
-it("[CON-009/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, COMENTARIOS o PENDIENTE", async () => {
+it("[CON-081/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, COMENTARIOS o PENDIENTE", async () => {
   await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision (idsolicitud, ordinal, resultado)
     VALUES (1004, 9, 'APROBADO'), (1004, 8, 'COMENTARIOS'), (1004, 7, 'PENDIENTE'),
     (1004, 6, 'aprobado'), (1004, 5, 'Comentarios'), (1004, 4, NULL), (1004, 3, ''),
@@ -215,7 +215,7 @@ it("[CON-009/hitos-del-rac] el resultado es el que enseña el Access: APROBADO, 
   ]);
 });
 
-it("[CON-009/hitos-del-rac] ordena los envíos por vuelta, no por fecha, y da los datos como están guardados", async () => {
+it("[CON-081/hitos-del-rac] ordena los envíos por vuelta, no por fecha, y da los datos como están guardados", async () => {
   await ejecutarSql(`INSERT INTO condor_legacy.tbvalidacionrevision
     (idsolicitud, ordinal, fechaenvio, fecharecepcion, comentarios, usuario, idadjunto) VALUES
     (1004, NULL, '2026-12-30 09:00', NULL, NULL, NULL, NULL),

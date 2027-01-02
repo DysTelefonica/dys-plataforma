@@ -32,6 +32,7 @@ describe("catálogo de ayuda de Condor", () => {
         "/expedientes/412",
         "/registros/cambios",
         "/registros/errores",
+        "/pantallas/solicitud-nueva",
         "/ayuda",
       ]) {
         const contextuales = articulosContextuales(ARTICULOS_CONDOR, ruta, rol);

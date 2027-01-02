@@ -660,6 +660,7 @@ fieldset:disabled {
 }
 .sol-panel .btn.sm.pendiente {
   justify-items: center;
+  text-align: center;
 }
 .sol-panel .sol-estado {
   padding: 12px 8px;
@@ -1203,8 +1204,9 @@ fieldset:disabled {
   }
 }
 
-/* What is not available yet: where it will be, disabled */
-.nv small.pd {
+/* What is not available yet: where it will be, disabled or with a link to its painted screen */
+.side small.pd {
+  display: block;
   color: var(--amb);
   font-size: 12px;
   font-weight: 700;
@@ -1225,7 +1227,4 @@ fieldset:disabled {
   line-height: 1.25;
   text-align: left;
   cursor: default;
-}
-.nv small {
-  display: block;
 }

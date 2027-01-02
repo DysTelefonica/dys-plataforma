@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { HistorialSolicitud } from "../../shared/historial";
 import type { Me } from "../../shared/me";
@@ -437,10 +438,10 @@ const limpio = (html: string) =>
     .replace(/<[^>]+>/g, "")
     .replaceAll("&#x27;", "'")
     .trim();
-/** Sentences, requirements and buttons, in the order of the page. Pending buttons also say «Próximamente». */
+/** Sentences, requirements and buttons, in the order of the page. Pending buttons, and links to their screen, also say «Próximamente». */
 function leer(html: string): string[] {
   const bloques = html.matchAll(
-    /<li class="(\w+)">(.*?)<\/li>|<(button|summary)[^>]*>(.*?)<\/\3>|<p[^>]*>(.*?)<\/p>/gs,
+    /<li class="(\w+)">(.*?)<\/li>|<(a|button|summary)(?: [^>]*)?>(.*?)<\/\3>|<p[^>]*>(.*?)<\/p>/gs,
   );
   return [...bloques].map(([, marca, requisito, control, boton = "", frase]) => {
     if (marca !== undefined) {
@@ -457,16 +458,20 @@ const pintar = (caso: Caso, rol: Me["rol"], tipo: string) =>
     createElement(
       QueryClientProvider,
       { client: new QueryClient() },
-      createElement(FaseActual, {
-        base: "f",
-        rol,
-        resumen: { ...RESUMEN, tipo, ...caso.resumen },
-        estado: caso.estado,
-        faseConocida: true,
-        requisitos: caso.requisitos,
-        historial: caso.historial,
-        siguiente: caso.siguiente,
-      }),
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(FaseActual, {
+          base: "f",
+          rol,
+          resumen: { ...RESUMEN, tipo, ...caso.resumen },
+          estado: caso.estado,
+          faseConocida: true,
+          requisitos: caso.requisitos,
+          historial: caso.historial,
+          siguiente: caso.siguiente,
+        }),
+      ),
     ),
   );
 
@@ -478,14 +483,15 @@ describe.each(TIPOS)("lo que dice la fase actual en una solicitud %s", (tipo) =>
   });
 });
 
-it("lo que aún no está construido sale desactivado y con «Próximamente»", () => {
+it("lo que aún no está construido sale con «Próximamente», desactivado o con el enlace a su pantalla", () => {
   for (const caso of CASOS) {
     const html = pintar(caso, caso.roles[0] ?? "calidad", "PC");
     const pendientes = [...html.matchAll(/<button[^>]*data-pendiente[^>]*>.*?<\/button>/gs)];
-    for (const [boton] of pendientes) {
-      expect(boton).toContain('aria-disabled="true"');
-      expect(boton).toContain("Próximamente");
-    }
+    const enlaces = [...html.matchAll(/<span data-pendiente[^>]*>.*?<\/a><\/span>/gs)];
+    for (const [boton] of pendientes) expect(boton).toContain('aria-disabled="true"');
+    for (const [enlace] of enlaces) expect(enlace).toMatch(/ href="\/pantallas\/[^"]+\?ver=/);
+    for (const [accion] of [...pendientes, ...enlaces]) expect(accion).toContain("Próximamente");
+    expect(pendientes.length + enlaces.length).toBe(html.split("data-pendiente=").length - 1);
   }
 });
 

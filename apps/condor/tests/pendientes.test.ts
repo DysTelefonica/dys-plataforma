@@ -135,6 +135,7 @@ describe("peticiones, datos y entradas", () => {
       "eliminar-peticion",
       "sustituir-documento",
       "vincular-solicitud",
+      "quitar-solicitud",
     ]);
     expect(peticion(true)).toContain("alta-desde-peticion");
     expect(peticion(true, "tecnico")).toEqual([]);
@@ -149,6 +150,28 @@ describe("peticiones, datos y entradas", () => {
     expect(bloque("detalle")).toEqual(["CON-040"]);
     expect(bloque("aprobacion")).toEqual(["CON-042", "CON-077", "CON-078"]);
     expect(bloque("autoridad")).toEqual(["CON-044"]);
+  });
+
+  it("«No aprobado» se guarda con la decisión final de su tipo", () => {
+    const decision = (tipo: Contexto["tipo"]) =>
+      pendientesDe({ lugar: "bloque", tipo, pestana: "autoridad" }).flatMap((p) => p.con);
+    expect(decision("PC")).toEqual(["CON-029", "CON-105"]);
+    expect(decision("PC_SUB")).toEqual(["CON-037", "CON-106"]);
+    expect(decision("CD_CA")).toEqual(["CON-044", "CON-107"]);
+    expect(decision("CD_CA_SUB")).toEqual(["CON-051", "CON-108"]);
+  });
+
+  it("los correos, según lo que se puede hacer en cada fase", () => {
+    const correos = (estado: number) => claves({ lugar: "correos", rol: "tecnico", estado });
+    expect(correos(1)).toEqual(["correo-fase", "correo-rechazo", "correo-eliminar"]);
+    expect(correos(4)).toEqual([
+      "correo-fase",
+      "correo-deshacer",
+      "correo-rechazo",
+      "correo-eliminar",
+    ]);
+    expect(correos(8)).toEqual(["correo-deshacer", "correo-rechazo"]);
+    expect(correos(9)).toEqual(["correo-eliminar"]);
   });
 
   it("el Técnico no ve «Nueva solicitud» en ningún sitio", () => {

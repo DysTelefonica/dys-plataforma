@@ -9,6 +9,7 @@ import { PaginaExpediente } from "./expedientes/PaginaExpediente";
 import { PaginaExpedientes } from "./expedientes/PaginaExpedientes";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
+import { PaginaPantalla } from "./PaginaPantalla";
 import { PaginaPeticiones } from "./peticiones/PaginaPeticiones";
 import { CAMBIOS, ERRORES } from "./registros/definiciones";
 import { PaginaRegistro } from "./registros/PaginaRegistro";
@@ -18,7 +19,6 @@ import { PaginaSolicitudes } from "./solicitudes/PaginaSolicitudes";
 const PaginaAyuda = lazy(() =>
   import("./PaginaAyuda").then((modulo) => ({ default: modulo.PaginaAyuda })),
 );
-
 export function App() {
   const { data: me, error, refetch } = useQuery({ queryKey: ["me"], queryFn: fetchMe });
   const { estado, codigo } = error instanceof ErrorApi ? error : {};
@@ -66,11 +66,25 @@ export function App() {
               {/* With a key, nothing of one log stays when going to the other. */}
               <Route
                 path="/registros/cambios"
-                element={<PaginaRegistro key="cambios" registro={CAMBIOS} caducada={caducada} />}
+                element={
+                  <PaginaRegistro
+                    key="cambios"
+                    registro={CAMBIOS}
+                    rol={me.rol}
+                    caducada={caducada}
+                  />
+                }
               />
               <Route
                 path="/registros/errores"
-                element={<PaginaRegistro key="errores" registro={ERRORES} caducada={caducada} />}
+                element={
+                  <PaginaRegistro
+                    key="errores"
+                    registro={ERRORES}
+                    rol={me.rol}
+                    caducada={caducada}
+                  />
+                }
               />
               <Route
                 path="/ayuda"
@@ -80,6 +94,7 @@ export function App() {
                   </Suspense>
                 }
               />
+              <Route path="/pantallas/:clave" element={<PaginaPantalla me={me} />} />
               <Route path="*" element={<Inicio me={me} />} />
             </Routes>
           </main>

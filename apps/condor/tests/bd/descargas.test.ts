@@ -132,7 +132,7 @@ it("[CON-066/documento-de-cada-envio-rac] se descarga con el número que da el h
   expect((await pedir(`solicitudes/1005/adjuntos/${id}`)).body).toBe("del RAC");
 });
 
-it("[CON-009/documento-original-de-la-peticion] se descarga con la petición que da el resumen de la solicitud", async () => {
+it("[CON-111/documento-original-de-la-peticion] se descarga con la petición que da el resumen de la solicitud", async () => {
   await guardar("peticion-1-original.pdf", "original");
   const { idPeticion } = (await pedir("solicitudes/1003")).json();
   expect((await pedir(`peticiones/${idPeticion}/documento`)).body).toBe("original");

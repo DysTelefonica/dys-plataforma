@@ -92,7 +92,7 @@ const ponerRechazos = (databaseUrl: string) =>
 const quitarRechazos = (databaseUrl: string) =>
   ejecutar(databaseUrl, "DELETE FROM condor_legacy.tbrechazos WHERE idrechazo > 9000");
 
-test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estados]`, async ({
+test(`${titulo("HI01")} [CON-079/fases-y-su-situacion] [CON-082/tiempo-por-estado] [CON-081/historial-de-estados]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -190,7 +190,7 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
   }
 });
 
-test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-rechazo]`, async ({
+test(`${titulo("HI02")} [CON-081/rechazos-de-calidad] [CON-056/cambios-tras-el-rechazo]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -246,7 +246,7 @@ test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-r
   }
 });
 
-test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-063/historial-del-rac]`, async ({
+test(`${titulo("HI03")} [CON-081/hitos-del-rac] [CON-063/historial-del-rac]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -310,7 +310,7 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     await expect(ficha(p).locator("summary", { hasText: "Ver Detalle (Forense)" })).toBeFocused();
     // Then the current phase, whose pending actions take the focus too.
     do await p.keyboard.press("Tab");
-    while (await p.locator("[data-pendiente]:focus").count());
+    while (await p.locator("[data-pendiente]:focus, [data-pendiente] > a:focus").count());
     await expect(resumen("Rechazos de Calidad")).toBeFocused();
     await p.keyboard.press("Tab");
     await expect(rechazos(p).locator("summary")).toBeFocused();
