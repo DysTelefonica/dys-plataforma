@@ -2,7 +2,8 @@ name: despliegue-pruebas
 
 # Construye y promueve `:pruebas` al entrar cambios en main para las aplicaciones habilitadas en
 # la variable del repositorio DESPLIEGUE_CONTINUO_PRUEBAS (con freno automático en 02:00–04:00
-# Europe/Madrid y cuando cambian compose, permisos SQL o migraciones replica).
+# Europe/Madrid y cuando cambian compose, permisos SQL o migraciones replica que la aplicación no aplica sola).
+# Con un freno la imagen queda publicada, pero la ejecución sale en rojo: espera a que alguien lance `aprobar-pruebas`.
 on:
   push:
     branches: [main]
