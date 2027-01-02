@@ -165,6 +165,7 @@ export async function buildApp(
       nombre: identidad.nombre,
       rol: identidad.rol,
       tablero: true,
+      ...(config.entornoPruebas && { entornoPruebas: true }),
       ...(identidad.suplantacion && {
         suplantacion: {
           actor: identidad.suplantacion.actor.nombre,

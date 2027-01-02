@@ -6,6 +6,8 @@ export const meSchema = z.object({
   rol: z.enum(["administrador", "calidad", "tecnico"]),
   /** Whether the user can access the "Mejoras y propuestas" board. */
   tablero: z.boolean(),
+  /** Present only where the data is not real (`ENTORNO_PRUEBAS=1`). */
+  entornoPruebas: z.literal(true).optional(),
 });
 
 export type Me = z.infer<typeof meSchema>;

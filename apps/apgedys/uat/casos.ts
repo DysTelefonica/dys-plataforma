@@ -100,6 +100,12 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",
   },
   {
+    id: "MA07",
+    titulo: "Aviso de entorno de pruebas en todas las páginas",
+    criterio:
+      "Con el entorno marcado como de pruebas, Inicio y Ayuda dicen que los datos no son reales, también al bajar, a 390 y a 1366; sin la marca no aparece.",
+  },
+  {
     id: "IN01",
     titulo: "Inicio con los ámbitos técnico y económico",
     criterio:
