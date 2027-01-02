@@ -89,6 +89,19 @@ it("preset grado admite varios grados con OR y combina poblaciones", async () =>
   ]);
 });
 
+it("preset grado no devuelve a nadie de Histórico ni SICA si se filtra por un dato que no tienen", async () => {
+  // Neither population carries a degree, and SICA has no expediente scope either.
+  for (const consulta of [
+    "grado?poblacion=historico&nacional=Reservado",
+    "grado?poblacion=sica&nacional=Reservado",
+    "grado?poblacion=sica&ambito=Nacional",
+  ]) {
+    const { estado, cuerpo } = await pedir(consulta, await pase());
+    expect(estado, consulta).toBe(200);
+    expect(cuerpo.filas, consulta).toEqual([]);
+  }
+});
+
 it("preset grado rechaza grados que no existen en tbhpsgrado y filtra ámbito", async () => {
   const { estado } = await pedir("grado?poblacion=activo&otan=Reservado", await pase());
   expect(estado).toBe(400);
