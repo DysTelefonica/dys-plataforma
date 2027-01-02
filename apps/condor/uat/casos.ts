@@ -381,10 +381,16 @@ export const CASOS: readonly CasoUat[] = [
       "Las seis pestañas se ven siempre, en varias líneas si hace falta, y no hay desplazamiento horizontal en ningún tema.",
   },
   {
-    id: "HI01",
-    titulo: "Estados y tiempos",
+    id: "FI13",
+    titulo: "Línea de fases y panel de la solicitud",
     criterio:
-      "Salen todos los estados en su orden, con la palabra «Pasado», «Actual», «Futuro» o «No aplica», su descripción y su tiempo. Los pasados enseñan inicio, fin, quién los cerró y las vueltas.",
+      "Como en el Access: panel con el estado y sus accesos, y las fases unidas por una línea. Solo la actual lleva requisitos y botones, con «RESET FASE» aparte. En estrecho, el panel va encima. Se ve bien en los dos temas y de 1920 a 360.",
+  },
+  {
+    id: "HI01",
+    titulo: "Fases terminadas y tiempos",
+    criterio:
+      "La línea de fases las enseña en su orden, diciendo si cada una está terminada, es la actual o no se ha alcanzado. La lupa de las terminadas enseña inicio, fin, total, quién las cerró y los ciclos. «Ver Tiempos» abre el tiempo de cada estado.",
   },
   {
     id: "HI02",

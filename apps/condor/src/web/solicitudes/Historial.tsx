@@ -3,25 +3,30 @@ import type { EnvioRac, EstadoHistorial, RechazoCalidad } from "../../shared/his
 import type { CambiosRechazo } from "../../shared/rechazo";
 import { rutaAdjunto } from "../api";
 import { Descargar } from "../Descargar";
-import { duracion, fechaYHora, o } from "./formato";
+import { duracion, fecha, fechaYHora, o } from "./formato";
 
 /** What somebody wrote: a very long word breaks instead of widening its table. */
 export const libre = (guardado: string | null, falta?: string) => (
   <span className="sol-libre">{o(guardado, falta)}</span>
 );
-const cuando = (guardada: string | null) => (guardada ? fechaYHora(guardada) : "N/A");
+/** The lists of the Access only say the day; the time stays at hand. */
+const dia = (guardada: string | null) =>
+  guardada ? <span title={fechaYHora(guardada)}>{fecha(guardada)}</span> : "-";
 
 /** Part of the record that folds. It starts open where its tables fit, and folded on narrow screens. */
 export function Parte({
   titulo,
   cuenta,
+  cerrada,
   children,
 }: {
   titulo: string;
   cuenta?: string;
+  /** Folded on every screen until somebody asks for it. */
+  cerrada?: boolean;
   children: ReactNode;
 }) {
-  const [abierta] = useState(() => matchMedia("(min-width: 901px)").matches);
+  const [abierta] = useState(() => !cerrada && matchMedia("(min-width: 901px)").matches);
   return (
     <details className="sol-parte" open={abierta}>
       <summary>
@@ -35,7 +40,6 @@ export function Parte({
 
 type Fila = {
   clave: string | number;
-  actual?: boolean;
   /** One for each column; the first one names the row. Null if the column does not apply. */
   celdas: ReactNode[];
   /** In the whole width, under the cells. */
@@ -66,9 +70,9 @@ export function Tabla({
           ))}
         </tr>
       </thead>
-      {filas.map(({ clave, actual, celdas, debajo }) => (
+      {filas.map(({ clave, celdas, debajo }) => (
         <tbody key={clave}>
-          <tr aria-current={actual ? "step" : undefined}>
+          <tr>
             <th scope="row">{celdas[0]}</th>
             {columnas.slice(1).map((columna, i) => (
               <td key={columna} data-l={columna}>
@@ -87,64 +91,13 @@ export function Tabla({
   );
 }
 
-/** `tbestados` id (`modEnumeradores.bas:44` at 26be0a2). */
-const RECHAZADA = 9;
-
-type PropsEstados = {
-  idSolicitud: string;
-  estados: EstadoHistorial[];
-  /** Name of the current state. Without it, nothing says which of the others are still to come. */
-  actual: string | null | undefined;
-  /** The one of the summary, which changes after a rejection by Calidad. */
-  descripcionActual: string | null;
-};
-
-/**
- * Steps of `GenerarHTML_VisualizadorDeEstado` (`WorkflowServicio.cls:98` at 26be0a2) with the times of
- * `GenerarHTML_GraficoTiempos` (`:3190`). The steps leave out Rechazado or, if it is the current one, Aprobada.
- */
-export function Estados({ idSolicitud, estados, actual, descripcionActual }: PropsEstados) {
-  const idActual = estados.find((e) => e.nombre === actual)?.id;
-  const marcaDe = (e: EstadoHistorial): [marca: string, clase: string] | undefined => {
-    if (e.detalle) return ["Pasado", "b-grn"];
-    if (idActual === undefined) return undefined;
-    if (e.id === idActual) return ["Actual", "b-amb"];
-    return [e.id === RECHAZADA || idActual === RECHAZADA ? "No aplica" : "Futuro", "b-gry"];
-  };
+/** `GenerarHTML_GraficoTiempos` (`WorkflowServicio.cls:3190` at 26be0a2): «Ver Tiempos», with 0m if never there. */
+export function Estados({ estados }: { estados: EstadoHistorial[] }) {
   return (
     <Tabla
-      nombre="Estados y tiempos"
-      columnas={["Estado", "Tiempo", "Inicio", "Fin", "Cerrado por", "Vueltas"]}
-      filas={estados.map((e) => {
-        const marca = marcaDe(e);
-        const esActual = e.id === idActual;
-        const descripcion = o(esActual ? descripcionActual : e.descripcion, "");
-        const d = e.detalle;
-        return {
-          clave: e.id,
-          actual: esActual,
-          celdas: [
-            <>
-              {e.nombre}
-              {marca && (
-                <>
-                  {" "}
-                  <span className={`badge ${marca[1]}`}>{marca[0]}</span>
-                </>
-              )}
-              {descripcion && <p className="sub">{descripcion}</p>}
-            </>,
-            // After going back, a later state can already have some time.
-            d || esActual || e.minutos > 0 ? duracion(e.minutos) : null,
-            ...(d ? [cuando(d.inicio), cuando(d.fin), o(d.cerradoPor), d.vueltas] : []),
-          ],
-          debajo: d && d.idAdjunto !== null && (
-            <Descargar ruta={rutaAdjunto(idSolicitud, d.idAdjunto)}>
-              Descargar el documento<span className="sr"> de {e.nombre}</span>
-            </Descargar>
-          ),
-        };
-      })}
+      nombre="Tiempos por Fase (Acumulado)"
+      columnas={["Estado", "Tiempo"]}
+      filas={estados.map((e) => ({ clave: e.id, celdas: [e.nombre, duracion(e.minutos)] }))}
     />
   );
 }
@@ -152,7 +105,7 @@ export function Estados({ idSolicitud, estados, actual, descripcionActual }: Pro
 const hayCampos = (cambios: CambiosRechazo) => cambios.bloques.some((b) => b.campos.length > 0);
 
 /** `GenerarHTML_DeltasRechazo` (`WorkflowServicio.cls:3942` at 26be0a2), here for each rejection. */
-function Cambios({ rechazo: { fecha, cambios } }: { rechazo: RechazoCalidad }) {
+function Cambios({ rechazo: { fecha: rechazado, cambios } }: { rechazo: RechazoCalidad }) {
   if (!cambios) return <p className="sub">No se guardó ningún cambio tras este rechazo.</p>;
   if (cambios.ilegible) {
     return (
@@ -169,7 +122,8 @@ function Cambios({ rechazo: { fecha, cambios } }: { rechazo: RechazoCalidad }) {
   return (
     <details>
       <summary>
-        Ver cambios<span className="sr"> tras el rechazo del {cuando(fecha)}</span>
+        Ver cambios
+        <span className="sr"> tras el rechazo del {rechazado ? fechaYHora(rechazado) : "-"}</span>
       </summary>
       {cambios.bloques.map(({ nombre, campos }) =>
         campos.length === 0 ? (
@@ -210,16 +164,11 @@ export function Rechazos({ rechazos }: { rechazos: RechazoCalidad[] }) {
   return (
     <Tabla
       nombre="Rechazos de Calidad"
-      columnas={["Fecha", "Persona", "Motivo", "Comentarios"]}
+      columnas={["Fecha", "Autor", "Motivo", "Comentarios"]}
       filas={rechazos.map((r, i) => ({
         // They have no number. Counting from the oldest one, a new rejection does not move the open ones.
         clave: rechazos.length - i,
-        celdas: [
-          r.fecha ? fechaYHora(r.fecha) : "Sin fecha",
-          o(r.autor),
-          libre(r.motivo),
-          libre(r.comentarios),
-        ],
+        celdas: [dia(r.fecha), o(r.autor), libre(r.motivo), libre(r.comentarios)],
         debajo: <Cambios rechazo={r} />,
       }))}
     />
@@ -227,18 +176,28 @@ export function Rechazos({ rechazos }: { rechazos: RechazoCalidad[] }) {
 }
 
 const RESULTADOS: Record<EnvioRac["resultado"], [nombre: string, clase: string]> = {
-  APROBADO: ["Aprobado", "b-grn"],
-  COMENTARIOS: ["Con comentarios", "b-amb"],
-  PENDIENTE: ["Pendiente", "b-gry"],
+  APROBADO: ["APROBADO", "b-grn"],
+  COMENTARIOS: ["COMENTARIOS", "b-amb"],
+  PENDIENTE: ["PENDIENTE", "b-gry"],
 };
 
 /** `GenerarHTML_HistorialRAC` (`WorkflowServicio.cls:4039` at 26be0a2), last round first. */
-export function EnviosRac({ idSolicitud, envios }: { idSolicitud: string; envios: EnvioRac[] }) {
+export function EnviosRac({
+  idSolicitud,
+  envios,
+  titulo,
+}: {
+  idSolicitud: string;
+  envios: EnvioRac[];
+  /** Heading of the history page; the lists inside a phase have none. */
+  titulo?: string;
+}) {
   if (envios.length === 0) return <p className="sub">No hay envíos al RAC.</p>;
   return (
     <Tabla
-      nombre="Envíos al RAC"
-      columnas={["Vuelta", "Resultado", "Envío", "Recepción", "Persona", "Comentarios"]}
+      nombre={titulo ?? "Envíos al RAC"}
+      conTitulo={titulo !== undefined}
+      columnas={["Vuelta", "Resultado", "Envio", "Recepcion", "Usuario", "Obs"]}
       filas={envios.map((e, i) => {
         const [resultado, clase] = RESULTADOS[e.resultado];
         return {
@@ -248,14 +207,14 @@ export function EnviosRac({ idSolicitud, envios }: { idSolicitud: string; envios
             <span key="resultado" className={`badge ${clase}`}>
               {resultado}
             </span>,
-            cuando(e.envio),
-            cuando(e.recepcion),
+            dia(e.envio),
+            dia(e.recepcion),
             o(e.usuario),
-            libre(e.observaciones),
+            libre(e.observaciones, "(Vacio)"),
           ],
           debajo: e.idAdjunto !== null && (
             <Descargar ruta={rutaAdjunto(idSolicitud, e.idAdjunto)}>
-              Descargar el documento
+              [Word]
               {e.vuelta !== null && <span className="sr"> de la vuelta {e.vuelta}</span>}
             </Descargar>
           ),

@@ -25,7 +25,7 @@ testConBase(titulo("CA03"), async ({ page: p, abrir }) => {
   const { url } = await abrir(CALIDAD);
   await p.setViewportSize({ width: 1366, height: 900 });
   await p.goto(`${url}/condor/solicitudes/1001`);
-  await expect(p.getByText("(en curso)")).toBeVisible();
+  await expect(p.locator("dd", { hasText: "(en curso)" })).toBeVisible();
   await expect(p.getByText("Revisión del alcance (Manual)")).toBeVisible();
   await p.screenshot({ path: join(EVIDENCIAS, "ficha.webp"), animations: "disabled" });
 });

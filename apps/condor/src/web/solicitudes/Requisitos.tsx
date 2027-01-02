@@ -1,22 +1,20 @@
+import { TRAZOS_COMUNES, Trazo } from "@dys/ui/Icon";
 import type { Requisito } from "../../shared/requisitos";
 
-const ESTADOS: Record<Requisito["estado"], { nombre: string; clase: string }> = {
-  cumplido: { nombre: "Cumplido", clase: "b-grn" },
-  pendiente: { nombre: "Pendiente", clase: "b-amb" },
-  manual: { nombre: "Manual", clase: "b-gry" },
+/** The mark is a shape and the word is always there, for who cannot see it. */
+const ESTADOS: Record<Requisito["estado"], { nombre: string; trazo: string }> = {
+  cumplido: { nombre: "Cumplido", trazo: TRAZOS_COMUNES.check },
+  pendiente: { nombre: "Pendiente", trazo: TRAZOS_COMUNES.x },
 };
 
-/** `GenerarChecklistHTML` (`WorkflowServicio.cls:3511` at 26be0a2), which has no third state for the manual ones. */
+/** `GenerarChecklistHTML` (`WorkflowServicio.cls:3511` at 26be0a2). */
 export function Requisitos({ requisitos }: { requisitos: Requisito[] }) {
-  if (requisitos.length === 0) {
-    return <p className="sub">No hay requisitos que mostrar en este estado.</p>;
-  }
   return (
     <ul className="sol-requisitos">
       {requisitos.map(({ clave, texto, estado }) => (
-        <li key={clave}>
-          <span>{texto}</span>{" "}
-          <span className={`badge ${ESTADOS[estado].clase}`}>{ESTADOS[estado].nombre}</span>
+        <li key={clave} className={estado}>
+          <Trazo d={ESTADOS[estado].trazo} tam="sm" />
+          <span>{texto}</span> <span className="sr">{ESTADOS[estado].nombre}</span>
         </li>
       ))}
     </ul>

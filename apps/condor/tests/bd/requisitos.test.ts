@@ -60,16 +60,18 @@ const estados = async (id: number, estado: number) => {
 it("[CON-009/lista-de-requisitos] cada estado tiene los suyos, con el texto del Access, y los dos finales ninguno", async () => {
   const LISTAS = [
     [["datos-generales", "Completar pestaña 'Datos Generales'", "cumplido"]],
-    [["revision-alcance", "Revisión del alcance (Manual)", "manual"]],
+    [["revision-alcance", "Revisión del alcance (Manual)", "cumplido"]],
     [["parte-tecnica", "Completar pestañas 'Detalle y Descripción' y 'Motivos'", "cumplido"]],
     [
-      ["informacion-jp", "Validar la información indicada por el JP", "manual"],
-      ["aprobacion-suministrador", "Aprobación del suministrador", "cumplido"],
-      ["dictamen-rac", "Dictamen RAC", "cumplido"],
+      [
+        "informacion-jp",
+        "Validar la información indicada por el JP; completar los apartados Aprobación Suministrador y RAC.",
+        "pendiente",
+      ],
     ],
     [
       ["exportar-borrador", "Exportar borrador", "pendiente"],
-      ["fecha-envio-rac", "Registrar Fecha Envío RAC", "pendiente"],
+      ["fecha-envio-rac", "Registrar Fecha Envio RAC", "pendiente"],
     ],
     [["validacion-tecnica", "Validación de Datos Técnicos", "cumplido"]],
     [["documento-cierre", "Adjuntar documento de Cierre firmado", "cumplido"]],
@@ -85,35 +87,35 @@ it("[CON-009/lista-de-requisitos] cada estado tiene los suyos, con el texto del 
 });
 
 it.each([
-  ["PC", 1005, "tbdatospc", "cumplido"],
-  ["PC_SUB", 1003, "tbdatospcsub", "pendiente"],
-  ["CD_CA", 1002, "tbdatoscdca", "cumplido"],
-  ["CD_CA_SUB", 1004, "tbdatoscdcasub", "pendiente"],
+  ["PC", 1005, "tbdatospc"],
+  ["PC_SUB", 1003, "tbdatospcsub"],
+  ["CD_CA", 1002, "tbdatoscdca"],
+  ["CD_CA_SUB", 1004, "tbdatoscdcasub"],
 ])(
   "[CON-009/lista-de-requisitos] %s: los calculados siguen a lo guardado, y sin fila quedan pendientes",
-  async (_tipo, id, tabla, aprobacion) => {
+  async (_tipo, id, tabla) => {
     const todos = async () => [
       ...(await estados(id, 1)),
       ...(await estados(id, 3)),
-      ...(await estados(id, 4)).slice(1),
       ...(await estados(id, 6)),
     ];
     const [si, no] = ["cumplido", "pendiente"];
     await ejecutarSql(`UPDATE condor_legacy.${tabla} SET raccodigo = ' ', racnombre = 'Prueba'`);
-    expect(await todos()).toEqual([si, si, aprobacion, no, si]);
-    await ejecutarSql(`UPDATE condor_legacy.${tabla} SET raccodigo = 'R-1'`);
-    expect(await todos()).toEqual([si, si, aprobacion, si, si]);
+    expect(await todos()).toEqual([si, si, si]);
+    // Modificación has one line, never met (`WorkflowServicio.cls:3575`).
+    expect(await estados(id, 4)).toEqual([no]);
     // `/datos` still calculates General without a row, but nobody has saved it.
     await ejecutarSql(`DELETE FROM condor_legacy.${tabla}`);
-    expect(await todos()).toEqual([no, no, no, no, no]);
+    expect(await todos()).toEqual([no, no, no]);
   },
 );
 
-it("[CON-009/lista-de-requisitos] con rechazo de Calidad, Desarrollo Técnico no tiene lista y Modificación sí", async () => {
+it("[CON-009/lista-de-requisitos] con rechazo de Calidad, Desarrollo Técnico no enseña lista y Modificación sí", async () => {
   await poner(1003, 3, "rechazado");
-  expect(await requisitos(1003)).toEqual([]);
+  // It still says whether the technical part is complete, which advancing needs.
+  expect(await requisitos(1003)).toMatchObject([{ clave: "parte-tecnica", oculto: true }]);
   await poner(1003, 4, "RECHAZADO");
-  expect(await requisitos(1003)).toHaveLength(3);
+  expect(await requisitos(1003)).toHaveLength(1);
 });
 
 it("[CON-009/lista-de-requisitos] el borrador es el de la última vuelta al RAC abierta o con un Word importado", async () => {
@@ -151,7 +153,7 @@ it("[CON-009/lista-de-requisitos] el cierre solo cuenta con la etapa «Cierre»"
 
 it("un tipo desconocido tiene la lista, con lo calculado pendiente", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET tiposolicitud = 'OTRO'");
-  expect(await estados(1005, 4)).toEqual(["manual", "pendiente", "pendiente"]);
+  expect(await estados(1005, 4)).toEqual(["pendiente"]);
 });
 
 it("da lo mismo a todos los perfiles, viendo como otra persona queda anotado, y no salen textos guardados", async () => {

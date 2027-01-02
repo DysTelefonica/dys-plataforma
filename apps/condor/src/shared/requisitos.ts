@@ -4,8 +4,9 @@ const requisitoSchema = z.object({
   /** Stable; the text can change. */
   clave: z.string(),
   texto: z.string(),
-  /** `manual`: nobody checks it, neither here nor in the Access. */
-  estado: z.enum(["cumplido", "pendiente", "manual"]),
+  estado: z.enum(["cumplido", "pendiente"]),
+  /** Not listed on screen: it only says whether the solicitud can advance. */
+  oculto: z.boolean().optional(),
 });
 export type Requisito = z.infer<typeof requisitoSchema>;
 

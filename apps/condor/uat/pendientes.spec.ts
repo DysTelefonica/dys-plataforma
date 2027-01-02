@@ -65,6 +65,8 @@ function direcciones(p: Pendiente, lugar: Lugar): string[] {
   if (lugar === "solicitudes" || lugar === "peticiones") return [`/${lugar}`];
   if (lugar === "peticion") return [`/peticiones/${PETICION}`];
   if (lugar === "datos" || lugar === "bloque") return [`/solicitudes/${POR_TIPO[p.tipo ?? "PC"]}`];
+  // Advancing is only offered when the solicitud is ready for it: these two of the seed are.
+  if (p.aSiguiente) return [`/solicitudes/${p.clave === "avanzar" ? 1001 : 1003}`];
   return (p.estados ?? [1]).map((estado) => `/solicitudes/${POR_ESTADO[estado]}`);
 }
 
@@ -100,11 +102,17 @@ test(titulo("PD01"), async ({ page, abrir, servidorConBase: { databaseUrl } }) =
           if (pendiente.pestana) {
             await page.getByRole("tab", { name: PESTANAS[pendiente.pestana], exact: true }).click();
           }
+          if (pendiente.clave === "corregir-motivo") {
+            await page.getByText("Ver Motivos Rechazo", { exact: true }).click();
+          }
           const boton = control(page, lugar, pendiente.clave);
           const donde = `${pendiente.clave} en ${lugar} (${ruta})`;
           await expect(boton, donde).toBeVisible();
           await expect(boton, donde).toHaveAttribute("aria-disabled", "true");
-          await expect(boton, donde).toContainText(pendiente.nombre);
+          // The one to advance names the next phase.
+          await expect(boton, donde).toContainText(
+            pendiente.aSiguiente ? /Avanzar a '[^']+'/ : pendiente.nombre,
+          );
           await expect(boton, donde).toContainText("Próximamente");
           vistas += 1;
         }

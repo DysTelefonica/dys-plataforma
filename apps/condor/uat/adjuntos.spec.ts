@@ -147,11 +147,13 @@ test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de
   const { url } = await abrir(TECNICO);
   await p.goto(`${url}/condor/solicitudes/1005`);
   // Only the state and the round that have one.
-  const delHistorial = ficha(p).getByRole("button", { name: /^Descargar el documento/ });
-  await expect(delHistorial).toHaveText([
-    "Descargar el documento de VALIDACIÓN",
-    "Descargar el documento de la vuelta 1",
-  ]);
+  for (const fase of ["VALIDACIÓN"]) {
+    await ficha(p)
+      .getByRole("button", { name: `Ver detalle de ${fase}` })
+      .click();
+  }
+  const delHistorial = ficha(p).getByRole("button", { name: /^(Abrir Word|\[Word\])/ });
+  await expect(delHistorial).toHaveText(["Abrir Word de VALIDACIÓN", "[Word] de la vuelta 1"]);
   for (const [i, sufijo] of [
     [0, "-a-estado"],
     [1, "-b-rac"],
@@ -160,7 +162,8 @@ test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de
     await captura(p, "AD03", sufijo);
   }
   await p.goto(`${url}/condor/solicitudes/1003`);
-  expect(await descargado(p, () => boton(p, "el documento original").click())).toEqual(ORIGINAL);
+  const original = ficha(p).getByRole("button", { name: "Ver documento original" });
+  expect(await descargado(p, () => original.click())).toEqual(ORIGINAL);
   await captura(p, "AD03", "-c-solicitud");
   await p.goto(`${url}/condor/peticiones/1`);
   expect(await descargado(p, () => boton(p, "peticion-1-original.pdf").click())).toEqual(ORIGINAL);
@@ -172,7 +175,7 @@ test(`${titulo("AD04")} [CON-009/peticion-vinculada]`, async ({ page: p, abrir }
   for (const [perfil, pase] of PERFILES) {
     const { url } = await abrir(pase);
     await p.goto(`${url}/condor/solicitudes/1003`);
-    await ficha(p).getByRole("link", { name: "solicitud de sub-suministrador 1" }).press("Enter");
+    await ficha(p).getByRole("link", { name: "Ver solicitud SUB" }).press("Enter");
     await expect(cabecera(p)).toHaveText("Petición 1");
     await expect(cabecera(p)).toBeFocused();
     expect(new URL(p.url()).pathname).toBe("/condor/peticiones/1");
@@ -185,7 +188,7 @@ test(`${titulo("AD04")} [CON-009/peticion-vinculada]`, async ({ page: p, abrir }
   await p.goto(`${url}/condor/solicitudes/1001`);
   await expect(resumen(p)).toBeVisible();
   await expect(ficha(p)).not.toContainText("Proviene de");
-  await expect(boton(p, "el documento original")).toHaveCount(0);
+  await expect(ficha(p).getByRole("button", { name: "Ver documento original" })).toHaveCount(0);
 });
 
 test(
@@ -216,8 +219,9 @@ test(
     );
     try {
       await p.goto(`${puerta.url}/condor/solicitudes/1005`);
+      await ficha(p).getByRole("button", { name: "Ver detalle de REVISIÓN" }).click();
       await falla(
-        boton(p, "el documento de la vuelta 1"),
+        ficha(p).getByRole("button", { name: "[Word] de la vuelta 1" }),
         "No se ha encontrado el adjunto en esta solicitud.",
         "-a-no-existe",
       );

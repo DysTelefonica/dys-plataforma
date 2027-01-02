@@ -607,16 +607,288 @@ fieldset:disabled {
 .sol-requisitos {
   display: grid;
   gap: 8px;
-  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .sol-requisitos li {
   display: flex;
-  justify-content: space-between;
   align-items: start;
-  gap: 10px;
+  gap: 8px;
+}
+.sol-requisitos .ic {
+  flex: none;
+  margin-top: 2px;
+}
+.sol-requisitos .cumplido .ic {
+  color: var(--grn);
+}
+.sol-requisitos .pendiente .ic {
+  color: var(--red);
 }
 .sol-requisitos .badge {
   flex: none;
+}
+/* Panel of the record beside its phases, where both fit; above them where they do not. */
+.sol-flujo {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+.sol-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  text-align: center;
+}
+.sol-panel h3 {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sol-panel .btn {
+  justify-content: center;
+  width: 100%;
+}
+.sol-panel .pendientes {
+  display: grid;
+  margin: 0;
+}
+.sol-panel .btn.sm.pendiente {
+  justify-items: center;
+}
+.sol-panel .sol-estado {
+  padding: 12px 8px;
+  border-radius: 6px;
+  background: var(--grn-t);
+  color: var(--grn);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.sol-eliminar {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@container (min-width: 560px) {
+  .sol-flujo {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+/* The tables of a phase turn into cards by the width of this column, not of the whole record. */
+.sol-linea {
+  container-type: inline-size;
+  min-width: 0;
+}
+.sol-fases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sol-fase {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 18px;
+}
+.sol-fase:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 30px;
+  bottom: 2px;
+  left: 13px;
+  width: 2px;
+  background: var(--line);
+}
+.sol-fase-marca {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line-alta);
+  border-radius: 50%;
+}
+.terminada > .sol-fase-marca {
+  border-color: var(--pri-btn, var(--pri));
+  background: var(--pri-btn, var(--pri));
+  color: var(--surface);
+}
+.actual > .sol-fase-marca {
+  border-color: var(--grn);
+  background: var(--grn);
+  color: var(--grn-t);
+}
+.sol-fase-marca.play path {
+  fill: currentColor;
+}
+.rechazada > .sol-fase-marca {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--red-t);
+}
+.sol-fase-cuerpo {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.sol-fase-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 28px;
+}
+.sol-fase h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.sol-fase-nombre {
+  text-transform: uppercase;
+}
+.terminada h4 {
+  color: var(--blu);
+}
+.actual h4 {
+  color: var(--grn);
+}
+.rechazada h4 {
+  color: var(--red);
+}
+.sol-fase-desc {
+  font-size: 13px;
+}
+.sol-fase-desc:empty {
+  display: none;
+}
+.pendiente h4,
+.pendiente .sol-fase-desc {
+  color: var(--muted);
+}
+.pendiente h4 {
+  font-weight: 500;
+}
+.sol-lupa {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--pri);
+  cursor: pointer;
+}
+.sol-lupa:hover,
+.sol-lupa[aria-expanded="true"] {
+  border-color: var(--blu-b);
+  background: var(--blu-t);
+  color: var(--blu);
+}
+.sol-actual {
+  display: grid;
+  gap: 10px;
+}
+.sol-actual > p:first-child {
+  font-size: 13px;
+}
+.sol-actual .pendientes {
+  margin: 0;
+}
+.sol-ventana > summary {
+  display: inline-flex;
+  list-style: none;
+}
+.sol-ventana-cuerpo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.sol-ventana-titulo {
+  font-weight: 700;
+}
+.sol-peligro:not(:empty) {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.sol-peligro .btn.sm.pendiente,
+.sol-peligro .btn.sm.pendiente:hover {
+  border: 1.5px dashed var(--red);
+  background: var(--red-t);
+  color: var(--red);
+}
+.sol-peligro .pendiente small {
+  color: var(--red);
+}
+.sol-fase-detalle {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.sol-fase-datos {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.sol-fase-datos dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+.sol-fase-datos dd {
+  margin: 0;
+}
+.sol-origen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.sol-origen p {
+  font-weight: 600;
+}
+.sol-origen-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px;
+}
+.sol-origen-botones .btn {
+  margin-left: 0;
+}
+.sol-origen .descarga {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--pri);
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sol-destino {
+  display: grid;
+  gap: 14px;
+}
+.sol-destino:empty {
+  display: none;
 }
 .sol-ficha p {
   max-width: 80ch;
@@ -756,10 +1028,6 @@ fieldset:disabled {
 .sol-datos tbody {
   border-top: 1px solid var(--line);
 }
-.sol-datos tbody:has(> [aria-current]) {
-  background: var(--bg-alt);
-  box-shadow: inset 4px 0 0 var(--amb-b);
-}
 @container (min-width: 540px) {
   .sol-libre {
     display: inline-block;
@@ -822,6 +1090,13 @@ fieldset:disabled {
   }
 }
 @media (max-width: 900px) {
+  .sol-origen .descarga {
+    min-height: 44px;
+  }
+  .sol-lupa {
+    width: 44px;
+    height: 44px;
+  }
   .sol-ficha summary,
   .descarga,
   .sol-pestanas button {
