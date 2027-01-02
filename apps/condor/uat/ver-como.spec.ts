@@ -186,7 +186,8 @@ test(titulo("VC04"), async ({ page: p, abrir }) => {
     const ficha = p.locator(".con-ficha .sol-ficha");
     if (await ficha.count()) {
       const caja = await ficha.evaluate((e) => e.getBoundingClientRect().toJSON());
-      expect(caja.top).toBeGreaterThanOrEqual(await finDeFranja(p));
+      // One pixel of margin: at the end of a page with a fractional height, the scroll is rounded.
+      expect(caja.top + 1).toBeGreaterThanOrEqual(await finDeFranja(p));
       expect(caja.bottom).toBeLessThanOrEqual(500);
     }
     await captura(p, "VC04", `-${nombre}`);
@@ -194,7 +195,8 @@ test(titulo("VC04"), async ({ page: p, abrir }) => {
 
   await p.setViewportSize({ width: 390, height: 600 });
   await p.goto(`${url}/condor/`);
-  const enlaces = p.getByRole("main").getByRole("link");
+  // The pending actions also take the focus, between the cards.
+  const enlaces = p.getByRole("main").locator("a[href], button");
   await enlaces.last().focus();
   for (let i = (await enlaces.count()) - 2; i >= 0; i--) {
     await p.keyboard.press("Shift+Tab");

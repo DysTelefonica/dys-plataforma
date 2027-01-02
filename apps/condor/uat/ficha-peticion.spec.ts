@@ -86,7 +86,7 @@ const quitarCadenas = (databaseUrl: string) =>
     "UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = NULL",
   );
 
-test(`${titulo("FP01")} [CON-015/ficha-en-consulta]`, async ({ page: p, abrir }) => {
+test(`${titulo("FP01")} [CON-016/ficha-en-consulta]`, async ({ page: p, abrir }) => {
   const { url } = await abrir(CALIDAD);
   await p.goto(`${url}/condor/peticiones?expediente=412`);
   // Anywhere in the row: the link of its expediente covers the other cells.
@@ -138,7 +138,7 @@ test(titulo("FP02"), async ({ page: p, abrir }) => {
   await expect(enlace(p, 2)).toBeFocused();
 });
 
-test(`${titulo("FP03")} [CON-015/ficha-en-consulta]`, async ({ page: p, abrir, context }) => {
+test(`${titulo("FP03")} [CON-016/ficha-en-consulta]`, async ({ page: p, abrir, context }) => {
   for (const [perfil, pase] of PERFILES) {
     const { url } = await abrir(pase);
     // Its expediente is not of the Técnico, and the filters leave it out of the list.
@@ -162,7 +162,7 @@ test(`${titulo("FP03")} [CON-015/ficha-en-consulta]`, async ({ page: p, abrir, c
   await expect(ficha(p)).toHaveCount(0);
 });
 
-test(`${titulo("FP04")} [CON-015/ficha-en-consulta]`, async ({
+test(`${titulo("FP04")} [CON-016/ficha-en-consulta]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -205,7 +205,7 @@ test(`${titulo("FP04")} [CON-015/ficha-en-consulta]`, async ({
     await ponerCadenas(databaseUrl, true);
     await ponerDocumento("");
     expect((await abrirFicha(1))["Documento original"]).toBe("N/A");
-    await expect(ficha(p).getByRole("button")).toHaveCount(0);
+    await expect(ficha(p).locator("button:not([data-pendiente])")).toHaveCount(0);
     // Numbered: a long one can break into two lines.
     await expect(ficha(p).getByRole("list")).toHaveCSS("list-style-type", "decimal");
     await expect(ficha(p).getByRole("listitem")).toHaveText([
@@ -242,7 +242,7 @@ test(`${titulo("FP04")} [CON-015/ficha-en-consulta]`, async ({
   }
 });
 
-test(`${titulo("FP05")} [CON-015/abrir-solicitud-vinculada]`, async ({
+test(`${titulo("FP05")} [CON-016/abrir-solicitud-vinculada]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -281,7 +281,7 @@ test(`${titulo("FP05")} [CON-015/abrir-solicitud-vinculada]`, async ({
   await captura(p, "FP05", "-sin-vincular");
 });
 
-test(`${titulo("FP06")} [CON-015/ver-expediente] [CON-019/ficha-del-expediente]`, async ({
+test(`${titulo("FP06")} [CON-016/ver-expediente] [CON-019/ficha-del-expediente]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },

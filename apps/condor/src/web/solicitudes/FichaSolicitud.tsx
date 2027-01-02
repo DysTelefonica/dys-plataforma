@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useId, useRef } from "react";
 import { Link, type To } from "react-router";
+import type { Me } from "../../shared/me";
 import {
   ErrorApi,
   fetchAdjuntos,
@@ -11,6 +12,7 @@ import {
   rutaDocumentoPeticion,
 } from "../api";
 import { Descargar } from "../Descargar";
+import { Pendientes } from "../pendientes/Pendientes";
 import { SesionCaducada } from "../SesionCaducada";
 import { Adjuntos } from "./Adjuntos";
 import { Datos } from "./Datos";
@@ -44,6 +46,7 @@ export function Fallo({ error, que, reintentar }: PropsFallo) {
 
 type Props = {
   id: string;
+  rol: Me["rol"];
   /** The list, with its filters. */
   lista: To;
   /** Somebody already says that the session expired. */
@@ -51,7 +54,7 @@ type Props = {
 };
 
 /** Record of a solicitud (`frmGestionSolicitud` at 26be0a2), read only. Each part loads and fails on its own. */
-export function FichaSolicitud({ id, lista, caducada }: Props) {
+export function FichaSolicitud({ id, rol, lista, caducada }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const idTitulo = useId();
   const resumen = useQuery({
@@ -80,6 +83,9 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
 
   const r = resumen.data;
   const h = historial.data;
+  // The id of the state comes with its name in the history. Without the history, it is not known.
+  const estado = r?.rechazada ? 9 : (h?.estados.find((e) => e.nombre === r?.estado)?.id ?? null);
+  const faseConocida = estado !== null || !historial.isPending;
   const sinSesion = [resumen, requisitos, datos, historial, adjuntos].some(
     (q) => estadoDe(q.error) === 401,
   );
@@ -107,6 +113,14 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
       {r && (
         <>
           <AvisoRechazada resumen={r} />
+          {faseConocida && (
+            <Pendientes
+              etiqueta="Acciones de la solicitud"
+              lugar="ficha"
+              rol={rol}
+              estado={estado}
+            />
+          )}
           {r.idPeticion !== null && (
             <div key={`peticion-${id}`}>
               <p>
@@ -132,6 +146,15 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
           />
           <h3>Estado actual</h3>
           <EstadoActual resumen={r} />
+          {faseConocida && (
+            <Pendientes
+              etiqueta={`Acciones de la fase «${o(r.estado, "Desconocido")}»`}
+              lugar="fase"
+              rol={rol}
+              estado={estado}
+              conMotivo={r.motivoRechazo !== null}
+            />
+          )}
         </>
       )}
       {!sinSolicitud && (
@@ -197,6 +220,14 @@ export function FichaSolicitud({ id, lista, caducada }: Props) {
             <Parte key={`adjuntos-${id}`} titulo="Adjuntos" cuenta={`(${adjuntos.data.length})`}>
               <Adjuntos id={id} adjuntos={adjuntos.data} />
             </Parte>
+          )}
+          {adjuntos.data && r && faseConocida && (
+            <Pendientes
+              etiqueta="Cambiar los adjuntos"
+              lugar="adjuntos"
+              rol={rol}
+              estado={estado}
+            />
           )}
         </>
       )}

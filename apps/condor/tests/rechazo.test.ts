@@ -22,7 +22,7 @@ const SIN_CAMBIOS = {
   ilegible: false,
 };
 
-it("[CON-009/cambios-tras-el-rechazo] reparte los campos en los dos bloques, con la etiqueta del Access o su nombre", () => {
+it("[CON-056/cambios-tras-el-rechazo] reparte los campos en los dos bloques, con la etiqueta del Access o su nombre", () => {
   const { hayCambios, cambios } = leer({
     CDCASUB_Impacto: {
       afectaVidaUtil: campo("Falso", "Verdadero"),
@@ -47,7 +47,7 @@ it("[CON-009/cambios-tras-el-rechazo] reparte los campos en los dos bloques, con
   });
 });
 
-it("[CON-009/cambios-tras-el-rechazo] no enseña lo que volvió a su valor ni lo que solo cambia en mayúsculas, pero cuenta como cambio", () => {
+it("[CON-056/cambios-tras-el-rechazo] no enseña lo que volvió a su valor ni lo que solo cambia en mayúsculas, pero cuenta como cambio", () => {
   const PC_Propuesta = { numPlanoEspecificacion: campo("a", "a"), causaNC: campo("ñu", "ÑU") };
   const { hayCambios, cambios } = leer({ PC_Propuesta });
   expect(hayCambios).toBe(true);
@@ -55,7 +55,7 @@ it("[CON-009/cambios-tras-el-rechazo] no enseña lo que volvió a su valor ni lo
   expect(cambios).toEqual(SIN_CAMBIOS);
 });
 
-it("[CON-009/cambios-tras-el-rechazo] cada campo lleva su persona y su fecha, y la cabecera, las del cambio más reciente de los que se enseñan", () => {
+it("[CON-056/cambios-tras-el-rechazo] cada campo lleva su persona y su fecha, y la cabecera, las del cambio más reciente de los que se enseñan", () => {
   const de = (usuario_mod: string, fecha_ult_mod: string | null) => ({
     usuario_mod,
     fecha_ult_mod,
@@ -84,7 +84,7 @@ it("[CON-009/cambios-tras-el-rechazo] cada campo lleva su persona y su fecha, y 
   });
 });
 
-it("[CON-009/cambios-tras-el-rechazo] da los textos sin tocar y los valores que no son texto como el Access", () => {
+it("[CON-056/cambios-tras-el-rechazo] da los textos sin tocar y los valores que no son texto como el Access", () => {
   const texto = ' <b>Falta</b> & "plano"\r\nHoja 2\n';
   const { cambios } = leer({
     PC_Impacto: { a: campo(null, texto), b: campo(false, true), c: { usuario_mod: null } },
@@ -95,7 +95,7 @@ it("[CON-009/cambios-tras-el-rechazo] da los textos sin tocar y los valores que 
   ]);
 });
 
-it("[CON-009/cambios-tras-el-rechazo] no pierde cifras de los números largos, que el Access guarda sin comillas", () => {
+it("[CON-056/cambios-tras-el-rechazo] no pierde cifras de los números largos, que el Access guarda sin comillas", () => {
   const { cambios } = leerCambios(
     '{"CDCA_Propuesta":{"numSerieLote":{"valor_inicial":0012345678901234567,"valor_final":12345678901234567890}}}',
   );
@@ -110,7 +110,7 @@ it("[CON-009/cambios-tras-el-rechazo] no pierde cifras de los números largos, q
   ]);
 });
 
-it("[CON-009/cambios-tras-el-rechazo] conserva un número de 16 cifras que empieza por 0, aunque quepa en un número", () => {
+it("[CON-056/cambios-tras-el-rechazo] conserva un número de 16 cifras que empieza por 0, aunque quepa en un número", () => {
   const { cambios } = leerCambios(
     '{"CDCA_Propuesta":{"numSerieLote":{"valor_inicial":"","valor_final":0012345678901234}}}',
   );
@@ -118,12 +118,12 @@ it("[CON-009/cambios-tras-el-rechazo] conserva un número de 16 cifras que empie
   expect(cambios.bloques[0]?.campos[0]?.despues).toBe("0012345678901234");
 });
 
-it.each([null, "", "{}"])("[CON-009/cambios-tras-el-rechazo] con «%s» no hay cambios", (json) => {
+it.each([null, "", "{}"])("[CON-056/cambios-tras-el-rechazo] con «%s» no hay cambios", (json) => {
   expect(leerCambios(json)).toEqual({ hayCambios: false, cambios: SIN_CAMBIOS });
 });
 
 it.each(["{", "texto", "[1]", "null", '{"PC_Propuesta":1}', '{"PC_Propuesta":{"a":1}}'])(
-  "[CON-009/cambios-tras-el-rechazo] si no se puede leer, como «%s», lo dice sin fallar",
+  "[CON-056/cambios-tras-el-rechazo] si no se puede leer, como «%s», lo dice sin fallar",
   (json) => {
     const ilegible = { hayCambios: false, cambios: { ...SIN_CAMBIOS, ilegible: true } };
     expect(leerCambios(json)).toEqual(ilegible);

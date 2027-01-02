@@ -61,7 +61,10 @@ const insertarCambio = (databaseUrl: string, id: number, valores: string) =>
 const quitarCambios = (databaseUrl: string) =>
   ejecutar(databaseUrl, "DELETE FROM condor_legacy.tblogcambios WHERE idlogcambio >= 900");
 
-test(titulo("RG01"), async ({ page: p, abrir }) => {
+test(`${titulo("RG01")} [CON-018/abrir-registro-de-cambios] [CON-018/abrir-registro-de-errores]`, async ({
+  page: p,
+  abrir,
+}) => {
   const registros = [
     [R_CAMBIOS, "cambios", CAMBIOS],
     [R_ERRORES, "errores", ERRORES],
@@ -112,7 +115,10 @@ test(titulo("RG01"), async ({ page: p, abrir }) => {
   }
 });
 
-test(`${titulo("RG02")} [CON-020/consulta-en-lectura]`, async ({ page: p, abrir }) => {
+test(`${titulo("RG02")} [CON-020/consulta-en-lectura] [CON-020/ver-detalle]`, async ({
+  page: p,
+  abrir,
+}) => {
   const { url } = await abrir(ADMIN);
   await p.goto(`${url}/condor/registros/cambios`);
   await expect(recuento(p)).toHaveText("4 cambios");
@@ -155,7 +161,7 @@ test(`${titulo("RG02")} [CON-020/consulta-en-lectura]`, async ({ page: p, abrir 
   await captura(p, "RG02", "-b-suplantado");
 });
 
-test(`${titulo("RG03")} [CON-021/consulta-en-lectura]`, async ({
+test(`${titulo("RG03")} [CON-021/consulta-en-lectura] [CON-021/ver-detalle]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -216,7 +222,10 @@ test(`${titulo("RG03")} [CON-021/consulta-en-lectura]`, async ({
   expect(await datos(p)).toContainEqual(["Suplantado por", "Persona Prueba01"]);
 });
 
-test(titulo("RG04"), async ({ page: p, abrir }) => {
+test(`${titulo("RG04")} [CON-020/filtrar-el-registro] [CON-020/quitar-filtros] [CON-021/filtrar-el-registro] [CON-021/quitar-filtros]`, async ({
+  page: p,
+  abrir,
+}) => {
   const { url } = await abrir(ADMIN);
   const elegir = (etiqueta: string, label: string) => () =>
     campo(p, etiqueta).selectOption({ label });
@@ -490,9 +499,11 @@ test(titulo("RG09"), async ({ page: p, abrir }) => {
   await expect(cuadro(p, "Descripción")).toBeFocused();
   await captura(p, "RG09", "-b-detalle");
   await p.keyboard.press("Escape");
-  await expect(detalle(p)).toHaveCount(0);
+  // Out of the page, not only hidden: the browser tells of the closing a moment after giving the focus back.
+  await expect(p.locator(".reg-detalle")).toHaveCount(0);
   await expect(linea(p, E_GUARDAR)).toBeFocused();
   await p.keyboard.press("Space");
+  await expect(detalle(p).getByRole("button", { name: "Cerrar" })).toBeFocused();
   await p.keyboard.press("Enter");
   await expect(detalle(p)).toHaveCount(0);
   await expect(linea(p, E_GUARDAR)).toBeFocused();

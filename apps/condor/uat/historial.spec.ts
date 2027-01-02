@@ -145,7 +145,7 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
   }
 });
 
-test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-009/cambios-tras-el-rechazo]`, async ({
+test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-rechazo]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -206,7 +206,7 @@ test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-009/cambios-tras-el-r
   }
 });
 
-test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-009/historial-del-rac]`, async ({
+test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-063/historial-del-rac]`, async ({
   page: p,
   abrir,
   servidorConBase: { databaseUrl },
@@ -251,7 +251,9 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
     await expect(estados(p)).toBeVisible();
     const resumen = (nombre: string) => parte(p, nombre).locator("> summary");
     await ficha(p).getByRole("link", { name: "Cerrar la ficha" }).focus();
-    await p.keyboard.press("Tab");
+    // The pending actions above take the focus too, so that they are read.
+    do await p.keyboard.press("Tab");
+    while (await p.locator("[data-pendiente]:focus").count());
     await expect(resumen("Datos específicos")).toBeFocused();
     await p.keyboard.press("Enter");
     await p.keyboard.press("Tab");

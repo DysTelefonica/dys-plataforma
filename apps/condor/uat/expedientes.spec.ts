@@ -47,7 +47,10 @@ const quitarNuevos = (databaseUrl: string) =>
     "DELETE FROM expedientes_legacy.tbexpedientes WHERE idexpediente >= 900",
   );
 
-test(`${titulo("EX01")} [CON-019/consulta-solo-administrador]`, async ({ page: p, abrir }) => {
+test(`${titulo("EX01")} [CON-019/consulta-solo-administrador] [CON-018/abrir-expedientes]`, async ({
+  page: p,
+  abrir,
+}) => {
   const { url } = await abrir(ADMIN);
   await p.goto(`${url}/condor/`);
   await menu(p)

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import type { DatosSolicitud, Pestana } from "../../shared/datos-solicitud";
+import { Pendientes } from "../pendientes/Pendientes";
 import { Campos } from "./campos";
 import { camposCdca } from "./camposCdca";
 import { camposPc } from "./camposPc";
@@ -77,6 +78,13 @@ export function Datos({ datos }: { datos: DatosSolicitud }) {
       >
         <Campos campos={campos[activa]} />
       </div>
+      <Pendientes
+        etiqueta="Acciones de este bloque"
+        lugar="bloque"
+        tipo={datos.tipo}
+        pestana={activa}
+      />
+      <Pendientes etiqueta="Avance guiado" lugar="datos" tipo={datos.tipo} />
     </div>
   );
 }

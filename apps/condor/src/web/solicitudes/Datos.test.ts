@@ -43,8 +43,10 @@ function datos(
 const pintar = (d: DatosSolicitud) => renderToStaticMarkup(createElement(Datos, { datos: d }));
 const texto = (html: string) => html.replace(/<[^>]+>/g, "");
 /** Label and value, in order. The label of a group has no value of its own. */
+// What is pending is not part of the data.
 const pares = (html: string) =>
   html
+    .replace(/<div class="pendientes"[\s\S]*?<\/div>/g, "")
     .split("<dt>")
     .slice(1)
     .map((par) => par.split("</dt>").map(texto));
