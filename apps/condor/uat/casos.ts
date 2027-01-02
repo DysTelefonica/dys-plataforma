@@ -60,7 +60,8 @@ export const CASOS: readonly CasoUat[] = [
   {
     id: "EU11",
     titulo: "Suplantación (ver y actuar) rechazada con 403 suplantacion",
-    criterio: "En T5.1 ambos modos se rechazan con código suplantacion y mensaje específico.",
+    criterio:
+      "Sin base de datos, ambos modos se rechazan con código suplantacion y mensaje específico.",
   },
   {
     id: "ED01",
@@ -107,7 +108,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas por perfil (Administrador, Calidad y Técnico)",
     criterio:
-      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) según el perfil, los dos registros de Administración (solo para Administrador), Ayuda y módulos comunes.",
+      "Muestra Inicio, las secciones abiertas (Solicitudes o Mis solicitudes, Tareas pendientes y Peticiones de sub-suministradores) según el perfil, los dos registros y los expedientes de Administración (solo para Administrador), Ayuda y módulos comunes.",
   },
   {
     id: "MU02",
@@ -164,6 +165,11 @@ export const CASOS: readonly CasoUat[] = [
     id: "CA07",
     titulo: "Captura de ayuda del registro de cambios",
     criterio: "Genera la captura registros.webp para el catálogo de ayuda.",
+  },
+  {
+    id: "CA09",
+    titulo: "Captura de ayuda de la búsqueda de expedientes",
+    criterio: "Genera la captura expedientes.webp para el catálogo de ayuda.",
   },
   {
     id: "SO01",
@@ -284,7 +290,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FI08",
     titulo: "Fallo de una parte de la ficha",
     criterio:
-      "Si falla el resumen, los requisitos o el historial, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
+      "Si falla el resumen, los requisitos, el historial o los adjuntos, lo avisa una sola vez, el resto sigue y «Reintentar» lo recupera.",
   },
   {
     id: "FI09",
@@ -501,7 +507,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "FP04",
     titulo: "Campos de la petición",
     criterio:
-      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento sin enlace, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
+      "Salen todos los campos del Access con sus nombres, una cadena de contratación o varias en una lista numerada, el nombre del documento, «N/A» en lo que falta y el aviso de las que no tienen solicitud. Lo guardado sale como texto.",
   },
   {
     id: "FP05",
@@ -620,5 +626,203 @@ export const CASOS: readonly CasoUat[] = [
     id: "RG12",
     titulo: "Registros sin base de datos",
     criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "EX01",
+    titulo: "Búsqueda de expedientes solo para el Administrador",
+    criterio:
+      "El menú y el inicio ofrecen «Expedientes», dentro de «Administración», solo al Administrador. Calidad y Técnico, si escriben la dirección, ven el texto del servidor, sin filtros ni tabla.",
+  },
+  {
+    id: "EX02",
+    titulo: "Columnas de los expedientes",
+    criterio:
+      "Salen las seis columnas del Access, solo los expedientes con PECAL, del número más alto al más bajo, con un solo RAC y «N/A» en lo que falta. Lo guardado sale como texto.",
+  },
+  {
+    id: "EX03",
+    titulo: "Filtros de los expedientes",
+    criterio:
+      "Palabra clave, responsable de calidad y responsable técnico dejan solo los suyos, y la dirección lleva solo ese filtro. Se suman, también lo escrito sin pulsar «Buscar». «Quitar filtros» lo deja todo vacío. Sin resultados, lo dice.",
+  },
+  {
+    id: "EX04",
+    titulo: "Páginas y total de los expedientes",
+    criterio:
+      "Con 31 expedientes hay dos páginas de 25 y 6, y al cambiar de página el recuento recibe el foco. La ficha vuelve a la misma página. Cambiar un filtro vuelve a la primera, y una página que no existe lleva a la última.",
+  },
+  {
+    id: "EX05",
+    titulo: "Atrás, recargar y compartir los expedientes",
+    criterio:
+      "Atrás y adelante recuperan filtros y resultados, recargar los mantiene y la misma dirección los abre en otra pestaña. Los valores que no valen se descartan.",
+  },
+  {
+    id: "EX06",
+    titulo: "Abrir un expediente y volver a la búsqueda",
+    criterio:
+      "Un clic en cualquier parte de la fila abre su ficha. «Volver a la búsqueda» conserva los filtros y devuelve el foco a la fila, y atrás también conserva los filtros. Desde una petición sigue volviendo a la petición.",
+  },
+  {
+    id: "EX07",
+    titulo: "Expedientes solo con teclado",
+    criterio: "Se filtra, se abre la ficha y se vuelve con el teclado, sin perder el foco.",
+  },
+  {
+    id: "EX08",
+    titulo: "Carga, fallo del servidor y sesión caducada en los expedientes",
+    criterio:
+      "Avisa mientras busca y si fallan la lista o las opciones, y «Reintentar» las recupera. Con la sesión caducada ofrece volver a entrar.",
+  },
+  {
+    id: "EX09",
+    titulo: "Expedientes en los dos temas y de 1366 a 360",
+    criterio:
+      "La lista se lee en los dos temas, con textos largos y sin desplazamiento horizontal. Donde no caben las columnas, cada fila es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "EX10",
+    titulo: "Expedientes sin base de datos",
+    criterio: "Explica una sola vez que no hay base de datos y ofrece reintentar.",
+  },
+  {
+    id: "CP01",
+    titulo: "Número de tareas pendientes para Administrador y Calidad",
+    criterio:
+      "El menú y el inicio enseñan el número junto a «Tareas pendientes», dentro del enlace, y es el total de la lista que abre.",
+  },
+  {
+    id: "CP02",
+    titulo: "Número de tareas pendientes propias para Técnico",
+    criterio:
+      "Solo cuenta las suyas en desarrollo técnico, igual que su lista. Con una y con dos enseña solo el número.",
+  },
+  {
+    id: "CP03",
+    titulo: "Sin tareas pendientes no hay número",
+    criterio: "Con cero, como en el Access, la entrada sale sin número y abre la lista vacía.",
+  },
+  {
+    id: "CP04",
+    titulo: "Fallo al contar las tareas pendientes",
+    criterio:
+      "Si no se puede contar, no sale ningún número, tampoco un cero, y la entrada abre la lista. El número vuelve al cambiar de pantalla.",
+  },
+  {
+    id: "CP05",
+    titulo: "El número se actualiza como la lista",
+    criterio:
+      "Cambia al pulsar «Buscar», a la vez que la lista, al cambiar de pantalla y al volver a la pestaña.",
+  },
+  {
+    id: "CP06",
+    titulo: "Tareas pendientes solo con teclado",
+    criterio:
+      "Con el tabulador se llega a la entrada del menú y a la del inicio, el nombre del enlace lleva el número e Intro abre la lista.",
+  },
+  {
+    id: "CP07",
+    titulo: "Número de tareas pendientes en los dos temas, a 1366 y a 390",
+    criterio:
+      "Con 124 pendientes, el número se lee en los dos temas junto al nombre, sin desplazamiento horizontal.",
+  },
+  {
+    id: "AD01",
+    titulo: "Adjuntos de una solicitud con cada perfil",
+    criterio:
+      "Los tres perfiles ven nombre, tipo, etapa y descripción, del más reciente al más antiguo, con el recuento en el título. Una etapa guardada como número enseña su estado. Lo que falta dice «N/A», uno sin nombre no se descarga y, sin adjuntos, lo dice. Lo guardado sale como texto.",
+  },
+  {
+    id: "AD02",
+    titulo: "Descargar un adjunto con cada perfil",
+    criterio:
+      "El fichero llega entero y con su nombre, también con tildes, espacios y signos, y la ficha sigue abierta.",
+  },
+  {
+    id: "AD03",
+    titulo: "Descargar los documentos del historial y de la petición",
+    criterio:
+      "Se descargan el documento de un estado, el de un envío al RAC y el original de la petición, desde la petición y desde su solicitud. Donde no hay documento no se ofrece.",
+  },
+  {
+    id: "AD04",
+    titulo: "De la solicitud a su petición",
+    criterio:
+      "Con cada perfil, el número lleva a la petición de la que proviene, y atrás vuelve a la solicitud.",
+  },
+  {
+    id: "AD05",
+    titulo: "Descargas que fallan",
+    criterio:
+      "Si falta el fichero, el adjunto ya no existe, no se puede leer, no hay carpeta, no hay conexión o la sesión ha caducado, lo dice junto al documento con el texto del servidor, sin salir de la ficha ni guardar nada. Al volver a pulsar se descarga.",
+  },
+  {
+    id: "AD06",
+    titulo: "Descargar con el teclado",
+    criterio:
+      "Se llega con el tabulador y se descarga con Intro. Mientras tanto lo dice, conserva el foco y otra pulsación no lo pide dos veces.",
+  },
+  {
+    id: "AD07",
+    titulo: "Adjuntos en los dos temas y de 1366 a 390",
+    criterio:
+      "Con nombres largos y un aviso de error no hay desplazamiento horizontal en ningún tema. Donde no caben las columnas, cada adjunto es una ficha con el nombre de cada dato.",
+  },
+  {
+    id: "VC01",
+    titulo: "«Ver como» con cada perfil de la persona vista",
+    criterio:
+      "La franja dice a quién se ve, que es solo lectura y quién mira. El menú, el nombre y los datos son los de esa persona: Administrador de Condor, Calidad o Técnico.",
+  },
+  {
+    id: "VC02",
+    titulo: "«Actuar como» otra persona",
+    criterio:
+      "La franja dice en nombre de quién se actúa, quién es de verdad y cómo se registra. No dice que sea solo lectura.",
+  },
+  {
+    id: "VC03",
+    titulo: "Volver a la sesión propia",
+    criterio:
+      "La franja lleva a la Lanzadera. Al terminar allí, Condor enseña la sesión propia, sin franja, también en una pestaña que ya estaba abierta.",
+  },
+  {
+    id: "VC04",
+    titulo: "La franja en todas las pantallas",
+    criterio:
+      "Sigue a la vista al bajar hasta el final de cada pantalla, y no tapa la ficha ni lo que recibe el foco.",
+  },
+  {
+    id: "VC05",
+    titulo: "La franja solo con teclado",
+    criterio: "El tabulador llega a «Salir desde la Lanzadera», se ve el foco e Intro lo abre.",
+  },
+  {
+    id: "VC06",
+    titulo: "La franja en los dos temas, a 1366 y a 390",
+    criterio:
+      "Los dos modos se leen en los dos temas, también con nombres largos y sin desplazamiento horizontal.",
+  },
+  {
+    id: "GU01",
+    titulo: "El manual, desde el menú de Administración y de Calidad",
+    criterio:
+      "Con cada perfil, «Ayuda» del menú enseña abierta, con una sola pulsación, la guía general: los cuatro tipos, los ocho estados en su orden y el rechazo.",
+  },
+  {
+    id: "GU02",
+    titulo: "El manual, desde el menú del Técnico",
+    criterio: "«Ayuda» del menú enseña la misma guía, abierta, con una sola pulsación.",
+  },
+  {
+    id: "GU03",
+    titulo: "El manual desde el inicio, solo con teclado",
+    criterio:
+      "Con los tres perfiles, el enlace «Ayuda» del texto de inicio la abre con Intro. Se encuentra buscando sin tildes, y se cierra y se abre con el teclado. El panel «?» del inicio también la ofrece.",
+  },
+  {
+    id: "GU04",
+    titulo: "El manual en los dos temas, a 1366 y a 390",
+    criterio: "Se lee entero en los dos temas, sin desplazamiento horizontal.",
   },
 ];

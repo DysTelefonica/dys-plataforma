@@ -37,4 +37,8 @@ export const fichaExpedienteSchema = filaExpedienteSchema.extend({
 export type FichaExpediente = z.infer<typeof fichaExpedienteSchema>;
 
 /** One page of rows; `total` counts every page. */
-export type RespuestaExpedientes = { filas: FilaExpediente[]; total: number };
+export const respuestaExpedientesSchema = z.object({
+  filas: z.array(filaExpedienteSchema),
+  total: z.number(),
+});
+export type RespuestaExpedientes = z.infer<typeof respuestaExpedientesSchema>;

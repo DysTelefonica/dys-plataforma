@@ -1,5 +1,6 @@
+import { adjuntosSolicitudSchema } from "../shared/adjuntos";
 import { datosSolicitudSchema } from "../shared/datos-solicitud";
-import { fichaExpedienteSchema } from "../shared/expedientes";
+import { fichaExpedienteSchema, respuestaExpedientesSchema } from "../shared/expedientes";
 import { historialSolicitudSchema } from "../shared/historial";
 import { type Me, meSchema } from "../shared/me";
 import {
@@ -44,6 +45,15 @@ export const pedir = async <T>(
   signal?: AbortSignal,
 ): Promise<T> => esquema.parse(await (await responder(ruta, { signal })).json());
 
+/** A document to save, with the name that the server gives it. Any other answer is an error, never a file. */
+export async function fetchDocumento(ruta: string): Promise<{ blob: Blob; nombre: string }> {
+  const respuesta = await responder(ruta);
+  const disposicion = respuesta.headers.get("Content-Disposition") ?? "";
+  const nombre = /filename\*=UTF-8''([^;]+)/.exec(disposicion)?.[1];
+  if (!nombre) throw new Error("The answer is not a document.");
+  return { blob: await respuesta.blob(), nombre: decodeURIComponent(nombre) };
+}
+
 export const fetchMe = (): Promise<Me> => pedir("/api/me", meSchema);
 
 export const fetchSolicitudes = (ruta: string, signal?: AbortSignal) =>
@@ -61,6 +71,11 @@ export const fetchOpcionesPeticiones = (signal?: AbortSignal) =>
 export const fetchPeticion = (id: string, signal?: AbortSignal) =>
   pedir(`/api/peticiones/${encodeURIComponent(id)}`, fichaPeticionSchema, signal);
 
+export const rutaDocumentoPeticion = (id: number) => `/api/peticiones/${id}/documento`;
+
+export const fetchExpedientes = (ruta: string, signal?: AbortSignal) =>
+  pedir(ruta, respuestaExpedientesSchema, signal);
+
 export const fetchExpediente = (id: string, signal?: AbortSignal) =>
   pedir(`/api/expedientes/${encodeURIComponent(id)}`, fichaExpedienteSchema, signal);
 
@@ -77,3 +92,10 @@ export const fetchDatos = (id: string, signal?: AbortSignal) =>
 
 export const fetchHistorial = (id: string, signal?: AbortSignal) =>
   pedir(`${rutaSolicitud(id)}/historial`, historialSolicitudSchema, signal);
+
+export const fetchAdjuntos = async (id: string, signal?: AbortSignal) =>
+  (await pedir(`${rutaSolicitud(id)}/adjuntos`, adjuntosSolicitudSchema, signal)).adjuntos;
+
+/** Also the document of a state or of a round with the RAC. */
+export const rutaAdjunto = (id: string, idAdjunto: number) =>
+  `${rutaSolicitud(id)}/adjuntos/${idAdjunto}`;

@@ -1,6 +1,10 @@
 * {
   box-sizing: border-box;
 }
+/* What gets the focus stays below the impersonation banner. */
+html {
+  scroll-padding-top: var(--bh);
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -114,6 +118,24 @@ a.btn {
   color: var(--muted);
   opacity: 0.7;
   cursor: default;
+}
+.vbar .vexit {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+/* In the dark theme --red is a light pink, unreadable on the white exit link. */
+.vbar.actuar {
+  --red: var(--dng);
+}
+.quien-mira {
+  padding: 4px 18px;
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.vtx,
+.quien-mira {
+  overflow-wrap: anywhere;
 }
 .top a {
   color: inherit;
@@ -496,7 +518,7 @@ fieldset:disabled {
   }
 }
 @container (max-width: 640px) {
-  .pet-tabla th[data-l]::before {
+  :is(.pet-tabla, .exp-tabla) th[data-l]::before {
     content: attr(data-l) ": ";
     color: var(--muted);
   }
@@ -538,8 +560,8 @@ fieldset:disabled {
   grid-row: 1 / span 2;
   grid-column: 2;
   position: sticky;
-  top: 16px;
-  max-height: calc(100vh - 32px);
+  top: calc(16px + var(--bh));
+  max-height: calc(100vh - 32px - var(--bh));
   overflow-y: auto;
 }
 .sol-ficha-cabecera {
@@ -608,6 +630,29 @@ fieldset:disabled {
 }
 .sol-parte > :not(summary) {
   margin-top: 10px;
+}
+/* A download, which looks like a link */
+.descarga {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pri);
+  font: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.descarga[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+.descarga .sol-libre {
+  text-decoration: inherit;
+}
+.descarga + .note {
+  margin-top: 6px;
 }
 /* Specific data: the tabs wrap, so that none is hidden */
 .sol-especificos {
@@ -778,13 +823,14 @@ fieldset:disabled {
 }
 @media (max-width: 900px) {
   .sol-ficha summary,
+  .descarga,
   .sol-pestanas button {
     min-height: 44px;
     align-content: center;
   }
 }
 
-/* Logs: three filters in a row leave their whole width to the eight columns of the list */
+/* Logs and expedientes: three filters in a row leave their whole width to the columns of the list */
 .reg-filtros {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
@@ -820,6 +866,11 @@ fieldset:disabled {
   .reg-tabla :is(th, td) {
     padding-inline: 5px;
   }
+}
+/* The code is free text, not a date as in the logs. */
+.exp-tabla tbody th {
+  min-width: 14cqi;
+  overflow-wrap: anywhere;
 }
 .reg-abrir {
   padding: 0;

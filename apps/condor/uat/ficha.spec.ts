@@ -333,6 +333,7 @@ test(titulo("FI08"), async ({ page: p, abrir }) => {
     ["resumen", "/1001", "el resumen", "Revisión del alcance (Manual)"],
     ["requisitos", "/requisitos", "la lista de requisitos", "NC-2026-0041"],
     ["historial", "/historial", "el historial", "NC-2026-0041"],
+    ["adjuntos", "/adjuntos", "los adjuntos", "NC-2026-0041"],
   ];
   for (const [nombre, ruta, que, queda] of partes) {
     puerta.rutaCaida = ruta;
@@ -346,6 +347,7 @@ test(titulo("FI08"), async ({ page: p, abrir }) => {
     await abierta(p, "PC-2026-0142");
     await expect(requisitos(p)).toHaveCount(1);
     await expect(ficha(p)).toContainText("(en curso)");
+    await expect(ficha(p)).toContainText("Adjuntos (2)");
   }
 });
 
@@ -374,6 +376,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   await expect(ficha(p)).toContainText("Cargando los requisitos…");
   await expect(ficha(p)).toContainText("Cargando los datos específicos…");
   await expect(ficha(p)).toContainText("Cargando el historial…");
+  await expect(ficha(p)).toContainText("Cargando los adjuntos…");
   await expect(cabecera(p)).toBeFocused();
   await captura(p, "FI09", "-cargando");
   soltar();
@@ -382,7 +385,7 @@ test(titulo("FI09"), async ({ page: p, abrir }) => {
   puerta.sesionCerrada = true;
   await enlace(p, "CDCA-2026-0074").click();
   await expect(p.getByRole("alert")).toHaveText("Su sesión ha caducado. Volver a entrar");
-  await expect(ficha(p).getByText("Sin datos.")).toHaveCount(4);
+  await expect(ficha(p).getByText("Sin datos.")).toHaveCount(5);
   await expect(resultados(p).getByRole("rowheader")).toHaveCount(6);
   await captura(p, "FI09", "-sesion");
 });

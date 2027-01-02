@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../../shared/me";
@@ -22,6 +22,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
   const [params, setParams] = useSearchParams();
   const recuento = useRef<HTMLParagraphElement>(null);
   const abierta = useRef<string>(undefined);
+  const cliente = useQueryClient();
   const filtros = leerFiltros(params, me.rol);
   const consulta = escribirFiltros(filtros).toString();
   const ruta = rutaSolicitudes(filtros);
@@ -44,8 +45,10 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
     else if (anterior) (document.getElementById(idEnlace(anterior)) ?? recuento.current)?.focus();
   }, [id]);
 
+  /** Together with the number of pending tasks of the menu, so that both say the same. */
+  const recargar = () => void cliente.invalidateQueries({ queryKey: ["solicitudes"] });
   const aplicar = (nuevos: Filtros) => {
-    if (rutaSolicitudes(nuevos) === ruta) void lista.refetch();
+    if (rutaSolicitudes(nuevos) === ruta) recargar();
     // Flushed, so that the next click or key starts from these filters and not from the previous ones.
     else setParams(escribirFiltros(nuevos), { flushSync: true });
   };
@@ -66,7 +69,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
   const error = lista.error ?? opciones.error;
   const { estado, texto } = error instanceof ErrorApi ? error : {};
   const reintentar = () => {
-    if (lista.error) void lista.refetch();
+    if (lista.error) recargar();
     if (opciones.error) void opciones.refetch();
   };
   const textoRecuento = () => {

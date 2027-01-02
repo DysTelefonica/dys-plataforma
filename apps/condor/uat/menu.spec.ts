@@ -10,7 +10,7 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
       sufijo: "-a-admin",
       permisos: { EsUsuarioAdministrador: true },
       abiertas: ["Solicitudes", "Tareas pendientes", "Peticiones de sub-suministradores"],
-      administracion: ["Registro de cambios", "Registro de errores"],
+      administracion: ["Registro de cambios", "Registro de errores", "Expedientes"],
       ocultas: ["Mis solicitudes"],
     },
     {
@@ -107,7 +107,7 @@ test(titulo("MU03"), async ({ page: p, abrir }) => {
 
   const buscador = p.getByRole("searchbox");
   await buscador.fill("perfiles");
-  await expect(p.getByText("Perfiles y acceso en Condor")).toBeVisible();
+  await expect(p.getByRole("heading", { name: "Perfiles y acceso en Condor" })).toBeVisible();
   await expect(
     p.getByRole("link", { name: "Abrir el tablero de mejoras y propuestas" }),
   ).toHaveAttribute("href", "/desarrollo/tareas/condor");

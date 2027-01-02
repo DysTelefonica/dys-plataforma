@@ -1,8 +1,9 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, openSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crearGlobalSetup } from "@dys/pruebas-pg/global-setup";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
@@ -24,6 +25,8 @@ type App = {
   puerto: number;
   claves: Claves;
   databaseUrl: string;
+  /** Folder of the documents, empty at the start. */
+  anexos: string;
 };
 
 type DatosPase = { permisos?: Parameters<typeof firmarPase>[1]; cambios?: Record<string, unknown> };
@@ -62,6 +65,9 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
   const puerto = await puertoLibre();
   const registro = openSync(REGISTRO, "a");
   const conexion = databaseUrl ? await comoLaWeb(databaseUrl) : "";
+  const raizAnexos = mkdtempSync(join(tmpdir(), "condor-uat-"));
+  const anexos = join(raizAnexos, "ANEXOS");
+  mkdirSync(anexos);
   const proceso = spawn(process.execPath, ["dist/server/index.js"], {
     cwd: RAIZ,
     env: {
@@ -70,6 +76,8 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
       PORT: String(puerto),
       APP_COMMIT: "uat1234",
       APP_DESPLIEGUE: DESPLIEGUE_UAT,
+      ANEXOS_ALMACEN: "fs",
+      ANEXOS_FS_RAIZ: raizAnexos,
       LANZADERA_JWKS: JSON.stringify(claves.jwks),
       ...(conexion ? { DATABASE_URL: conexion } : {}),
     },
@@ -86,9 +94,10 @@ async function conServidor(databaseUrl: string, usar: (app: App) => Promise<void
         { timeout: 20_000 },
       )
       .toBe(200);
-    await usar({ puerto, claves, databaseUrl });
+    await usar({ puerto, claves, databaseUrl, anexos });
   } finally {
     proceso.kill();
+    rmSync(raizAnexos, { recursive: true, force: true });
   }
 }
 

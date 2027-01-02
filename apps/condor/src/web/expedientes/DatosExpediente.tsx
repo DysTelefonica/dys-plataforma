@@ -2,7 +2,7 @@ import type { FichaExpediente } from "../../shared/expedientes";
 import { Campos } from "../Campos";
 import { fecha, o } from "../solicitudes/formato";
 
-const fechaSiHay = (guardada: string | null) => (guardada ? fecha(guardada) : "N/A");
+export const fechaSiHay = (guardada: string | null) => (guardada ? fecha(guardada) : "N/A");
 
 /** Fields of `frmDetalleExpediente` (`frmDetalleExpediente.cls:55` at 26be0a2), in the order of its form. */
 export function DatosExpediente({ expediente: e }: { expediente: FichaExpediente }) {

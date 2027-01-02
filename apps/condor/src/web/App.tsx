@@ -3,8 +3,10 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { SUPLANTACION } from "../shared/me";
 import { ErrorApi, fetchMe } from "./api";
+import { Banner } from "./Banner";
 import { Cabecera } from "./Cabecera";
 import { PaginaExpediente } from "./expedientes/PaginaExpediente";
+import { PaginaExpedientes } from "./expedientes/PaginaExpedientes";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { PaginaPeticiones } from "./peticiones/PaginaPeticiones";
@@ -28,6 +30,7 @@ export function App() {
         <a className="skip" href="#main">
           Saltar al contenido
         </a>
+        {me.suplantacion && <Banner sujeto={me.nombre} {...me.suplantacion} />}
         <Cabecera me={me} />
         {me.entornoPruebas && (
           <p className="aviso-pruebas" role="note" aria-label="Entorno de pruebas">
@@ -49,6 +52,10 @@ export function App() {
               />
               <Route path="/peticiones" element={<PaginaPeticiones caducada={caducada} />} />
               <Route path="/peticiones/:id" element={<PaginaPeticiones caducada={caducada} />} />
+              <Route
+                path="/expedientes"
+                element={<PaginaExpedientes me={me} caducada={caducada} />}
+              />
               <Route path="/expedientes/:id" element={<PaginaExpediente caducada={caducada} />} />
               {/* With a key, nothing of one log stays when going to the other. */}
               <Route

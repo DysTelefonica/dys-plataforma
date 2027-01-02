@@ -1,0 +1,14 @@
+{
+  "cambios": [
+    {
+      "funcion": "CON-003",
+      "comportamiento": "video-de-ayuda",
+      "motivo": "El propietario lo dio por retirado el 2027-01-01: en la versión certificada no hay ningún botón que abra el vídeo."
+    },
+    {
+      "funcion": "CON-019",
+      "comportamiento": "elegir-expediente-para-solicitud-o-peticion",
+      "motivo": "Faltaba en el desglose: el buscador también sirve para elegir el expediente de una solicitud o de una petición, que es de la fase 2."
+    }
+  ]
+}

@@ -26,6 +26,8 @@ export type Puerta = {
   apiCaida: boolean;
   /** End of the only address of the API that fails. */
   rutaCaida: string | undefined;
+  /** What the server would say when the address of `rutaCaida` cannot read a file; without it, the page of the gateway. */
+  textoCaida: string | undefined;
   /** The API does not answer until it ends. */
   espera: Promise<void> | undefined;
   enviado: string | undefined;
@@ -112,6 +114,11 @@ export async function abrirPuerta(
       },
     );
     destino.on("error", () => {
+      if (puerta.textoCaida) {
+        res.writeHead(502, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: puerta.textoCaida }));
+        return;
+      }
       res.writeHead(502, { "content-type": "text/html" });
       res.end("<html><h1>502 Bad Gateway</h1></html>");
     });
@@ -126,6 +133,7 @@ export async function abrirPuerta(
     sesionCerrada: false,
     apiCaida: false,
     rutaCaida: undefined,
+    textoCaida: undefined,
     espera: undefined,
     enviado: undefined,
     cerrar: () => {

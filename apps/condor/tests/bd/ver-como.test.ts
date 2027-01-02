@@ -192,22 +192,34 @@ it.each<[string, string, () => Promise<unknown>]>([
   ]);
 });
 
-it("un pase normal no deja filas", async () => {
+it("un pase normal no deja filas ni dice nada de suplantación", async () => {
   const normal = { [CABECERA_PASE]: await firmarPase(claves) };
-  expect((await app.inject({ url: "/api/me", headers: normal })).statusCode).toBe(200);
-  expect(await filas()).toEqual([]);
-});
-
-it("el papel es el de la persona vista, y el registro lleva identificadores sin nombres ni correos", async () => {
-  const res = await app.inject({ url: "/api/me", headers: await suplantando("ver") });
+  const res = await app.inject({ url: "/api/me", headers: normal });
   expect([res.statusCode, res.json()]).toEqual([
     200,
     { nombre: "Persona Prueba01", rol: "tecnico", tablero: true },
   ]);
-  expect(lineas.map((l) => JSON.parse(l).user)).toContainEqual({
-    id: "42",
-    actor_id: "7",
-    impersonation_mode: "ver",
-  });
-  expect(lineas.join("")).not.toMatch(/Persona Prueba|example\.invalid/);
+  expect(await filas()).toEqual([]);
 });
+
+it.each(["ver", "actuar"] as const)(
+  "en modo %s, /api/me da a la persona vista, quién es de verdad y el modo, y el registro solo identificadores",
+  async (modo) => {
+    const res = await app.inject({ url: "/api/me", headers: await suplantando(modo) });
+    expect([res.statusCode, res.json()]).toEqual([
+      200,
+      {
+        nombre: "Persona Prueba01",
+        rol: "tecnico",
+        tablero: true,
+        suplantacion: { actor: "Persona Prueba09", modo },
+      },
+    ]);
+    expect(lineas.map((l) => JSON.parse(l).user)).toContainEqual({
+      id: "42",
+      actor_id: "7",
+      impersonation_mode: modo,
+    });
+    expect(lineas.join("")).not.toMatch(/Persona Prueba|example\.invalid/);
+  },
+);

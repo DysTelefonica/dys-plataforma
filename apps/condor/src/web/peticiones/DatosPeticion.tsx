@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import type { FichaPeticion } from "../../shared/peticiones";
+import { rutaDocumentoPeticion } from "../api";
 import { Campos } from "../Campos";
+import { Descargar } from "../Descargar";
 import { o } from "../solicitudes/formato";
 import { Resultado } from "./TablaPeticiones";
 
@@ -52,7 +54,17 @@ export function DatosPeticion({ peticion: p }: { peticion: FichaPeticion }) {
             "Resultado de la evaluación interna",
             <Resultado key="resultado" guardado={p.resultado} />,
           ],
-          ["Documento original", o(p.documento?.nombre ?? null)],
+          [
+            "Documento original",
+            p.documento?.nombre.trim() ? (
+              <Descargar key={`documento-${p.id}`} ruta={rutaDocumentoPeticion(p.id)}>
+                <span className="sr">Descargar </span>
+                {p.documento.nombre}
+              </Descargar>
+            ) : (
+              "N/A"
+            ),
+          ],
           [
             "ID Solicitud",
             p.idSolicitud ? <Vinculada key="solicitud" id={p.idSolicitud} /> : "Pendiente",

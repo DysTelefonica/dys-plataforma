@@ -3,6 +3,7 @@ import { SeccionLateral } from "@dys/ui/SeccionLateral";
 import { useEffect } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
+import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
 import { administracionParaRol, type Entrada, esActual, seccionesParaRol } from "./secciones";
 
@@ -19,7 +20,11 @@ function Entradas({ entradas }: { entradas: readonly Entrada[] }) {
         aria-current={esActual(entrada.ruta, pathname, search) ? "page" : undefined}
       >
         <Icon nombre={entrada.icono} />
-        <span className="nm">{entrada.nombre}</span>
+        <span className="nm">
+          {entrada.nombre}
+          {/* The menu never unmounts: with a key, the number is read again on each screen, as the list. */}
+          {entrada.contador && <ContadorPendientes key={`${pathname}${search}`} />}
+        </span>
       </Link>
     </li>
   ));

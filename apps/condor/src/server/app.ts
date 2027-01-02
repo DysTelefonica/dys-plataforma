@@ -158,6 +158,12 @@ export async function buildApp(
       nombre: identidad.nombre,
       rol: identidad.rol,
       tablero: true,
+      ...(identidad.suplantacion && {
+        suplantacion: {
+          actor: identidad.suplantacion.actor.nombre,
+          modo: identidad.suplantacion.modo,
+        },
+      }),
       ...(config.entornoPruebas && { entornoPruebas: true }),
     };
   });
