@@ -12,7 +12,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { SignJWT } from "jose";
 import type { Kysely } from "kysely";
 import { aplicacionesSinFila } from "./aplicaciones-admin.js";
-import { APLICACIONES_LEGACY } from "./aplicaciones-legacy.js";
+import { APLICACIONES_LEGACY, clavesQueAbren } from "./aplicaciones-legacy.js";
 import { anotarEntrada } from "./auditoria-entrada.js";
 import type { AuthDeps } from "./auth.js";
 import type { Database, EntradasAplicacionTable } from "./db.js";
@@ -196,7 +196,10 @@ export function registrarPase(
       return reply.code(403).send();
     }
 
-    const datos = await datosDelPase(db, identidad, aud, momento);
+    let datos: Awaited<ReturnType<typeof datosDelPase>> = null;
+    for (const clave of clavesQueAbren(aud)) {
+      datos ??= await datosDelPase(db, identidad, clave, momento);
+    }
     if (!datos) {
       if (!sinAnotar) await anotar("sin_acceso");
       return reply.code(403).send();

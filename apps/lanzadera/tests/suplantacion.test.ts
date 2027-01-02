@@ -260,14 +260,13 @@ describe("modo «Ver como»: solo lectura", () => {
       cargo: "Tramitadora · Contratación",
     });
     expect(me.esAdmin).toBe(false);
-    expect(me.aplicaciones).toHaveLength(8);
+    expect(me.aplicaciones).toHaveLength(7);
     expect(me.aplicaciones[0]).toMatchObject({
       clave: "expedientes",
       permisos: { ...NINGUN_PERMISO, EsUsuarioTecnico: true },
     });
     expect(me.otrasAplicaciones.map((a: { clave: string }) => a.clave)).toEqual([
       "contratos",
-      "agedys-tec",
       "seguridad",
       "brass",
     ]);
@@ -295,9 +294,8 @@ describe("modo «Ver como»: solo lectura", () => {
       "expedientes",
       "hps",
       "nc",
-      "solicitudes-hps",
       "condor",
-      "agedys-eco",
+      "agedys-tec",
       "registros",
       "riesgos",
     ]);

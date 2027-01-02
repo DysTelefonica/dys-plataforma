@@ -30,9 +30,8 @@ describe("GET /api/resumen", () => {
       "expedientes",
       "hps",
       "nc",
-      "solicitudes-hps",
       "condor",
-      "agedys-eco",
+      "agedys-tec",
       "registros",
       "riesgos",
     ]);

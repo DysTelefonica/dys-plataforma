@@ -47,7 +47,7 @@ caso("UAT-33", async ({ browser }) => {
   await expect(aplicacionesCerradas(pagina)).toHaveCount(0);
   const me = await (await pagina.request.get("/api/me")).json();
   expect(me.esAdmin).toBe(true);
-  expect(me.aplicaciones).toHaveLength(12);
+  expect(me.aplicaciones).toHaveLength(10);
   expect(me.otrasAplicaciones).toEqual([]);
   expect((await pagina.request.get("/api/personas")).status()).toBe(200);
   expect((await pagina.request.get("/api/suplantaciones")).status()).toBe(200);

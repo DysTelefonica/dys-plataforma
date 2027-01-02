@@ -105,21 +105,20 @@ describe("GET /api/me y POST /api/auth/logout", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("devuelve el usuario con sus 8 aplicaciones y permisos, sin Contratos, Agedys Tec, Seguridad ni BRASS", async () => {
+  it("devuelve el usuario con sus 7 aplicaciones y permisos, sin Contratos, Seguridad ni BRASS", async () => {
     const { cookie } = await sesionDe(app, LUCIA);
     const res = await app.inject({ method: "GET", url: "/api/me", headers: { cookie } });
     expect(res.statusCode).toBe(200);
     const me = res.json();
     expect(me.usuario).toMatchObject({ nombre: "Persona Prueba25" });
     expect(me.esAdmin).toBe(false);
-    expect(me.aplicaciones).toHaveLength(8);
+    expect(me.aplicaciones).toHaveLength(7);
     expect(me.aplicaciones[0]).toMatchObject({
       clave: "expedientes",
       permisos: { ...NINGUN_PERMISO, EsUsuarioTecnico: true },
     });
     expect(me.otrasAplicaciones.map((a: { clave: string }) => a.clave)).toEqual([
       "contratos",
-      "agedys-tec",
       "seguridad",
       "brass",
     ]);
