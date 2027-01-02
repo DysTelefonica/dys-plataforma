@@ -8,6 +8,8 @@ export const meSchema = z.object({
   tablero: z.boolean(),
   /** Present only when another user is viewing or acting on behalf of this user. */
   suplantacion: z.object({ actor: z.string(), modo: z.enum(["ver", "actuar"]) }).optional(),
+  /** Present only where the data is not real (`ENTORNO_PRUEBAS=1`). */
+  entornoPruebas: z.literal(true).optional(),
 });
 
 export type Me = z.infer<typeof meSchema>;

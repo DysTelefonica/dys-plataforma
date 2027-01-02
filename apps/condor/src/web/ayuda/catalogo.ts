@@ -487,7 +487,7 @@ export const ARTICULOS_CONDOR: readonly ArticuloAyuda<RolCondor>[] = [
       "Si al entrar así un aviso dice que no se puede, es que esa instalación de Condor no tiene base de datos donde registrarlo: salga antes de ese modo en la Lanzadera.",
     ],
     revisado: {
-      "src/web/App.tsx": "3ed2860b6f9e",
+      "src/web/App.tsx": "1f7f06d98a53",
       "src/web/Banner.tsx": "9f73378cd79f",
     },
   },

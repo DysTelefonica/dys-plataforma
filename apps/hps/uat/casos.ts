@@ -100,6 +100,12 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Muestra la fecha/hora de despliegue leída de /api/healthz.",
   },
   {
+    id: "MA07",
+    titulo: "Aviso de entorno de pruebas en todas las páginas",
+    criterio:
+      "Con ENTORNO_PRUEBAS=1, Inicio, Consultas y Ayuda dicen que los datos no son reales, también al bajar, a 390 y a 1366; sin la variable no aparece.",
+  },
+  {
     id: "MA06",
     titulo: "Selector de modo oscuro compartido",
     criterio: "Cambia el tema a oscuro y persiste tras recargar la página.",

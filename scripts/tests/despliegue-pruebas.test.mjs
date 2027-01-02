@@ -6,6 +6,7 @@ import {
   CONSTRUCCION,
   aplicacionesAfectadas,
   archivosConFreno,
+  avisoPromocion,
   enVentanaCopias,
   parsearHabilitadas,
   planificar,
@@ -64,23 +65,41 @@ test("aplicacionesAfectadas filtra por app y propaga cambios de paquetes solo a 
     "seguridad",
     "hps",
     "condor",
+    "apgedys",
   ]);
 });
 
 test("archivosConFreno detecta compose, permisos SQL y migraciones replica", () => {
-  const rutas = [
-    "apps/expedientes/src/web/App.tsx",
-    "apps/expedientes/src/server/migrations/0010_web.ts",
-    "apps/expedientes/compose.yml",
-    "apps/expedientes/config/grants-web.sql",
-    "apps/expedientes/src/server/migrations/replica/0022_resp.sql",
-    "apps/lanzadera/config/permisos-rol.sql",
+  const rutas = (app) => [
+    `apps/${app}/src/web/App.tsx`,
+    `apps/${app}/src/server/migrations/0010_web.ts`,
+    `apps/${app}/compose.yml`,
+    `apps/${app}/config/grants-web.sql`,
+    `apps/${app}/src/server/migrations/replica/0022_resp.ts`,
+    "apps/otra/config/permisos-rol.sql",
   ];
-  assert.deepEqual(archivosConFreno("expedientes", rutas), [
-    "apps/expedientes/compose.yml",
-    "apps/expedientes/config/grants-web.sql",
-    "apps/expedientes/src/server/migrations/replica/0022_resp.sql",
+  assert.deepEqual(archivosConFreno("no-conformidades", rutas("no-conformidades")), [
+    "apps/no-conformidades/compose.yml",
+    "apps/no-conformidades/config/grants-web.sql",
+    "apps/no-conformidades/src/server/migrations/replica/0022_resp.ts",
   ]);
+  // Estas dos aplican su réplica al arrancar: no hace falta que nadie intervenga.
+  for (const app of ["expedientes", "lanzadera"]) {
+    assert.deepEqual(archivosConFreno(app, rutas(app)), [`apps/${app}/compose.yml`, `apps/${app}/config/grants-web.sql`]);
+  }
+});
+
+test("un freno se ve en rojo; lo que se espera, como la ventana de copias, solo avisa", () => {
+  const estado = { promovida: false, aplicacion: "expedientes", version: "sha-abc1234", motivo: "Motivo." };
+  assert.deepEqual(avisoPromocion({ ...estado, frenos: ["apps/expedientes/compose.yml"] }), {
+    texto: "::error title=Despliegue continuo frenado (expedientes)::Motivo.",
+    codigo: 1,
+  });
+  assert.deepEqual(avisoPromocion({ ...estado, frenos: [] }), {
+    texto: "::warning title=Despliegue continuo sin promover (expedientes)::Motivo.",
+    codigo: 0,
+  });
+  assert.equal(avisoPromocion({ promovida: true, frenos: [] }), null);
 });
 
 test("planificar devuelve matriz vacía si la variable está desactivada y selecciona solo habilitadas afectadas", () => {
@@ -168,4 +187,11 @@ test("promoverSiProcede mueve :pruebas cuando no hay frenos y está fuera de ven
   assert.equal(estado.creadas, 1);
   assert.equal(estado.pruebas, B);
   assert.match(resumenPromocion(ok), /aprobada sha-bbbbbbb/);
+});
+
+test("apgedys se construye como publica su flujo a mano, y no guarda datos", () => {
+  assert.equal(CONSTRUCCION.apgedys?.dockerfile, "apps/apgedys/Dockerfile");
+  assert.equal(APLICACIONES.apgedys?.migraciones, null);
+  const flujo = readFileSync(new URL("../../.github/workflows/apgedys-image.yml", import.meta.url), "utf8");
+  assert.ok(flujo.includes(`ghcr.io/dystelefonica/${CONSTRUCCION.apgedys.imagen}:sha-`));
 });

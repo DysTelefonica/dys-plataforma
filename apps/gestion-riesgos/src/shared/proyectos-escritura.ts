@@ -77,7 +77,6 @@ const camposGestionBaseSchema = z.object({
     .nullable()
     .optional()
     .or(z.literal("").transform(() => null)),
-  fechaFirmaContrato: z.string().trim().max(255).nullable().optional(),
 });
 
 export const crearGestionBodySchema = camposGestionBaseSchema.extend({

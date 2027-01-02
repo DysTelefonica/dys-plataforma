@@ -6,6 +6,7 @@ import type { Database } from "./db.js";
 import { esDeCalidad, type Identidad } from "./identidad.js";
 import { soloVisibles } from "./permisos.js";
 import { listarTecnicosDropdown } from "./proyectos-escritura.js";
+import { leerFechaFirma } from "./proyectos-escritura-logica.js";
 import { escaparLike, esSi, fechaHoraIso, fechaIso } from "./publicabilidad.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
@@ -184,7 +185,7 @@ async function cargarDatosProyecto(
         fechaInicioContrato: fechaIso(expediente?.fechainiciocontrato),
         fechaFinContrato: fechaIso(expediente?.fechafincontrato),
         fechaPrevistaCierre: fechaIso(proyecto.fechaprevistacierre),
-        fechaFirmaContrato: proyecto.fechafirmacontrato,
+        fechaFirmaContrato: leerFechaFirma(proyecto.fechafirmacontrato),
         fechaCierre: fechaIso(proyecto.fechacierre),
         fechaMaxProximaPublicacion: fechaIso(
           ultimaEdicion?.fechamaxproximapublicacion ?? proyecto.fechamaxproximapublicacion,

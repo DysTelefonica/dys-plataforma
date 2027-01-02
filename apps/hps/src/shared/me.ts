@@ -6,6 +6,8 @@ export const meSchema = z.object({
   rol: z.enum(["administrador", "calidad"]),
   /** Whether the user can access the "Mejoras y propuestas" board. */
   tablero: z.boolean(),
+  /** Present only where the data is not real (`ENTORNO_PRUEBAS=1`). */
+  entornoPruebas: z.literal(true).optional(),
   /** Present only when another user is viewing or acting on behalf of this user. */
   suplantacion: z.object({ actor: z.string(), modo: z.enum(["ver", "actuar"]) }).optional(),
 });

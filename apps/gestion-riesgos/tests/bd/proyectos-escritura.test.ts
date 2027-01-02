@@ -190,6 +190,65 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     expect(resTec.statusCode).toBe(403);
   });
 
+  const firmaGuardada = async (idProyecto: number) => {
+    const { rows } = await sql<{ fechafirmacontrato: string | null }>`
+      SELECT fechafirmacontrato FROM gestion_riesgos_legacy.tbproyectos
+      WHERE idproyecto = ${idProyecto}
+    `.execute(bd.db);
+    return rows[0]?.fechafirmacontrato;
+  };
+
+  it.each([
+    ["con firma", "2026-07-05", "05/07/2026"],
+    ["sin firma, aunque tenga inicio y fin de contrato", null, null],
+  ])(
+    "expediente %s: se propone y se guarda solo su fecha de firma, no la que se envía",
+    async (_caso, firma, guardada) => {
+      await sql`
+        UPDATE expedientes_legacy.tbexpedientes SET fechafirmacontrato = ${firma}::timestamp
+        WHERE idexpediente = 2
+      `.execute(bd.db);
+      const headers = await cabecerasCalidad();
+      const datos = await app.inject({ url: "/api/expedientes/2/datos", headers });
+      expect(datos.json().fechaFirmaContrato).toBe(firma);
+      const lista = await app.inject({ url: "/api/expedientes/buscar?q=PRUEBA DOS", headers });
+      expect(lista.json().expedientes).toMatchObject([{ fechaFirmaContrato: firma }]);
+
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/gestiones",
+        headers,
+        payload: payloadGestionValida({ fechaFirmaContrato: "2027-08-01" }),
+      });
+      expect(res.statusCode).toBe(201);
+      expect(await firmaGuardada(res.json().idProyecto)).toBe(guardada);
+    },
+  );
+
+  it.each([
+    ["05/07/2026", "05/07/2026"],
+    ["2026-07-05", "2026-07-05"],
+    ["pendiente", "pendiente"],
+    [null, "12/06/2026"],
+  ])(
+    "editar otra cosa con la fecha de firma «%s» guardada la deja en «%s»",
+    async (antes, despues) => {
+      await sql`
+        UPDATE gestion_riesgos_legacy.tbproyectos SET fechafirmacontrato = ${antes}
+        WHERE idproyecto = 1
+      `.execute(bd.db);
+      const { idExpediente: _, ...cuerpo } = payloadGestionValida();
+      const res = await app.inject({
+        method: "PATCH",
+        url: "/api/gestiones/1",
+        headers: await cabecerasCalidad(),
+        payload: { ...cuerpo, fechaFirmaContrato: "2027-08-01" },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(await firmaGuardada(1)).toBe(despues);
+    },
+  );
+
   it("crea, edita y elimina una gestión de riesgo con IDENTITY nativo y validaciones", async () => {
     // Rejects Elaborado === Revisado.
     const resIgual = await app.inject({

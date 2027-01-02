@@ -34,6 +34,21 @@ a {
   margin-top: 6px;
   color: var(--muted);
 }
+/* Blue: neither the yellow nor the red of the impersonation banner, which it stays below. */
+.aviso-pruebas {
+  position: sticky;
+  top: var(--bh, 0px);
+  /* Below the header menus, which open over it. */
+  z-index: 40;
+  padding: 4px 18px;
+  border-bottom: 1px solid var(--blu-b);
+  background: var(--blu-t);
+  color: var(--blu);
+  text-align: center;
+}
+html:has(.aviso-pruebas) {
+  scroll-padding-top: calc(var(--bh, 0px) + 46px);
+}
 .note {
   display: block;
   font-size: inherit;

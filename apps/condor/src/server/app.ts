@@ -164,6 +164,7 @@ export async function buildApp(
           modo: identidad.suplantacion.modo,
         },
       }),
+      ...(config.entornoPruebas && { entornoPruebas: true }),
     };
   });
 
