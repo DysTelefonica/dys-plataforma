@@ -59,7 +59,7 @@ test(`${titulo("U29")} [EXP-107/arbol-de-la-cadena-de-contratacion] [EXP-108/lis
   await foto(page, "U29", "empresa-colocada");
 });
 
-test(`${titulo("U30")} [EXP-197/cambiar-una-empresa-de-sitio-en-la-cadena]`, async ({ page }) => {
+test(`${titulo("U30")} [EXP-246/cambiar-una-empresa-de-sitio-en-la-cadena]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 12, "suministradores");
   await expect(tarjeta(page, "SIMED")).toBeVisible();

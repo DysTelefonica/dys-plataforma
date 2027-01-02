@@ -381,7 +381,7 @@ async function quitarYConfirmar(
   await expect(elementos(page, nombreBloque).first()).toContainText(queda);
 }
 
-test(`${titulo("U57")} [EXP-187/quitar-un-comercial-del-expediente] [EXP-188/quitar-un-codigo-cpv-del-expediente] [EXP-189/quitar-una-pecal-del-expediente] [EXP-190/quitar-un-rac-del-expediente]`, async ({
+test(`${titulo("U57")} [EXP-236/quitar-un-comercial-del-expediente] [EXP-237/quitar-un-codigo-cpv-del-expediente] [EXP-238/quitar-una-pecal-del-expediente] [EXP-239/quitar-un-rac-del-expediente]`, async ({
   page,
 }) => {
   await iniciarSesion(page, "tramitadora");
@@ -572,7 +572,7 @@ test(`${titulo("U59")} [EXP-105/anadir-una-anualidad-con-su-presupuesto]`, async
   await foto(page, "U59", "tras-recargar");
 });
 
-test(`${titulo("U60")} [EXP-191/quitar-una-anualidad]`, async ({ page }) => {
+test(`${titulo("U60")} [EXP-240/quitar-una-anualidad]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 139, "entidades");
   await expect(filasAnualidades(page)).toHaveCount(2);
@@ -640,7 +640,7 @@ test(`${titulo("U60")} [EXP-191/quitar-una-anualidad]`, async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
 });
 
-test(`${titulo("U61")} [EXP-083/anadir-un-responsable-de-calidad] [EXP-192/anadir-un-responsable-de-seguridad] [EXP-193/elegir-el-responsable-principal-de-calidad] [EXP-194/elegir-el-responsable-principal-de-seguridad] [EXP-195/quitar-un-responsable-de-calidad] [EXP-196/quitar-un-responsable-de-seguridad]`, async ({
+test(`${titulo("U61")} [EXP-083/anadir-un-responsable-de-calidad] [EXP-241/anadir-un-responsable-de-seguridad] [EXP-242/elegir-el-responsable-principal-de-calidad] [EXP-243/elegir-el-responsable-principal-de-seguridad] [EXP-244/quitar-un-responsable-de-calidad] [EXP-245/quitar-un-responsable-de-seguridad]`, async ({
   page,
 }) => {
   await iniciarSesion(page, "tramitadora");

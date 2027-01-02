@@ -413,7 +413,7 @@ describe.each(CATALOGOS)("catálogo $clave", (c) => {
   });
 
   describe("edición (PUT)", () => {
-    it("feliz: cambia nombre y descripción de esa fila (por id) y no toca las demás [EXP-200/editar] [EXP-201/editar] [EXP-202/editar] [EXP-204/editar] [EXP-205/editar] [EXP-206/editar] [EXP-207/editar] [EXP-208/editar] [EXP-209/editar]", async () => {
+    it("feliz: cambia nombre y descripción de esa fila (por id) y no toca las demás [EXP-249/editar] [EXP-201/editar] [EXP-202/editar] [EXP-204/editar] [EXP-205/editar] [EXP-206/editar] [EXP-207/editar] [EXP-208/editar] [EXP-209/editar]", async () => {
       const otra = JSON.stringify(await fila(c, id(FILA.otro)));
       const res = await edita(c, id(FILA.editar), {
         nombre: "UAT editado",

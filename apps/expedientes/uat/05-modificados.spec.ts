@@ -27,7 +27,7 @@ async function darDeAlta(
   await expect(page.getByText("Modificado guardado.")).toBeVisible();
 }
 
-test(`${titulo("U22")} [EXP-120/alta] [EXP-199/consultar-los-modificados-del-expediente]`, async ({
+test(`${titulo("U22")} [EXP-120/alta] [EXP-248/consultar-los-modificados-del-expediente]`, async ({
   page,
 }) => {
   await iniciarSesion(page, "tramitadora");

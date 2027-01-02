@@ -10,7 +10,7 @@ const anadir = (page: Page) => page.getByRole("button", { name: "Añadir hito" }
 const alerta = (page: Page) => page.getByRole("alert");
 const dialogo = (page: Page) => page.getByRole("dialog");
 
-test(`${titulo("U17")} [EXP-118/anadir-un-hito] [EXP-198/consultar-los-hitos-del-expediente]`, async ({
+test(`${titulo("U17")} [EXP-118/anadir-un-hito] [EXP-247/consultar-los-hitos-del-expediente]`, async ({
   page,
 }) => {
   await iniciarSesion(page, "tramitadora");

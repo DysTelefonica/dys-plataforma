@@ -1,5 +1,5 @@
 {
-  "huella": "6868d7a038e4d6278b710db9c948e7b2ceb0c3a488ba03d70d043e52ceaf59a1",
+  "huella": "2c3ef2ad77057af777092d2288e11d6c11506ae1e188829b1d514fbb1bf9dcf2",
   "funciones": {
     "EXP-006": {
       "comportamientos": {
@@ -1553,7 +1553,7 @@
         }
       }
     },
-    "EXP-186": {
+    "EXP-235": {
       "comportamientos": {
         "marca-de-cambios": {
           "legacy": "00_EXPEDIENTES/src/modules/E2EEnlacesUIHelper.bas:156 @ 2026-013",
@@ -1561,7 +1561,7 @@
         }
       }
     },
-    "EXP-187": {
+    "EXP-236": {
       "comportamientos": {
         "quitar-un-comercial-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:533 @ 2026-013",
@@ -1573,7 +1573,7 @@
         }
       }
     },
-    "EXP-188": {
+    "EXP-237": {
       "comportamientos": {
         "quitar-un-codigo-cpv-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:610 @ 2026-013",
@@ -1585,7 +1585,7 @@
         }
       }
     },
-    "EXP-189": {
+    "EXP-238": {
       "comportamientos": {
         "quitar-una-pecal-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:691 @ 2026-013",
@@ -1597,7 +1597,7 @@
         }
       }
     },
-    "EXP-190": {
+    "EXP-239": {
       "comportamientos": {
         "quitar-un-rac-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:769 @ 2026-013",
@@ -1609,7 +1609,7 @@
         }
       }
     },
-    "EXP-191": {
+    "EXP-240": {
       "comportamientos": {
         "quitar-una-anualidad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:462 @ 2026-013",
@@ -1621,7 +1621,7 @@
         }
       }
     },
-    "EXP-192": {
+    "EXP-241": {
       "comportamientos": {
         "anadir-un-responsable-de-seguridad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1824 @ 2026-013",
@@ -1629,7 +1629,7 @@
         }
       }
     },
-    "EXP-193": {
+    "EXP-242": {
       "comportamientos": {
         "elegir-el-responsable-principal-de-calidad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1836 @ 2026-013",
@@ -1637,7 +1637,7 @@
         }
       }
     },
-    "EXP-194": {
+    "EXP-243": {
       "comportamientos": {
         "elegir-el-responsable-principal-de-seguridad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1840 @ 2026-013",
@@ -1645,7 +1645,7 @@
         }
       }
     },
-    "EXP-195": {
+    "EXP-244": {
       "comportamientos": {
         "quitar-un-responsable-de-calidad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1828 @ 2026-013",
@@ -1653,7 +1653,7 @@
         }
       }
     },
-    "EXP-196": {
+    "EXP-245": {
       "comportamientos": {
         "quitar-un-responsable-de-seguridad": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1832 @ 2026-013",
@@ -1661,7 +1661,7 @@
         }
       }
     },
-    "EXP-197": {
+    "EXP-246": {
       "comportamientos": {
         "cambiar-una-empresa-de-sitio-en-la-cadena": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:385 @ 2026-013",
@@ -1673,7 +1673,7 @@
         }
       }
     },
-    "EXP-198": {
+    "EXP-247": {
       "comportamientos": {
         "consultar-los-hitos-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteHitos.cls:168 @ 2026-013",
@@ -1681,7 +1681,7 @@
         }
       }
     },
-    "EXP-199": {
+    "EXP-248": {
       "comportamientos": {
         "consultar-los-modificados-del-expediente": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:188 @ 2026-013",
@@ -1693,7 +1693,7 @@
         }
       }
     },
-    "EXP-200": {
+    "EXP-249": {
       "comportamientos": {
         "editar": {
           "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:203 @ 2026-013",

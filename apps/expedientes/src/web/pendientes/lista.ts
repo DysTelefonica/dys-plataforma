@@ -54,7 +54,7 @@ export const PENDIENTES: readonly Pendiente[] = [
   },
   {
     clave: "marca-de-cambios",
-    con: ["EXP-186"],
+    con: ["EXP-235"],
     nombre: "Columna «Cambio» en las listas",
     lugar: "busqueda",
     condicion: "Cambios pendientes de enviar a E2E",
