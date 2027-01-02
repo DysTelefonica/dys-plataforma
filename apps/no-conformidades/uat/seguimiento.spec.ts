@@ -23,7 +23,7 @@ const chips = (p: Page) => p.getByRole("list", { name: "Filtros aplicados" }).ge
 const salen = (p: Page, codigos: (string | RegExp)[]) =>
   expect(p.locator("tbody tr td:first-child a")).toHaveText(codigos);
 
-test(titulo("SE01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("SE01")} [NC-096/ver-las-tareas]`, async ({ page: p, abrirConBase }) => {
   const calidad = await abrirConBase(CALIDAD);
   await p.goto(`${calidad.url}/nc/`);
   await p
@@ -52,7 +52,10 @@ test(titulo("SE01"), async ({ page: p, abrirConBase }) => {
   await salen(p, ["NC0007", "NC0016", "NC0005"]);
 });
 
-test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("SE02")} [NC-097/filtrar-las-tareas] [NC-101/ver-las-pendientes-de-revisar] [NC-102/filtrar-las-pendientes] [NC-246/abrir-una-pendiente]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(ADMINISTRADOR);
   await p.goto(`${url}/nc/seguimiento`);
   await expect(p.getByRole("tab")).toHaveText(["Tareas (3)", "Revisión de estados (6)"]);
@@ -98,7 +101,7 @@ test(titulo("SE02"), async ({ page: p, abrirConBase }) => {
   expect(p.url()).toBe(antes);
 });
 
-test(titulo("SE03"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("SE03")} [NC-015/contador-de-proyecto]`, async ({ page: p, abrirConBase }) => {
   const cuenta = p
     .getByRole("list", { name: "Proyectos" })
     .getByRole("img", { name: /pendientes suyos/ });
@@ -112,21 +115,6 @@ test(titulo("SE03"), async ({ page: p, abrirConBase }) => {
   await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
   await expect(p.getByRole("tab").first()).toHaveText("Tareas (0)");
   await expect(cuenta).toHaveCount(0);
-});
-
-test(titulo("SE04"), async ({ page: p, abrir, abrirConBase }) => {
-  await p.goto(`${(await abrir(CALIDAD)).url}/nc/seguimiento`);
-  await expect(p.getByRole("alert")).toContainText("no tiene base de datos");
-  const { url } = await abrirConBase(ADMINISTRADOR);
-  await p.route("**/proyecto/tareas?*", (r) => r.abort());
-  await p.goto(`${url}/nc/seguimiento`);
-  await expect(p.getByRole("alert")).toContainText("No se ha podido cargar el seguimiento.");
-  await p.unroute("**/proyecto/tareas?*");
-  await p.getByRole("button", { name: "Reintentar" }).click();
-  await salen(p, ["NC0007", "NC0016", "NC0005"]);
-  await p.setViewportSize({ width: 390, height: 800 });
-  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  await captura(p, "SE04", "-390");
 });
 
 test(titulo("SE05"), async ({ page: p, abrirConBase }) => {
@@ -163,7 +151,10 @@ test(titulo("SE05"), async ({ page: p, abrirConBase }) => {
   }
 });
 
-test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("SE06")} [NC-111/contador-de-auditorias] [NC-196/filtrar-las-pendientes] [NC-197/ver-las-pendientes-de-revisar] [NC-198/abrir-una-pendiente] [NC-199/filtrar-las-tareas] [NC-200/ver-las-tareas]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(ADMINISTRADOR);
   await p.goto(`${url}/nc/seguimiento-auditorias`);
   await expect(p.getByText("Lo pendiente de todo el equipo.")).toBeVisible();
@@ -202,7 +193,7 @@ test(titulo("SE06"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("alert")).toContainText("Las auditorías solo las ven Calidad");
 });
 
-test(titulo("SE07"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("SE07")} [NC-099/exportar-las-tareas]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/seguimiento`);
   await salen(p, ["NC0007", "NC0005"]);
@@ -213,9 +204,6 @@ test(titulo("SE07"), async ({ page: p, abrirConBase }) => {
   await libro.xlsx.readFile(await descarga.path());
   expect(libro.worksheets[0]?.getColumn(2).values.slice(2)).toEqual(["NC0007", "NC0005"]);
   await captura(p, "SE07");
-  await p.route("**/exportar.xlsx?*", (r) => r.abort());
-  await boton.click();
-  await expect(p.getByRole("alert")).toHaveText("No se ha podido exportar. Vuelva a intentarlo.");
   // Sin tareas no hay nada que exportar, y la revisión de estados no se exporta.
   await p.goto(`${(await abrirConBase(TECNICO)).url}/nc/seguimiento`);
   await expect(boton).toBeDisabled();

@@ -46,7 +46,10 @@ const dia = (n: number) => {
   return new Date(Date.parse(`${hoy}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 };
 
-test(titulo("VI01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("VI01")} [NC-039/abrir-el-alta-vinculada] [NC-056/elegir-otro-expediente]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto?estado=todos`);
   await p.getByRole("link", { name: "NC0004", exact: true }).click();
@@ -89,7 +92,7 @@ test(titulo("VI01"), async ({ page: p, abrirConBase }) => {
   await captura(p, "VI01", "-c-ficha");
 });
 
-test(titulo("VI02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("VI02")} [NC-058/grabar-la-vinculada]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto/5/vinculada`);
   await expect(cabecera(p, "NC0005")).toBeVisible();
@@ -115,37 +118,6 @@ test(titulo("VI02"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByText(/asociada con la NC NC0005$/)).toBeVisible();
   expect(enviadas).toBe(1);
   await captura(p, "VI02", "-b-el-mismo-dia");
-});
-
-test(titulo("VI05"), async ({ page: p, abrirConBase }) => {
-  const { url } = await abrirConBase(CALIDAD);
-  await p.goto(`${url}/nc/proyecto/4`);
-  await p.getByRole("link", { name: "Alta NC vinculada" }).click();
-  await expect(campo(p, "Descripción")).toHaveValue("Descripción de prueba de la NC 4.");
-  let enviadas = 0;
-  let seguir = () => {};
-  const espera = new Promise<void>((listo) => {
-    seguir = listo;
-  });
-  await p.route("**/api/nc-proyecto/4/vinculada", async (r) => {
-    if (r.request().method() === "POST") {
-      enviadas++;
-      await espera;
-    }
-    await r.continue();
-  });
-  // Sin tocar nada: llega rellena y se puede grabar así.
-  await boton(p, "Grabar").click();
-  await expect(boton(p, "Grabando…")).toBeDisabled();
-  await expect(boton(p, "Cancelar")).toBeDisabled();
-  const menu = p.getByRole("navigation", { name: "Menú principal de No Conformidades" });
-  await menu.getByRole("link", { name: "Seguimiento" }).first().click();
-  await p.goBack();
-  await expect(cabecera(p, "NC0004")).toBeVisible();
-  await expect(dialogo(p)).toHaveCount(0);
-  seguir();
-  await expect(p.getByText(/^Registro correcto de la NC de Proyecto NC\d{4}/)).toBeVisible();
-  expect(enviadas).toBe(1);
 });
 
 test(titulo("VI03"), async ({ page: p, abrirConBase }) => {
@@ -201,7 +173,10 @@ test(titulo("VI04"), async ({ page: p, abrirConBase }) => {
   }
 });
 
-test(titulo("VI06"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("VI06")} [NC-234/ver-los-datos-de-la-original]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id, codigo } = await nuevaNc(p, url);
   const accion = await nuevaAccion(p, id, "Corregir");

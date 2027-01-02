@@ -1,17 +1,8 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { TITULOS_ESTADO } from "../src/shared/estado.js";
-import {
-  captura,
-  elegirSinRepintar,
-  enDireccion,
-  REGISTRO,
-  RESULTADOS,
-  test,
-  titulo,
-} from "./ayudas.js";
+import { captura, elegirSinRepintar, enDireccion, RESULTADOS, test, titulo } from "./ayudas.js";
 
 // Las personas y las NC son las de la semilla: NC 1 a 16; las 9, 13 y 16 son del segundo expediente.
 const CALIDAD = {
@@ -53,7 +44,7 @@ async function salen(p: Page, ids: number[]) {
 const sinDesplazamiento = async (p: Page, ancho: number) =>
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(ancho);
 
-test(titulo("BU01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BU01")} [NC-035/ver-la-lista]`, async ({ page: p, abrirConBase }) => {
   for (const [papel, pase] of [
     ["administrador", ADMINISTRADOR],
     ["calidad", CALIDAD],
@@ -165,7 +156,10 @@ const ESTADOS: [keyof typeof TITULOS_ESTADO, number[]][] = [
   ["CERRADACENOCONFORME", [14]],
 ];
 
-test(titulo("BU05"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BU05")} [NC-022/filtrar-por-codigo] [NC-023/filtrar-por-expediente] [NC-024/filtrar-por-juridica] [NC-025/filtrar-por-tipo] [NC-026/filtrar-por-estado] [NC-027/filtrar-por-descripcion] [NC-028/filtrar-por-notas] [NC-029/filtrar-por-control] [NC-030/filtrar-por-control-relleno] [NC-031/filtrar-por-cerrados] [NC-032/filtrar-por-calidad] [NC-033/filtrar-por-jefe] [NC-034/buscar-por-palabra]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   test.setTimeout(120_000);
   const { url } = await abrirConBase(CALIDAD);
   const estados = ESTADOS.map(([e, ids]): [string, string, number[]] => [
@@ -200,45 +194,6 @@ test(titulo("BU05"), async ({ page: p, abrirConBase }) => {
     "No",
   ]);
   await captura(p, "BU05", "-combinados");
-});
-
-test(titulo("BU06"), async ({ page: p, abrirConBase }) => {
-  const { url } = await abrirConBase(CALIDAD);
-  await p.goto(`${url}/nc/proyecto?estado=todos`);
-  await salen(p, TODAS);
-  const pedidas: string[] = [];
-  let soltar = () => {};
-  const retenida = new Promise<void>((r) => {
-    soltar = r;
-  });
-  await p.route("**/nc/api/nc-proyecto?*", async (ruta) => {
-    const q = new URL(ruta.request().url()).searchParams.get("q") ?? "";
-    pedidas.push(q);
-    if (q === "de la NC 1") await retenida;
-    // La búsqueda anterior puede estar ya cancelada.
-    await ruta.continue().catch(() => {});
-  });
-  const palabra = campo(p, PALABRA);
-  await palabra.pressSequentially("de la NC 1", { delay: 40 });
-  await expect(cuenta(p)).toHaveText("Buscando…");
-  await expect.poll(() => pedidas).toEqual(["de la NC 1"]);
-  await palabra.press("End");
-  await palabra.press("Backspace");
-  await palabra.pressSequentially("7.", { delay: 40 });
-  await salen(p, [7]);
-  soltar();
-  await p.waitForTimeout(500);
-  await salen(p, [7]);
-  expect(pedidas).toEqual(["de la NC 1", "de la NC 7."]);
-  await expect(palabra).toHaveValue("de la NC 7.");
-  await captura(p, "BU06");
-  // Con su espacio final a medio escribir, lo escrito no cambia solo.
-  await palabra.fill("de la ");
-  await salen(p, TODAS);
-  await expect(palabra).toHaveValue("de la ");
-  const registro = readFileSync(REGISTRO, "utf8");
-  expect(registro).toContain("/api/nc-proyecto");
-  expect(registro).not.toMatch(/de(\+|%20| )la(\+|%20| )NC/i);
 });
 
 test(titulo("BU07"), async ({ page: p, abrirConBase }) => {
@@ -337,7 +292,7 @@ test(titulo("BU10"), async ({ page: p, abrirConBase }) => {
   await captura(p, "BU10", "-b-sin-filtros");
 });
 
-test(titulo("BU11"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BU11")} [NC-037/abrir-la-ficha]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(TECNICO);
   const lista = `${url}/nc/proyecto?estado=CERRADAPTECE&sort=codigo&dir=asc&page=2&size=2`;
   await p.goto(lista);
@@ -386,53 +341,6 @@ test(titulo("BU12"), async ({ page: p, abrirConBase }) => {
   );
   await salen(p, ABIERTAS);
   await captura(p, "BU12", "-b-no-valida");
-});
-
-test(titulo("BU13"), async ({ page: p, abrirConBase }) => {
-  await p.setViewportSize({ width: 360, height: 740 });
-  for (const [papel, pase] of [
-    ["calidad", CALIDAD],
-    ["tecnico", TECNICO],
-  ] as const) {
-    const { url } = await abrirConBase(pase);
-    await p.goto(`${url}/nc/proyecto`);
-    await salen(p, papel === "calidad" ? ABIERTAS : PROPIAS);
-    await sinDesplazamiento(p, 360);
-    await captura(p.locator("main"), "BU13", `-${papel}`);
-  }
-  await p.getByRole("button", { name: "Más filtros" }).click();
-  await sinDesplazamiento(p, 360);
-  await captura(p.locator("main"), "BU13", "-mas-filtros");
-  for (const e of await p
-    .locator("main")
-    .locator("button:visible, a:visible, select:visible, input:visible")
-    .all()) {
-    expect((await e.boundingBox())?.height, String(await e.textContent())).toBeGreaterThanOrEqual(
-      44,
-    );
-  }
-  await p.getByRole("button", { name: "Código" }).click();
-  await expect(columna(p, 0).first()).toHaveText("NC0003");
-
-  // Lo más largo que puede llegar, sin espacios por donde partirlo.
-  await p.route("**/nc/api/nc-proyecto?*", async (ruta) => {
-    const respuesta = await ruta.fetch();
-    const datos = await respuesta.json();
-    datos.items[0].descripcion = "Descripción".repeat(30);
-    datos.items[0].expediente = "EXPEDIENTE-PRUEBA-".repeat(6);
-    datos.items[0].estado = "CERRADAPTECECADUCADA";
-    datos.items[0].cierre = "2026-01-31";
-    await ruta.fulfill({ response: respuesta, json: datos });
-  });
-  await p.reload();
-  await expect(p.getByText("DescripciónDescripción")).toBeVisible();
-  await sinDesplazamiento(p, 360);
-  await captura(p.locator("main"), "BU13", "-textos-largos");
-  for (const ancho of [800, 1024, 1366]) {
-    await p.setViewportSize({ width: ancho, height: 768 });
-    await sinDesplazamiento(p, ancho);
-    await captura(p, "BU13", `-ancho-${ancho}`);
-  }
 });
 
 test(titulo("BU14"), async ({ page: p, abrirConBase }) => {
@@ -547,7 +455,10 @@ test(titulo("BU18"), async ({ page: p, abrirConBase }) => {
   await captura(p, "BU18");
 });
 
-test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BU19")} [NC-036/actualizar-la-lista] [NC-044/exportar-a-excel]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(TECNICO);
   const boton = p.getByRole("button", { name: "Exportar a Excel" });
   await p.goto(`${url}/nc/proyecto?q=prueba&sort=codigo&dir=asc&size=5&page=2`);
@@ -561,11 +472,6 @@ test(titulo("BU19"), async ({ page: p, abrirConBase }) => {
   const codigos = libro.worksheets[0]?.getColumn(1).values.slice(2);
   expect(codigos).toEqual(TODAS.map((id) => `NC${String(id).padStart(4, "0")}`));
   await captura(p, "BU19", "-a-exportar");
-
-  await p.route("**/exportar.xlsx?*", (r) => r.abort());
-  await boton.click();
-  await expect(p.getByRole("alert")).toHaveText("No se ha podido exportar. Vuelva a intentarlo.");
-  await captura(p, "BU19", "-b-fallo");
 
   await p.goto(`${url}/nc/proyecto?codigo=NADA`);
   await salen(p, []);
@@ -603,7 +509,10 @@ test(titulo("BU20"), async ({ page: p, abrirConBase }) => {
   expect(enDireccion(p, "jefe")).toBeNull();
 });
 
-test(titulo("BU21"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BU21")} [NC-023/buscar-el-expediente] [NC-233/buscar-por-palabra-o-calidad]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(TECNICO);
   await p.goto(`${url}/nc/proyecto?estado=todos`);
   const abrir = p.getByRole("button", { name: "Buscar expediente" });

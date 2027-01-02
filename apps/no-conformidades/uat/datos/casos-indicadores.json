@@ -20,7 +20,7 @@
     "area": "Indicadores",
     "audiencia": "usuario",
     "titulo": "El Excel de cada indicador",
-    "criterio": "DADO un semestre con alguna, CUANDO se descarga el Excel de cada indicador, ENTONCES tiene tantas filas como dice la cifra, y el de «Replanificadas», otra hoja; se dice qué fichero es o que no se ha podido descargar, y el foco sigue en el botón.",
+    "criterio": "DADO un semestre con alguna, CUANDO se descarga el Excel de cada indicador, ENTONCES tiene tantas filas como dice la cifra, y el de «Replanificadas», otra hoja; se dice qué fichero es, y el foco sigue en el botón.",
     "ref": "src/web/Indicadores.tsx"
   },
   {
@@ -46,5 +46,13 @@
     "titulo": "Los indicadores en el móvil y con el teclado",
     "criterio": "DADA una ventana de 390, 768 o 1366 píxeles, CUANDO se recorre con el tabulador, ENTONCES nada se sale por la derecha y se pasa en orden por el periodo y los Excel, con el foco a la vista.",
     "ref": "src/web/styles.css"
+  },
+  {
+    "id": "ID07",
+    "area": "Indicadores",
+    "audiencia": "usuario",
+    "titulo": "El Excel de un indicador falla",
+    "criterio": "DADO un semestre calculado, CUANDO falla la descarga del Excel de un indicador, ENTONCES se dice en su tarjeta y el foco sigue en el botón.",
+    "ref": "src/web/Indicadores.tsx"
   }
 ]

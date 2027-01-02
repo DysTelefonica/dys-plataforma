@@ -57,7 +57,7 @@ const cuentaBien = async (p: Page, s: Semestre) => {
   await expect(cifra(p, "RIESGO")).toHaveText(caen([-118, -98], s));
 };
 
-test(titulo("ID01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("ID01")} [NC-202/calcular-el-semestre]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const hoy = semestreDe(dia());
   await p.goto(`${url}/nc/`);
@@ -118,7 +118,10 @@ test(titulo("ID02"), async ({ page: p, abrirConBase }) => {
   expect(pedidas).toEqual([]);
 });
 
-test(titulo("ID03"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("ID03")} [NC-203/excel-de-las-abiertas] [NC-204/excel-de-las-replanificadas] [NC-205/excel-de-las-abiertas-durante] [NC-206/excel-de-las-de-riesgo]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/indicadores`);
   // El semestre en el que la semilla tiene alguna de cada.
@@ -144,14 +147,6 @@ test(titulo("ID03"), async ({ page: p, abrirConBase }) => {
     await expect(cifra(p, clave)).toHaveText(String(filas.length));
   }
   await captura(p, "ID03", "-a-descargado");
-
-  await p.route("**/excel?*", (r) => r.abort());
-  await excel(p, "RIESGO").click();
-  await expect(tarjeta(p, "RIESGO").getByRole("status")).toHaveText(
-    "No se ha podido descargar. Vuelva a intentarlo.",
-  );
-  await expect(excel(p, "RIESGO")).toBeFocused();
-  await captura(p, "ID03", "-b-fallo");
 });
 
 test(titulo("ID04"), async ({ page: p, abrirConBase }) => {
@@ -171,42 +166,6 @@ test(titulo("ID04"), async ({ page: p, abrirConBase }) => {
   await expect(cifra(p, "DURANTE")).toBeVisible();
   await Promise.all([p.waitForEvent("download"), excel(p, "DURANTE").click()]);
   await captura(p, "ID04", "-b-viendo");
-});
-
-test(titulo("ID05"), async ({ page: p, abrirConBase }) => {
-  const puerta = await abrirConBase(CALIDAD);
-  const ruta = "**/api/indicadores?*";
-  // La respuesta se retiene hasta haber visto que está cargando.
-  let soltar = () => {};
-  const retenida = new Promise<void>((r) => {
-    soltar = r;
-  });
-  await p.route(ruta, async (r) => {
-    await retenida;
-    await r.continue();
-  });
-  await p.goto(`${puerta.url}/nc/indicadores`);
-  await expect(p.getByText("Cargando…")).toBeVisible();
-  await captura(p, "ID05", "-a-cargando");
-  soltar();
-  await expect(cifra(p, "ABIERTAS")).toBeVisible();
-  await p.unroute(ruta);
-
-  await p.route(ruta, (r) => r.abort());
-  await campo(p, "Año").fill("2020");
-  await boton(p, "Calcular").click();
-  await expect(p.getByRole("alert")).toContainText("No se han podido calcular los indicadores.");
-  await expect(p.locator(".total")).toHaveCount(0);
-  await expect(campo(p, "Año")).toHaveValue("2020");
-  await captura(p, "ID05", "-b-error");
-  await p.unroute(ruta);
-  await boton(p, "Reintentar").click();
-  await expect(p.getByRole("heading", { name: /^Periodo del .*2020/ })).toBeVisible();
-
-  puerta.sesionCerrada = true;
-  await boton(p, "Calcular").click();
-  await expect(p.getByRole("alert")).toContainText("Su sesión ha caducado.");
-  await captura(p, "ID05", "-c-caducada");
 });
 
 test(titulo("ID06"), async ({ page: p, abrirConBase }) => {

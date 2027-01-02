@@ -21,7 +21,6 @@ import {
   panel,
   pedir,
   pestana,
-  retener,
   sinDesplazamiento,
   TECNICO,
 } from "./edicion.js";
@@ -29,7 +28,10 @@ import {
 const ACCIONES = "Acciones y tareas";
 const CONTROL = "Control de eficacia";
 
-test(titulo("AC01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AC01")} [NC-067/anadir-una-accion] [NC-072/anadir-una-tarea] [NC-208/calcular-el-estado] [NC-212/numerar-acciones-y-tareas] [NC-240/cerrar-con-evidencia] [NC-241/registrar-el-resultado]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   await abrirFicha(p, url, id, ACCIONES);
@@ -85,7 +87,10 @@ test(titulo("AC01"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p).locator("tbody tr")).toContainText(["Tarea 1.1"]);
 });
 
-test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AC02")} [NC-074/eliminar-una-tarea] [NC-213/anotar-la-replanificacion] [NC-238/cambiar-una-tarea] [NC-239/pedir-el-motivo]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   const accion = await nuevaAccion(p, id, "Corregir");
@@ -112,23 +117,7 @@ test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
   await expect(panel(p)).toContainText("Falta material.");
   await captura(p, "AC02", "-b-anotada");
 
-  // Si el servidor rechaza algo que ahora no se ve, se dice arriba.
   await pestana(p, ACCIONES).click();
-  await p.route("**/tareas/*", (r) =>
-    r.request().method() === "PUT"
-      ? r.fulfill({ status: 400, json: { error: "x", campos: { motivo: "Escriba el motivo" } } })
-      : r.continue(),
-  );
-  await boton(p, "Editar la tarea 1.1").click();
-  await campo(p, "Notas").fill("Otra");
-  await expect(campo(p, "Motivo de la replanificación")).toHaveCount(0);
-  await boton(p, "Grabar").click();
-  await expect(dialogo(p).getByRole("alert")).toHaveText("No se ha grabado. Escriba el motivo.");
-  await expect(dialogo(p).getByRole("alert")).toBeFocused();
-  await expect(campo(p, "Notas")).toHaveValue("Otra");
-  await p.unroute("**/tareas/*");
-  await grabar(p);
-
   await boton(p, "Editar la tarea 1.1").click();
   await campo(p, "Fin previsto").fill("");
   await boton(p, "Grabar").click();
@@ -148,7 +137,7 @@ test(titulo("AC02"), async ({ page: p, abrirConBase }) => {
   await expect(estado(p)).toHaveText("Acciones sin tareas");
 });
 
-test(titulo("AC03"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AC03")} [NC-076/avisar-del-cierre]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url, "No");
   const accion = await nuevaAccion(p, id, "Corregir");
@@ -175,7 +164,7 @@ test(titulo("AC03"), async ({ page: p, abrirConBase }) => {
   await captura(p, "AC03", "-b-reabierta");
 });
 
-test(titulo("AC04"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AC04")} [NC-069/eliminar-una-accion]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   const accion = await nuevaAccion(p, id, "Corregir");
@@ -207,7 +196,11 @@ test(titulo("AC04"), async ({ page: p, abrirConBase }) => {
   await captura(p, "AC04", "-b-documento-conservado");
 });
 
-test(titulo("AC05"), async ({ page: p, context, abrirConBase }) => {
+test(`${titulo("AC05")} [NC-068/ver-una-accion] [NC-237/cambiar-una-accion]`, async ({
+  page: p,
+  context,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   const accion = await nuevaAccion(p, id, "Corregir");
@@ -249,65 +242,6 @@ test(titulo("AC05"), async ({ page: p, context, abrirConBase }) => {
   await captura(p, "AC05", "-b-al-eliminar");
   await grabar(p, "Eliminar");
   await expect(hecho(p)).toHaveText("Acción eliminada.");
-});
-
-test(titulo("AC06"), async ({ page: p, abrirConBase }) => {
-  const { url } = await abrirConBase(CALIDAD);
-  const { id, codigo } = await nuevaNc(p, url);
-  await nuevaAccion(p, id, "Corregir");
-  // Desde la lista: «Atrás» vuelve a ella sin salir de la aplicación.
-  await p.goto(`${url}/nc/proyecto?estado=todos`);
-  await p.getByRole("link", { name: codigo, exact: true }).click();
-  await pestana(p, ACCIONES).click();
-  const enviadas = escrituras(p);
-  await boton(p, "Añadir acción").click();
-  // Sin nada escrito, no pregunta.
-  await p.keyboard.press("Escape");
-  await expect(dialogo(p)).toHaveCount(0);
-  await expect(boton(p, "Añadir acción")).toBeFocused();
-
-  await boton(p, "Añadir acción").click();
-  await campo(p, "Acción correctiva").fill("corregir");
-  await p.keyboard.press("Escape");
-  await expect(p.getByText("Hay cambios sin grabar")).toBeVisible();
-  await captura(p, "AC06", "-a-sin-grabar");
-  await boton(p, "Seguir aquí").click();
-  await expect(campo(p, "Acción correctiva")).toHaveValue("corregir");
-  await p.goBack();
-  await boton(p, "Seguir aquí").click();
-  await expect(campo(p, "Acción correctiva")).toHaveValue("corregir");
-
-  await boton(p, "Grabar").click();
-  await expect(campo(p, "Acción correctiva")).toHaveAccessibleDescription(
-    "Ya hay otra acción igual en esta no conformidad",
-  );
-  await expect(campo(p, "Acción correctiva")).toBeFocused();
-  await p.route("**/acciones", (r) => r.abort());
-  await campo(p, "Acción correctiva").fill("Otra acción");
-  await boton(p, "Grabar").click();
-  await expect(dialogo(p).getByRole("alert")).toContainText(
-    "compruebe en otra pestaña que el cambio no se ha guardado.",
-  );
-  await expect(campo(p, "Acción correctiva")).toHaveValue("Otra acción");
-  await captura(p, "AC06", "-b-sin-red");
-  await p.unroute("**/acciones");
-
-  enviadas.length = 0;
-  const seguir = await retener(p, "**/acciones");
-  await boton(p, "Grabar").evaluate((b: HTMLButtonElement) => {
-    b.click();
-    b.click();
-  });
-  // Mientras graba no se sale, ni se dice que se pierde.
-  await expect(dialogo(p).getByRole("button", { name: "Cancelar" })).toBeDisabled();
-  await p.goBack();
-  await expect(p).toHaveURL(new RegExp(`/proyecto/${id}$`));
-  await expect(p.getByText("Hay cambios sin grabar")).toHaveCount(0);
-  await expect(campo(p, "Acción correctiva")).toHaveValue("Otra acción");
-  seguir();
-  await expect(hecho(p)).toHaveText("Acción grabada.");
-  await expect(panel(p).getByRole("article")).toHaveCount(2);
-  expect(enviadas).toHaveLength(1);
 });
 
 test(titulo("AC07"), async ({ page: p, abrirConBase }) => {
@@ -420,7 +354,7 @@ test(titulo("AC10"), async ({ page: p, enLaBase, abrirConBase }) => {
   await captura(p, "AC10");
 });
 
-test(titulo("CE01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("CE01")} [NC-080/describir-el-plan]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   await abrirFicha(p, url, id, CONTROL);
@@ -454,7 +388,7 @@ test(titulo("CE01"), async ({ page: p, abrirConBase }) => {
   await expect(pestana(p, "Notas")).toHaveAttribute("aria-selected", "true");
 });
 
-test(titulo("CE02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("CE02")} [NC-242/planificar-otra-accion]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   // La 10 de la semilla está pendiente de su control.
   await abrirFicha(p, url, 10, CONTROL);

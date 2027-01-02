@@ -1,0 +1,50 @@
+[
+  {
+    "id": "CP01",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Lo que falta por completar y el orden de las acciones",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO no tiene acciones, ENTONCES su pestaña dice «Por completar», y deja de decirlo al tenerlas; y las acciones y las tareas se ordenan por número o por fecha de inicio.",
+    "ref": "NC-254, NC-255; src/web/FichaNcAuditoria.tsx"
+  },
+  {
+    "id": "CP02",
+    "area": "NC de auditoría",
+    "audiencia": "usuario",
+    "titulo": "Del plan del control de eficacia a una acción nueva",
+    "criterio": "DADA una no conformidad de auditoría, CUANDO se cambia en qué consiste su control, ENTONCES queda grabado; CUANDO el control no es conforme, ENTONCES ofrece planificar otra acción y lleva a añadirla.",
+    "ref": "NC-172, NC-261, NC-262; src/web/EdicionEficacia.tsx"
+  },
+  {
+    "id": "CP03",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Abrir la ficha desde una tarea",
+    "criterio": "DADA la lista de tareas de Seguimiento, de proyecto o de auditorías, CUANDO se pulsa la no conformidad de una, ENTONCES se abre su ficha y se puede volver a la lista.",
+    "ref": "NC-201, NC-245; src/web/Seguimiento.tsx"
+  },
+  {
+    "id": "CP04",
+    "area": "Ayuda",
+    "audiencia": "usuario",
+    "titulo": "La ayuda de Seguimiento y de los indicadores",
+    "criterio": "DADAS las pantallas de seguimiento y de indicadores, CUANDO se pulsa la ayuda de la cabecera, ENTONCES sale la guía de esa pantalla; un técnico ve la del seguimiento de proyecto.",
+    "ref": "NC-272, NC-273; src/web/ayuda/catalogo.ts"
+  },
+  {
+    "id": "CP05",
+    "area": "Estados",
+    "audiencia": "usuario",
+    "titulo": "Los estados y las fechas se ponen al día al abrir la ficha",
+    "criterio": "DADA una no conformidad, de proyecto o de auditoría, CUANDO cambia en la base la fecha prevista de una tarea, ENTONCES al abrir la ficha salen al día su estado, su cierre previsto y los estados de la acción y de la tarea, sin pulsar nada.",
+    "ref": "NC-274 a NC-277; src/server/estado.ts"
+  },
+  {
+    "id": "CP06",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "Los pendientes se vuelven a leer",
+    "criterio": "DADO el seguimiento abierto, de proyecto o de auditorías, CUANDO otra persona registra una no conformidad y se vuelve a cargar la página, ENTONCES suben el contador del menú y la lista por revisar.",
+    "ref": "NC-278, NC-279; src/web/Seguimiento.tsx"
+  }
+]

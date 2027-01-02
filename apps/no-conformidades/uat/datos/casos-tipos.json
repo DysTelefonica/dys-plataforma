@@ -36,7 +36,7 @@
     "area": "Tipos",
     "audiencia": "usuario",
     "titulo": "Eliminar uno",
-    "criterio": "DADO un tipo en uso, CUANDO se quiere eliminar, ENTONCES se dice cuántas lo usan y no se puede; con uno sin usar se pregunta antes, empezando en «Cancelar»; si no contesta el servidor o se empieza a usar mientras tanto, se dice que no se ha eliminado; si no, se elimina.",
+    "criterio": "DADO un tipo en uso, CUANDO se quiere eliminar, ENTONCES se dice cuántas lo usan y no se puede; con uno sin usar se pregunta antes, empezando en «Cancelar»; si se empieza a usar mientras tanto, se dice que no se ha eliminado; si no, se elimina.",
     "ref": "src/web/Tipos.tsx"
   },
   {
@@ -62,5 +62,13 @@
     "titulo": "Los tipos en el móvil y con el teclado",
     "criterio": "DADA una ventana de 390, 768 o 1366 píxeles, CUANDO se usa con el teclado, ENTONCES nada se sale por la derecha, ni con un nombre muy largo, el foco se ve y vuelve a su botón al cerrar la ventana.",
     "ref": "src/web/styles.css, src/web/Formulario.tsx"
+  },
+  {
+    "id": "TI09",
+    "area": "Tipos",
+    "audiencia": "usuario",
+    "titulo": "Eliminar uno sin respuesta",
+    "criterio": "DADO un tipo sin usar, CUANDO se elimina y no contesta el servidor, ENTONCES se dice que no se ha eliminado y el tipo sigue.",
+    "ref": "src/web/Tipos.tsx"
   }
 ]

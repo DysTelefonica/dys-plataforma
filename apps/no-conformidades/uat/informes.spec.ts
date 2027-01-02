@@ -17,7 +17,10 @@ async function descargar(p: Page) {
 const deProyecto = (...ids: number[]) =>
   ids.map((id) => `NO CONFORMIDAD NC${String(id).padStart(4, "0")}`);
 
-test(titulo("IW01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("IW01")} [NC-043/informe-de-una] [NC-143/informe-de-una]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(TECNICO);
   await p.goto(`${url}/nc/proyecto/4`);
   const una = await descargar(p);
@@ -34,7 +37,10 @@ test(titulo("IW01"), async ({ page: p, abrirConBase }) => {
   await captura(p, "IW01", "-b-auditoria");
 });
 
-test(titulo("IW02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("IW02")} [NC-230/informe-de-la-lista] [NC-252/informe-de-la-lista]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/proyecto?q=prueba&sort=codigo&dir=asc&size=5&page=2`);
   await expect(p.locator("tbody tr")).toHaveCount(5);
@@ -52,7 +58,10 @@ test(titulo("IW02"), async ({ page: p, abrirConBase }) => {
   await captura(p, "IW02", "-b-auditoria");
 });
 
-test(titulo("IW03"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("IW03")} [NC-098/informe-de-una-tarea] [NC-103/informe-de-una-pendiente] [NC-247/informe-de-las-tareas] [NC-248/informe-de-las-pendientes]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/seguimiento`);
   await expect(p.locator("tbody tr")).toHaveCount(2);

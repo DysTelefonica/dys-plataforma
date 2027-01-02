@@ -148,7 +148,7 @@
     "area": "Excel",
     "audiencia": "usuario",
     "titulo": "Exportar a Excel",
-    "criterio": "DADA una búsqueda con más de una página, CUANDO un técnico la exporta, ENTONCES se descarga un Excel con todas las del resultado, en el orden de la lista; sin resultados no se puede exportar, y si falla se avisa.",
+    "criterio": "DADA una búsqueda con más de una página, CUANDO un técnico la exporta, ENTONCES se descarga un Excel con todas las del resultado, en el orden de la lista; sin resultados no se puede exportar.",
     "ref": "NC-044; src/server/nc-proyecto.ts, src/web/Buscar.tsx"
   },
   {
@@ -166,5 +166,13 @@
     "titulo": "Buscar el expediente por el que se filtra",
     "criterio": "DADO un técnico en la búsqueda, CUANDO busca un expediente por parte del título o del nemotécnico, o por su responsable de Calidad, ENTONCES ve el nemotécnico, el código y el título de los que coinciden; con uno solo por texto, o al elegirlo, la lista queda filtrada por él.",
     "ref": "NC-023 y 102; src/web/BuscarExpediente.tsx"
+  },
+  {
+    "id": "BU22",
+    "area": "Excel",
+    "audiencia": "usuario",
+    "titulo": "La exportación a Excel falla",
+    "criterio": "DADA una búsqueda con resultados, CUANDO se exporta y no contesta el servidor, ENTONCES se avisa y se puede volver a intentar.",
+    "ref": "src/web/ExportarExcel.tsx"
   }
 ]

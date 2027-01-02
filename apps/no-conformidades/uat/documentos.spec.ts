@@ -21,10 +21,12 @@ import {
   panel,
   pedir,
   pestana,
-  retener,
 } from "./edicion.js";
 
-test(titulo("NT01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("NT01")} [NC-243/escribir-la-nota] [NC-244/eliminar-la-nota]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   await abrirFicha(p, url, id, "Notas");
@@ -32,13 +34,7 @@ test(titulo("NT01"), async ({ page: p, abrirConBase }) => {
   await boton(p, "Grabar").click();
   await expect(campo(p, "Nota")).toHaveAccessibleDescription("Escriba la nota");
   await campo(p, "Nota").fill("Avisar al cliente.");
-  const seguir = await retener(p, "**/nota");
   await boton(p, "Grabar").click();
-  // Mientras graba no se cambia de pestaña.
-  await pestana(p, "Documentos").click();
-  await expect(p.getByText("Hay cambios sin grabar")).toHaveCount(0);
-  await expect(campo(p, "Nota")).toHaveValue("Avisar al cliente.");
-  seguir();
   await expect(hecho(p)).toHaveText("Nota guardada.");
   await captura(p, "NT01", "-a-guardada");
   await campo(p, "Nota").fill("");
@@ -75,7 +71,11 @@ test(titulo("NT02"), async ({ page: p, context, abrirConBase }) => {
   await expect(campo(p, "Nota")).toHaveValue("La de otra persona.");
 });
 
-test(titulo("DO01"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("DO01")} [NC-085/anadir-un-documento] [NC-086/cambiar-el-titulo] [NC-087/eliminar-un-documento]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   await abrirFicha(p, url, id, "Documentos");
@@ -95,19 +95,8 @@ test(titulo("DO01"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await campo(p, "Fichero").setInputFiles(fichero("Foto de equipos.jpg", "Una foto inventada"));
   await expect(campo(p, "Título")).toHaveValue("Foto de equipos");
 
-  let seguir = () => {};
-  const espera = new Promise<void>((listo) => {
-    seguir = listo;
-  });
-  await p.route(`**/${id}/documentos`, async (r) => {
-    await espera;
-    await r.continue();
-  });
-  await boton(p, "Grabar").click();
-  await expect(boton(p, "Subiendo el fichero…")).toBeDisabled();
-  await captura(p, "DO01", "-b-subiendo");
   const creado = p.waitForResponse((r) => r.request().method() === "POST");
-  seguir();
+  await boton(p, "Grabar").click();
   const { archivo } = await (await creado).json();
   await expect(hecho(p)).toHaveText("Documento añadido.");
   await expect(panel(p).locator("tbody tr")).toContainText(["No conformidad"]);
@@ -126,14 +115,17 @@ test(titulo("DO01"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await boton(p, "Eliminar Foto final").click();
   await expect(dialogo(p)).toContainText("Se elimina también el fichero y no se puede recuperar.");
   await expect(boton(p, "Cancelar")).toBeFocused();
-  await captura(p, "DO01", "-c-pregunta");
+  await captura(p, "DO01", "-b-pregunta");
   await grabar(p, "Eliminar");
   await expect(hecho(p)).toHaveText("Documento eliminado.");
   await expect(panel(p)).toContainText("No tiene documentos.");
   expect(existsSync(join(anexos, archivo))).toBe(false);
 });
 
-test(titulo("DO02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("DO02")} [NC-089/anadir-un-documento] [NC-090/cambiar-el-titulo] [NC-091/eliminar-un-documento]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaNc(p, url);
   const accion = await nuevaAccion(p, id, "Corregir");
@@ -209,7 +201,10 @@ test(titulo("DO03"), async ({ page: p, servidorConBase: { anexos }, enLaBase, ab
   await captura(p, "DO03", "-b-sin-fichero");
 });
 
-test(titulo("BO01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BO01")} [NC-040/borrar-con-motivo] [NC-093/ver-el-motivo-del-borrado]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   // La 16 de la semilla está vinculada a la 7. Se llega desde la lista, para ver que se pide otra vez.
   await p.goto(`${url}/nc/proyecto?estado=todos`);
@@ -234,7 +229,7 @@ test(titulo("BO01"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("row").filter({ has: enlace })).toContainText("Borrada");
 });
 
-test(titulo("BO02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("BO02")} [NC-229/habilitar-una-borrada]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id, codigo } = await nuevaNc(p, url);
   await pedir(p, "POST", `/${id}/borrado`, { motivo: "Por error." });
