@@ -52,14 +52,14 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
     ],
     pasos: [
       "Abra un apartado desde el menú lateral o desde las tarjetas de «Inicio». Puede plegar el menú a una barra de iconos con el botón situado junto al título «Menú».",
-      "En cada apartado verá, agrupado, lo que se podrá hacer en él. Lo marcado como «Próximamente» todavía no hace nada al pulsarlo.",
+      "En cada apartado verá cómo será su pantalla y, debajo, lo que se podrá hacer en él. Lo marcado como «Próximamente» todavía no está disponible.",
       "Pulse la interrogación de la cabecera, o la tecla «?», para abrir la ayuda contextual de la pantalla actual.",
       "Use el selector de tema de la cabecera para cambiar entre modo claro, modo oscuro o el ajuste del equipo.",
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra aplicación autorizada.",
     ],
     contenido: [
-      "AGEDYS reúne en una sola aplicación la parte técnica y la económica, ordenada por lo que se hace: tareas pendientes, DPD, ofertas, pedidos y cestas, compras generales, facturas de proveedor y a clientes, provisiones, suministradores, consultas y datos para cartas.",
-      "Algunos apartados y acciones solo aparecen para los perfiles que pueden usarlos; por ejemplo, «Visado de Calidad» solo lo ven «Administrador» y «Calidad». Bajo algunas acciones se indica la condición en la que estarán disponibles.",
+      "AGEDYS reúne en una sola aplicación la parte técnica y la económica, ordenada por lo que se hace: tareas pendientes, DPD, ofertas, pedidos y cestas, compras generales, facturas de proveedor y a clientes, provisiones, suministradores, consultas, datos para cartas e histórico.",
+      "Algunos apartados y acciones solo aparecen para los perfiles que pueden usarlos; por ejemplo, «Visado de Calidad» solo lo ven «Administrador» y «Calidad», e «Histórico», solo «Administrador». Bajo algunas acciones se indica la condición en la que estarán disponibles.",
     ],
     revisado: {
       "src/web/Inicio.tsx": "9e899dddbc63",
@@ -70,7 +70,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
   {
     id: "apartados-y-proximamente",
     titulo: "Qué hay en cada apartado",
-    resumen: "Cómo leer las acciones marcadas como «Próximamente».",
+    resumen: "Cómo leer las acciones y las pantallas marcadas como «Próximamente».",
     categoria: "explicacion",
     rutas: [
       "/tareas",
@@ -85,15 +85,20 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "/suministradores",
       "/consultas",
       "/datos-cartas",
+      "/historico",
+      "/pantallas/:clave",
     ],
     palabrasClave: ["proximamente", "apartado", "pendiente", "condicion"],
     contenido: [
-      "Cada apartado agrupa lo que se podrá hacer en él. Lo marcado como «Próximamente» todavía no funciona: se puede recorrer con el teclado para leerlo, pero no hace nada al pulsarlo.",
+      "Cada apartado enseña cómo será su pantalla y, debajo, agrupadas, las acciones que tendrá. Lo marcado como «Próximamente» todavía no está disponible.",
+      "Las acciones que dicen «Ver la pantalla» llevan a la pantalla en la que estarán, con la acción señalada. Las demás no hacen nada al pulsarlas: completan «Inicio», que ya funciona.",
+      "Una pantalla con el aviso «Próximamente» enseña sus pestañas, campos, listas y botones. No se puede escribir en ella ni enseña datos. Solo funcionan las pestañas y los botones que abren otra pantalla; si se abre como ventana, se cierra con «Cerrar» o con la tecla Esc.",
       "Cuando una acción depende de algo, como el estado de un DPD o de una factura, la condición aparece debajo de su nombre.",
     ],
     revisado: {
-      "src/web/PaginaSeccion.tsx": "4e22545b69dd",
-      "src/web/pendientes/Pendientes.tsx": "0d6127860cba",
+      "src/web/PaginaSeccion.tsx": "1506b138817c",
+      "src/web/pendientes/Pendientes.tsx": "6a40917c11af",
+      "src/web/PaginaPendiente.tsx": "6d214baaf2ec",
     },
   },
   {
@@ -121,7 +126,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en AGEDYS.",
     ],
     revisado: {
-      "src/web/App.tsx": "feed0986215b",
+      "src/web/App.tsx": "ab522a600f3c",
     },
   },
   {
@@ -158,7 +163,7 @@ export const NOVEDADES_APGEDYS: readonly NovedadAyuda[] = [
     fecha: "2027-01",
     titulo: "Todo lo que tendrá AGEDYS, a la vista",
     resumen:
-      "El menú se ordena por lo que se hace y cada apartado enseña sus acciones marcadas como «Próximamente».",
+      "El menú se ordena por lo que se hace y cada apartado enseña cómo serán sus pantallas y sus acciones, marcadas como «Próximamente».",
   },
   {
     fecha: "2026-12",
@@ -188,6 +193,7 @@ export function soporteApgedys(tablero: boolean): SoporteAyuda {
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/", "Inicio"],
   ["/ayuda", "Centro de Ayuda"],
+  ["/pantallas/:clave", "Próximamente"],
   ...SECCIONES.map(({ ruta, titulo }): [string, string] => [ruta, titulo]),
 ];
 

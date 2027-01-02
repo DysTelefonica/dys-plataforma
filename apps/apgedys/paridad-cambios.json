@@ -1,1 +1,1544 @@
-{ "cambios": [] }
+{
+  "cambios": [
+    {
+      "funcion": "APG-007",
+      "comportamiento": "exportar-gasto",
+      "motivo": "Pasa a APG-070: el catálogo completo la separa de APG-007."
+    },
+    {
+      "funcion": "APG-070",
+      "comportamiento": "exportar-gasto",
+      "motivo": "Viene de APG-007/exportar-gasto, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-013",
+      "comportamiento": "cambiar-contrato",
+      "motivo": "Pasa a APG-071: el catálogo completo la separa de APG-013."
+    },
+    {
+      "funcion": "APG-071",
+      "comportamiento": "cambiar-contrato",
+      "motivo": "Viene de APG-013/cambiar-contrato, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-014",
+      "comportamiento": "exportar-lista",
+      "motivo": "Pasa a APG-072: el catálogo completo la separa de APG-014."
+    },
+    {
+      "funcion": "APG-072",
+      "comportamiento": "exportar-lista",
+      "motivo": "Viene de APG-014/exportar-lista, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-014",
+      "comportamiento": "abrir-documento",
+      "motivo": "Pasa a APG-075: el catálogo completo la separa de APG-014."
+    },
+    {
+      "funcion": "APG-075",
+      "comportamiento": "abrir-documento",
+      "motivo": "Viene de APG-014/abrir-documento, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-014",
+      "comportamiento": "informe-de-factura",
+      "motivo": "Pasa a APG-073: el catálogo completo la separa de APG-014."
+    },
+    {
+      "funcion": "APG-073",
+      "comportamiento": "informe-de-factura",
+      "motivo": "Viene de APG-014/informe-de-factura, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-014",
+      "comportamiento": "informe-del-expediente",
+      "motivo": "Pasa a APG-074: el catálogo completo la separa de APG-014."
+    },
+    {
+      "funcion": "APG-074",
+      "comportamiento": "informe-del-expediente",
+      "motivo": "Viene de APG-014/informe-del-expediente, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-015",
+      "comportamiento": "informe-de-factura",
+      "motivo": "Pasa a APG-073: el catálogo completo la separa de APG-015."
+    },
+    {
+      "funcion": "APG-073",
+      "comportamiento": "informe-desde-el-visado",
+      "motivo": "Viene de APG-015/informe-de-factura, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-017",
+      "comportamiento": "rechazar",
+      "motivo": "Pasa a APG-076: el catálogo completo la separa de APG-017."
+    },
+    {
+      "funcion": "APG-076",
+      "comportamiento": "rechazar",
+      "motivo": "Viene de APG-017/rechazar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-017",
+      "comportamiento": "quitar-visado",
+      "motivo": "Pasa a APG-077: el catálogo completo la separa de APG-017."
+    },
+    {
+      "funcion": "APG-077",
+      "comportamiento": "quitar-visado",
+      "motivo": "Viene de APG-017/quitar-visado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-017",
+      "comportamiento": "quitar-rechazo",
+      "motivo": "Pasa a APG-078: el catálogo completo la separa de APG-017."
+    },
+    {
+      "funcion": "APG-078",
+      "comportamiento": "quitar-rechazo",
+      "motivo": "Viene de APG-017/quitar-rechazo, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-017",
+      "comportamiento": "ver-normativa",
+      "motivo": "Pasa a APG-079: el catálogo completo la separa de APG-017."
+    },
+    {
+      "funcion": "APG-079",
+      "comportamiento": "ver-normativa",
+      "motivo": "Viene de APG-017/ver-normativa, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-018",
+      "comportamiento": "registrar",
+      "motivo": "Pasa a APG-080: el catálogo completo la separa de APG-018."
+    },
+    {
+      "funcion": "APG-080",
+      "comportamiento": "registrar",
+      "motivo": "Viene de APG-018/registrar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "exportar-lista",
+      "motivo": "Pasa a APG-085: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-085",
+      "comportamiento": "exportar-lista",
+      "motivo": "Viene de APG-021/exportar-lista, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "ver-informacion",
+      "motivo": "Pasa a APG-005: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-005",
+      "comportamiento": "ver-informacion",
+      "motivo": "Viene de APG-021/ver-informacion, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "ver-facturas",
+      "motivo": "Pasa a APG-049: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-049",
+      "comportamiento": "ver-facturas",
+      "motivo": "Viene de APG-021/ver-facturas, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "ver-historial",
+      "motivo": "Pasa a APG-081: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-081",
+      "comportamiento": "ver-historial",
+      "motivo": "Viene de APG-021/ver-historial, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Viene de APG-021/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "informe-del-expediente",
+      "motivo": "Pasa a APG-074: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-074",
+      "comportamiento": "informe-desde-los-dpd",
+      "motivo": "Viene de APG-021/informe-del-expediente, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "informe-de-anexos-por-lotes",
+      "motivo": "El catálogo completo no la incluye: en la aplicación de escritorio no se usa."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "recalcular-estado",
+      "motivo": "Pasa a APG-082: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-082",
+      "comportamiento": "recalcular-estado",
+      "motivo": "Viene de APG-021/recalcular-estado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "abrir-adjuntos",
+      "motivo": "Pasa a APG-038: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "abrir-adjuntos",
+      "motivo": "Viene de APG-021/abrir-adjuntos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "nuevo-dpd",
+      "motivo": "Pasa a APG-008: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-008",
+      "comportamiento": "nuevo-dpd",
+      "motivo": "Viene de APG-021/nuevo-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "abrir-solicitud",
+      "motivo": "Pasa a APG-023: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "abrir-solicitud",
+      "motivo": "Viene de APG-021/abrir-solicitud, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "abrir-recepcion",
+      "motivo": "Pasa a APG-025: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-025",
+      "comportamiento": "abrir-recepcion",
+      "motivo": "Viene de APG-021/abrir-recepcion, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "abrir-motivacion",
+      "motivo": "Pasa a APG-026: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-026",
+      "comportamiento": "abrir-motivacion",
+      "motivo": "Viene de APG-021/abrir-motivacion, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "ir-a-visado",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "ir-a-visado",
+      "motivo": "Viene de APG-021/ir-a-visado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-021",
+      "comportamiento": "buscar-acreedor",
+      "motivo": "Pasa a APG-032: el catálogo completo reparte APG-021 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-032",
+      "comportamiento": "buscar-acreedor",
+      "motivo": "Viene de APG-021/buscar-acreedor, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-022",
+      "comportamiento": "habilitar",
+      "motivo": "Pasa a APG-086: el catálogo completo la separa de APG-022."
+    },
+    {
+      "funcion": "APG-086",
+      "comportamiento": "habilitar",
+      "motivo": "Viene de APG-022/habilitar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "anadir-suministrador",
+      "motivo": "Pasa a APG-087: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-087",
+      "comportamiento": "anadir-suministrador",
+      "motivo": "Viene de APG-023/anadir-suministrador, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "quitar-suministrador",
+      "motivo": "Pasa a APG-138: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-138",
+      "comportamiento": "quitar-suministrador",
+      "motivo": "Viene de APG-023/quitar-suministrador, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "enviar-individual",
+      "motivo": "Pasa a APG-154: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-154",
+      "comportamiento": "enviar-individual",
+      "motivo": "Viene de APG-023/enviar-individual, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "enviar-a-todos",
+      "motivo": "Pasa a APG-089: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-089",
+      "comportamiento": "enviar-a-todos",
+      "motivo": "Viene de APG-023/enviar-a-todos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "abrir-documento",
+      "motivo": "Pasa a APG-088: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-088",
+      "comportamiento": "abrir-documento",
+      "motivo": "Viene de APG-023/abrir-documento, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-023",
+      "comportamiento": "eliminar-datos",
+      "motivo": "Pasa a APG-091: el catálogo completo la separa de APG-023."
+    },
+    {
+      "funcion": "APG-091",
+      "comportamiento": "eliminar-datos",
+      "motivo": "Viene de APG-023/eliminar-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-025",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-092: el catálogo completo la separa de APG-025."
+    },
+    {
+      "funcion": "APG-092",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-025/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-026",
+      "comportamiento": "eliminar-motivos",
+      "motivo": "Pasa a APG-093: el catálogo completo la separa de APG-026."
+    },
+    {
+      "funcion": "APG-093",
+      "comportamiento": "eliminar-motivos",
+      "motivo": "Viene de APG-026/eliminar-motivos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-027",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo la separa de APG-027."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-desde-el-visado",
+      "motivo": "Viene de APG-027/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-028",
+      "comportamiento": "corregir-datos",
+      "motivo": "Pasa a APG-097: el catálogo completo la separa de APG-028."
+    },
+    {
+      "funcion": "APG-097",
+      "comportamiento": "corregir-datos",
+      "motivo": "Viene de APG-028/corregir-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-028",
+      "comportamiento": "rechazar",
+      "motivo": "Pasa a APG-094: el catálogo completo la separa de APG-028."
+    },
+    {
+      "funcion": "APG-094",
+      "comportamiento": "rechazar",
+      "motivo": "Viene de APG-028/rechazar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-028",
+      "comportamiento": "quitar-visado",
+      "motivo": "Pasa a APG-095: el catálogo completo la separa de APG-028."
+    },
+    {
+      "funcion": "APG-095",
+      "comportamiento": "quitar-visado",
+      "motivo": "Viene de APG-028/quitar-visado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-028",
+      "comportamiento": "quitar-rechazo",
+      "motivo": "Pasa a APG-096: el catálogo completo la separa de APG-028."
+    },
+    {
+      "funcion": "APG-096",
+      "comportamiento": "quitar-rechazo",
+      "motivo": "Viene de APG-028/quitar-rechazo, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-030",
+      "comportamiento": "ver-oferta",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-030 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "ver-oferta",
+      "motivo": "Viene de APG-030/ver-oferta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-030",
+      "comportamiento": "abrir-documentos",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-030 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "abrir-documentos",
+      "motivo": "Viene de APG-030/abrir-documentos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-030",
+      "comportamiento": "ver-anexos",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-030 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "ver-anexos",
+      "motivo": "Viene de APG-030/ver-anexos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-030",
+      "comportamiento": "corregir-datos",
+      "motivo": "Pasa a APG-097: el catálogo completo reparte APG-030 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-097",
+      "comportamiento": "corregir-datos-del-dpd",
+      "motivo": "Viene de APG-030/corregir-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-031",
+      "comportamiento": "ver-oferta",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-031 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "ver-oferta-de-compra-general",
+      "motivo": "Viene de APG-031/ver-oferta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-031",
+      "comportamiento": "abrir-documentos",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-031 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "abrir-documentos-de-compra-general",
+      "motivo": "Viene de APG-031/abrir-documentos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-031",
+      "comportamiento": "ver-anexos",
+      "motivo": "Pasa a APG-029: el catálogo completo reparte APG-031 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-029",
+      "comportamiento": "ver-anexos-de-compra-general",
+      "motivo": "Viene de APG-031/ver-anexos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-031",
+      "comportamiento": "corregir-datos",
+      "motivo": "Pasa a APG-097: el catálogo completo reparte APG-031 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-097",
+      "comportamiento": "corregir-datos-de-compra-general",
+      "motivo": "Viene de APG-031/corregir-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-033",
+      "comportamiento": "ver",
+      "motivo": "Pasa a APG-133: el catálogo completo reparte APG-033 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-133",
+      "comportamiento": "ver-direccion",
+      "motivo": "Viene de APG-033/ver, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-033",
+      "comportamiento": "modificar",
+      "motivo": "Pasa a APG-133: el catálogo completo reparte APG-033 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-133",
+      "comportamiento": "modificar-direccion",
+      "motivo": "Viene de APG-033/modificar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-034",
+      "comportamiento": "ver-normativa",
+      "motivo": "Pasa a APG-079: el catálogo completo la separa de APG-034."
+    },
+    {
+      "funcion": "APG-079",
+      "comportamiento": "ver-normativa-desde-la-valoracion",
+      "motivo": "Viene de APG-034/ver-normativa, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "anadir",
+      "motivo": "Pasa a APG-098: el catálogo completo la separa de APG-038."
+    },
+    {
+      "funcion": "APG-098",
+      "comportamiento": "anadir",
+      "motivo": "Viene de APG-038/anadir, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-099: el catálogo completo la separa de APG-038."
+    },
+    {
+      "funcion": "APG-099",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-038/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-040",
+      "comportamiento": "ver",
+      "motivo": "Pasa a APG-039: el catálogo completo reparte APG-040 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-039",
+      "comportamiento": "ver-datos-de-la-solicitud",
+      "motivo": "Viene de APG-040/ver, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-040",
+      "comportamiento": "guardar",
+      "motivo": "Pasa a APG-039: el catálogo completo reparte APG-040 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-039",
+      "comportamiento": "guardar-datos-de-la-solicitud",
+      "motivo": "Viene de APG-040/guardar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "actualizar-indicadores",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "actualizar-indicadores",
+      "motivo": "Viene de APG-044/actualizar-indicadores, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "ver-version",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "ver-version-economica",
+      "motivo": "Viene de APG-044/ver-version, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-tareas-pendientes",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-tareas-pendientes",
+      "motivo": "Viene de APG-044/abrir-tareas-pendientes, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-pedidos",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-pedidos",
+      "motivo": "Viene de APG-044/abrir-pedidos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-compras-generales",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-compras-generales",
+      "motivo": "Viene de APG-044/abrir-compras-generales, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-facturas-proveedor",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-facturas-proveedor",
+      "motivo": "Viene de APG-044/abrir-facturas-proveedor, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-facturas-nodys",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-facturas-nodys",
+      "motivo": "Viene de APG-044/abrir-facturas-nodys, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-facturas-cliente",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-facturas-cliente",
+      "motivo": "Viene de APG-044/abrir-facturas-cliente, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-suministradores",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-suministradores",
+      "motivo": "Viene de APG-044/abrir-suministradores, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-consultas",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-consultas-economicas",
+      "motivo": "Viene de APG-044/abrir-consultas, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-044",
+      "comportamiento": "abrir-datos-para-cartas",
+      "motivo": "Pasa a APG-002: el catálogo completo reparte APG-044 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-002",
+      "comportamiento": "abrir-datos-para-cartas",
+      "motivo": "Viene de APG-044/abrir-datos-para-cartas, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-045",
+      "comportamiento": "elegir",
+      "motivo": "Pasa a APG-037: el catálogo completo reparte APG-045 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-037",
+      "comportamiento": "elegir-consulta-economica",
+      "motivo": "Viene de APG-045/elegir, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-045",
+      "comportamiento": "ejecutar",
+      "motivo": "Pasa a APG-037: el catálogo completo reparte APG-045 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-037",
+      "comportamiento": "ejecutar-consulta-economica",
+      "motivo": "Viene de APG-045/ejecutar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-046",
+      "comportamiento": "listar",
+      "motivo": "Pasa a APG-038: el catálogo completo reparte APG-046 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "listar-desde-economia",
+      "motivo": "Viene de APG-046/listar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-046",
+      "comportamiento": "abrir",
+      "motivo": "Pasa a APG-038: el catálogo completo reparte APG-046 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "abrir-desde-economia",
+      "motivo": "Viene de APG-046/abrir, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-046",
+      "comportamiento": "anadir",
+      "motivo": "Pasa a APG-098: el catálogo completo reparte APG-046 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-098",
+      "comportamiento": "anadir-desde-economia",
+      "motivo": "Viene de APG-046/anadir, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-046",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-099: el catálogo completo reparte APG-046 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-099",
+      "comportamiento": "eliminar-desde-economia",
+      "motivo": "Viene de APG-046/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-047",
+      "comportamiento": "ver",
+      "motivo": "Pasa a APG-039: el catálogo completo reparte APG-047 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-039",
+      "comportamiento": "ver-datos-de-la-empresa",
+      "motivo": "Viene de APG-047/ver, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-047",
+      "comportamiento": "guardar",
+      "motivo": "Pasa a APG-039: el catálogo completo reparte APG-047 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-039",
+      "comportamiento": "guardar-datos-de-la-empresa",
+      "motivo": "Viene de APG-047/guardar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "ver-datos",
+      "motivo": "Pasa a APG-005: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-005",
+      "comportamiento": "ver-datos",
+      "motivo": "Viene de APG-048/ver-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "ver-visado",
+      "motivo": "Pasa a APG-005: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-005",
+      "comportamiento": "ver-visado",
+      "motivo": "Viene de APG-048/ver-visado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "ver-pedido",
+      "motivo": "Pasa a APG-006: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-006",
+      "comportamiento": "ver-pedido",
+      "motivo": "Viene de APG-048/ver-pedido, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "abrir-pedido",
+      "motivo": "Pasa a APG-051: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-051",
+      "comportamiento": "abrir-desde-la-ficha",
+      "motivo": "Viene de APG-048/abrir-pedido, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-desde-la-ficha",
+      "motivo": "Viene de APG-048/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-048",
+      "comportamiento": "abrir-anexos",
+      "motivo": "Pasa a APG-038: el catálogo completo reparte APG-048 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-038",
+      "comportamiento": "abrir-desde-la-ficha",
+      "motivo": "Viene de APG-048/abrir-anexos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-049",
+      "comportamiento": "abrir-documento",
+      "motivo": "Pasa a APG-075: el catálogo completo la separa de APG-049."
+    },
+    {
+      "funcion": "APG-075",
+      "comportamiento": "abrir-documento-desde-el-pedido",
+      "motivo": "Viene de APG-049/abrir-documento, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "buscar",
+      "motivo": "Pasa a APG-020: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-020",
+      "comportamiento": "buscar-pedidos",
+      "motivo": "Viene de APG-050/buscar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "limpiar-filtros",
+      "motivo": "Pasa a APG-020: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-020",
+      "comportamiento": "limpiar-filtros-de-pedidos",
+      "motivo": "Viene de APG-050/limpiar-filtros, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "ver-dpd",
+      "motivo": "Pasa a APG-005: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-005",
+      "comportamiento": "ver-desde-los-pedidos",
+      "motivo": "Viene de APG-050/ver-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "ver-facturas",
+      "motivo": "Pasa a APG-049: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-049",
+      "comportamiento": "ver-desde-los-pedidos",
+      "motivo": "Viene de APG-050/ver-facturas, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-desde-los-pedidos",
+      "motivo": "Viene de APG-050/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "abrir-cesta",
+      "motivo": "Pasa a APG-054: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-054",
+      "comportamiento": "abrir",
+      "motivo": "Viene de APG-050/abrir-cesta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-050",
+      "comportamiento": "ver-pedido",
+      "motivo": "Pasa a APG-051: el catálogo completo reparte APG-050 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-051",
+      "comportamiento": "ver-pedido",
+      "motivo": "Viene de APG-050/ver-pedido, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-051",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo la separa de APG-051."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-desde-el-pedido",
+      "motivo": "Viene de APG-051/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-051",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-100: el catálogo completo la separa de APG-051."
+    },
+    {
+      "funcion": "APG-100",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-051/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-052",
+      "comportamiento": "listar",
+      "motivo": "Pasa a APG-102: el catálogo completo la separa de APG-052."
+    },
+    {
+      "funcion": "APG-102",
+      "comportamiento": "listar",
+      "motivo": "Viene de APG-052/listar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-052",
+      "comportamiento": "ver-datos",
+      "motivo": "Pasa a APG-102: el catálogo completo la separa de APG-052."
+    },
+    {
+      "funcion": "APG-102",
+      "comportamiento": "ver-datos",
+      "motivo": "Viene de APG-052/ver-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-052",
+      "comportamiento": "enviar",
+      "motivo": "Pasa a APG-101: el catálogo completo la separa de APG-052."
+    },
+    {
+      "funcion": "APG-101",
+      "comportamiento": "enviar",
+      "motivo": "Viene de APG-052/enviar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-052",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-103: el catálogo completo la separa de APG-052."
+    },
+    {
+      "funcion": "APG-103",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-052/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-052",
+      "comportamiento": "abrir-archivo",
+      "motivo": "Pasa a APG-102: el catálogo completo la separa de APG-052."
+    },
+    {
+      "funcion": "APG-102",
+      "comportamiento": "abrir-archivo",
+      "motivo": "Viene de APG-052/abrir-archivo, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-053",
+      "comportamiento": "ver-estado",
+      "motivo": "Pasa a APG-153: el catálogo completo la separa de APG-053."
+    },
+    {
+      "funcion": "APG-153",
+      "comportamiento": "ver-estado",
+      "motivo": "Viene de APG-053/ver-estado, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-053",
+      "comportamiento": "adjuntar-firmada",
+      "motivo": "Pasa a APG-104: el catálogo completo la separa de APG-053."
+    },
+    {
+      "funcion": "APG-104",
+      "comportamiento": "adjuntar-firmada",
+      "motivo": "Viene de APG-053/adjuntar-firmada, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-053",
+      "comportamiento": "eliminar-firmada",
+      "motivo": "Pasa a APG-105: el catálogo completo la separa de APG-053."
+    },
+    {
+      "funcion": "APG-105",
+      "comportamiento": "eliminar-firmada",
+      "motivo": "Viene de APG-053/eliminar-firmada, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-053",
+      "comportamiento": "copiar-ruta",
+      "motivo": "Pasa a APG-108: el catálogo completo la separa de APG-053."
+    },
+    {
+      "funcion": "APG-108",
+      "comportamiento": "copiar-ruta",
+      "motivo": "Viene de APG-053/copiar-ruta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-054",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-106: el catálogo completo la separa de APG-054."
+    },
+    {
+      "funcion": "APG-106",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-054/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-054",
+      "comportamiento": "copiar-datos",
+      "motivo": "Pasa a APG-108: el catálogo completo la separa de APG-054."
+    },
+    {
+      "funcion": "APG-108",
+      "comportamiento": "copiar-datos",
+      "motivo": "Viene de APG-054/copiar-datos, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-054",
+      "comportamiento": "generar-dpa",
+      "motivo": "Pasa a APG-107: el catálogo completo la separa de APG-054."
+    },
+    {
+      "funcion": "APG-107",
+      "comportamiento": "generar-dpa",
+      "motivo": "Viene de APG-054/generar-dpa, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-054",
+      "comportamiento": "ver-documentacion",
+      "motivo": "El catálogo completo no la incluye: en la aplicación de escritorio no se usa."
+    },
+    {
+      "funcion": "APG-055",
+      "comportamiento": "alta",
+      "motivo": "Pasa a APG-109: el catálogo completo la separa de APG-055."
+    },
+    {
+      "funcion": "APG-109",
+      "comportamiento": "alta",
+      "motivo": "Viene de APG-055/alta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-055",
+      "comportamiento": "alta-baja-de-envio",
+      "motivo": "Pasa a APG-110 y APG-111: el catálogo completo la separa de APG-055."
+    },
+    {
+      "funcion": "APG-110",
+      "comportamiento": "registrar-envio",
+      "motivo": "Viene de APG-055/alta-baja-de-envio, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-111",
+      "comportamiento": "quitar-envio",
+      "motivo": "Viene de APG-055/alta-baja-de-envio, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-056",
+      "comportamiento": "alta",
+      "motivo": "Pasa a APG-117: el catálogo completo la separa de APG-056."
+    },
+    {
+      "funcion": "APG-117",
+      "comportamiento": "alta",
+      "motivo": "Viene de APG-056/alta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-056",
+      "comportamiento": "modificar",
+      "motivo": "Pasa a APG-118: el catálogo completo la separa de APG-056."
+    },
+    {
+      "funcion": "APG-118",
+      "comportamiento": "modificar",
+      "motivo": "Viene de APG-056/modificar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-056",
+      "comportamiento": "calcular-total",
+      "motivo": "Pasa a APG-117: el catálogo completo la separa de APG-056."
+    },
+    {
+      "funcion": "APG-117",
+      "comportamiento": "calcular-total",
+      "motivo": "Viene de APG-056/calcular-total, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-056",
+      "comportamiento": "adjuntar",
+      "motivo": "Pasa a APG-118: el catálogo completo la separa de APG-056."
+    },
+    {
+      "funcion": "APG-118",
+      "comportamiento": "adjuntar",
+      "motivo": "Viene de APG-056/adjuntar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-056",
+      "comportamiento": "borrar",
+      "motivo": "Pasa a APG-119: el catálogo completo la separa de APG-056."
+    },
+    {
+      "funcion": "APG-119",
+      "comportamiento": "borrar",
+      "motivo": "Viene de APG-056/borrar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-057",
+      "comportamiento": "exportar-lista",
+      "motivo": "Pasa a APG-072: el catálogo completo la separa de APG-057."
+    },
+    {
+      "funcion": "APG-072",
+      "comportamiento": "exportar-lista-desde-economia",
+      "motivo": "Viene de APG-057/exportar-lista, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-057",
+      "comportamiento": "informe-de-factura",
+      "motivo": "Pasa a APG-073: el catálogo completo la separa de APG-057."
+    },
+    {
+      "funcion": "APG-073",
+      "comportamiento": "informe-desde-economia",
+      "motivo": "Viene de APG-057/informe-de-factura, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-057",
+      "comportamiento": "modificar",
+      "motivo": "Pasa a APG-120: el catálogo completo la separa de APG-057."
+    },
+    {
+      "funcion": "APG-120",
+      "comportamiento": "modificar",
+      "motivo": "Viene de APG-057/modificar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-057",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-121: el catálogo completo la separa de APG-057."
+    },
+    {
+      "funcion": "APG-121",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-057/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-057",
+      "comportamiento": "cerrar-pedido",
+      "motivo": "Pasa a APG-122 y APG-123: el catálogo completo la separa de APG-057."
+    },
+    {
+      "funcion": "APG-122",
+      "comportamiento": "cerrar-pedido",
+      "motivo": "Viene de APG-057/cerrar-pedido, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-123",
+      "comportamiento": "abrir-pedido",
+      "motivo": "Viene de APG-057/cerrar-pedido, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-058",
+      "comportamiento": "quitar-orden",
+      "motivo": "Pasa a APG-124: el catálogo completo la separa de APG-058."
+    },
+    {
+      "funcion": "APG-124",
+      "comportamiento": "quitar-orden",
+      "motivo": "Viene de APG-058/quitar-orden, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-059",
+      "comportamiento": "nueva",
+      "motivo": "Pasa a APG-125: el catálogo completo la separa de APG-059."
+    },
+    {
+      "funcion": "APG-125",
+      "comportamiento": "nueva",
+      "motivo": "Viene de APG-059/nueva, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-059",
+      "comportamiento": "modificar",
+      "motivo": "Pasa a APG-126: el catálogo completo la separa de APG-059."
+    },
+    {
+      "funcion": "APG-126",
+      "comportamiento": "modificar",
+      "motivo": "Viene de APG-059/modificar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-059",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-127: el catálogo completo la separa de APG-059."
+    },
+    {
+      "funcion": "APG-127",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-059/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-059",
+      "comportamiento": "exportar-lista",
+      "motivo": "Pasa a APG-128: el catálogo completo la separa de APG-059."
+    },
+    {
+      "funcion": "APG-128",
+      "comportamiento": "exportar-lista",
+      "motivo": "Viene de APG-059/exportar-lista, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "alta-de-cesta",
+      "motivo": "Pasa a APG-109: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-109",
+      "comportamiento": "alta-desde-la-lista",
+      "motivo": "Viene de APG-060/alta-de-cesta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "eliminar-cesta",
+      "motivo": "Pasa a APG-112: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-112",
+      "comportamiento": "eliminar-cesta",
+      "motivo": "Viene de APG-060/eliminar-cesta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "alta-de-contrato",
+      "motivo": "Pasa a APG-113: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-113",
+      "comportamiento": "alta-de-contrato",
+      "motivo": "Viene de APG-060/alta-de-contrato, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "editar-contrato",
+      "motivo": "Pasa a APG-114: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-114",
+      "comportamiento": "editar-contrato",
+      "motivo": "Viene de APG-060/editar-contrato, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "eliminar-contrato",
+      "motivo": "Pasa a APG-115: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-115",
+      "comportamiento": "eliminar-contrato",
+      "motivo": "Viene de APG-060/eliminar-contrato, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "anadir-expediente",
+      "motivo": "Pasa a APG-116: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-116",
+      "comportamiento": "anadir-expediente",
+      "motivo": "Viene de APG-060/anadir-expediente, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-060",
+      "comportamiento": "quitar-expediente",
+      "motivo": "Pasa a APG-139: el catálogo completo la separa de APG-060."
+    },
+    {
+      "funcion": "APG-139",
+      "comportamiento": "quitar-expediente",
+      "motivo": "Viene de APG-060/quitar-expediente, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-061",
+      "comportamiento": "informe",
+      "motivo": "Pasa a APG-131: el catálogo completo la separa de APG-061."
+    },
+    {
+      "funcion": "APG-131",
+      "comportamiento": "informe",
+      "motivo": "Viene de APG-061/informe, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-061",
+      "comportamiento": "alta",
+      "motivo": "Pasa a APG-129: el catálogo completo la separa de APG-061."
+    },
+    {
+      "funcion": "APG-129",
+      "comportamiento": "alta",
+      "motivo": "Viene de APG-061/alta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-061",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-130: el catálogo completo la separa de APG-061."
+    },
+    {
+      "funcion": "APG-130",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-061/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-062",
+      "comportamiento": "mas-usados",
+      "motivo": "Pasa a APG-032: el catálogo completo la separa de APG-062."
+    },
+    {
+      "funcion": "APG-032",
+      "comportamiento": "mas-usados-desde-economia",
+      "motivo": "Viene de APG-062/mas-usados, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-062",
+      "comportamiento": "asignar",
+      "motivo": "Pasa a APG-032: el catálogo completo la separa de APG-062."
+    },
+    {
+      "funcion": "APG-032",
+      "comportamiento": "asignar-desde-economia",
+      "motivo": "Viene de APG-062/asignar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-062",
+      "comportamiento": "alta",
+      "motivo": "Pasa a APG-132: el catálogo completo la separa de APG-062."
+    },
+    {
+      "funcion": "APG-132",
+      "comportamiento": "alta",
+      "motivo": "Viene de APG-062/alta, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-062",
+      "comportamiento": "modificar",
+      "motivo": "Pasa a APG-133: el catálogo completo la separa de APG-062."
+    },
+    {
+      "funcion": "APG-133",
+      "comportamiento": "modificar",
+      "motivo": "Viene de APG-062/modificar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-062",
+      "comportamiento": "eliminar",
+      "motivo": "Pasa a APG-134: el catálogo completo la separa de APG-062."
+    },
+    {
+      "funcion": "APG-134",
+      "comportamiento": "eliminar",
+      "motivo": "Viene de APG-062/eliminar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-063",
+      "comportamiento": "generar",
+      "motivo": "Pasa a APG-034: el catálogo completo reparte APG-063 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-034",
+      "comportamiento": "generar-desde-economia",
+      "motivo": "Viene de APG-063/generar, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-063",
+      "comportamiento": "ver-normativa",
+      "motivo": "Pasa a APG-079: el catálogo completo reparte APG-063 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-079",
+      "comportamiento": "ver-normativa-desde-economia",
+      "motivo": "Viene de APG-063/ver-normativa, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-063",
+      "comportamiento": "abrir-parametros",
+      "motivo": "Pasa a APG-035: el catálogo completo reparte APG-063 entre otras capacidades."
+    },
+    {
+      "funcion": "APG-035",
+      "comportamiento": "abrir-desde-economia",
+      "motivo": "Viene de APG-063/abrir-parametros, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-065",
+      "comportamiento": "eliminar-factura",
+      "motivo": "Pasa a APG-121: el catálogo completo la separa de APG-065."
+    },
+    {
+      "funcion": "APG-121",
+      "comportamiento": "eliminar-desde-las-tareas",
+      "motivo": "Viene de APG-065/eliminar-factura, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-065",
+      "comportamiento": "informe-de-factura",
+      "motivo": "Pasa a APG-073: el catálogo completo la separa de APG-065."
+    },
+    {
+      "funcion": "APG-073",
+      "comportamiento": "informe-desde-las-tareas",
+      "motivo": "Viene de APG-065/informe-de-factura, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-066",
+      "comportamiento": "informe-del-dpd",
+      "motivo": "Pasa a APG-083: el catálogo completo la separa de APG-066."
+    },
+    {
+      "funcion": "APG-083",
+      "comportamiento": "informe-desde-las-tareas",
+      "motivo": "Viene de APG-066/informe-del-dpd, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-066",
+      "comportamiento": "devolver-a-agenda-tecnica",
+      "motivo": "Pasa a APG-106: el catálogo completo la separa de APG-066."
+    },
+    {
+      "funcion": "APG-106",
+      "comportamiento": "devolver-desde-las-tareas",
+      "motivo": "Viene de APG-066/devolver-a-agenda-tecnica, que el catálogo completo coloca aquí; sigue pendiente."
+    },
+    {
+      "funcion": "APG-068",
+      "comportamiento": "listar",
+      "motivo": "El catálogo completo no la incluye: en la aplicación de escritorio no se usa."
+    },
+    {
+      "funcion": "APG-068",
+      "comportamiento": "abrir",
+      "motivo": "El catálogo completo no la incluye: en la aplicación de escritorio no se usa."
+    },
+    {
+      "funcion": "APG-068",
+      "comportamiento": "copiar-enlace",
+      "motivo": "El catálogo completo no la incluye: en la aplicación de escritorio no se usa."
+    },
+    {
+      "funcion": "APG-069",
+      "comportamiento": "abrir-la-ayuda-de-la-pantalla",
+      "motivo": "Capacidad nueva del catálogo: la ayuda de cada pantalla ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "APG-090",
+      "comportamiento": "abrir-solicitud-enviada",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-135",
+      "comportamiento": "avisar-al-entrar",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-136",
+      "comportamiento": "consultar-expedientes",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-137",
+      "comportamiento": "pasar-a-historico",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-140",
+      "comportamiento": "cerrar-fase-y-avisar",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-141",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-142",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-143",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-144",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-145",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-146",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-147",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-148",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-149",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-150",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-151",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-152",
+      "comportamiento": "sacar-a-excel",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    },
+    {
+      "funcion": "APG-155",
+      "comportamiento": "abrir-carta-dpa",
+      "motivo": "Capacidad nueva del catálogo; falta por hacer en la web."
+    }
+  ]
+}
