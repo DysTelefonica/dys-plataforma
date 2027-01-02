@@ -177,8 +177,9 @@ async function consultaGrado(
       });
   }
 
-  if (p.poblacion === "historico") {
-    // `tbhps` only holds habilitations for active staff (FK to tbusuarios); historical rows carry no degree.
+  if (p.poblacion === "historico" && elegidos.length === 0) {
+    // `tbhps` only holds habilitations for active staff (FK to tbusuarios); historical rows carry no degree,
+    // so none of them matches a degree filter.
     let q = db
       .selectFrom("hpst_legacy.tbusuarioshistoricos")
       .leftJoin(
@@ -198,8 +199,8 @@ async function consultaGrado(
       filas.push({ persona: nombre(r), dni: r.dni, tipohps: null, grado: null, ambito: r.ambito });
   }
 
-  if (p.poblacion === "sica") {
-    // SICA personnel carry no degree in the certified schema.
+  if (p.poblacion === "sica" && elegidos.length === 0 && !p.ambito) {
+    // SICA personnel carry no degree or scope in the certified schema, so no filter matches them.
     for (const r of await db
       .selectFrom("hpst_legacy.tbusuariossica")
       .select(["nombre", "apellido_1", "apellido_2", "id"])
