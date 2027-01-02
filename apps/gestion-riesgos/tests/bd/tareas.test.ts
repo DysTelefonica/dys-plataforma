@@ -48,7 +48,7 @@ const cabecerasTecnico = async () => ({
 });
 
 describe("bandejas de tareas pendientes (/api/tareas y /api/tareas/resumen, BD)", () => {
-  it("calcula las 7 categorías de Calidad y el resumen sin consultar tablas de caché", async () => {
+  it("calcula las 7 categorías de Calidad y el resumen sin consultar tablas de caché [GR-122/bandeja-de-calidad] [GR-152/calcular-caducadas-y-proximas]", async () => {
     const ayer = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
     await sql`
       UPDATE gestion_riesgos_legacy.tbproyectos
@@ -97,7 +97,7 @@ describe("bandejas de tareas pendientes (/api/tareas y /api/tareas/resumen, BD)"
     expect(resResumen.json()).toEqual({ total: cuerpo.total, urgentes: cuerpo.urgentes });
   });
 
-  it("calcula las 4 categorías de Técnico acotadas a sus proyectos autorizados", async () => {
+  it("calcula las 4 categorías de Técnico acotadas a sus proyectos autorizados [GR-118/bandeja-del-tecnico] [GR-152/calcular-caducadas-y-proximas]", async () => {
     const ayer = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
     await sql`
       UPDATE gestion_riesgos_legacy.tbproyectosediciones

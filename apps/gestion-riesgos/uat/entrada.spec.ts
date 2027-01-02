@@ -17,7 +17,7 @@ async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<vo
   await expect(p.locator("body")).not.toContainText(NOMBRE);
 }
 
-test(titulo("EU01"), async ({ page: p, abrir }) => {
+test(`${titulo("EU01")} [GR-139/perfiles-y-lo-que-ve-cada-uno]`, async ({ page: p, abrir }) => {
   const puertaCalidad = await abrir({ permisos: { EsUsuarioCalidad: true } });
   const meCalidad = await respuestaDeMe(p, () => p.goto(`${puertaCalidad.url}/riesgos/`));
   expect([meCalidad.estado, JSON.parse(meCalidad.cuerpo)]).toEqual([
@@ -120,7 +120,7 @@ test(titulo("EU07"), async ({ page: p, abrir }) => {
   }
 });
 
-test(titulo("EU08"), async ({ page: p, abrir }) => {
+test(`${titulo("EU08")} [GR-014/abrir-la-ayuda]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   await p.goto(`${puerta.url}/riesgos/`);
   await expect(inicio(p)).toBeVisible();

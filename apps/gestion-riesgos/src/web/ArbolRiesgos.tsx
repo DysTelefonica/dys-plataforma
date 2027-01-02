@@ -28,6 +28,7 @@ import {
   urlExportarArbol,
 } from "./api";
 import { useEscritura } from "./ConfirmarActuar";
+import { Pendientes } from "./pendientes/Pendientes";
 
 type Nodo =
   | { id: string; tipo: "edicion"; edicion: EdicionDetalle; children: Nodo[] }
@@ -744,12 +745,15 @@ export function ArbolRiesgos({ me }: { me: Me }) {
               Datos del proyecto
             </Link>
           )}
-          <button type="button" className="btn" disabled title="Disponible en fase de edición">
-            Priorización · Próximamente
-          </button>
-          <button type="button" className="btn pri" disabled title="Disponible en fase de edición">
-            Publicación · Próximamente
-          </button>
+          <Link className="btn" to={`/gestiones/${data.proyecto.idProyecto}/publicacion`}>
+            Publicación
+          </Link>
+          <Pendientes
+            etiqueta="Pendiente en la gestión"
+            lugar="proyecto"
+            rol={me.rol}
+            activa={esActiva}
+          />
         </div>
       </section>
 
@@ -809,6 +813,7 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                 </button>
               )}
             </div>
+            <Pendientes etiqueta="Pendiente en la vista del árbol" lugar="vista" />
             <div className="tree-meta">
               <span>
                 Orden: {mostrarRetirados ? "ID de riesgo" : "Prioridad"} · 4 niveles (Edición ›
@@ -912,26 +917,6 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                       Editar edición
                     </button>
                   )}
-                  {puedeEditarMetadatos && (
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled
-                      title="El alta de riesgos desde la edición estará disponible en la siguiente fase"
-                    >
-                      Nuevo riesgo · Próximamente
-                    </button>
-                  )}
-                  {puedeEditarMetadatos && (
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled
-                      title="La pantalla de publicación estará disponible en la fase de publicación"
-                    >
-                      Publicación · Próximamente
-                    </button>
-                  )}
                   {puedeReabrirEdicion && (
                     <button
                       type="button"
@@ -961,6 +946,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                   )}
                 </div>
               </div>
+
+              <Pendientes
+                etiqueta="Pendiente en la edición"
+                lugar="edicion"
+                rol={me.rol}
+                activa={esActiva}
+              />
 
               {avisoEdicion && (
                 <div
@@ -1360,6 +1352,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                 </div>
               </div>
 
+              <Pendientes
+                etiqueta="Pendiente en el riesgo"
+                lugar="riesgo"
+                rol={me.rol}
+                activa={esActiva}
+              />
+
               {incActual && nodoActual.riesgo.motivoIncompleto && (
                 <div className="alert-box err" role="status">
                   <span>
@@ -1470,6 +1469,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                 </div>
               </div>
 
+              <Pendientes
+                etiqueta="Pendiente en el plan"
+                lugar="plan"
+                rol={me.rol}
+                activa={esActiva}
+              />
+
               {incActual && nodoActual.plan.motivoIncompleto && (
                 <div className="alert-box err" role="status">
                   <span>
@@ -1527,6 +1533,13 @@ export function ArbolRiesgos({ me }: { me: Me }) {
                   </div>
                 </div>
               </div>
+
+              <Pendientes
+                etiqueta="Pendiente en la acción"
+                lugar="accion"
+                rol={me.rol}
+                activa={esActiva}
+              />
 
               {nodoActual.accion.vencida && (
                 <div className="alert-box info">

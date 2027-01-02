@@ -247,7 +247,10 @@ const TAREAS_TECNICO: TareasRespuesta = {
   ],
 };
 
-test(titulo("TA01"), async ({ page: p, abrir }) => {
+test(`${titulo("TA01")} [GR-003/abrir-bandeja-al-entrar] [GR-122/bandeja-de-calidad] [GR-152/calcular-caducadas-y-proximas]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/tareas/resumen")) {
@@ -297,7 +300,7 @@ test(titulo("TA01"), async ({ page: p, abrir }) => {
   ).toHaveCount(0);
 });
 
-test(titulo("TA02"), async ({ page: p, abrir }) => {
+test(`${titulo("TA02")} [GR-118/bandeja-del-tecnico]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/tareas/resumen")) {

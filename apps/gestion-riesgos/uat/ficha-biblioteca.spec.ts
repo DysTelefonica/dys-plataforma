@@ -293,7 +293,7 @@ const CAMBIOS_UAT: CambiosRespuesta = {
   ],
 };
 
-test(titulo("FB01"), async ({ page: p, abrir }) => {
+test(`${titulo("FB01")} [GR-100/consultar-y-filtrar]`, async ({ page: p, abrir }) => {
   const puertaCalidad = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puertaCalidad.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/biblioteca")) {
@@ -329,7 +329,7 @@ test(titulo("FB01"), async ({ page: p, abrir }) => {
   );
 });
 
-test(titulo("FB02"), async ({ page: p, abrir }) => {
+test(`${titulo("FB02")} [GR-070/consultar-la-ficha]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/riesgos/3")) {
@@ -350,7 +350,7 @@ test(titulo("FB02"), async ({ page: p, abrir }) => {
   await captura(p, "FB02", "-ficha-riesgo");
 });
 
-test(titulo("FB03"), async ({ page: p, abrir }) => {
+test(`${titulo("FB03")} [GR-093/listar-los-anexos]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/anexos")) {

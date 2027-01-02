@@ -56,7 +56,7 @@ const cabecerasTecnicoSinProyecto = async () => ({
 });
 
 describe("ficha completa, anexos, cambios y biblioteca (BD)", () => {
-  it("lista la biblioteca de riesgos para Calidad con filtros y devuelve 403 a Técnico", async () => {
+  it("lista la biblioteca de riesgos para Calidad con filtros y devuelve 403 a Técnico [GR-100/consultar-y-filtrar]", async () => {
     const resCalidad = await app.inject({
       url: "/api/biblioteca",
       headers: await cabecerasCalidad(),
@@ -84,7 +84,7 @@ describe("ficha completa, anexos, cambios y biblioteca (BD)", () => {
     expect(resTec.statusCode).toBe(403);
   });
 
-  it("carga la ficha completa de /api/gestiones/1/riesgos/3 con planes, materializaciones, NCs e histórico", async () => {
+  it("carga la ficha completa de /api/gestiones/1/riesgos/3 con planes, materializaciones, NCs e histórico [GR-070/consultar-la-ficha]", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbriesgosmaterializaciones
         (id, idproyecto, codigoriesgo, fecha, idedicion, esmaterializacion, idnc, paranc, fechadecison, estado, idplancontingencia)
@@ -130,7 +130,7 @@ describe("ficha completa, anexos, cambios y biblioteca (BD)", () => {
     expect(res403.statusCode).toBe(403);
   });
 
-  it("consulta /api/gestiones/1/anexos y /api/gestiones/1/cambios respetando autorización", async () => {
+  it("consulta /api/gestiones/1/anexos y /api/gestiones/1/cambios respetando autorización [GR-093/listar-los-anexos]", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbanexos
         (idanexo, idproyecto, idedicion, idriesgo, fechaanexo, titulo, nombrearchivo, evidenciaute, evidenciasuministrador)

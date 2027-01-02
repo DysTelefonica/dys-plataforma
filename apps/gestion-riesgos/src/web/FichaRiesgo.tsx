@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
+import type { Me } from "../shared/me";
 import { ErrorApi, fetchFichaRiesgo } from "./api";
+import type { Situacion } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
-export function FichaRiesgo() {
+export function FichaRiesgo({ me }: { me: Me }) {
   const { id, riesgoId } = useParams();
   const idProyecto = Number(id);
   const idRiesgo = Number(riesgoId);
@@ -57,6 +60,26 @@ export function FichaRiesgo() {
 
   const { proyecto, edicion, riesgo, planes, materializaciones, ncsVinculadas, anexos, historico } =
     data;
+
+  const activa = !edicion.publicada;
+  const situaciones: Situacion[] = [];
+  if (
+    riesgo.fechaJustificacionAceptacion &&
+    !riesgo.fechaAprobacionAceptacion &&
+    !riesgo.fechaRechazoAceptacion
+  ) {
+    situaciones.push("aceptacionPorVisar");
+  }
+  if (
+    riesgo.fechaJustificacionRetiro &&
+    !riesgo.fechaAprobacionRetiro &&
+    !riesgo.fechaRechazoRetiro
+  ) {
+    situaciones.push("retiradaPorVisar");
+  }
+  if (riesgo.retirado) situaciones.push("retirado");
+  if (riesgo.fechaAprobacionRetiro) situaciones.push("retiradaAprobada");
+  if (riesgo.fechaMaterializado) situaciones.push("materializado");
 
   return (
     <div className="gestiones-page">
@@ -141,6 +164,13 @@ export function FichaRiesgo() {
 
       <section id="identificacion" className="sec-box" aria-labelledby="tit-identificacion">
         <h2 id="tit-identificacion">1. Identificación y valoración</h2>
+        <Pendientes
+          etiqueta="Pendiente en la identificación y valoración"
+          lugar="identificacion"
+          rol={me.rol}
+          activa={activa}
+          situaciones={situaciones}
+        />
         <dl className="kv three">
           <div className="kv-item">
             <dt>Código</dt>
@@ -225,6 +255,13 @@ export function FichaRiesgo() {
 
       <section id="planes" className="sec-box" aria-labelledby="tit-planes">
         <h2 id="tit-planes">2. Planes de mitigación y contingencia</h2>
+        <Pendientes
+          etiqueta="Pendiente en los planes"
+          lugar="planes"
+          rol={me.rol}
+          activa={activa}
+          situaciones={situaciones}
+        />
         {planes.length === 0 ? (
           <p className="sub">
             Este riesgo no tiene planes de mitigación ni de contingencia asociados.
@@ -306,6 +343,13 @@ export function FichaRiesgo() {
 
       <section id="aceptacion" className="sec-box" aria-labelledby="tit-aceptacion">
         <h2 id="tit-aceptacion">3. Aceptación, retirada y materializaciones</h2>
+        <Pendientes
+          etiqueta="Pendiente en la aceptación, retirada y materialización"
+          lugar="aceptacion"
+          rol={me.rol}
+          activa={activa}
+          situaciones={situaciones}
+        />
         <dl className="kv">
           <div className="kv-item">
             <dt>Fecha de materialización</dt>

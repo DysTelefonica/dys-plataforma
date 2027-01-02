@@ -9,6 +9,8 @@ export type Entrada = {
   restringida?: boolean;
   /** Featured double-width card on the entry screen. */
   destacada?: boolean;
+  /** The screen exists, but nothing in it works yet. */
+  proximamente?: boolean;
 };
 
 const TAREAS_PENDIENTES: Entrada = {
@@ -60,7 +62,17 @@ const INFORME_INDICADOR: Entrada = {
   nombre: "Informe indicador",
   descripcion: "Indicadores periódicos de evolución y cierre de riesgos.",
   icono: "batch",
+  ruta: "/indicadores",
   restringida: true,
+  proximamente: true,
+};
+
+const VERSIONES: Entrada = {
+  nombre: "Versiones de la aplicación",
+  descripcion: "Cambios que trae cada versión de la aplicación.",
+  icono: "layers",
+  ruta: "/versiones",
+  proximamente: true,
 };
 
 /** Entry screen groups (Direction A). */
@@ -70,6 +82,7 @@ export const GESTIONES_SEGUIMIENTO: readonly Entrada[] = [
   GESTIONES_RIESGO,
   NUEVA_GESTION,
   CONTROL_CAMBIOS,
+  VERSIONES,
 ];
 
 export const GOBIERNO_REFERENCIA: readonly Entrada[] = [BIBLIOTECA_RIESGOS, INFORME_INDICADOR];
@@ -82,5 +95,6 @@ export const RIESGOS_MENU: readonly Entrada[] = [
   NUEVA_GESTION,
   BIBLIOTECA_RIESGOS,
   CONTROL_CAMBIOS,
+  VERSIONES,
   INFORME_INDICADOR,
 ];

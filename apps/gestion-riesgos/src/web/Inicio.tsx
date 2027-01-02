@@ -55,7 +55,7 @@ function Tarjeta({
         {e.ruta === "/ultimo-proyecto" && ultimoProyecto && (
           <span className="tarjeta-estado">{ultimoProyecto}</span>
         )}
-        {!e.ruta && <small>Próximamente</small>}
+        {(!e.ruta || e.proximamente) && <small>Próximamente</small>}
       </span>
     </>
   );

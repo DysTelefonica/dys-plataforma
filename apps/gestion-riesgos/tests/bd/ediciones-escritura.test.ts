@@ -151,7 +151,7 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     expect(resTecOk.json().comentarios).toBe("Comentario actualizado por el técnico.");
   });
 
-  it("aplica regla E04-7 (4608419) en propuestaesultimaedicion: solo Técnico autorizado, activa y sin propuesta", async () => {
+  it("aplica regla E04-7 (4608419) en propuestaesultimaedicion: solo Técnico autorizado, activa y sin propuesta [GR-060/marcar-ultima-publicacion]", async () => {
     // Calidad gets 403.
     const resCal = await app.inject({
       method: "PATCH",
@@ -254,7 +254,7 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     },
   );
 
-  it("GR-062: reabre la última edición publicada, restaura fechafinreal, elimina reversas y NO toca agedo20_legacy", async () => {
+  it("GR-062: reabre la última edición publicada, restaura fechafinreal, elimina reversas y NO toca agedo20_legacy [GR-062/reabrir-la-edicion]", async () => {
     // Prepare agedo20_legacy document + closed published edition 3 (idEdicion = 2) + PM/PC actions & reverse rows.
     await sql`
       INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, codigo, titulo)
@@ -418,7 +418,7 @@ describe("Fase 2B (CAP-6): metadatos de edición, E04-7, GR-062 y GR-063 (BD)", 
     expect(respuestas.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   });
 
-  it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy", async () => {
+  it("GR-063: elimina la última edición sin publicar, limpia huérfanos y reactiva la edición anterior sin tocar agedo20_legacy [GR-063/eliminar-la-edicion-activa]", async () => {
     await sql`
       INSERT INTO agedo20_legacy.tbdocumentos (iddocumento, codigo, titulo)
       VALUES (888, 'DOC-PRUEBA-888', 'Informe edición anterior')

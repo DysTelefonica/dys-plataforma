@@ -128,7 +128,7 @@ describe.each([
   ["que solo consta en la cadena de autorizados", SOLO_EN_CADENA, false],
   ["que solo consta en la cadena, sin responsables en el expediente", SOLO_EN_CADENA, true],
 ])("Técnico %s", (_caso, persona, sinResponsables) => {
-  it("recibe 403 en cada escritura y los datos no cambian", async () => {
+  it("recibe 403 en cada escritura y los datos no cambian [GR-139/perfiles-y-lo-que-ve-cada-uno] [GR-140/editar-solo-si-esta-autorizado]", async () => {
     if (sinResponsables) await quitarResponsables();
     const antes = await datos();
     const respuestas = [];

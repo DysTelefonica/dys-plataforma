@@ -130,7 +130,10 @@ const CAMBIOS_GLOBAL_UAT: CambiosGlobalRespuesta = {
   ],
 };
 
-test(titulo("PR01"), async ({ page: p, abrir }) => {
+test(`${titulo("PR01")} [GR-027/calidad-consulta-y-edita] [GR-039/calidad-ve-los-responsables] [GR-140/editar-solo-si-esta-autorizado]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puertaCalidad = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puertaCalidad.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/proyecto")) {
@@ -158,7 +161,10 @@ test(titulo("PR01"), async ({ page: p, abrir }) => {
   );
 });
 
-test(titulo("PR02"), async ({ page: p, abrir }) => {
+test(`${titulo("PR02")} [GR-040/calidad-lista-la-oferta] [GR-045/ir-al-riesgo-trasladado]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/proyecto")) {
@@ -178,7 +184,7 @@ test(titulo("PR02"), async ({ page: p, abrir }) => {
   await captura(p, "PR02", "-riesgos-oferta");
 });
 
-test(titulo("PR03"), async ({ page: p, abrir }) => {
+test(`${titulo("PR03")} [GR-047/calidad-ve-los-suministradores]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/proyecto")) {

@@ -12,6 +12,7 @@ import {
 } from "./api";
 import { useEscritura } from "./ConfirmarActuar";
 import { escribirFiltros, leerFiltros } from "./filtros-gestiones";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const ESTADOS: readonly { valor: EstadoGestion; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -199,6 +200,8 @@ export function BuscadorGestiones({ me }: { me: Me }) {
           </div>
         </section>
       )}
+
+      <Pendientes etiqueta="Pendiente sobre una gestión" lugar="gestiones" rol={me.rol} />
 
       <form className="filtros-bar" onSubmit={aplicarFiltros} aria-label="Filtrar gestiones">
         <div className="campo grow">

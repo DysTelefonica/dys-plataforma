@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router";
+import type { Me } from "../shared/me";
 import { ErrorApi, fetchBiblioteca } from "./api";
+import { Pendientes } from "./pendientes/Pendientes";
 
-export function BibliotecaRiesgos() {
+export function BibliotecaRiesgos({ me }: { me: Me }) {
   const [params, setParams] = useSearchParams();
   const qInicial = params.get("q") ?? "";
   const familiaInicial = params.get("familia") ?? "";
@@ -63,6 +65,8 @@ export function BibliotecaRiesgos() {
           </p>
         </div>
       </header>
+
+      <Pendientes etiqueta="Pendiente en la biblioteca" lugar="biblioteca" rol={me.rol} />
 
       <form className="filtros-bar" onSubmit={aplicarFiltros} aria-label="Filtrar biblioteca">
         <div className="campo grow">

@@ -391,7 +391,10 @@ const ARBOL_PUBLICADA: ArbolRespuesta = {
   },
 };
 
-test(titulo("AR01"), async ({ page: p, abrir }) => {
+test(`${titulo("AR01")} [GR-026/abrir-los-riesgos] [GR-010/recordar-el-ultimo]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   const recordados: (string | undefined)[] = [];
   puerta.interceptarApi = (rutaApp, metodo, cuerpo) => {
@@ -422,7 +425,10 @@ test(titulo("AR01"), async ({ page: p, abrir }) => {
   await expect.poll(() => recordados).toEqual(['{"idProyecto":1}']);
 });
 
-test(titulo("AR02"), async ({ page: p, abrir }) => {
+test(`${titulo("AR02")} [GR-048/arbol-de-cuatro-niveles] [GR-065/resumen-e-historico] [GR-090/ver-el-plan] [GR-091/ver-la-accion]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/arbol")) {
@@ -466,7 +472,10 @@ test(titulo("AR02"), async ({ page: p, abrir }) => {
   await captura(p, "AR02", "-nivel-accion");
 });
 
-test(titulo("AR03"), async ({ page: p, abrir }) => {
+test(`${titulo("AR03")} [GR-049/elegir-la-edicion] [GR-050/mostrar-retirados-y-descripciones]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   puerta.interceptarApi = (rutaApp) => {
     if (rutaApp.startsWith("/api/gestiones/1/arbol?edicion=2")) {

@@ -34,8 +34,8 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Las pantallas aún en construcción figuran marcadas como «Próximamente» en el inicio y en el menú lateral.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "c0c3ec07fb71",
-      "src/web/Menu.tsx": "0539821db685",
+      "src/web/Inicio.tsx": "a7c17e3b2c58",
+      "src/web/Menu.tsx": "cbf3794819b7",
       "src/web/Cabecera.tsx": "8efa2a083488",
     },
   },
@@ -68,7 +68,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En la pantalla de Inicio y en el menú lateral se muestra un indicador con el número actual de tareas pendientes y urgentes.",
     ],
     revisado: {
-      "src/web/TareasPendientes.tsx": "55f5a28b2c88",
+      "src/web/TareasPendientes.tsx": "eb65a5d21d78",
     },
   },
   {
@@ -107,7 +107,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Desde «Último proyecto» en el inicio o el menú lateral accederá directamente al árbol de la última gestión de riesgo consultada por su usuario.",
     ],
     revisado: {
-      "src/web/BuscadorGestiones.tsx": "b60f51827501",
+      "src/web/BuscadorGestiones.tsx": "76f1d4fc6088",
       "src/web/UltimoProyecto.tsx": "f652146f348f",
     },
   },
@@ -142,7 +142,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» no puede registrar la gestión. En modo «Actuar como», al guardar se le pedirá que confirme en nombre de quién lo hace; si cancela, no se guarda nada y conserva los datos del formulario.",
     ],
     revisado: {
-      "src/web/NuevaGestion.tsx": "2b0b8d75cbdc",
+      "src/web/NuevaGestion.tsx": "92e367568bb5",
     },
   },
   {
@@ -182,7 +182,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En modo «Ver como» todas las acciones de escritura sobre la edición quedan deshabilitadas. En modo «Actuar como» puede utilizarlas y se le pedirá confirmación antes de guardar cada cambio.",
     ],
     revisado: {
-      "src/web/ArbolRiesgos.tsx": "b1cc5d1c8a9a",
+      "src/web/ArbolRiesgos.tsx": "437048ad5880",
     },
   },
   {
@@ -215,7 +215,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si existen materializaciones o no conformidades vinculadas al riesgo, figuran en el tercer apartado junto con sus fechas de registro y decisión.",
     ],
     revisado: {
-      "src/web/FichaRiesgo.tsx": "091e01f60ab7",
+      "src/web/FichaRiesgo.tsx": "4008d4f797aa",
     },
   },
   {
@@ -236,7 +236,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "En esta fase la consulta de anexos es de solo lectura.",
     ],
     revisado: {
-      "src/web/AnexosGestion.tsx": "2561ed237979",
+      "src/web/AnexosGestion.tsx": "c6a66faec11a",
     },
   },
   {
@@ -276,7 +276,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Permite localizar riesgos de referencia por código, tipo, familia o descripción en modo de solo lectura.",
     ],
     revisado: {
-      "src/web/BibliotecaRiesgos.tsx": "87a305a3fd11",
+      "src/web/BibliotecaRiesgos.tsx": "33ebb0b7ee7f",
     },
   },
   {
@@ -311,7 +311,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "La pestaña «Suministradores» muestra los suministradores asociados por edición, el anexo vinculado y los distintivos de «Evidencia UTE» y «Evidencia suministrador».",
     ],
     revisado: {
-      "src/web/DatosProyecto.tsx": "db652957bfa3",
+      "src/web/DatosProyecto.tsx": "11358db5e446",
     },
   },
   {
@@ -332,7 +332,36 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si accede con perfil Técnico, únicamente se muestran los cambios correspondientes a los proyectos en los que consta como responsable o autorizado.",
     ],
     revisado: {
-      "src/web/CambiosGlobal.tsx": "34e60e0c2a1e",
+      "src/web/CambiosGlobal.tsx": "ed20615c8a87",
+    },
+  },
+  {
+    id: "acciones-proximamente",
+    titulo: "Acciones marcadas como «Próximamente»",
+    resumen:
+      "Qué significan los botones con borde discontinuo y las pantallas que todavía no hacen nada.",
+    categoria: "explicacion",
+    rutas: ["/versiones", "/indicadores", "/gestiones/:id/publicacion"],
+    palabrasClave: [
+      "proximamente",
+      "pendiente",
+      "publicacion",
+      "versiones",
+      "indicadores",
+      "informe indicador",
+    ],
+    pasos: [
+      "Busque la acción en la pantalla donde la haría: el menú, el listado, la ficha o el apartado sobre el que actúa.",
+      "Si figura con «Próximamente», la web todavía no la realiza: al pulsarla no ocurre nada ni se guarda nada.",
+    ],
+    contenido: [
+      "Cada botón se ofrece según su perfil y, cuando la pantalla lo sabe, según la situación de la edición o del riesgo.",
+      "«Publicación», en la cabecera del árbol, reúne por apartados lo que se hará al proponer, decidir y publicar una edición. «Versiones de la aplicación» y «Informe indicador», este último para Calidad y Administración, hacen lo mismo con su contenido.",
+      "«Control de cambios» muestra los cambios de los planes de riesgo, no las versiones de la aplicación.",
+    ],
+    revisado: {
+      "src/web/pendientes/PaginaPendientes.tsx": "e330300a134c",
+      "src/web/pendientes/Pendientes.tsx": "6172c4e1b4f3",
     },
   },
   {
@@ -359,7 +388,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si ve bajo la cabecera «Entorno de pruebas: los datos no son reales.», está en una instalación de pruebas: lo que consulte o cambie en ella no afecta a los datos reales.",
     ],
     revisado: {
-      "src/web/App.tsx": "f51dc72c719c",
+      "src/web/App.tsx": "d42d66c4b4a0",
       "src/web/ConfirmarActuar.tsx": "aed895270b1c",
     },
   },
@@ -460,6 +489,9 @@ export function soporteGestionRiesgos(tablero: boolean): SoporteAyuda {
 }
 
 const ETIQUETAS_PANTALLA: readonly [string, string][] = [
+  ["/gestiones/:id/publicacion", "Publicación de la edición"],
+  ["/indicadores", "Informe indicador"],
+  ["/versiones", "Versiones de la aplicación"],
   ["/", "Inicio"],
   ["/tareas", "Tareas pendientes"],
   ["/gestiones", "Gestiones de riesgo"],

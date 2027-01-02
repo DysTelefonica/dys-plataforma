@@ -39,6 +39,10 @@ export function CambiosGlobal() {
           <p className="sub">
             Registro global de cambios recientes en los planes de riesgo (consulta en solo lectura).
           </p>
+          <p className="sub">
+            Los cambios de cada versión están en{" "}
+            <Link to="/versiones">Versiones de la aplicación</Link>.
+          </p>
         </div>
       </header>
 

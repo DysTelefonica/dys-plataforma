@@ -126,7 +126,10 @@ function proyectoEdicionUno(): DatosProyectoRespuesta {
   };
 }
 
-test(titulo("F201"), async ({ page: p, abrir }) => {
+test(`${titulo("F201")} [GR-031/alta-con-primera-edicion] [GR-036/buscar-y-rellenar] [GR-037/elegir-de-la-lista] [GR-038/indicar-marcas-y-equipo]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puertaCalidad = await abrir({ permisos: { EsUsuarioCalidad: true } });
   let creadoPayload: Record<string, unknown> | null = null;
 
@@ -180,7 +183,10 @@ test(titulo("F201"), async ({ page: p, abrir }) => {
   );
 });
 
-test(titulo("F202"), async ({ page: p, abrir }) => {
+test(`${titulo("F202")} [GR-032/guardar-los-cambios] [GR-033/recargar-del-expediente]`, async ({
+  page: p,
+  abrir,
+}) => {
   const estadoProyecto = proyectoEdicionUno();
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   let guardadoPayload: Record<string, unknown> | null = null;
@@ -234,7 +240,10 @@ test(titulo("F202"), async ({ page: p, abrir }) => {
   await captura(p, "F202", "-editar-gestion");
 });
 
-test(titulo("F203"), async ({ page: p, abrir }) => {
+test(`${titulo("F203")} [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra] [GR-044/calidad-asocia-un-riesgo-tipo] [GR-046/ver-y-registrar-el-detalle] [GR-104/elegir-para-la-oferta]`, async ({
+  page: p,
+  abrir,
+}) => {
   const estadoProyecto = proyectoEdicionUno();
   let nextExtId = 2;
   let nextRiesgoId = 51;
@@ -356,7 +365,7 @@ test(titulo("F203"), async ({ page: p, abrir }) => {
   await captura(p, "F203", "-riesgos-oferta-crud");
 });
 
-test(titulo("F204"), async ({ page: p, abrir }) => {
+test(`${titulo("F204")} [GR-029/eliminar-con-confirmacion]`, async ({ page: p, abrir }) => {
   const gestiones: ListaGestiones["gestiones"] = [
     {
       idProyecto: 1,

@@ -81,7 +81,7 @@ function crearArbolBase(overrides: Partial<ArbolRespuesta["edicion"]> = {}): Arb
   };
 }
 
-test(titulo("F205"), async ({ page: p, abrir }) => {
+test(`${titulo("F205")} [GR-060/marcar-ultima-publicacion]`, async ({ page: p, abrir }) => {
   const estadoArbol = crearArbolBase();
   const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
 
@@ -183,7 +183,10 @@ test(titulo("F206"), async ({ page: p, abrir }) => {
   await captura(p, "F206", "-calidad-edicion-metadatos");
 });
 
-test(titulo("F207"), async ({ page: p, abrir }) => {
+test(`${titulo("F207")} [GR-062/reabrir-la-edicion] [GR-063/eliminar-la-edicion-activa]`, async ({
+  page: p,
+  abrir,
+}) => {
   // Start with a closed latest published edition 3 (GR-062), then reopen it, then delete it (GR-063).
   let estadoActual = crearArbolBase({
     publicada: true,
