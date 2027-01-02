@@ -275,7 +275,7 @@
       "Entra en «Personas», pulsa «Ver como Tramitadora», escribe un motivo y pulsa «Empezar a ver como Tramitadora».",
       "Abre (dirección del entorno)/entidades/cpv."
     ],
-    "esperado": "La lista se ve completa, el subtítulo dice «Solo lectura» y no hay botones «Nuevo», «Editar» ni «Eliminar». Una escritura por la API recibe 403 «Solo lectura: estás viendo como otra persona».",
+    "esperado": "La lista se ve completa, el subtítulo dice «Solo lectura» y no hay botones «Nuevo», «Editar» ni «Eliminar». Una escritura por la API recibe 403 «Solo lectura: está viendo como otra persona».",
     "ref": "00_EXPEDIENTES forms/Form_FormCPV.cls:180-183 (solo EsAdministrador habilita Registrar) · .agents/skills/identidad-suplantacion/SKILL.md («Ver» es de solo lectura)"
   },
   {
@@ -290,7 +290,7 @@
       "Entra en «Personas», pulsa «Actuar como Tramitadora» (con motivo) y empieza a actuar.",
       "Abre (dirección del entorno)/entidades/cpv, pulsa «Nuevo», escribe «UAT actuar como CPV» y pulsa «Registrar»."
     ],
-    "esperado": "Aparece el aviso «Registro «UAT actuar como CPV» dado de alta.» y la fila está en la lista; el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "esperado": "Aparece el aviso «Registro «UAT actuar como CPV» dado de alta.» y la fila está en la lista; el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible.",
     "ref": "Skill identidad-suplantacion («Actuar como» con confirmación y auditoría de sujeto y actor) · src/server/identidad/provisional/suplantacion.ts"
   },
   {
@@ -704,7 +704,7 @@
       "Entra en Personas y pulsa «Ver como Tramitadora» con un motivo.",
       "Abre (dirección del entorno)/entidades/racs."
     ],
-    "esperado": "La cabecera indica «Solo lectura», la tabla muestra la columna «Correo» y no hay botones de escritura; un POST por la API responde 403 «Solo lectura: estás viendo como otra persona».",
+    "esperado": "La cabecera indica «Solo lectura», la tabla muestra la columna «Correo» y no hay botones de escritura; un POST por la API responde 403 «Solo lectura: está viendo como otra persona».",
     "ref": "docs/estado-mvp.md («Ver como» es de solo lectura) · odd/tasks/fase3-catalogos.md S5"
   },
   {
@@ -926,7 +926,7 @@
       "Cierra la sesión, inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "En «Personas» pulsa «Ver como Tramitadora» (con motivo) y abre de nuevo (dirección del entorno)/expedientes/99623."
     ],
-    "esperado": "Ni el técnico ni «Ver como» ven «Editar» ni «+»; el POST al catálogo en «Ver como» responde 403 «Solo lectura: estás viendo como otra persona».",
+    "esperado": "Ni el técnico ni «Ver como» ven «Editar» ni «+»; el POST al catálogo en «Ver como» responde 403 «Solo lectura: está viendo como otra persona».",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteGeneral.cls:215-225 (Form_Load: solo EsAdministrador abre la edición) · skill identidad-suplantacion («Ver» es de solo lectura)"
   },
   {
@@ -941,7 +941,7 @@
       "En «Personas» pulsa «Actuar como Tramitadora» (con motivo) y empieza a actuar.",
       "Abre (dirección del entorno)/expedientes/99623, pulsa «Editar» y «+» junto a «Ejército»; escribe «UAT AR actuando» y pulsa «Registrar» en la ventana."
     ],
-    "esperado": "El combo «Ejército» muestra «UAT AR actuando» elegido, el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible y el expediente no se ha guardado.",
+    "esperado": "El combo «Ejército» muestra «UAT AR actuando» elegido, el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible y el expediente no se ha guardado.",
     "ref": "Skill identidad-suplantacion («Actuar como» con confirmación y auditoría de sujeto y actor) · src/server/identidad/provisional/suplantacion.ts"
   },
   {
@@ -1032,7 +1032,7 @@
       "Cierra la sesión, inicia sesión en (dirección del entorno) como administradora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
       "En «Personas» pulsa «Ver como Tramitadora» (con motivo) y abre de nuevo (dirección del entorno)/expedientes/99623?pestana=entidades."
     ],
-    "esperado": "No hay botones «+» ni combos «Añadir …» en ninguno de los dos casos, y el alta de un comercial por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: estás viendo como otra persona»).",
+    "esperado": "No hay botones «+» ni combos «Añadir …» en ninguno de los dos casos, y el alta de un comercial por la API responde 403 (técnico: «Solo las personas tramitadoras pueden modificar las entidades.»; «Ver como»: «Solo lectura: está viendo como otra persona»).",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1378-1410 (Form_Load: solo EsAdministrador abre la edición) · skill identidad-suplantacion"
   },
   {
@@ -1143,7 +1143,7 @@
       "Abre (dirección del entorno)/expedientes/99633?pestana=entidades y elige «UAT sel uno» en el combo «Añadir PECAL».",
       "Recarga la página."
     ],
-    "esperado": "Aparece «PECAL añadida.», PECAL pasa de 0 a 1 con «UAT sel uno», el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible y, tras recargar, la PECAL sigue añadida.",
+    "esperado": "Aparece «PECAL añadida.», PECAL pasa de 0 a 1 con «UAT sel uno», el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible y, tras recargar, la PECAL sigue añadida.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteEntidades.cls:1290-1315 y :2018-2027 (los cinco AfterUpdate llaman a ComandoAlta<X>_Click, que añade la fila del combo al expediente y deja el combo a Null) · odd/tasks/fase3-catalogos.md L12 · skill identidad-suplantacion"
   },
   {
@@ -1237,7 +1237,7 @@
       "Pulsa «Editar UAT actuar oficina», cambia el nombre a «UAT actuar oficina editada» y «Registrar».",
       "Pulsa «Eliminar UAT actuar oficina editada» y confirma con «Eliminar»."
     ],
-    "esperado": "Cada paso muestra su aviso («Registro «UAT actuar oficina» dado de alta.», «Registro «UAT actuar oficina editada» guardado.» y «Registro «UAT actuar oficina editada» eliminado.»), la fila aparece, se renombra y desaparece, y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario» sigue visible.",
+    "esperado": "Cada paso muestra su aviso («Registro «UAT actuar oficina» dado de alta.», «Registro «UAT actuar oficina editada» guardado.» y «Registro «UAT actuar oficina editada» eliminado.»), la fila aparece, se renombra y desaparece, y el aviso «Actuando como Tramitadora 01 · cada acción queda firmada con su usuario» sigue visible.",
     "ref": "docs/estado-mvp.md (Identidad y suplantación) · skill identidad-suplantacion · uat/24-catalogos.spec.ts GU19 (alta actuando como)"
   },
   {

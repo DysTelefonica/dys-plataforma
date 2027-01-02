@@ -11,17 +11,20 @@ import {
 } from "../shared/biblioteca.js";
 import type { FichaRiesgoRespuesta } from "../shared/ficha-riesgo.js";
 import type { Database } from "./db.js";
-import { esDeCalidad, type Identidad } from "./identidad.js";
+import type { Identidad } from "./identidad.js";
+import { puedeConsultarGestion } from "./permisos.js";
 import {
   esAccionVencida,
   esRiesgoRetirado,
   esSi,
   evaluarPublicabilidadPlan,
-  evaluarPublicabilidadRiesgo,
   fechaHoraIso,
   fechaIso,
-  tecnicoAutorizadoEnProyecto,
 } from "./publicabilidad.js";
+import {
+  cargarCodigosConPlanAsociadoInvalido,
+  evaluarPublicabilidadRiesgo,
+} from "./publicabilidad-riesgo.js";
 
 const SIN_BASE = "La base de datos no está disponible en este entorno.";
 
@@ -62,25 +65,11 @@ async function verificarAccesoProyecto(
     return { estado: 404, error: "No se ha encontrado la gestión de riesgo solicitada." };
   }
 
-  if (!esDeCalidad(identidad)) {
-    const responsables =
-      proyecto.idexpediente != null
-        ? await db
-            .selectFrom("expedientes_legacy.tbexpedientesresponsables")
-            .select("idusuario")
-            .where("idexpediente", "=", proyecto.idexpediente)
-            .execute()
-        : [];
-    const autorizado = tecnicoAutorizadoEnProyecto(identidad, {
-      responsablesExpedienteIds: responsables.map((r) => r.idusuario),
-      cadenaNombreAutorizados: proyecto.cadenanombreautorizados,
-    });
-    if (!autorizado) {
-      return {
-        estado: 403,
-        error: "No tiene permisos para consultar esta gestión de riesgo.",
-      };
-    }
+  if (!(await puedeConsultarGestion(db, identidad, proyecto))) {
+    return {
+      estado: 403,
+      error: "No tiene permisos para consultar esta gestión de riesgo.",
+    };
   }
 
   return { estado: 200, proyecto };
@@ -215,7 +204,7 @@ async function cargarFichaRiesgo(
   const idsPm = planesPm.map((p) => p.idmitigacion);
   const idsPc = planesPc.map((p) => p.idcontingencia);
 
-  const [accionesPm, accionesPc] = await Promise.all([
+  const [accionesPm, accionesPc, codigosConPlanInvalido] = await Promise.all([
     idsPm.length > 0
       ? db
           .selectFrom("gestion_riesgos_legacy.tbriesgosplanmitigaciondetalle")
@@ -234,6 +223,7 @@ async function cargarFichaRiesgo(
           .orderBy("idaccioncontingencia", "asc")
           .execute()
       : Promise.resolve([]),
+    cargarCodigosConPlanAsociadoInvalido(db, idProyecto),
   ]);
 
   const idsAccPm = accionesPm.map((a) => a.idaccionmitigacion);
@@ -280,11 +270,17 @@ async function cargarFichaRiesgo(
     riesgo.fechaaprobacionretiroporcalidad == null &&
     riesgo.fecharechazoretiroporcalidad == null;
   const pubRiesgo = evaluarPublicabilidadRiesgo({
-    publicada,
-    retirado,
-    hayErrorEnRiesgo: esSi(riesgo.hayerrorenriesgo),
-    impactoGlobal: riesgo.impactoglobal,
-    valoracion: riesgo.valoracion,
+    edicionActiva: !publicada && ediciones[0]?.idedicion === edicionRiesgo.idedicion,
+    esUltimaEdicion: edicionRiesgo.propuestaesultimaedicion === -1,
+    requiereBiblioteca: esSi(proyecto.requiereriesgodebiblioteca),
+    riesgo,
+    planesMitigacion: planesPm.map((p) =>
+      accionesPm.filter((a) => a.idmitigacion === p.idmitigacion),
+    ),
+    planesContingencia: planesPc.map((p) =>
+      accionesPc.filter((a) => a.idcontingencia === p.idcontingencia),
+    ),
+    planAsociadoInvalido: codigosConPlanInvalido.has(riesgo.codigoriesgo),
   });
 
   const hoyIso = new Date().toISOString().slice(0, 10);
@@ -466,7 +462,7 @@ async function cargarFichaRiesgo(
         retirado,
         retiradoSinVisar,
         incompleto: pubRiesgo.incompleto,
-        motivoIncompleto: pubRiesgo.motivo,
+        motivoIncompleto: pubRiesgo.motivos.join(" ") || null,
       },
       planes,
       materializaciones: materializacionesRows.map((m) => ({

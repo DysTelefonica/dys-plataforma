@@ -8,7 +8,7 @@ import { type BdTemporal, crearBd } from "./pg.js";
 const VERSION = "2026-013";
 /** La versión con la que se dieron las respuestas guardadas: poner al día el catálogo no la cambia. */
 const RESPONDIDA = "2026-011";
-const SOLO_LECTURA = { error: "Solo lectura: estás viendo como otra persona" };
+const SOLO_LECTURA = { error: "Solo lectura: está viendo como otra persona" };
 const SOLO_ADMIN = { error: "Solo las personas administradoras pueden hacer esto." };
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MOTIVO = "Incidencia: no ve el expediente de su responsable";

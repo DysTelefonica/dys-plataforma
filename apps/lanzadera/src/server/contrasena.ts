@@ -54,7 +54,12 @@ export function registrarContrasena(
 
         await trx
           .updateTable("usuarios")
-          .set({ password_hash: await hash(nueva), fallos_login: 0, bloqueado_hasta: null })
+          .set({
+            password_hash: await hash(nueva),
+            contrasena_desde: momento,
+            fallos_login: 0,
+            bloqueado_hasta: null,
+          })
           .where("id", "=", usuario.id)
           .execute();
         const { numDeletedRows: sesiones } = await trx

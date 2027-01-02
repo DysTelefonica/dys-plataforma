@@ -299,7 +299,7 @@ test(titulo("U40"), async ({ page }) => {
     data: { idUsuario: 900012 },
   });
   expect(verComo.status()).toBe(403);
-  expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await verComo.text()).toContain("Solo lectura: está viendo como otra persona");
   await page.reload();
   await esperarSoloLectura(page);
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -328,7 +328,7 @@ test(titulo("U41"), async ({ page }) => {
     .click();
   const aviso = page.getByLabel("Suplantación activa: actuando como otra persona");
   await expect(aviso).toContainText(
-    "Actuando como Tramitadora 01 · cada acción queda firmada con tu usuario",
+    "Actuando como Tramitadora 01 · cada acción queda firmada con su usuario",
   );
   await abrirFicha(page, 126, "entidades");
   await expect(grupoResponsables(page).locator("tbody tr")).toHaveCount(1);
@@ -630,7 +630,7 @@ test(titulo("U60"), async ({ page }) => {
   await foto(page, "U60", "ver-como-solo-lectura");
   const verComo = await page.request.delete("/api/expedientes/139/anualidades/2027");
   expect(verComo.status()).toBe(403);
-  expect(await verComo.text()).toContain("Solo lectura: estás viendo como otra persona");
+  expect(await verComo.text()).toContain("Solo lectura: está viendo como otra persona");
   await page.reload();
   await soloLectura();
   await page.getByRole("button", { name: "Salir", exact: true }).click();
@@ -683,7 +683,7 @@ test(titulo("U61"), async ({ page }) => {
     .getByRole("button", { name: "Hacer principal de calidad a Tramitadora 02" })
     .click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 01. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 01. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Cancelar" }).click();
   await expect(calidad.locator("li").first()).toContainText("Principal");
@@ -701,7 +701,7 @@ test(titulo("U61"), async ({ page }) => {
   await calidad.getByRole("radio", { name: "Principal" }).check();
   await calidad.getByRole("button", { name: "Añadir responsable de calidad" }).click();
   await expect(confirmacion(page)).toContainText(
-    "Ya hay un responsable principal: Tramitadora 02. ¿Quieres que este pase a ser el principal?",
+    "Ya hay un responsable principal: Tramitadora 02. ¿Quiere que este pase a ser el principal?",
   );
   await confirmacion(page).getByRole("button", { name: "Confirmar" }).click();
   await expect(avisoDe(page, "Responsable de calidad añadido.")).toBeVisible();

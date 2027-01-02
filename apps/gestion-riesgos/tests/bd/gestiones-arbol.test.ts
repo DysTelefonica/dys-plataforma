@@ -228,6 +228,41 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     expect(res403.statusCode).toBe(403);
   });
 
+  it.each([
+    [
+      "un usuario de red",
+      REPARTO_PROPIO.tecnico1.usuariored.toUpperCase(),
+      REPARTO_PROPIO.tecnico1.nombre,
+    ],
+    ["un nombre ya guardado", REPARTO_PROPIO.calidad2.nombre, REPARTO_PROPIO.calidad2.nombre],
+    ["un usuario de red desconocido", "prueba99", "prueba99"],
+    ["nada", null, null],
+  ])(
+    "el árbol y el buscador muestran quién hizo el último cambio con %s",
+    async (_caso, guardado, visible) => {
+      await sql`UPDATE gestion_riesgos_legacy.tbproyectosediciones
+      SET usuarioultimocambio = ${guardado}`.execute(bd.db);
+      const restringida = await conectarConRolRestringido(bd);
+      const conRol = await buildApp(loadConfig({ LANZADERA_JWKS: JSON.stringify(claves.jwks) }), {
+        logger,
+        db: restringida.db,
+      });
+      try {
+        const pedir = async (url: string) =>
+          (await conRol.inject({ url, headers: await cabecerasCalidad() })).json();
+        const arbol = await pedir("/api/gestiones/1/arbol");
+        const { gestiones } = await pedir("/api/gestiones?q=EXP-PRUEBA-01");
+        expect([arbol.edicion.usuarioUltimoCambio, gestiones[0].usuarioUltimoCambio]).toEqual([
+          visible,
+          visible,
+        ]);
+      } finally {
+        await conRol.close();
+        await restringida.retirarRol();
+      }
+    },
+  );
+
   it("exporta el árbol de riesgos a Excel (.xlsx)", async () => {
     const res = await app.inject({
       url: "/api/gestiones/1/excel?edicion=3",

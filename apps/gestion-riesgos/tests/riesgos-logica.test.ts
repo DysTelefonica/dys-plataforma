@@ -10,6 +10,7 @@ import {
   detectarCicloRiesgoPrincipal,
   evaluarEliminacionRiesgo,
   limpiarCamposAceptacionSiNoAceptar,
+  motivoEstadoNoGuardable,
   siguienteCodigoRiesgoEnEdicion,
   validarPriorizacionOpcional,
   validarRiesgo,
@@ -339,6 +340,36 @@ describe("validarRiesgo (Riesgo.cls:4689-4930)", () => {
       detectadoPor: "Empresa Inexistente",
     });
     expect(empresaAjena.ok).toBe(false);
+  });
+
+  it("al editar, solo compara con otros riesgos si cambian la descripción o la causa raíz", () => {
+    const { itemBiblioteca, causaRaiz } = base();
+    const duplicado = { idRiesgo: 10, descripcion: itemBiblioteca.descripcion, causaRaiz };
+    const editar = (causaRaizAnterior: string) =>
+      validarRiesgo({
+        ...base(),
+        esCreacion: false,
+        idRiesgoActual: 11,
+        descripcionAnterior: itemBiblioteca.descripcion,
+        causaRaizAnterior,
+        riesgosExistentesEdicion: [duplicado],
+      });
+    expect(editar(causaRaiz).ok).toBe(true);
+    expect(editar("Otra causa").estadoHttp).toBe(409);
+  });
+
+  it("dice por qué no se puede guardar un riesgo en aceptación o en retirada", () => {
+    expect(motivoEstadoNoGuardable("Detectado", "Activo")).toBeNull();
+    expect(motivoEstadoNoGuardable("Aceptado")).toBeNull();
+    for (const [anterior, texto] of [
+      ["Incompleto", "grabar primero los datos"],
+      ["RetiradoSinVisar", "en fase de ser retirado"],
+      ["Materializado", "está materializado"],
+      ["Detectado", "no se ha justificado"],
+    ]) {
+      expect(motivoEstadoNoGuardable("AceptadoSinJustificar", anterior)).toContain(texto);
+    }
+    expect(motivoEstadoNoGuardable("RetiradoSinVisar")).toContain("Calidad");
   });
 
   it("valida unicidad con biblioteca (descripcion + causaRaiz) y sin biblioteca (solo descripcion)", () => {

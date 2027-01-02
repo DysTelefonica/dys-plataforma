@@ -36,7 +36,7 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
   await expect(tabSolicitudes(p)).toHaveAttribute("aria-selected", "false");
 
   const listaHps = menu(p).getByRole("list", { name: "Personal y habilitaciones", exact: true });
-  await expect(listaHps.getByRole("link", { name: "Consultas (9 filtros)" })).toBeVisible();
+  await expect(listaHps.getByRole("link", { name: "Consultas especializadas" })).toBeVisible();
   for (const nombre of PROXIMAS_HPS) {
     const entrada = listaHps.getByRole("button", { name: `${nombre} Próximamente`, exact: true });
     await expect(entrada).toBeVisible();

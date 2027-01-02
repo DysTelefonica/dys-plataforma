@@ -11,6 +11,7 @@ import {
   NIVELES_IMPACTO,
   ORIGENES_RIESGO,
 } from "../shared/riesgos-escritura.js";
+import type { EstadoRiesgo } from "./estado-riesgo.js";
 import { mismoTextoNormalizado } from "./proyectos-escritura-logica.js";
 
 export {
@@ -237,6 +238,8 @@ export type EntradaValidacionRiesgo = {
   detectadoPor: string | null | undefined;
   entidadDetectaAnterior?: string | null;
   detectadoPorAnterior?: string | null;
+  descripcionAnterior?: string | null;
+  causaRaizAnterior?: string | null;
   responsablesAutorizados: readonly string[];
   suministradoresEdicion: readonly string[];
   plazo: string | null | undefined;
@@ -397,8 +400,14 @@ export function validarRiesgo(entrada: EntradaValidacionRiesgo): ResultadoValida
   // Uniqueness checks against edition risks and untransferred offer risks.
   const causaTrim = (entrada.causaRaiz ?? "").trim();
   if (descripcionResuelta) {
+    // An edited risk is only compared again when its text changes (`Riesgo.cls:4858`, `:4883`).
+    const cambiaTexto =
+      entrada.esCreacion ||
+      (entrada.descripcionAnterior ?? "").trim() !== descripcionResuelta ||
+      (entrada.requiereRiesgoDeBiblioteca &&
+        (entrada.causaRaizAnterior ?? "").trim() !== causaTrim);
     const otrosRiesgos = entrada.riesgosExistentesEdicion.filter(
-      (r) => entrada.idRiesgoActual == null || r.idRiesgo !== entrada.idRiesgoActual,
+      (r) => cambiaTexto && r.idRiesgo !== entrada.idRiesgoActual,
     );
 
     if (entrada.requiereRiesgoDeBiblioteca) {
@@ -427,9 +436,11 @@ export function validarRiesgo(entrada: EntradaValidacionRiesgo): ResultadoValida
         }
       }
     } else {
-      const dupOferta = entrada.ofertasNoTrasladadas.some((o) =>
-        mismoTextoNormalizado(o.descripcion, descripcionResuelta),
-      );
+      const dupOferta =
+        cambiaTexto &&
+        entrada.ofertasNoTrasladadas.some((o) =>
+          mismoTextoNormalizado(o.descripcion, descripcionResuelta),
+        );
       if (dupOferta) {
         conflictoDuplicado = true;
         errores.push("La descripción coincide con un riesgo de oferta no trasladado.");
@@ -567,4 +578,30 @@ export function calcularFechaMaxProximaPublicacion(entrada: {
 
   candidatas.sort();
   return candidatas[0] ?? null;
+}
+
+const ESTADOS_NO_GUARDABLES: Partial<Record<EstadoRiesgo, string>> = {
+  AceptadoSinJustificar: "Se ha marcado como aceptado y no se ha justificado.",
+  AceptadoSinVisar: "Se ha marcado como aceptado y no lo ha visado Calidad.",
+  AceptadoRechazado: "Se ha marcado como aceptado y lo ha rechazado Calidad.",
+  RetiradoSinJustificar: "Se ha marcado como retirado y no se ha justificado.",
+  RetiradoSinVisar: "Se ha marcado como retirado y no lo ha visado Calidad.",
+  RetiradoRechazado: "Se ha marcado como retirado y lo ha rechazado Calidad.",
+};
+
+/**
+ * Why the risk sheet cannot save this state: acceptance and withdrawal have their own steps
+ * (`Form_FormRiesgoMitigacion.cls:525`, `Riesgo.cls:4901`). `anterior` is given only when the
+ * strategy changes to "Aceptar".
+ */
+export function motivoEstadoNoGuardable(
+  estado: EstadoRiesgo,
+  anterior?: string | null,
+): string | null {
+  if (anterior === "Incompleto") {
+    return "Se han de grabar primero los datos antes de aceptar el riesgo.";
+  }
+  if (anterior?.startsWith("Retirado")) return "El riesgo está en fase de ser retirado.";
+  if (anterior === "Materializado") return "El riesgo está materializado.";
+  return ESTADOS_NO_GUARDABLES[estado] ?? null;
 }

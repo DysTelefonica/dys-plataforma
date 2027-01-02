@@ -133,6 +133,7 @@ export async function buildApp(
       nombre,
       rol,
       tablero: esDeCalidad(identidad),
+      ...(config.entornoPruebas && { entornoPruebas: true }),
       ...(suplantacion && {
         suplantacion: { actor: suplantacion.actor.nombre, modo: suplantacion.modo },
       }),

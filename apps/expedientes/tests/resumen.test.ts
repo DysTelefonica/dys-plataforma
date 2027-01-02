@@ -95,7 +95,7 @@ describe("S1: qué devuelve", () => {
     const sinPermiso = await pedir(pase({ permisos: permisos("EsUsuarioCalidadAvisos") }));
     expect([sinPermiso.statusCode, sinPermiso.json()]).toEqual([
       403,
-      { error: "No tienes acceso a Expedientes. Pídelo a quien administra la Lanzadera." },
+      { error: "No tiene acceso a Expedientes. Pídalo a quien administra la Lanzadera." },
     ]);
   });
 
