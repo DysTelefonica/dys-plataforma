@@ -4,6 +4,7 @@ import type { FichaNc, RiesgosExpediente as Riesgos } from "../shared/ficha-proy
 import { fetchRiesgos } from "./api-ficha";
 import { Dialogo } from "./Dialogo";
 import { Preparando } from "./Formulario";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const Marca = ({ color, children }: { color: "amb" | "blu"; children: string }) => (
   <>
@@ -71,6 +72,7 @@ function Ventana({ nc, cerrar }: { nc: number; cerrar: () => void }) {
       onNo={cerrar}
     >
       {data && <ListaRiesgos {...data} />}
+      <Pendientes etiqueta="Cambiar los riesgos asociados" lugar="riesgos" />
       {!data && <Preparando error={error} reintentar={() => void refetch()} />}
     </Dialogo>
   );

@@ -10,6 +10,7 @@ import {
 } from "./alta";
 import { Dialogo } from "./Dialogo";
 import { type Ajeno, Campo, RequiereControl } from "./NuevaCampos";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const DEL_EXPEDIENTE = "Lo pone el expediente. Se puede cambiar.";
 const PROPUESTO = "No tenía: se propone el del expediente.";
@@ -130,9 +131,7 @@ export function Secciones({
         <div className="datos">
           <Campo {...campo("vehiculo")} />
           <Campo {...campo("concesion")} />
-          <p>
-            <b>Riesgos asociados:</b> Próximamente
-          </p>
+          <Pendientes etiqueta="Riesgos asociados" lugar="formulario-proyecto" />
         </div>
       </section>
       {cambio?.pregunta && (

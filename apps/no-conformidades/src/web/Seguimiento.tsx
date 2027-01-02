@@ -28,6 +28,7 @@ import { EstadoTarea, Pestanas } from "./FichaPartes";
 import { conmigo } from "./filtros-nc";
 import { Icon } from "./Icon";
 import { useParametros } from "./parametros";
+import { Pendientes } from "./pendientes/Pendientes";
 import { SesionCaducada } from "./SesionCaducada";
 
 type Lista = "tareas" | "revision";
@@ -467,6 +468,9 @@ export function Seguimiento({
           },
         ]}
       />
+      {ambito === "proyecto" && (
+        <Pendientes etiqueta="Avisos por correo" lugar="seguimiento" rol={me.rol} />
+      )}
     </>
   );
 }

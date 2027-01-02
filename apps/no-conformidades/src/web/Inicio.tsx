@@ -5,6 +5,7 @@ import { type Ambito, PENDIENTES } from "../shared/seguimiento";
 import { fetchContador, fetchInicialSeguimiento, fetchSeguimiento } from "./api";
 import { diasDesde } from "./definir-busqueda";
 import { Icon } from "./Icon";
+import { Pendientes } from "./pendientes/Pendientes";
 import { AUDITORIAS, type Entrada, PROYECTOS } from "./secciones";
 
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -163,6 +164,7 @@ export function Inicio({ me }: { me: Me }) {
       {me.rol !== "tecnico" && (
         <Area me={me} id="auditoria" titulo="Auditorías" entradas={AUDITORIAS} />
       )}
+      <Pendientes etiqueta="Otras acciones del inicio" lugar="inicio" rol={me.rol} />
     </>
   );
 }
