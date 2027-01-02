@@ -456,7 +456,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/PaginaPantalla.tsx": "fdab916a3c34",
       "src/web/PaginaPendiente.tsx": "06b2ad4c23df",
       "src/web/pendientes/Pendientes.tsx": "ed7f0d5b5c13",
-      "src/web/pendientes/lista.ts": "7f58bcc8796b",
+      "src/web/pendientes/lista.ts": "f387ef305a99",
     },
   },
 ];
