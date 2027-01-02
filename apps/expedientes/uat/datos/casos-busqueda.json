@@ -107,7 +107,7 @@
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de administradora (la única que ve «Post-AGEDO», en «Sólo» al abrir) y pulsa «Quitar todos».",
       "En Identificación, filtra por «IDExp» = 38 y comprueba que solo aparece EXP-2026-0038; después devuelve «IDExp» a «Todos».",
-      "Filtra por «Estado» = «Ejecución» y luego añade «PECAL» = «Con PECAL» y un valor concreto de «Seguridad».",
+      "Filtra por «Estado» = «Cerrado» y luego añade «PECAL» = «Con PECAL» y un valor concreto de «Seguridad».",
       "Filtra por un «Contratista» y por «Post-AGEDO» = «No» y comprueba que los contadores cambian en coherencia con cada criterio."
     ],
     "esperado": "Cada desplegable y grupo de opciones acota el resultado al instante; con «IDExp» = 38 aparece exactamente 1 resultado (EXP-2026-0038); al combinar Estado, PECAL, Seguridad, Contratista y Post-AGEDO las listas y los contadores reflejan los criterios activos.",
@@ -138,7 +138,7 @@
     "criterio": "DADO que se han aplicado criterios distintos de los iniciales y que dan resultados, CUANDO se recarga la página en el navegador, ENTONCES la dirección conserva los parámetros y la pantalla restaura exactamente los mismos criterios y resultados; y si se cambian dos criterios muy seguidos, se aplican los dos.",
     "pasos": [
       "Abre (dirección del entorno)/expedientes con sesión de tramitadora.",
-      "Selecciona «Estado» = «Ejecución», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
+      "Selecciona «Estado» = «Cerrado», «PECAL» = «Con PECAL» y escribe «EXP-2024» en «Palabra clave» pulsando Enter.",
       "Espera a que la lista se refresque y anota el contador «TOT» (mayor que cero). Comprueba que la dirección contiene los parámetros de búsqueda y recarga la página.",
       "Espera de nuevo a que la lista se refresque y comprueba que los controles y el contador «TOT» mantienen exactamente el mismo estado tras la recarga.",
       "Cambia dos criterios lo más seguido posible. Repítelo quitando dos filtros en la bandeja y pulsando dos «Ver Todos» en la búsqueda simplificada."
@@ -657,6 +657,21 @@
     ],
     "esperado": "La ficha no se guarda y el mensaje explica cómo quitarle el padre al Acuerdo Marco con «Cambiar Tipo». El diálogo se abre las tres veces, sin decir que tengan derivados, y cada cambio se confirma. En la base, 9451 es «Acuerdo Marco» sin padre y 9452 es «Lote» con padre 9451.",
     "ref": "00_EXPEDIENTES forms/Form_FormExpedienteCambioTipo.cls:84-155 · src/server/cambiar-tipo.ts · src/server/busqueda.ts (GET /api/busqueda/hijos) · src/shared/expediente-dominio.ts (AM_GUARDADO_CON_PADRE) · tests/datos-incoherentes.test.ts"
+  },
+  {
+    "id": "BU42",
+    "area": "Criterios",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El filtro «Estado» busca por el estado calculado de las fechas, aunque el guardado sea otro",
+    "criterio": "DADO un expediente cuyo estado guardado (Oferta) no coincide con el que resulta de sus fechas (Perdido), CUANDO se filtra por «Estado», ENTONCES aparece con el calculado y no con el guardado, y la columna «Estado» sigue mostrando el guardado, como en el Access.",
+    "pasos": [
+      "Abre (dirección del entorno)/expedientes con sesión de tramitadora, escribe «EXP-2026-0061» en «Palabra clave» y elige «Estado» = «Perdido».",
+      "Comprueba que aparece EXP-2026-0061 y que su columna «Estado» muestra «Oferta».",
+      "Cambia «Estado» a «Oferta» y comprueba que EXP-2026-0061 no aparece."
+    ],
+    "esperado": "Con «Perdido» hay exactamente 1 resultado, EXP-2026-0061, con «Oferta» en la columna «Estado»; con «Oferta» no hay ninguno.",
+    "ref": "00_EXPEDIENTES modules/FUNCIONES UTILES.bas:846-866 (ColPasanCriterioBusqueda) y :4800-4870 (GetESTADOCalculado) · EXP-016 · uat/datos/preparacion-busqueda.sql (P5) · src/server/estado-calculado.ts"
   },
   {
     "id": "BD01",

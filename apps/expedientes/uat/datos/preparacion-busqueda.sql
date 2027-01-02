@@ -31,3 +31,7 @@ INSERT INTO hpst_legacy.tbusuarios (id, nombre, apellido_1, apellido_2, idexpedi
 VALUES (9400001, 'Usuaria', 'Hps', '01', 140)
 ON CONFLICT DO NOTHING;
 
+-- P5 (BU42): el individual 61 (EXP-2026-0061, DEFENSA, Post-AGEDO «Sí») tiene fecha de pérdida, así que su estado calculado
+-- es «Perdido» cualquier día; se le deja guardado «Oferta», como un expediente que nadie ha vuelto a registrar.
+UPDATE expedientes_legacy.tbexpedientes SET estado = 'Oferta' WHERE idexpediente = 61;
+

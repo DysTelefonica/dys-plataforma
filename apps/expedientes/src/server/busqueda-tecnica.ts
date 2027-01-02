@@ -10,10 +10,10 @@ import {
   type ResultadoTecnico,
 } from "../shared/busqueda-tecnica.js";
 import { ESTADOS_TITULO } from "../shared/estados.js";
-import { ErrorEstadoLegacy, estadoCalculado, estadoTexto } from "../shared/expediente-dominio.js";
 import { condicionesPalabraClave, TIPO_NODO } from "./busqueda.js";
 import type { Database } from "./db.js";
-import { dia, errorDeConsulta, plegar } from "./expedientes.js";
+import { COLUMNAS_ESTADO, estadoDe, type FilaEstado } from "./estado-calculado.js";
+import { errorDeConsulta, plegar } from "./expedientes.js";
 import { DESDE_EXPEDIENTE_ENTIDADES, INFORMES } from "./exportar.js";
 import { hoyEnMadrid } from "./fechas.js";
 import { PERSONAS } from "./nombres-personas.js";
@@ -75,29 +75,7 @@ type FilaBd = {
   tipo: FilaTecnica["tipo"];
   codexp: string | null;
   titulo: string;
-  fechainiciocontrato: string | null;
-  fechafincontrato: string | null;
-  fechafingarantia: string | null;
-  aplicaestado: string | null;
-  fechapreoferta: string | null;
-  fechaoferta: string | null;
-  fechaadjudicacion: string | null;
-  fechadesestimada: string | null;
-  fechaperdida: string | null;
-  fechafirmacontrato: string | null;
-  fechacertificacion: string | null;
-  garantiameses: string | number | null;
-};
-
-/** `ESTADOCalculadoTexto`: el título, o `null` si el cálculo falla (el legacy deja la celda vacía). */
-function estadoDe(f: FilaBd, hoy: string): string | null {
-  try {
-    return estadoTexto(estadoCalculado(f, hoy));
-  } catch (error) {
-    if (error instanceof ErrorEstadoLegacy) return null;
-    throw error;
-  }
-}
+} & FilaEstado;
 
 export function registrarBusquedaTecnica(
   app: FastifyInstance,
@@ -110,16 +88,7 @@ export function registrarBusquedaTecnica(
     const { rows } = await app.observability.measureBlock("busqueda_tecnica.query", () =>
       sql<FilaBd>`
         SELECT e.idexpediente AS id, ${TIPO_NODO} AS tipo, e.codexp, coalesce(e.titulo, '') AS titulo,
-               ${dia(sql`e.fechainiciocontrato`)} AS fechainiciocontrato,
-               ${dia(sql`e.fechafincontrato`)} AS fechafincontrato,
-               ${dia(sql`e.fechafingarantia`)} AS fechafingarantia,
-               e.aplicaestado, ${dia(sql`e.fechapreoferta`)} AS fechapreoferta,
-               ${dia(sql`e.fechaoferta`)} AS fechaoferta,
-               ${dia(sql`e.fechaadjudicacion`)} AS fechaadjudicacion,
-               ${dia(sql`e.fechadesestimada`)} AS fechadesestimada,
-               ${dia(sql`e.fechaperdida`)} AS fechaperdida,
-               ${dia(sql`e.fechafirmacontrato`)} AS fechafirmacontrato,
-               ${dia(sql`e.fechacertificacion`)} AS fechacertificacion, e.garantiameses
+               ${COLUMNAS_ESTADO}
         FROM expedientes_legacy.tbexpedientes e
         WHERE ${condiciones(c)}
         ORDER BY e.idexpediente`.execute(db),

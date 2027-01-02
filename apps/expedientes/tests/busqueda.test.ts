@@ -107,7 +107,8 @@ describe("GET /api/busqueda: criterios", () => {
     ["q: Nº Exp", "?q=zz-0005", [9005]],
     ["q: idexpediente", "?q=9005", [9005]],
     ["q: las palabras pueden estar en campos distintos", "?q=zznemo3%20zz-0003", [9003]],
-    ["estado", "?estado=ZZESTADO", [9003]],
+    ["estado calculado de las fechas", "?q=zzfix&estado=Desconocido", [9003]],
+    ["el estado guardado no es un criterio", "?estado=ZZESTADO", []],
     ["contratista contiene el nombre", "?contratista=zzcontra", [9003]],
     ["pecal con", "?q=zzfix&pecal=con", [9003, 9005]],
     ["pecal sin", "?q=zzfix&pecal=sin", [9001, 9002, 9004, 9006]],
@@ -128,16 +129,16 @@ describe("GET /api/busqueda: criterios", () => {
     expect(await coinciden(query)).toEqual(ids);
   });
 
-  it("el estado se busca por el título guardado (Ejecución), sin distinguir mayúsculas", async () => {
+  it("el estado se busca por el título calculado (Ejecución), sin distinguir mayúsculas", async () => {
+    // La semilla guarda «Adjudicada» en 37 y 78, pero sus fechas de contrato los ponen en ejecución.
     const esperado = (
       await sql<{ id: number }>`
         SELECT idexpediente AS id FROM expedientes_legacy.tbexpedientes
-        WHERE estado = 'Ejecución' ORDER BY idexpediente`.execute(bd.db)
+        WHERE estado = 'Ejecución' OR idexpediente IN (37, 78) ORDER BY idexpediente`.execute(bd.db)
     ).rows.map((r) => r.id);
-    expect(esperado.length).toBeGreaterThan(0);
+    expect(esperado.length).toBeGreaterThan(2);
     const encontrados = await coinciden("?estado=Ejecuci%C3%B3n");
-    expect(encontrados.length).toBeGreaterThan(0);
-    for (const id of encontrados) expect(esperado).toContain(id);
+    expect(encontrados).toEqual(esperado);
     expect(await coinciden("?estado=EJECUCI%C3%93N")).toEqual(encontrados);
     expect(await coinciden("?estado=EnEjecucion")).toEqual([]);
   });
@@ -162,6 +163,83 @@ describe("GET /api/busqueda: criterios", () => {
   it("un q en blanco no filtra", async () => {
     expect((await resultado("?q=%20%20")).nodos).toHaveLength(156);
   });
+});
+
+describe("GET /api/busqueda: el estado es el calculado (EXP-016)", () => {
+  /**
+   * 9011 guardado «Oferta» y en ejecución hasta el 31/12/2026; 9012 sin estado guardado (Oferta); 9013 con el
+   * cálculo fallido (contrato vencido y sin fin de garantía); 9014 guardado «Ejecución» con APLICAESTADO = No.
+   */
+  const conExpedientes = async (prueba: () => Promise<void>) => {
+    try {
+      await sql`
+        INSERT INTO expedientes_legacy.tbexpedientes
+          (idexpediente, titulo, codexp, esexpediente, estado, aplicaestado, ambito, fechaadjudicacion,
+           fechainiciocontrato, fechafincontrato, garantiameses, fechafingarantia)
+        VALUES
+          (9011, 'Zzcalc ejecución', 'ZC/11', 'Sí', 'Oferta', 'Sí', 'ZZAMB', '2026-01-01', '2026-01-31', '2026-12-31', 12, '2027-12-31'),
+          (9012, 'Zzcalc sin estado', 'ZC/12', 'Sí', NULL, 'Sí', 'DEFENSA', NULL, NULL, NULL, NULL, NULL),
+          (9013, 'Zzcalc fallido', 'ZC/13', 'Sí', 'Cerrado', 'Sí', 'DEFENSA', '2025-01-01', '2025-01-31', '2025-12-31', 12, NULL),
+          (9014, 'Zzcalc no aplica', 'ZC/14', 'Sí', 'Ejecución', 'No', 'DEFENSA', '2026-01-01', '2026-01-31', '2026-12-31', 12, '2027-12-31')`.execute(
+        bd.db,
+      );
+      await prueba();
+    } finally {
+      await sql`DELETE FROM expedientes_legacy.tbexpedientes
+        WHERE idexpediente BETWEEN 9011 AND 9014`.execute(bd.db);
+    }
+  };
+
+  it("coincide por el calculado, no por el guardado, y la lista enseña el guardado", () =>
+    conExpedientes(async () => {
+      const guardados = async (query: string) =>
+        (await resultado(query)).nodos.map((n) => [n.id, n.estado]);
+      expect(await guardados("?q=zzcalc&estado=Ejecuci%C3%B3n")).toEqual([[9011, "Oferta"]]);
+      expect(await guardados("?q=zzcalc&estado=EJECUCI%C3%93N")).toEqual([[9011, "Oferta"]]);
+      expect(await guardados("?q=zzcalc&estado=Oferta")).toEqual([[9012, null]]);
+      expect(await guardados("?q=zzcalc&estado=NoAPlica")).toEqual([[9014, "Ejecución"]]);
+    }));
+
+  it("si el cálculo falla, no cumple ningún estado, pero sin ese criterio sale", () =>
+    conExpedientes(async () => {
+      for (const estado of ESTADOS_TITULO) {
+        const ids = await coinciden(`?q=zzcalc&estado=${encodeURIComponent(estado)}`);
+        expect(ids, estado).not.toContain(9013);
+      }
+      expect(await coinciden("?q=zzcalc")).toEqual([9011, 9012, 9013, 9014]);
+    }));
+
+  it("se combina con los demás criterios", () =>
+    conExpedientes(async () => {
+      expect(await coinciden("?q=zzcalc&estado=Ejecuci%C3%B3n&ambito=zzamb")).toEqual([9011]);
+      expect(await coinciden("?q=zzcalc&estado=Ejecuci%C3%B3n&ambito=defensa")).toEqual([]);
+    }));
+
+  it("usa el día de hoy en Madrid", () =>
+    conExpedientes(async () => {
+      await app.close();
+      app = await crearApp(bd, { ahora: () => new Date("2026-12-31T23:30:00Z") });
+      cookie = await sesionDe(app, ADMIN1);
+      expect(await coinciden("?q=zzcalc&estado=Ejecuci%C3%B3n")).toEqual([]);
+      expect(await coinciden("?q=zzcalc&estado=Garant%C3%ADa")).toEqual([9011]);
+    }));
+
+  it("la exportación por criterios aplica la misma regla y conserva el estado guardado", () =>
+    conExpedientes(async () => {
+      const res = await app.inject({
+        method: "GET",
+        url: "/api/busqueda/exportar?consulta=simple&q=zzcalc&estado=Ejecuci%C3%B3n",
+        headers: cookie,
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(res.rawPayload as unknown as ArrayBuffer);
+      const hoja = libro.worksheets[0] as ExcelJS.Worksheet;
+      const columna = (hoja.getRow(1).values as string[]).indexOf("Estado");
+      expect(hoja.rowCount).toBe(2);
+      expect(hoja.getRow(2).getCell(3).value).toBe("Zzcalc ejecución");
+      expect(hoja.getRow(2).getCell(columna).value).toBe("Oferta");
+    }));
 });
 
 describe("«Post AGEDO» solo lo elige la persona administradora", () => {
@@ -502,7 +580,7 @@ describe("GET /api/busqueda/exportar", () => {
   });
 
   it("ids se combina con los criterios: solo salen los que cumplen ambas cosas", async () => {
-    const { hoja } = await libro("?ids=9002,9003,9004&estado=ZZESTADO");
+    const { hoja } = await libro("?ids=9002,9003,9004&estado=Desconocido");
     expect(hoja.rowCount).toBe(2);
     expect(hoja.getRow(2).getCell(1).value).toBe(9003);
   });
@@ -535,6 +613,15 @@ describe("GET /api/busqueda: tope", () => {
 
   it("por encima de 2.000 coincidencias la búsqueda responde 400 y pide acotar", async () => {
     const res = await buscar("?ambito=relleno");
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe(
+      "La búsqueda admite como máximo 2000 resultados y hay 10.001 con estos criterios. Acota la búsqueda.",
+    );
+  });
+
+  it("el tope se aplica después del estado calculado", async () => {
+    expect(await coinciden("?ambito=relleno&estado=Cerrado")).toEqual([]);
+    const res = await buscar("?ambito=relleno&estado=Oferta");
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toBe(
       "La búsqueda admite como máximo 2000 resultados y hay 10.001 con estos criterios. Acota la búsqueda.",
