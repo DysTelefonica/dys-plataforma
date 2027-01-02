@@ -40,7 +40,7 @@ const DATOS: Record<string, Dato | "caida"> = {
   },
   hps: {
     minutos: 0,
-    contadores: c(11, 3, "pendientes", "3 vencen esta semana"),
+    contadores: c(16, 3, "pendientes", "3 vencen esta semana"),
     destacados: [
       {
         titulo: "Autorización de acceso a instalación sin firmar",
@@ -64,10 +64,6 @@ const DATOS: Record<string, Dato | "caida"> = {
       },
     ],
   },
-  "solicitudes-hps": {
-    minutos: 0,
-    contadores: c(5, 0, "en curso", "Ninguna a la espera de firma"),
-  },
   condor: {
     minutos: 31,
     contadores: c(4, 1, "avisos", "Certificado caduca el 18 dic"),
@@ -81,8 +77,7 @@ const DATOS: Record<string, Dato | "caida"> = {
       },
     ],
   },
-  "agedys-eco": { minutos: 2, contadores: c(3, 0, "tareas", "Próxima: 17 dic") },
-  "agedys-tec": { minutos: 1, contadores: c(2, 0, "tareas", "Sin novedades") },
+  "agedys-tec": { minutos: 2, contadores: c(3, 0, "tareas", "Próxima: 17 dic") },
   contratos: { minutos: 0, contadores: c(2, 0, "contratos", "Sin novedades") },
   registros: { minutos: 0, contadores: c(0, 0, "pendientes", "Nada pendiente de registrar") },
   riesgos: "caida",

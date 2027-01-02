@@ -27,8 +27,8 @@ map $aplicacion $destino {
   servicios-comunes "${PUERTA_SERVICIOS_COMUNES}";
 }
 
-# Clave → la que se pide en el pase. APGEDYS reúne dos aplicaciones del Access y la Lanzadera no tiene una clave para
-# las dos: entra quien tenga permiso en AGEDYS TEC.
+# Clave → la que se pide en el pase. APGEDYS reúne dos aplicaciones del Access y la Lanzadera las representa con una
+# sola clave: entra quien tenga permiso en AGEDYS TEC o en AGEDYS ECO.
 map $aplicacion $aplicacion_del_pase {
   default $aplicacion;
   apgedys agedys-tec;
