@@ -122,15 +122,18 @@ describe("con pase", () => {
     ["administrador", ["EsUsuarioAdministrador", "EsUsuarioTecnico"]],
     ["calidad", ["EsUsuarioCalidad"]],
     ["calidad", ["EsUsuarioCalidad", "EsUsuarioTecnico"]],
-  ])("como %s entra quien tiene %j", async (rol, permisos) => {
-    const res = await me(
-      await firmarPase(claves, Object.fromEntries(permisos.map((p) => [p, true]))),
-    );
-    expect([res.statusCode, res.json()]).toEqual([
-      200,
-      { nombre: "Persona Prueba01", rol, tablero: true },
-    ]);
-  });
+  ])(
+    "como %s entra quien tiene %j [HPS-072/solo-entran-administrador-y-calidad]",
+    async (rol, permisos) => {
+      const res = await me(
+        await firmarPase(claves, Object.fromEntries(permisos.map((p) => [p, true]))),
+      );
+      expect([res.statusCode, res.json()]).toEqual([
+        200,
+        { nombre: "Persona Prueba01", rol, tablero: true },
+      ]);
+    },
+  );
 
   it("quien es administrador general entra como administrador aunque tenga EsUsuarioSinAcceso", async () => {
     const pase = await firmarPase(claves, { EsUsuarioSinAcceso: true }, { admin_general: true });
@@ -152,7 +155,7 @@ describe("con pase", () => {
       "sin acceso explícito con Administrador",
       { EsUsuarioAdministrador: true, EsUsuarioSinAcceso: true },
     ],
-  ])("responde 403 (%s)", async (_caso, permisos) => {
+  ])("responde 403 (%s) [HPS-072/solo-entran-administrador-y-calidad]", async (_caso, permisos) => {
     const res = await me(await firmarPase(claves, permisos));
     expect([res.statusCode, res.json()]).toEqual([403, SIN_ACCESO]);
   });

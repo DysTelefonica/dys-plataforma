@@ -45,11 +45,11 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
     ],
     contenido: [
       "En «Inicio» dispone de una vista unificada de «Personal y habilitaciones» y «Solicitudes HPS», organizada en dos paneles de acceso rápido.",
-      "Las secciones marcadas como «Próximamente» abren una pantalla con las acciones que tendrán, y se activarán de forma progresiva.",
+      "Las secciones marcadas como «Próximamente» enseñan cómo será su pantalla y las acciones que tendrán, y se activarán de forma progresiva.",
     ],
     revisado: {
       "src/web/Inicio.tsx": "454dbec2919c",
-      "src/web/Menu.tsx": "80974215448a",
+      "src/web/Menu.tsx": "e49f6a0b822d",
       "src/web/Cabecera.tsx": "9d668541eb23",
     },
   },
@@ -66,7 +66,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "Cuando se entra desde la Lanzadera en modo «Ver como» otra persona, la aplicación muestra una franja superior de aviso, funciona en solo lectura y registra cada consulta en la auditoría.",
     ],
     revisado: {
-      "src/web/App.tsx": "b84c0243cfde",
+      "src/web/App.tsx": "785787cd3618",
     },
   },
   {
@@ -148,6 +148,7 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "/motivos-plantillas",
       "/correos",
       "/configuracion",
+      "/pantallas/:clave",
     ],
     palabrasClave: [
       "proximamente",
@@ -161,15 +162,18 @@ export const ARTICULOS_HPS: readonly ArticuloAyuda<RolHps>[] = [
       "configuracion",
     ],
     contenido: [
-      "Las acciones marcadas como «Próximamente» todavía no están disponibles: pulsarlas no hace nada. Aparecen donde las buscaría, para que vea todo lo que tendrá la aplicación.",
+      "Las acciones marcadas como «Próximamente» todavía no están disponibles. Aparecen donde las buscaría, para que vea todo lo que tendrá la aplicación.",
+      "Las que dicen «Ver la pantalla» llevan a la pantalla en la que estarán, con la acción señalada. Las demás no hacen nada al pulsarlas: completan una pantalla que ya funciona o, bajo «Sin pulsar nada», ocurrirán solas.",
+      "Una pantalla con el aviso «Próximamente» enseña cómo será: sus pestañas, campos, listas y botones. No se puede escribir en ella ni enseña datos. Solo funcionan las pestañas y los botones que abren otra pantalla; si se abre como ventana, se cierra con «Cerrar» o con la tecla Esc.",
       "En el menú lateral, bajo «HPS», están las «Alertas de personal». En «Consultas» están, junto a la lista, las consultas que faltan; bajo los parámetros, lo que falta de la consulta elegida; y sobre el resultado, las acciones sobre las personas.",
-      "Las entradas del menú marcadas como «Próximamente» abren una pantalla que agrupa por apartados las acciones que tendrá.",
+      "Las entradas del menú marcadas como «Próximamente» abren su pantalla y, debajo, las acciones que tendrá, agrupadas por apartados.",
       "Con el perfil «Calidad (solo lectura)» solo se anuncian las acciones de consulta: no las altas, los cambios ni las eliminaciones.",
     ],
     revisado: {
-      "src/web/PaginaSeccion.tsx": "8a64310ea94a",
-      "src/web/pendientes/Pendientes.tsx": "34cf56c1af3d",
-      "src/web/pendientes/lista.ts": "66502472f779",
+      "src/web/PaginaPendiente.tsx": "31d496f27a06",
+      "src/web/PaginaSeccion.tsx": "dd4b74c880de",
+      "src/web/pendientes/Pendientes.tsx": "51b0f9feff22",
+      "src/web/pendientes/lista.ts": "588eef5b0712",
       "src/web/secciones.ts": "de29134d4bab",
     },
   },
@@ -209,7 +213,7 @@ export const NOVEDADES_HPS: readonly NovedadAyuda[] = [
     fecha: "2027-01",
     titulo: "Todo lo que tendrá HPS, a la vista",
     resumen:
-      "Las acciones de HPS y Solicitudes que faltan aparecen ya en su sitio, marcadas como «Próximamente».",
+      "Las acciones y las pantallas de HPS y Solicitudes que faltan se ven ya en su sitio, marcadas como «Próximamente».",
   },
   {
     fecha: "2026-12",
@@ -253,6 +257,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/motivos-plantillas", "Motivos y plantillas"],
   ["/correos", "Correos"],
   ["/configuracion", "Configuración"],
+  ["/pantallas/:clave", "Próximamente"],
 ];
 
 export function etiquetaPantallaHps(pathname: string): string {
