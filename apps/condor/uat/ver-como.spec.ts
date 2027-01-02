@@ -186,7 +186,8 @@ test(titulo("VC04"), async ({ page: p, abrir }) => {
     const ficha = p.locator(".con-ficha .sol-ficha");
     if (await ficha.count()) {
       const caja = await ficha.evaluate((e) => e.getBoundingClientRect().toJSON());
-      expect(caja.top).toBeGreaterThanOrEqual(await finDeFranja(p));
+      // One pixel of margin: at the end of a page with a fractional height, the scroll is rounded.
+      expect(caja.top + 1).toBeGreaterThanOrEqual(await finDeFranja(p));
       expect(caja.bottom).toBeLessThanOrEqual(500);
     }
     await captura(p, "VC04", `-${nombre}`);
