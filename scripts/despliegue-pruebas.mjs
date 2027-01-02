@@ -83,8 +83,11 @@ export const CONSTRUCCION = {
   },
 };
 
-/** Las que en pruebas aplican ellas mismas su réplica al arrancar (`MIGRAR_REPLICA=1`), con copia previa de la base. */
-const MIGRAN_SU_REPLICA = new Set(["expedientes", "lanzadera"]);
+/**
+ * Las que en pruebas aplican ellas mismas su réplica al actualizarse, con copia previa de la base: al arrancar
+ * (`MIGRAR_REPLICA=1`) o desde el guion que las actualiza.
+ */
+const MIGRAN_SU_REPLICA = new Set(["expedientes", "lanzadera", "hps", "condor"]);
 
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
 
