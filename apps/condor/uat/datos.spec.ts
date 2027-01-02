@@ -362,7 +362,7 @@ test(titulo("DE08"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   try {
     // Each state has its own notice, and never both.
     for (const [estado, texto] of [
-      [3, "Motivo de rechazo: Falta el plano.\nFalta el ensayo."],
+      [3, "Falta el plano.\nFalta el ensayo."],
       [4, "Rechazado por Calidad: Falta el plano.\nFalta el ensayo."],
     ] as const) {
       await ejecutar(
@@ -371,10 +371,14 @@ test(titulo("DE08"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
       );
       await abrirFicha(p, url, "PC_SUB", id);
       await expect(panel(p)).toBeVisible();
+      // In technical development the reason is behind its button, as in the Access.
+      const motivo = estado === 3 ? ficha(p).locator(".sol-ventana-cuerpo .sol-texto") : aviso;
+      if (estado === 3) await ficha(p).getByText("Ver Motivos Rechazo", { exact: true }).click();
       await expect(aviso).toHaveCount(1);
-      expect(await aviso.textContent()).toBe(texto);
+      if (estado === 3) await expect(aviso).toHaveText("Estado: Esperando cambios del técnico");
+      expect(await motivo.textContent()).toBe(texto);
       await expect(parte(p).locator(".note.red")).toHaveCount(estado === 4 ? 1 : 0);
-      await aviso.scrollIntoViewIfNeeded();
+      await motivo.scrollIntoViewIfNeeded();
       await captura(p, "DE08", `-estado-${estado}`);
     }
   } finally {
@@ -394,7 +398,7 @@ test(titulo("DE09"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   const elResto = async () => {
     await expect(ficha(p)).toContainText("NEMO-PRUEBA-412");
     await expect(ficha(p)).toContainText("Completar pestaña 'Datos Generales'");
-    await expect(ficha(p)).toContainText("Estados y tiempos");
+    await expect(ficha(p)).toContainText("Tiempos por Fase (Acumulado)");
   };
   try {
     puerta.rutaCaida = "/datos";

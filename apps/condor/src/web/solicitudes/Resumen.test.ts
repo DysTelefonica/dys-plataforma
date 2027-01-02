@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import type { Requisito } from "../../shared/requisitos";
 import type { ResumenSolicitud } from "../../shared/solicitud";
 import { Requisitos } from "./Requisitos";
-import { AvisoRechazada, EstadoActual, Resumen } from "./Resumen";
+import { AvisoRechazada, Resumen } from "./Resumen";
 
 const RESUMEN: ResumenSolicitud = {
   id: 1,
@@ -41,8 +41,6 @@ const campos = (cambios: Partial<ResumenSolicitud> = {}) => {
     texto(valor),
   ]);
 };
-const estado = (cambios: Partial<ResumenSolicitud>) =>
-  renderToStaticMarkup(createElement(EstadoActual, { resumen: { ...RESUMEN, ...cambios } }));
 const aviso = (cambios: Partial<ResumenSolicitud>) =>
   renderToStaticMarkup(createElement(AvisoRechazada, { resumen: { ...RESUMEN, ...cambios } }));
 
@@ -98,31 +96,22 @@ it("el aviso de rechazada lleva fecha, persona y motivo, o solo el aviso si no q
   const rechazo = { fecha: "2026-12-28T09:00:00", usuario: "Persona Prueba02", motivo: "<b>x</b>" };
   expect(aviso({})).toBe("");
   expect(texto(aviso({ rechazada: true }))).toBe(
-    "La solicitud está rechazada: solo se puede consultar.",
+    "La solicitud está rechazada: solo se puede consultar o deshacer el rechazo.",
   );
   expect(texto(aviso({ rechazada: true, rechazo }))).toBe(
-    "La solicitud está rechazada: solo se puede consultar.Rechazada el 28/12/2026 por Persona Prueba02. Motivo: &lt;b&gt;x&lt;/b&gt;",
+    "La solicitud está rechazada: solo se puede consultar o deshacer el rechazo.Rechazada el 28/12/2026 por Persona Prueba02. Motivo: &lt;b&gt;x&lt;/b&gt;",
   );
 });
 
-it("el estado lleva su descripción, su recuadro y el motivo del rechazo de Calidad", () => {
-  expect(texto(estado({ descripcionEstado: null }))).toBe("N/A");
-  const conAviso = { titulo: "Estado:", texto: "Esperando cambios del técnico" };
-  expect(texto(estado({ avisoEstado: conAviso, motivoRechazo: "Línea 1\nLínea 2" }))).toBe(
-    "Descripción de prueba.Estado: Esperando cambios del técnicoMotivo de rechazo: Línea 1\nLínea 2",
-  );
-  expect(texto(estado({ motivoRechazo: "" }))).toContain("Motivo de rechazo: N/A");
-});
-
-it("cada requisito dice con palabras cómo está, y sin ninguno lo explica", () => {
+it("cada requisito dice con palabras cómo está, y sin ninguno no sale nada", () => {
   const pintar = (requisitos: Requisito[]) =>
     texto(renderToStaticMarkup(createElement(Requisitos, { requisitos })));
   expect(
     pintar([
       { clave: "a", texto: "Uno", estado: "cumplido" },
       { clave: "b", texto: "Dos", estado: "pendiente" },
-      { clave: "c", texto: "Tres", estado: "manual" },
     ]),
-  ).toBe("Uno CumplidoDos PendienteTres Manual");
-  expect(pintar([])).toBe("No hay requisitos que mostrar en este estado.");
+  ).toBe("Uno CumplidoDos Pendiente");
+  // Nothing, as the Access: no list and no sentence about it.
+  expect(pintar([])).toBe("");
 });

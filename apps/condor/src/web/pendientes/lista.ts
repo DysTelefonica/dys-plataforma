@@ -38,7 +38,24 @@ export type Pendiente = {
   si?: "conMotivo" | "altaPosible";
   /** A condition that the screen cannot check, in words. */
   condicion?: string;
+  /** It undoes work: drawn apart, as the Access does. */
+  peligro?: boolean;
+  /** Its caption names the next phase. */
+  aSiguiente?: boolean;
 };
+
+/**
+ * Caption as the Access writes it (`WorkflowServicio.cls:252` and `:334` at 26be0a2), with the next phase and the
+ * version of the draft if they are known.
+ */
+export function rotulo(
+  { clave, nombre, aSiguiente }: Pendiente,
+  siguiente?: string,
+  borrador?: string,
+): string {
+  if (aSiguiente && siguiente) return `Avanzar a '${siguiente}'`;
+  return clave === "exportar-borrador" && borrador ? `${nombre} (${borrador})` : nombre;
+}
 
 export type Contexto = {
   lugar: Lugar;
@@ -63,18 +80,18 @@ const DE_LA_FASE: readonly Pendiente[] = (
   [
     ["avanzar", "CON-052", "Avanzar a la fase siguiente", [1, 2], GESTION],
     ["avanzar-desarrollo", "CON-052", "Avanzar a la fase siguiente", [3]],
-    ["aceptar-tecnica", "CON-053", "Aceptar y pasar a Validación", [4], GESTION],
-    ["devolver-tecnica", "CON-054", "Rechazar y devolver al Técnico", [4], GESTION],
-    ["exportar-borrador", "CON-058", "Exportar borrador en Word", [5], GESTION],
-    ["enviar-rac", "CON-059", "Anotar el envío al RAC", [5], GESTION],
-    ["aprobar-rac", "CON-060", "Aprobado por el RAC sin comentarios", [6]],
+    ["aceptar-tecnica", "CON-053", "Aceptar y Avanzar", [4], GESTION],
+    ["devolver-tecnica", "CON-054", "Rechazar (Devolver a Técnico)", [4], GESTION],
+    ["exportar-borrador", "CON-058", "Exportar borrador", [5], GESTION],
+    ["enviar-rac", "CON-059", "Enviado a RAC", [5], GESTION],
+    ["aprobar-rac", "CON-060", "Aprobado sin comentarios", [6]],
     ["comentarios-rac", "CON-061", "Revisado con comentarios", [6]],
-    ["importar-rac", "CON-062", "Importar Word con comentarios del RAC", [6]],
-    ["generar-pdf", "CON-064", "Generar PDF para la firma", [7]],
-    ["adjuntar-firmado", "CON-065", "Adjuntar PDF firmado y aprobar", [7]],
-    ["deshacer-fase", "CON-057", "Deshacer la fase", [3, 4, 5, 7], GESTION],
-    ["deshacer-revision", "CON-057", "Deshacer la fase", [6]],
-    ["reabrir", "CON-057", "Reabrir la Formalización", [8], GESTION],
+    ["importar-rac", "CON-062", "Importar Word con comentarios RAC", [6]],
+    ["generar-pdf", "CON-064", "Generar PDF firma", [7]],
+    ["adjuntar-firmado", "CON-065", "Adjuntar PDF firmado (Aprobar)", [7]],
+    ["deshacer-fase", "CON-057", "RESET FASE", [3, 4, 5, 7], GESTION],
+    ["deshacer-revision", "CON-057", "RESET FASE", [6]],
+    ["reabrir", "CON-057", "RESET FASE", [8], GESTION],
   ] as const
 ).map(
   ([clave, con, nombre, estados, roles]: readonly [
@@ -90,6 +107,8 @@ const DE_LA_FASE: readonly Pendiente[] = (
     estados,
     roles,
     lugares: ["fase"],
+    peligro: nombre === "RESET FASE",
+    aSiguiente: clave.startsWith("avanzar"),
   }),
 );
 
@@ -160,17 +179,16 @@ export const PENDIENTES: readonly Pendiente[] = [
   {
     clave: "corregir-motivo",
     con: ["CON-055"],
-    nombre: "Corregir el motivo del rechazo",
+    nombre: "Actualizar",
     lugares: ["fase"],
     roles: GESTION,
     estados: [3],
     si: "conMotivo",
-    condicion: "Mientras el Técnico no haya hecho cambios.",
   },
   {
     clave: "editar-pre-registro",
     con: ["CON-076"],
-    nombre: "Editar pre-registro",
+    nombre: "Editar Pre-registro",
     lugares: ["ficha"],
     roles: GESTION,
     estados: [1, 2, 3, 4],
@@ -178,7 +196,7 @@ export const PENDIENTES: readonly Pendiente[] = [
   {
     clave: "rechazar",
     con: ["CON-011"],
-    nombre: "Rechazar solicitud",
+    nombre: "Rechazar CONDOR",
     lugares: ["ficha"],
     roles: GESTION,
     estados: ABIERTAS,
@@ -194,7 +212,7 @@ export const PENDIENTES: readonly Pendiente[] = [
   {
     clave: "eliminar",
     con: ["CON-012"],
-    nombre: "Eliminar solicitud",
+    nombre: "Eliminar Solicitud",
     lugares: ["ficha"],
     roles: ["administrador"],
     estados: [1, 2, 3, 4, 5, 6, 7, 9],

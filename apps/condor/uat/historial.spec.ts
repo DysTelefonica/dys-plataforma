@@ -20,9 +20,38 @@ const celdas = (t: Locator) =>
   t
     .locator("> tbody > tr")
     .evaluateAll((filas) => filas.map((f) => [...f.children].map((c) => c.textContent)));
-const estados = (p: Page) => tabla(p, "Estados y tiempos");
-const rechazos = (p: Page) => tabla(p, "Rechazos de Calidad");
-const envios = (p: Page) => tabla(p, "Envíos al RAC");
+const estados = (p: Page) => tabla(p, "Tiempos por Fase (Acumulado)");
+const rechazos = (p: Page) =>
+  parte(p, "Rechazos de Calidad").getByRole("list", { name: "Rechazos de Calidad" });
+const envios = (p: Page) => parte(p, "Envíos al RAC").getByRole("list", { name: "Hitos RAC" });
+const hitos = (p: Page) => ficha(p).getByRole("list", { name: "Hitos RAC" });
+/** Values of the lines of each entry of a list, after its heading if it has one. */
+const entradas = (lista: Locator) =>
+  lista
+    .locator(":scope > li")
+    .evaluateAll((items) =>
+      items.map((li) =>
+        [...li.querySelectorAll(":scope > p.sol-ventana-titulo, :scope > dl > dd")].map((e) =>
+          e.textContent?.trim(),
+        ),
+      ),
+    );
+const fases = (p: Page) => ficha(p).getByRole("list", { name: "Fases de la solicitud" });
+const titulos = (p: Page) => fases(p).getByRole("heading", { level: 4 });
+const lupa = (p: Page, fase: string) =>
+  ficha(p).getByRole("button", { name: `Ver detalle de ${fase}`, exact: true });
+const verTiempos = (p: Page) => ficha(p).getByRole("button", { name: "Ver Tiempos" });
+/** What the magnifier of one phase shows, with the names of the Access. */
+const detalleDe = async (p: Page, fase: string) => {
+  await lupa(p, fase).click();
+  const datos = await fases(p)
+    .getByRole("listitem")
+    .filter({ has: p.getByRole("button", { name: `Ver detalle de ${fase}`, exact: true }) })
+    .locator(".sol-fase-detalle > .sol-fase-datos")
+    .evaluate((dl) => [...dl.querySelectorAll("dd")].map((dd) => dd.textContent));
+  await lupa(p, fase).click();
+  return datos;
+};
 const abierta = (p: Page, codigo: string) =>
   expect(ficha(p).getByRole("heading", { level: 2 })).toHaveText(`Solicitud ${codigo}`);
 
@@ -79,47 +108,61 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
     await p.goto(`${url}/condor/solicitudes/1005`);
     await abierta(p, "PC-2026-0118");
     const PERSONA = "Persona Prueba02";
-    expect(await celdas(estados(p))).toEqual([
-      ["PRE-REGISTRO Pasado", "1d 0m", "N/A", "06/10/2026 09:00", PERSONA, ""],
-      ["REGISTRO Pasado", "2d 0m", "06/10/2026 09:00", "08/10/2026 09:00", PERSONA, ""],
-      [
-        "DESARROLLO TÉCNICO Pasado",
-        "20d 0m",
-        "08/10/2026 09:00",
-        "28/10/2026 09:00",
-        "Persona Prueba03",
-        "",
-      ],
-      ["MODIFICACIÓN Pasado", "10d 0m", "20/11/2026 09:00", "25/11/2026 09:00", PERSONA, ""],
-      [
-        "VALIDACIÓN PasadoDescripción de prueba",
-        "3d 0m",
-        "25/11/2026 09:00",
-        "26/11/2026 09:00",
-        PERSONA,
-        "2",
-      ],
-      ["Descargar el documento de VALIDACIÓN"],
-      ["REVISIÓN Pasado", "35d 0m", "26/11/2026 09:00", "15/12/2026 09:00", PERSONA, "2"],
-      ["FORMALIZACIÓN Pasado", "15d 0m", "15/12/2026 09:00", "30/12/2026 09:00", PERSONA, ""],
-      ["APROBADA Actual", "0m", "", "", "", ""],
-      ["Rechazado No aplica", "", "", "", "", ""],
+    const hechas = [
+      "PREREGISTRO",
+      "REGISTRO",
+      "DESARROLLO TÉCNICO",
+      "MODIFICACIÓN",
+      "VALIDACIÓN",
+      "REVISIÓN",
+      "FORMALIZACIÓN",
+    ];
+    await expect(titulos(p)).toHaveText([
+      ...hechas.map((fase) => `${fase}. Fase terminada`),
+      "APROBADA. Fase actual",
     ]);
     await expect(ficha(p).locator('[aria-current="step"]')).toContainText("APROBADA");
-    await estados(p).scrollIntoViewIfNeeded();
+    await expect(fases(p)).toContainText("Descripción de prueba");
+    // Start, end, total, who closed it and, where there are any, the rounds.
+    const detalles: (string | null)[][] = [];
+    for (const fase of hechas) detalles.push(await detalleDe(p, fase));
+    expect(detalles).toEqual([
+      ["-", "06/10/2026 09:00", "1d 0m", PERSONA],
+      ["06/10/2026 09:00", "08/10/2026 09:00", "2d 0m", PERSONA],
+      ["08/10/2026 09:00", "28/10/2026 09:00", "20d 0m", "Persona Prueba03"],
+      ["20/11/2026 09:00", "25/11/2026 09:00", "10d 0m", PERSONA],
+      ["25/11/2026 09:00", "26/11/2026 09:00", "3d 0m", PERSONA, "v2"],
+      ["26/11/2026 09:00", "15/12/2026 09:00", "35d 0m", PERSONA, "v2"],
+      ["15/12/2026 09:00", "30/12/2026 09:00", "15d 0m", PERSONA],
+    ]);
+    await lupa(p, "VALIDACIÓN").click();
+    await expect(ficha(p).getByRole("button", { name: "Abrir Word de VALIDACIÓN" })).toBeVisible();
     await captura(p, "HI01", "-a-aprobada");
+
+    await expect(estados(p)).toBeHidden();
+    await verTiempos(p).click();
+    await expect(parte(p, "Tiempos por Fase (Acumulado)").locator("> summary")).toBeFocused();
+    expect(await celdas(estados(p))).toEqual([
+      ["PREREGISTRO", "1d 0m"],
+      ["REGISTRO", "2d 0m"],
+      ["DESARROLLO TÉCNICO", "20d 0m"],
+      ["MODIFICACIÓN", "10d 0m"],
+      ["VALIDACIÓN", "3d 0m"],
+      ["REVISIÓN", "35d 0m"],
+      ["FORMALIZACIÓN", "15d 0m"],
+      ["APROBADA", "0m"],
+      ["Rechazado", "0m"],
+    ]);
   } finally {
     await describir("NULL");
   }
 
   await p.goto(`${url}/condor/solicitudes/1006`);
   await abierta(p, "CDCA-2026-0074");
-  await expect(estados(p)).toBeVisible();
-  expect((await celdas(estados(p))).slice(-3)).toEqual([
-    ["FORMALIZACIÓN Pasado", "0m", "N/A", "N/A", "N/A", ""],
-    ["APROBADA No aplica", "", "", "", "", ""],
-    ["Rechazado Actual", expect.stringMatching(/^\d/), "", "", "", ""],
-  ]);
+  await expect(titulos(p).nth(6)).toHaveText("FORMALIZACIÓN. Fase terminada");
+  await expect(titulos(p).last()).toHaveText("Rechazado. Fase actual");
+  await expect(titulos(p)).toHaveCount(8);
+  await expect(fases(p)).not.toContainText("APROBADA");
 
   // A solicitud that went back: a later state already has its time.
   await ejecutar(
@@ -129,12 +172,14 @@ test(`${titulo("HI01")} [CON-009/tiempo-por-estado] [CON-009/historial-de-estado
   try {
     await p.goto(`${url}/condor/solicitudes/1004`);
     await abierta(p, "CDCASUB-2026-0019");
-    await expect(estados(p)).toBeVisible();
-    expect((await celdas(estados(p))).slice(1, 5).map((fila) => fila.slice(0, 2))).toEqual([
-      ["REGISTRO Pasado", "2d 0m"],
-      ["DESARROLLO TÉCNICO Actual", expect.stringMatching(/^\d/)],
-      ["MODIFICACIÓN Futuro", "3d 0m"],
-      ["VALIDACIÓN Futuro", ""],
+    await expect(titulos(p).nth(2)).toHaveText("DESARROLLO TÉCNICO. Fase actual");
+    await expect(titulos(p).nth(3)).toHaveText("MODIFICACIÓN. Fase no alcanzada");
+    await verTiempos(p).click();
+    expect((await celdas(estados(p))).slice(1, 5)).toEqual([
+      ["REGISTRO", "2d 0m"],
+      ["DESARROLLO TÉCNICO", expect.stringMatching(/^\d/)],
+      ["MODIFICACIÓN", "3d 0m"],
+      ["VALIDACIÓN", "0m"],
     ]);
     await captura(p, "HI01", "-b-devuelta");
   } finally {
@@ -157,26 +202,21 @@ test(`${titulo("HI02")} [CON-009/rechazos-de-calidad] [CON-056/cambios-tras-el-r
     await expect(parte(p, "Rechazos de Calidad").locator("> summary")).toHaveText(
       "Rechazos de Calidad (4, 2 con cambios)",
     );
-    const filas = await celdas(rechazos(p));
-    expect(filas.filter((fila) => fila.length > 1)).toEqual([
+    expect(await entradas(rechazos(p))).toEqual([
       [
-        "18/12/2026 09:00",
+        "18/12/2026",
         "Persona Prueba02",
         "Falta actualizar el plano de la placa",
         "Se pide adjuntar el plano actualizado (datos inventados).",
       ],
-      [
-        "05/12/2026 12:30",
-        "Persona Prueba09",
-        "<i>Motivo</i> de prueba",
-        "Primera línea\nSegunda línea",
-      ],
-      ["04/12/2026 12:30", "Persona Prueba09", LARGO, "N/A"],
-      ["Sin fecha", "N/A", "N/A", "N/A"],
+      ["05/12/2026", "Persona Prueba09", "<i>Motivo</i> de prueba", "Primera línea\nSegunda línea"],
+      ["04/12/2026", "Persona Prueba09", LARGO, ""],
+      ["-", "", "", ""],
     ]);
-    expect(filas.filter((fila) => fila.length === 1).flat()).toEqual([
+    // Under each one, what was changed after it.
+    await expect(rechazos(p).locator(":scope > li > :not(dl)")).toHaveText([
       "No se guardó ningún cambio tras este rechazo.",
-      expect.stringMatching(/^Ver cambios tras el rechazo del 05\/12\/2026 12:30/),
+      /^Ver cambios tras el rechazo del 05\/12\/2026 12:30/,
       "Hay cambios guardados tras este rechazo, pero no se pueden leer.",
       "Los datos que se cambiaron tras este rechazo volvieron a su valor anterior.",
     ]);
@@ -219,28 +259,30 @@ test(`${titulo("HI03")} [CON-009/hitos-del-rac] [CON-063/historial-del-rac]`, as
   );
   try {
     await p.goto(`${url}/condor/solicitudes/1005`);
-    await expect(parte(p, "Envíos al RAC").locator("> summary")).toHaveText("Envíos al RAC (3)");
-    expect(await celdas(envios(p))).toEqual([
-      ["Vuelta 3", "Pendiente", "20/12/2026 10:05", "N/A", "N/A", "N/A"],
-      ["Vuelta 2", "Aprobado", "26/11/2026 09:00", "15/12/2026 09:00", "Persona Prueba02", "N/A"],
+    await lupa(p, "REVISIÓN").click();
+    expect(await entradas(hitos(p))).toEqual([
+      ["Vuelta 3", "20/12/2026", "-", "", "PENDIENTE ", "(Vacio)"].map((v) => v.trim()),
+      ["Vuelta 2", "26/11/2026", "15/12/2026", "Persona Prueba02", "APROBADO", "(Vacio)"],
       [
         "Vuelta 1",
-        "Con comentarios",
-        "04/11/2026 09:00",
-        "20/11/2026 09:00",
+        "04/11/2026",
+        "20/11/2026",
         "Persona Prueba02",
+        "COMENTARIOS [Word] de la vuelta 1",
         "Falta el ensayo (inventado).",
       ],
-      ["Descargar el documento de la vuelta 1"],
     ]);
-    await expect(ficha(p)).toContainText("No hay rechazos de Calidad.");
-    await envios(p).scrollIntoViewIfNeeded();
+    await lupa(p, "MODIFICACIÓN").click();
+    // As the Access, a phase without rejections says nothing about them.
+    await expect(parte(p, "Rechazos de Calidad")).toHaveCount(0);
+    await hitos(p).scrollIntoViewIfNeeded();
     await captura(p, "HI03");
   } finally {
     await ejecutar(databaseUrl, "DELETE FROM condor_legacy.tbvalidacionrevision WHERE id = 9001");
   }
   await p.goto(`${url}/condor/solicitudes/1001`);
-  await expect(ficha(p)).toContainText("No hay envíos al RAC.");
+  await expect(titulos(p).nth(1)).toHaveText("REGISTRO. Fase actual");
+  await expect(parte(p, "Envíos al RAC")).toHaveCount(0);
 });
 
 test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
@@ -248,19 +290,27 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
   await ponerRechazos(databaseUrl);
   try {
     await p.goto(`${url}/condor/solicitudes/1004`);
-    await expect(estados(p)).toBeVisible();
     const resumen = (nombre: string) => parte(p, nombre).locator("> summary");
-    await ficha(p).getByRole("link", { name: "Cerrar la ficha" }).focus();
-    // The pending actions above take the focus too, so that they are read.
-    do await p.keyboard.press("Tab");
-    while (await p.locator("[data-pendiente]:focus").count());
-    await expect(resumen("Datos específicos")).toBeFocused();
+    await verTiempos(p).focus();
     await p.keyboard.press("Enter");
-    await p.keyboard.press("Tab");
-    await expect(resumen("Estados y tiempos")).toBeFocused();
+    await expect(resumen("Tiempos por Fase (Acumulado)")).toBeFocused();
+    await expect(estados(p)).toBeVisible();
     await p.keyboard.press("Enter");
     await expect(estados(p)).toBeHidden();
+    await ficha(p).getByRole("button", { name: "Ver Datos" }).focus();
+    await p.keyboard.press("Enter");
+    await expect(resumen("Datos específicos")).toBeFocused();
+
+    const magnifier = lupa(p, "DESARROLLO TÉCNICO");
+    await magnifier.focus();
+    await expect(magnifier).toHaveAttribute("aria-expanded", "false");
+    await p.keyboard.press("Enter");
+    await expect(magnifier).toHaveAttribute("aria-expanded", "true");
     await p.keyboard.press("Tab");
+    await expect(ficha(p).locator("summary", { hasText: "Ver Detalle (Forense)" })).toBeFocused();
+    // Then the current phase, whose pending actions take the focus too.
+    do await p.keyboard.press("Tab");
+    while (await p.locator("[data-pendiente]:focus").count());
     await expect(resumen("Rechazos de Calidad")).toBeFocused();
     await p.keyboard.press("Tab");
     await expect(rechazos(p).locator("summary")).toBeFocused();
@@ -273,10 +323,11 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
       p.getByRole("region", { name: "Resultados" }).getByRole("link", { name: codigo });
     await enlace("PC-2026-0118").click();
     await abierta(p, "PC-2026-0118");
-    await expect(estados(p)).toBeVisible();
+    await expect(titulos(p).last()).toHaveText("APROBADA. Fase actual");
     await p.goBack();
     await abierta(p, "CDCASUB-2026-0019");
-    await expect(estados(p)).toBeVisible();
+    await expect(magnifier).toHaveAttribute("aria-expanded", "false");
+    await expect(estados(p)).toBeHidden();
     await expect(rechazos(p).getByText("(Vacío)")).toBeHidden();
 
     await p.setViewportSize({ width: 390, height: 768 });
@@ -285,7 +336,7 @@ test(titulo("HI04"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
       "Rechazos de Calidad (4, 2 con cambios)",
     );
     await expect(ficha(p).locator("details[open]")).toHaveCount(0);
-    await resumen("Envíos al RAC").scrollIntoViewIfNeeded();
+    await resumen("Rechazos de Calidad").scrollIntoViewIfNeeded();
     await captura(p, "HI04", "-b-estrecho");
   } finally {
     await quitarRechazos(databaseUrl);
@@ -313,18 +364,13 @@ test(titulo("HI05"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
         await p.setViewportSize({ width, height: 768 });
         await p.goto(`${url}/condor/solicitudes/1004`);
         await expect(parte(p, "Envíos al RAC")).toBeVisible();
+        const lupas = ficha(p).locator('.sol-lupa[aria-expanded="false"]');
+        while ((await lupas.count()) > 0) await lupas.first().click();
         const cerrados = ficha(p).locator("details:not([open]) > summary");
         while ((await cerrados.count()) > 0) await cerrados.first().click();
         await expect(rechazos(p).getByText("(Vacío)")).toBeVisible();
         await sinDesplazamiento(p, width);
         expect(await ficha(p).evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
-        // Side by side where they fit, one under the other where they do not.
-        const [primera, segunda] = await envios(p)
-          .locator("tbody tr")
-          .first()
-          .locator("> *")
-          .evaluateAll((c) => c.map((celda) => celda.getBoundingClientRect().top));
-        expect(primera === segunda).toBe(width >= 900);
         for (const [nombre, t] of [
           ["estados", estados(p)],
           ["rechazos", rechazos(p)],

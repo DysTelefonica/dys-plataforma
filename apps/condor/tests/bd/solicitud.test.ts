@@ -54,7 +54,8 @@ it("devuelve solo los datos del resumen del Access, sin correos ni usuarios de r
     tipo: "PC",
     tipoNombre: "Propuesta de Cambio",
     estado: "REGISTRO",
-    descripcionEstado: null,
+    descripcionEstado:
+      "Cuando calidad rellena su parte del suministrador y el objeto del expediente",
     avisoEstado: null,
     fechaCreacion: "2026-11-20T09:00:00",
     creadaPor: "Persona Prueba02",
@@ -320,6 +321,7 @@ it("[CON-009/descripcion-segun-perfil-y-cambios] en Modificación con rechazo es
 
 it("[CON-009/descripcion-segun-perfil-y-cambios] sin rechazo o en otro estado es la del catálogo, nula si no la hay, y solo Aprobada y Rechazada llevan aviso", async () => {
   await poner(2, "PENDIENTE");
+  await ejecutarSql("UPDATE condor_legacy.tbestados SET descripcion = NULL");
   expect(await descripcion()).toEqual({ descripcionEstado: null, avisoEstado: null });
   await describir();
   // What counts is the review of the solicitud, not the active rejection.

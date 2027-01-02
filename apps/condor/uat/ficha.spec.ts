@@ -25,7 +25,7 @@ const direccion = (p: Page) => {
 
 const campos = (p: Page): Promise<Record<string, string>> =>
   ficha(p)
-    .locator("dl")
+    .locator('[id$="-resumen"] dl')
     .first()
     .evaluate((dl) =>
       Object.fromEntries(
@@ -131,7 +131,9 @@ test(`${titulo("FI04")} [CON-009/resumen]`, async ({
   const abrirFicha = async (id: number, codigo: string) => {
     await p.goto(`${url}/condor/solicitudes/${id}`);
     await abierta(p, codigo);
-    await expect(ficha(p).locator("dl").first().locator("dd").last()).toHaveText(/\dm/);
+    await expect(ficha(p).locator('[id$="-resumen"] dl').first().locator("dd").last()).toHaveText(
+      /\dm/,
+    );
     return campos(p);
   };
   const enCurso = expect.stringMatching(/^(\d+d )?(\d+h )?\d+m \(en curso\)$/);
@@ -183,7 +185,7 @@ test(`${titulo("FI04")} [CON-009/resumen]`, async ({
       "Tiempo de Ciclo": enCurso,
     });
     await expect(ficha(p).getByText("Desconocido", { exact: true })).toBeVisible();
-    await expect(ficha(p)).toContainText("No hay requisitos que mostrar en este estado.");
+    await expect(requisitos(p)).toHaveCount(0);
     await captura(p, "FI04", "-b-sin-datos");
   } finally {
     await ejecutar(
@@ -200,8 +202,8 @@ test(`${titulo("FI05")} [CON-009/aviso-de-rechazada]`, async ({
   servidorConBase: { databaseUrl },
 }) => {
   const { url } = await abrir(TECNICO);
-  const aviso = ficha(p).locator(".note.red");
-  const SOLO = "La solicitud está rechazada: solo se puede consultar.";
+  const aviso = ficha(p).locator(".note.red", { hasText: "La solicitud está rechazada" });
+  const SOLO = "La solicitud está rechazada: solo se puede consultar o deshacer el rechazo.";
   const poner = (columna: string, valor: string) =>
     ejecutar(
       databaseUrl,
@@ -264,14 +266,26 @@ test(titulo("FI06"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }
       for (const [perfil, pase, textos] of casos) {
         const { url } = await abrir(pase);
         await p.goto(`${url}/condor/solicitudes/1003`);
-        await expect(ficha(p).locator(".note.blu")).toHaveText(textos[momento]);
-        const motivo = ficha(p).locator(".note.red");
-        expect(await motivo.textContent()).toBe(
-          "Motivo de rechazo: Falta el plano.\nFalta el ensayo.",
+        await expect(ficha(p).locator(momento === "sin" ? ".note.red" : ".note.grn")).toHaveText(
+          textos[momento],
         );
+        // The reason shows when its button is pressed; who can still correct it sees the update.
+        const edita = perfil !== "tecnico" && momento === "sin";
+        const lectura = perfil !== "tecnico" && momento === "con";
+        const boton = `Ver Motivos Rechazo${lectura ? " (Solo Lectura)" : ""}`;
+        const motivo = ficha(p).locator(".sol-ventana-cuerpo .sol-texto");
+        await expect(motivo).toBeHidden();
+        await ficha(p).getByText(boton, { exact: true }).click();
+        expect(await motivo.textContent()).toBe("Falta el plano.\nFalta el ensayo.");
         await expect(motivo).toHaveCSS("white-space", "pre-wrap");
-        expect((await campos(p))["Decisión Calidad"]).toBe("RECHAZADO");
-        await expect(ficha(p)).toContainText("No hay requisitos que mostrar en este estado.");
+        await expect(ficha(p).locator('[data-pendiente="corregir-motivo"]')).toHaveCount(
+          edita ? 1 : 0,
+        );
+        await expect(ficha(p).getByText("Ver cambios", { exact: true })).toHaveCount(
+          momento === "con" ? 1 : 0,
+        );
+        expect((await campos(p))["Decisión Calidad"]).toBe("RECHAZADO [Ver Detalle]");
+        await expect(requisitos(p)).toHaveCount(0);
         await captura(p, "FI06", `-${momento}-cambios-${perfil}`);
       }
     }
@@ -297,14 +311,12 @@ test(`${titulo("FI07")} [CON-009/lista-de-requisitos]`, async ({
   const { url } = await abrir(CALIDAD);
   const LISTAS = [
     ["Completar pestaña 'Datos Generales' Cumplido"],
-    ["Revisión del alcance (Manual) Manual"],
+    ["Revisión del alcance (Manual) Cumplido"],
     ["Completar pestañas 'Detalle y Descripción' y 'Motivos' Cumplido"],
     [
-      "Validar la información indicada por el JP Manual",
-      "Aprobación del suministrador Cumplido",
-      "Dictamen RAC Cumplido",
+      "Validar la información indicada por el JP; completar los apartados Aprobación Suministrador y RAC. Pendiente",
     ],
-    ["Exportar borrador Pendiente", "Registrar Fecha Envío RAC Pendiente"],
+    ["Exportar borrador Pendiente", "Registrar Fecha Envio RAC Pendiente"],
     ["Validación de Datos Técnicos Cumplido"],
     ["Adjuntar documento de Cierre firmado Cumplido"],
     [],
@@ -316,9 +328,6 @@ test(`${titulo("FI07")} [CON-009/lista-de-requisitos]`, async ({
       await p.goto(`${url}/condor/solicitudes/1005`);
       await abierta(p, "PC-2026-0118");
       await expect(requisitos(p)).toHaveText(lista);
-      await expect(ficha(p).getByText("No hay requisitos que mostrar en este estado.")).toHaveCount(
-        lista.length ? 0 : 1,
-      );
       if (i === 3) await captura(p, "FI07");
     }
   } finally {
@@ -416,7 +425,7 @@ test(titulo("FI11"), async ({ page: p, abrir }) => {
         await p.setViewportSize({ width, height: 768 });
         await p.goto(`${url}/condor/solicitudes/${id}`);
         await abierta(p, codigo);
-        await expect(requisitos(p).or(ficha(p).getByText("No hay requisitos"))).not.toHaveCount(0);
+        await expect(ficha(p).locator('[aria-current="step"]')).toBeVisible();
         await expect(filtros).toBeVisible({ visible: width >= 1280 });
         await sinDesplazamiento(p, width);
         if (width >= 1280) {
@@ -489,4 +498,97 @@ test(titulo("FI12"), async ({ page: p, abrir }) => {
   await expect(buscador).toHaveValue("nemo");
   await enlace(p, "CDCASUB-2026-0019").click();
   await expect(boton).toHaveAttribute("aria-expanded", "false");
+});
+
+test(titulo("FI13"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
+  const { url } = await abrir(CALIDAD);
+  const fases = ficha(p).getByRole("list", { name: "Fases de la solicitud" });
+  const actual = fases.locator('[aria-current="step"]');
+  const describir = (texto: string) =>
+    ejecutar(databaseUrl, `UPDATE condor_legacy.tbestados SET descripcion = ${texto}`);
+  await describir("'Descripción de prueba de la fase ' || idestado");
+  try {
+    await ponerEstado(databaseUrl, 1003, 1);
+    await p.goto(`${url}/condor/solicitudes/1003`);
+    await expect(actual.getByRole("button", { name: /Avanzar a 'REGISTRO'/ })).toBeVisible();
+
+    await ponerEstado(databaseUrl, 1003, 3);
+    await p.reload();
+    await expect(actual.getByRole("heading", { level: 4 })).toHaveText(
+      "DESARROLLO TÉCNICO. Fase actual",
+    );
+    await expect(actual).toContainText("Descripción de prueba de la fase 3");
+    await expect(requisitos(p)).toHaveCount(1);
+    await expect(actual.locator(".sol-requisitos")).toBeVisible();
+    // Only the current phase has actions, and the destructive one is drawn apart.
+    await expect(fases.locator("[data-pendiente]")).toHaveCount(2);
+    const reset = actual.locator('[data-pendiente="deshacer-fase"]');
+    await expect(reset).toContainText("RESET FASE");
+    await expect(reset).toHaveCSS("border-top-style", "dashed");
+    // The buttons of the panel are always there: greyed, without «Próximamente», where they do not apply.
+    await expect(
+      ficha(p).getByRole("group", { name: "Acciones de la solicitud: Rechazar CONDOR" }),
+    ).toContainText("Próximamente");
+    for (const nombre of ["Deshacer rechazo", "Eliminar Solicitud"]) {
+      const inactivo = ficha(p).getByRole("button", { name: nombre, exact: true });
+      await expect(inactivo).toHaveAttribute("aria-disabled", "true");
+    }
+    for (const [boton, destino] of [
+      ["Ver Ficha Resumen", "Resumen"],
+      ["Visor de Adjuntos", "Adjuntos"],
+    ] as const) {
+      await ficha(p).getByRole("button", { name: boton }).focus();
+      await p.keyboard.press("Enter");
+      await expect(ficha(p).locator(":focus")).toContainText(destino);
+      await expect(ficha(p).locator(":focus")).toBeInViewport();
+    }
+
+    const panel = ficha(p).locator(".sol-panel");
+    for (const tema of ["Claro", "Oscuro"]) {
+      await p.setViewportSize({ width: 1366, height: 768 });
+      await p.locator("header.top").getByRole("button", { name: /Tema/i }).click();
+      await p.getByRole("menuitemradio", { name: tema }).click();
+      for (const width of [1920, 1366, 390, 360]) {
+        // Tall enough for a capture with every phase.
+        await p.setViewportSize({ width, height: 1600 });
+        await p.goto(`${url}/condor/solicitudes/1003`);
+        await expect(actual).toBeVisible();
+        await sinDesplazamiento(p, width);
+        const [a, b] = [await panel.boundingBox(), await fases.boundingBox()];
+        if (width >= 900) {
+          expect(b?.x).toBeGreaterThanOrEqual((a?.x ?? 0) + (a?.width ?? 0));
+        } else {
+          expect(b?.y).toBeGreaterThanOrEqual((a?.y ?? 0) + (a?.height ?? 0));
+        }
+        await captura(p, "FI13", `-${tema.toLowerCase()}-${width}`);
+      }
+    }
+  } finally {
+    await ponerEstado(databaseUrl, 1003, 3);
+    await describir("NULL");
+  }
+});
+
+test(titulo("FI14"), async ({ page: p, abrir, servidorConBase: { databaseUrl } }) => {
+  const { url } = await abrir(CALIDAD);
+  await p.setViewportSize({ width: 1366, height: 500 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await ponerEstado(databaseUrl, 1005, 7);
+  try {
+    await p.goto(`${url}/condor/solicitudes/1005`);
+    // The current phase ends up in sight, in the middle of the record, without moving the page.
+    const margenes = () =>
+      ficha(p).evaluate((caja) => {
+        const paso = caja.querySelector('[aria-current="step"]')?.getBoundingClientRect();
+        const { top, bottom } = caja.getBoundingClientRect();
+        return paso ? Math.abs(paso.top - top - (bottom - paso.bottom)) : Number.NaN;
+      });
+    await expect.poll(margenes).toBeLessThan(4);
+    expect(await ficha(p).evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await p.evaluate(() => window.scrollY)).toBe(0);
+    await expect(cabecera(p)).toBeFocused();
+    await captura(p, "FI14");
+  } finally {
+    await ponerEstado(databaseUrl, 1005, 8, "APROBADO");
+  }
 });

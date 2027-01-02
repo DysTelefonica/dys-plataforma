@@ -167,6 +167,7 @@ it("[CON-056/cambios-tras-el-rechazo] cada rechazo lleva sus propios cambios, nu
 });
 
 it("[CON-009/historial-de-estados] cada estado, pasado, actual o futuro, lleva su descripción del catálogo, o nulo", async () => {
+  await ejecutarSql("UPDATE condor_legacy.tbestados SET descripcion = NULL");
   await ejecutarSql(`UPDATE condor_legacy.tbestados SET descripcion = '<b>Catálogo</b> ' || idestado
     WHERE idestado <> 7`);
   const descripciones = (await historial(1004)).estados.map((e) => e.descripcion);
@@ -181,7 +182,7 @@ it("[CON-066/documento-de-cada-estado] cada estado anterior lleva el último doc
   // A number, an old name or a name without its accent do not count, as in the Access.
   await ejecutarSql(`INSERT INTO condor_legacy.tbadjuntos
     (idadjunto, idsolicitud, etapawf, nombrearchivo, fechasubida, usuariosubida) VALUES
-    (101, 1003, 'PRE-REGISTRO', 'a', '2026-12-03', 'x'), (102, 1003, 'PRE-REGISTRO', 'b', '2026-12-02', 'x'),
+    (101, 1003, 'PREREGISTRO', 'a', '2026-12-03', 'x'), (102, 1003, 'PREREGISTRO', 'b', '2026-12-02', 'x'),
     (103, 1003, 'REGISTRO', 'c', '2026-12-02', 'x'), (104, 1003, 'REGISTRO', 'd', '2026-12-02', 'x'),
     (105, 1003, 'modificación', 'e', '2026-12-02', 'x'), (106, 1003, '5', 'f', '2026-12-02', 'x'),
     (107, 1003, 'VALIDACION', 'g', '2026-12-02', 'x'), (108, 1003, 'Cierre', 'h', '2026-12-02', 'x'),

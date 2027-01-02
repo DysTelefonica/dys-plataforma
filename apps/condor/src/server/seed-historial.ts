@@ -87,7 +87,7 @@ const LOG_CAMBIOS = filasDe(
       "tbSolicitudes",
       1001,
       "idEstadoInterno",
-      "1 (PRE-REGISTRO)",
+      "1 (PREREGISTRO)",
       "2 (REGISTRO)",
       "TRANSICIÓN_WF",
     ],

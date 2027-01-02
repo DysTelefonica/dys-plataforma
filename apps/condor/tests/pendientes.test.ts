@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type Contexto, PENDIENTES, pendientesDe } from "../src/web/pendientes/lista.js";
+import { type Contexto, PENDIENTES, pendientesDe, rotulo } from "../src/web/pendientes/lista.js";
 
 type Paridad = { funciones: Record<string, { comportamientos: Record<string, object> }> };
 
@@ -63,6 +63,44 @@ describe("acciones de cada fase, según el perfil", () => {
     const todas = claves({ lugar: "fase", rol: "calidad", estado: null });
     expect(todas).toContain("avanzar");
     expect(todas).toContain("adjuntar-firmado");
+  });
+});
+
+describe("rótulos como en el Access", () => {
+  const rotulos = (estado: number, siguiente?: string) =>
+    pendientesDe({ lugar: "fase", rol: "calidad", estado }).map((p) => rotulo(p, siguiente));
+
+  it("avanzar dice a qué fase, si se sabe", () => {
+    expect(rotulos(1, "REGISTRO")).toEqual(["Avanzar a 'REGISTRO'"]);
+    expect(rotulos(1)).toEqual(["Avanzar a la fase siguiente"]);
+  });
+
+  it("los botones de cada fase", () => {
+    expect(rotulos(4)).toEqual([
+      "Aceptar y Avanzar",
+      "Rechazar (Devolver a Técnico)",
+      "RESET FASE",
+    ]);
+    expect(rotulos(6)).toEqual([
+      "Aprobado sin comentarios",
+      "Revisado con comentarios",
+      "Importar Word con comentarios RAC",
+      "RESET FASE",
+    ]);
+    expect(rotulos(7)).toEqual([
+      "Generar PDF firma",
+      "Adjuntar PDF firmado (Aprobar)",
+      "RESET FASE",
+    ]);
+  });
+
+  it("en la fase, solo las de deshacer son destructivas", () => {
+    const peligrosas = PENDIENTES.filter((p) => p.peligro && p.lugares.includes("fase"));
+    expect(peligrosas.map((p) => p.clave)).toEqual([
+      "deshacer-fase",
+      "deshacer-revision",
+      "reabrir",
+    ]);
   });
 });
 

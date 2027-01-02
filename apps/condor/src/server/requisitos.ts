@@ -43,7 +43,6 @@ type Situacion = {
 };
 type Partes = Awaited<ReturnType<typeof leerPartesCompletas>>;
 
-const manual = (clave: string, texto: string): Requisito => ({ clave, texto, estado: "manual" });
 const calculado = (clave: string, texto: string, cumplido: boolean): Requisito => ({
   clave,
   texto,
@@ -56,24 +55,28 @@ function listar(s: Situacion, partes: Partes): Requisito[] {
     case PREREGISTRO:
       return [calculado("datos-generales", "Completar pestaña 'Datos Generales'", partes.general)];
     case REGISTRO:
-      return [manual("revision-alcance", "Revisión del alcance (Manual)")];
+      // Always met (`WorkflowServicio.cls:3537`).
+      return [calculado("revision-alcance", "Revisión del alcance (Manual)", true)];
     case DESARROLLO_TECNICO: {
       const texto = "Completar pestañas 'Detalle y Descripción' y 'Motivos'";
-      // After a rejection, the Access shows a box instead (`:166`): `avisoEstado` of the summary.
-      return s.conRechazo ? [] : [calculado("parte-tecnica", texto, partes.tecnica)];
+      // After a rejection, the Access shows a box instead (`:166`), but advancing still needs it (`:1080`).
+      const requisito = calculado("parte-tecnica", texto, partes.tecnica);
+      return [s.conRechazo ? { ...requisito, oculto: true } : requisito];
     }
     case MODIFICACION:
-      // The Access joins the three in one, never met (D-CON-49).
+      // Always pending (`WorkflowServicio.cls:3575`).
       return [
-        manual("informacion-jp", "Validar la información indicada por el JP"),
-        calculado("aprobacion-suministrador", "Aprobación del suministrador", partes.aprobacion),
-        calculado("dictamen-rac", "Dictamen RAC", partes.rac),
+        calculado(
+          "informacion-jp",
+          "Validar la información indicada por el JP; completar los apartados Aprobación Suministrador y RAC.",
+          false,
+        ),
       ];
     case VALIDACION:
       return [
         calculado("exportar-borrador", "Exportar borrador", s.conBorrador),
-        // Never met here: once registered, the solicitud is already in Revisión.
-        calculado("fecha-envio-rac", "Registrar Fecha Envío RAC", false),
+        // Always pending (`WorkflowServicio.cls:3597`).
+        calculado("fecha-envio-rac", "Registrar Fecha Envio RAC", false),
       ];
     case REVISION:
       return [calculado("validacion-tecnica", "Validación de Datos Técnicos", partes.tecnica)];

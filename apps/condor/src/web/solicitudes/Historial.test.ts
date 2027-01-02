@@ -14,13 +14,27 @@ const filas = (html: string) =>
       [...fila.matchAll(/<(?:th|td)[^>]*>(.*?)<\/(?:th|td)>/gs)].map(([, c = ""]) => texto(c)),
     );
 
+/** Values of the lines of each entry of a list, and after them what hangs under it. */
+const entradas = (html: string) =>
+  html
+    .split("<li>")
+    .slice(1)
+    .flatMap((entrada) => {
+      const [lineas = "", debajo = ""] = entrada.split("</dl>");
+      const valores = [...lineas.matchAll(/<dd>(.*?)<\/dd>/gs)].map(([, v = ""]) => texto(v));
+      const titulo = /<p class="sol-ventana-titulo">(.*?)<\/p>/s.exec(lineas)?.[1];
+      const primera = titulo ? [texto(titulo), ...valores] : valores;
+      const resto = texto(debajo);
+      return resto ? [primera, [resto]] : [primera];
+    });
+
 const conCliente = (parte: ReactElement) =>
   renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() }, parte));
 
 const estado = (id: number, nombre: string, cambios: Partial<EstadoHistorial> = {}) => ({
   id,
   nombre,
-  descripcion: null,
+  descripcion: "Del catálogo",
   minutos: 0,
   detalle: null,
   ...cambios,
@@ -32,64 +46,23 @@ const DETALLE = {
   vueltas: 2,
   idAdjunto: 3,
 };
-const SIN_DETALLE = {
-  inicio: null,
-  fin: null,
-  cerradoPor: null,
-  vueltas: null,
-  idAdjunto: null,
-};
 const ESTADOS: EstadoHistorial[] = [
-  estado(1, "PRE-REGISTRO", { detalle: SIN_DETALLE }),
-  estado(3, "DESARROLLO", { descripcion: "Del catálogo", minutos: 1501, detalle: DETALLE }),
-  estado(4, "MODIFICACIÓN", { descripcion: "Del catálogo" }),
-  estado(5, "VALIDACIÓN", { descripcion: "Sin visitar" }),
+  estado(1, "PREREGISTRO", { detalle: DETALLE }),
+  estado(3, "DESARROLLO", { minutos: 1501, detalle: DETALLE }),
+  estado(4, "MODIFICACIÓN"),
+  estado(5, "VALIDACIÓN"),
   estado(6, "REVISIÓN", { minutos: 60 }),
-  estado(8, "APROBADA"),
-  estado(9, "Rechazado"),
 ];
-const estados = (actual: string | null | undefined, descripcionActual: string | null = null) =>
-  conCliente(
-    createElement(Estados, { idSolicitud: "1005", estados: ESTADOS, actual, descripcionActual }),
-  );
-
-it("cada estado dice con palabras si es pasado, actual o futuro, y cuánto duró", () => {
-  const html = estados("MODIFICACIÓN", "La del resumen");
+/** What each phase is and did is said by the timeline: here only the times, as «Ver Tiempos». */
+it("cada estado dice cuánto duró, y 0m si no se ha pasado por él", () => {
+  const html = renderToStaticMarkup(createElement(Estados, { estados: ESTADOS }));
   expect(filas(html)).toEqual([
-    ["PRE-REGISTRO Pasado", "0m", "N/A", "N/A", "N/A", ""],
-    [
-      "DESARROLLO PasadoDel catálogo",
-      "1d 1h 1m",
-      "29/03/2026 02:30",
-      "16/12/2026 12:00",
-      "Persona Prueba02",
-      "2",
-    ],
-    ["Descargar el documento de DESARROLLO"],
-    ["MODIFICACIÓN ActualLa del resumen", "0m", "", "", "", ""],
-    ["VALIDACIÓN FuturoSin visitar", "", "", "", "", ""],
-    ["REVISIÓN Futuro", "1h 0m", "", "", "", ""],
-    ["APROBADA Futuro", "", "", "", "", ""],
-    ["Rechazado No aplica", "", "", "", "", ""],
+    ["PREREGISTRO", "0m"],
+    ["DESARROLLO", "1d 1h 1m"],
+    ["MODIFICACIÓN", "0m"],
+    ["VALIDACIÓN", "0m"],
+    ["REVISIÓN", "1h 0m"],
   ]);
-  expect(html.match(/aria-current="step"/g)).toHaveLength(1);
-});
-
-it("si está rechazada, la aprobación no aplica", () => {
-  expect(
-    filas(estados("Rechazado"))
-      .slice(-2)
-      .map(([nombre]) => nombre),
-  ).toEqual(["APROBADA No aplica", "Rechazado Actual"]);
-});
-
-it("sin saber el estado actual no llama futuro a ninguno", () => {
-  for (const actual of [undefined, null]) {
-    const html = estados(actual);
-    expect(html).not.toContain("Futuro");
-    expect(html).not.toContain("aria-current");
-    expect(filas(html)[4]?.[0]).toBe("VALIDACIÓNSin visitar");
-  }
 });
 
 const CAMPO = {
@@ -120,7 +93,7 @@ const rechazos = (...lista: RechazoCalidad[]) =>
   renderToStaticMarkup(createElement(Rechazos, { rechazos: lista }));
 
 it("cada rechazo lleva su fecha, persona, motivo y comentarios, y dice si tiene cambios", () => {
-  const datos = ["18/12/2026 09:00", "Persona Prueba02", "Falta el plano", "Uno\nDos"];
+  const datos = ["18/12/2026", "Persona Prueba02", "Falta el plano", "Uno\nDos"];
   const vacio = { fecha: null, autor: "", motivo: null, comentarios: " ", cambios: null };
   const lista = [
     rechazo(null),
@@ -128,14 +101,14 @@ it("cada rechazo lleva su fecha, persona, motivo y comentarios, y dice si tiene 
     rechazo(SIN_CAMPOS),
     vacio,
   ];
-  expect(filas(rechazos(...lista))).toEqual([
+  expect(entradas(rechazos(...lista))).toEqual([
     datos,
     ["No se guardó ningún cambio tras este rechazo."],
     datos,
     ["Hay cambios guardados tras este rechazo, pero no se pueden leer."],
     datos,
     ["Los datos que se cambiaron tras este rechazo volvieron a su valor anterior."],
-    ["Sin fecha", "N/A", "N/A", "N/A"],
+    ["-", "", "", ""],
     ["No se guardó ningún cambio tras este rechazo."],
   ]);
   expect(texto(rechazos())).toBe("No hay rechazos de Calidad.");
@@ -185,17 +158,23 @@ it("cada envío al RAC lleva su vuelta, resultado, fechas, persona y comentarios
   };
   const pintar = (envios: EnvioRac[]) =>
     conCliente(createElement(EnviosRac, { idSolicitud: "1005", envios }));
-  const fechas = ["04/11/2026 09:00", "20/11/2026 09:30"];
+  const fechas = ["04/11/2026", "20/11/2026"];
+  // Each round has its number as heading, as there is more than one.
   expect(
-    filas(
+    entradas(
       pintar([envio, { ...envio, vuelta: 1, resultado: "APROBADO", idAdjunto: null }, pendiente]),
     ),
   ).toEqual([
-    ["Vuelta 2", "Con comentarios", ...fechas, "Persona Prueba02", "Falta el ensayo"],
-    ["Descargar el documento de la vuelta 2"],
-    ["Vuelta 1", "Aprobado", ...fechas, "Persona Prueba02", "Falta el ensayo"],
-    ["Sin número", "Pendiente", "04/11/2026 09:00", "N/A", "N/A", "N/A"],
-    ["Descargar el documento"],
+    [
+      "Vuelta 2",
+      ...fechas,
+      "Persona Prueba02",
+      "COMENTARIOS [Word] de la vuelta 2",
+      "Falta el ensayo",
+    ],
+    ["Vuelta 1", ...fechas, "Persona Prueba02", "APROBADO ", "Falta el ensayo"],
+    ["Sin número", "04/11/2026", "-", "", "PENDIENTE [Word]", "(Vacio)"],
   ]);
+  expect(entradas(pintar([envio]))[0]?.[0]).toBe("04/11/2026");
   expect(texto(pintar([]))).toBe("No hay envíos al RAC.");
 });
