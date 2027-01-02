@@ -502,6 +502,7 @@ test(titulo("RG09"), async ({ page: p, abrir }) => {
   await expect(detalle(p)).toHaveCount(0);
   await expect(linea(p, E_GUARDAR)).toBeFocused();
   await p.keyboard.press("Space");
+  await expect(detalle(p).getByRole("button", { name: "Cerrar" })).toBeFocused();
   await p.keyboard.press("Enter");
   await expect(detalle(p)).toHaveCount(0);
   await expect(linea(p, E_GUARDAR)).toBeFocused();
