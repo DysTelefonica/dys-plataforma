@@ -239,7 +239,7 @@ const sembrarEstado = async (db: Kysely<Database>) => {
 
 const dnis = (r: { filas: Record<string, unknown>[] }) => r.filas.map((f) => f.dni);
 
-it("preset estado combina el estado con otro filtro y devuelve las columnas del listado", async () => {
+it("preset estado combina el estado con otro filtro y devuelve las columnas del listado [HPS-037/columna-id][HPS-037/columna-dni][HPS-037/columna-nombre-completo][HPS-037/columna-empresa-del-usuario][HPS-037/columna-empresa-tramitadora][HPS-037/columna-codigo-de-expediente][HPS-037/columna-estado-hps-nacional][HPS-037/columna-estado-hps-otan][HPS-037/columna-estado-hps-ue][HPS-037/columna-estado-hps-esa][HPS-037/columna-requiere-curso][HPS-037/columna-referencia-de-baja][HPS-040/filtrar-solo-por-estado][HPS-041/filtrar-solo-por-estado][HPS-042/filtrar-solo-por-estado][HPS-043/filtrar-solo-por-estado]", async () => {
   await conDatos(sembrarEstado, async (db) => {
     const activos = await ejecutarConsulta(db, "estado", { estado: "Activo" }, HOY);
     expect(dnis(activos)).toEqual(["E-CURSO", "E-SIN-CURSO"]);
@@ -273,7 +273,7 @@ it("preset estado combina el estado con otro filtro y devuelve las columnas del 
   });
 });
 
-it("preset estado sin filtros lista a todo el personal activo; un estado inválido es un 400", async () => {
+it("preset estado sin filtros lista a todo el personal activo; un estado inválido es un 400 [HPS-037/listar-todo-el-personal-activo-sin-filtros][HPS-037/incluir-personas-con-fecha-de-baja][HPS-037/excluir-usuarios-historicos][HPS-038/sin-estado-elegido-muestra-a-todos][HPS-040/sin-criterios-muestra-a-todos][HPS-041/sin-criterios-muestra-a-todos][HPS-042/sin-criterios-muestra-a-todos][HPS-043/sin-criterios-muestra-a-todos]", async () => {
   await conDatos(sembrarEstado, async (db) => {
     const todos = await ejecutarConsulta(db, "estado", {}, HOY);
     expect(todos.titulo).toBe("Personal activo por estado · Todo el personal");
@@ -389,7 +389,7 @@ it("preset observaciones encuentra por texto y trae la persona", async () => {
   expect(cuerpo.filas[0]).toMatchObject({ dni: "00000003C", tipo: "Curso" });
 });
 
-it("preset global encuentra expedientes y personas con la misma palabra", async () => {
+it("preset global encuentra expedientes y personas con la misma palabra [HPS-047/buscar-usuarios-por-dni]", async () => {
   const { cuerpo } = await pedir("global?q=EXP-PRU", await pase());
   expect(cuerpo.filas.filter((f: { tipo: string }) => f.tipo === "Expediente")).toHaveLength(3);
   const { cuerpo: persona } = await pedir("global?q=00000005E", await pase());

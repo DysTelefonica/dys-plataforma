@@ -20,6 +20,8 @@ const PROXIMAS_SOLICITUDES = [
   "Justificaciones",
   "Informe de control",
   "Motivos y plantillas",
+  "Correos",
+  "Configuración",
 ] as const;
 
 test(titulo("MU01"), async ({ page: p, abrir }) => {
@@ -38,9 +40,8 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
   const listaHps = menu(p).getByRole("list", { name: "Personal y habilitaciones", exact: true });
   await expect(listaHps.getByRole("link", { name: "Consultas especializadas" })).toBeVisible();
   for (const nombre of PROXIMAS_HPS) {
-    const entrada = listaHps.getByRole("button", { name: `${nombre} Próximamente`, exact: true });
+    const entrada = listaHps.getByRole("link", { name: `${nombre} Próximamente`, exact: true });
     await expect(entrada).toBeVisible();
-    await expect(entrada).toHaveAttribute("aria-disabled", "true");
   }
 
   // Switch sidebar module to Solicitudes
@@ -48,9 +49,8 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
   await expect(tabSolicitudes(p)).toHaveAttribute("aria-selected", "true");
   const listaSol = menu(p).getByRole("list", { name: "Tramitación de solicitudes", exact: true });
   for (const nombre of PROXIMAS_SOLICITUDES) {
-    const entrada = listaSol.getByRole("button", { name: `${nombre} Próximamente`, exact: true });
+    const entrada = listaSol.getByRole("link", { name: `${nombre} Próximamente`, exact: true });
     await expect(entrada).toBeVisible();
-    await expect(entrada).toHaveAttribute("aria-disabled", "true");
   }
 
   // Test unified search scope chip + submit feedback

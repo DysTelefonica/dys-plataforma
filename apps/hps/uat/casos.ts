@@ -138,6 +138,17 @@ export const CASOS: readonly CasoUat[] = [
     criterio: "Navegan a /desarrollo/catalogo/hps y /desarrollo/tareas/hps.",
   },
   {
+    id: "PD01",
+    titulo: "Todo lo que falta se ve donde se buscaría, sin hacer nada",
+    criterio:
+      "Cada acción pendiente está en su menú, inicio, consulta o pantalla de sección, dice «Próximamente», recibe el foco y al pulsarla no pide nada al servidor; caben en 390.",
+  },
+  {
+    id: "PD02",
+    titulo: "Calidad no ve las altas, bajas ni cambios pendientes",
+    criterio: "Con Calidad, cada pantalla enseña solo las acciones de consulta.",
+  },
+  {
     id: "CO01",
     titulo: "Rail de consultas especializadas, ejecución y tabla de resultados",
     criterio:

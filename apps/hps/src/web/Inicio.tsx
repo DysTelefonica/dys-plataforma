@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
+import { Pendientes } from "./pendientes/Pendientes";
 import {
   AMBITOS_BUSQUEDA,
   type AmbitoBusqueda,
@@ -22,18 +23,14 @@ function AccesoRapido({ entrada }: { entrada: Entrada }) {
         <b>{entrada.nombre}</b>
         <span className="sub">{entrada.descripcion}</span>
       </span>
-      {!entrada.ruta && <span className="badge b-gry">Próximamente</span>}
+      {entrada.pagina && <span className="badge b-gry">Próximamente</span>}
     </>
   );
 
-  return entrada.ruta ? (
+  return (
     <Link className="acceso" to={entrada.ruta}>
       {contenido}
     </Link>
-  ) : (
-    <button type="button" className="acceso" aria-disabled="true">
-      {contenido}
-    </button>
   );
 }
 
@@ -107,6 +104,8 @@ export function Inicio({
             </button>
           ))}
         </fieldset>
+
+        <Pendientes lugar="inicio" rol={me.rol} etiqueta="Acciones del inicio" />
 
         {avisoBusqueda && (
           <p className="note amb" role="status">

@@ -229,13 +229,13 @@ a.btn {
   color: var(--muted);
   cursor: default;
 }
-.nv small {
+.side small {
   display: block;
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
-.nv small.pd {
+.side small.pd {
   color: var(--amb);
 }
 
