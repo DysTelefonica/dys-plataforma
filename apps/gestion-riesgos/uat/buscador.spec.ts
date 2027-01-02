@@ -83,7 +83,7 @@ async function sinDesplazamientoHorizontal(p: Page): Promise<void> {
   expect(sobra).toEqual([0, 0]);
 }
 
-test(titulo("BG01"), async ({ page: p, abrir }) => {
+test(`${titulo("BG01")} [GR-021/buscar-y-filtrar]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   simularBuscador(puerta);
   await p.goto(`${puerta.url}/riesgos/gestiones`);
@@ -124,7 +124,7 @@ test(titulo("BG01"), async ({ page: p, abrir }) => {
   await expect(filas(p)).toHaveCount(1);
 });
 
-test(titulo("BG02"), async ({ page: p, abrir }) => {
+test(`${titulo("BG02")} [GR-021/buscar-y-filtrar]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioTecnico: true } });
   simularBuscador(puerta);
   await p.goto(`${puerta.url}/riesgos/gestiones`);
@@ -140,7 +140,7 @@ test(titulo("BG02"), async ({ page: p, abrir }) => {
   await expect(p).toHaveURL(/\?responsable=$/);
 });
 
-test(titulo("BG03"), async ({ page: p, abrir }) => {
+test(`${titulo("BG03")} [GR-021/columnas-del-listado]`, async ({ page: p, abrir }) => {
   const puerta = await abrir({ permisos: { EsUsuarioCalidad: true } });
   simularBuscador(puerta);
   await p.goto(`${puerta.url}/riesgos/gestiones?estado=todas&calidad=`);

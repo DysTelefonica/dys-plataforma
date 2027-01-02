@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { type AmbitoAnexo, type AmbitoAnexoItem, ambitoAnexoSchema } from "../shared/biblioteca";
 import { ErrorApi, fetchAnexosGestion } from "./api";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const AMBITOS: readonly { valor: AmbitoAnexo; etiqueta: string }[] = [
   { valor: "todos", etiqueta: "Todos los ámbitos" },
@@ -104,6 +105,8 @@ export function AnexosGestion() {
           </Link>
         </div>
       </header>
+
+      <Pendientes etiqueta="Pendiente en los anexos" lugar="anexos" />
 
       <section className="filtros-bar" aria-label="Filtrar anexos">
         <div className="campo">

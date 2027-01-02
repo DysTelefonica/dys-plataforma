@@ -10,6 +10,7 @@ import type {
 } from "../shared/proyectos-escritura";
 import { buscarExpedientes, crearGestion, ErrorApi, fetchDatosExpediente } from "./api";
 import { useEscritura } from "./ConfirmarActuar";
+import { Pendientes } from "./pendientes/Pendientes";
 
 type FormularioNuevaGestion = {
   proyecto: string;
@@ -260,6 +261,8 @@ export function NuevaGestion({ me }: { me: Me }) {
             </p>
           </div>
         </div>
+
+        <Pendientes etiqueta="Pendiente al elegir el expediente" lugar="nueva" rol={me.rol} />
 
         <form className="filtros-bar" onSubmit={buscar} aria-label="Buscar expedientes">
           <div className="campo grow">

@@ -52,7 +52,7 @@ const fila = (cambios: Record<string, unknown>) => ({
   ...cambios,
 });
 
-it("anota a las dos personas, sin nombres, una vez y antes de atender la petición", async () => {
+it("anota a las dos personas, sin nombres, una vez y antes de atender la petición [GR-012/administrador-ve-como-tecnico]", async () => {
   let durante: unknown;
   app.get("/api/prueba", async () => {
     durante = await filas();

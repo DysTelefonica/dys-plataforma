@@ -9,6 +9,7 @@ import {
   type ClaveCategoriaTarea,
 } from "../shared/tareas";
 import { ErrorApi, fetchTareas } from "./api";
+import { Pendientes } from "./pendientes/Pendientes";
 
 function textoPendientes(total: number): string {
   return total === 1 ? "1 tarea pendiente" : `${total} tareas pendientes`;
@@ -17,7 +18,9 @@ function textoPendientes(total: number): string {
 function SeccionCategoria({
   categoria,
   mostrarResponsable,
+  rol,
 }: {
+  rol: Me["rol"];
   categoria: CategoriaTarea;
   mostrarResponsable: boolean;
 }) {
@@ -38,6 +41,13 @@ function SeccionCategoria({
           {categoria.total}
         </span>
       </div>
+
+      <Pendientes
+        etiqueta={`Pendiente en ${categoria.titulo}`}
+        lugar="categoria"
+        rol={rol}
+        categoria={categoria.clave}
+      />
 
       {categoria.elementos.length === 0 ? (
         <p className="sub">No hay elementos pendientes en esta categoría.</p>
@@ -168,6 +178,8 @@ export function TareasPendientes({ me }: { me: Me }) {
         )}
       </header>
 
+      <Pendientes etiqueta="Pendiente en las tareas" lugar="tareas" rol={me.rol} />
+
       {isLoading ? (
         <p role="status">Cargando tareas pendientes…</p>
       ) : error ? (
@@ -230,6 +242,7 @@ export function TareasPendientes({ me }: { me: Me }) {
                 <SeccionCategoria
                   key={cat.clave}
                   categoria={cat}
+                  rol={me.rol}
                   mostrarResponsable={esCalidadOAdmin && alcance === "todas"}
                 />
               ))}

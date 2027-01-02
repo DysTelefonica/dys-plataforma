@@ -1,0 +1,12 @@
+[
+  {
+    "id": "PD01",
+    "titulo": "Cada capacidad pendiente está donde se buscaría",
+    "criterio": "Toda la lista de pendientes sale en su pantalla, deshabilitada, con «Próximamente», y no llama a nada."
+  },
+  {
+    "id": "PD02",
+    "titulo": "Lo que la web ya hace en esas pantallas",
+    "criterio": "El último proyecto, los datos de la edición, las tareas y «Ver como» funcionan."
+  }
+]

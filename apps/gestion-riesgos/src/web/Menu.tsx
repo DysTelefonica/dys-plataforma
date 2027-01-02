@@ -7,6 +7,7 @@ import type { Me } from "../shared/me";
 import type { TareasResumen } from "../shared/tareas";
 import { fetchTareasResumen } from "./api";
 import { Icon } from "./Icon";
+import { Pendientes } from "./pendientes/Pendientes";
 import { type Entrada, RIESGOS_MENU } from "./secciones";
 
 /** Served by `servicios-comunes` on the same origin, outside `/riesgos/`. */
@@ -47,7 +48,10 @@ const Entradas = ({
       <li key={e.nombre}>
         <NavLink to={e.ruta}>
           <Icon nombre={e.icono} />
-          <span className="nm">{e.nombre}</span>
+          <span className="nm">
+            {e.nombre}
+            {e.proximamente && <small className="pd">Próximamente</small>}
+          </span>
           {e.ruta === "/tareas" && resumenTareas && resumenTareas.total > 0 && (
             <span
               className={`menu-badge${resumenTareas.urgentes > 0 ? " urgente" : ""}`}
@@ -94,6 +98,9 @@ export function Menu({ me }: { me: Me }) {
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Riesgos" id="riesgos">
         <Entradas entradas={RIESGOS_MENU} rol={me.rol} resumenTareas={resumenTareas} />
+        <li>
+          <Pendientes etiqueta="Pendiente en el menú" lugar="menu" rol={me.rol} />
+        </li>
       </SeccionLateral>
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Plataforma" claseTitulo="grp" id="plataforma">

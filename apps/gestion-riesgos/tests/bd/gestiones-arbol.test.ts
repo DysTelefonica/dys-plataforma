@@ -57,7 +57,7 @@ const cabecerasTecnicoSinProyecto = async () => ({
 });
 
 describe("gestiones y árbol de riesgos (BD)", () => {
-  it("lista gestiones con filtros y respeta el alcance por perfil", async () => {
+  it("lista gestiones con filtros y respeta el alcance por perfil [GR-021/buscar-y-filtrar]", async () => {
     const resCalidad = await app.inject({
       url: "/api/gestiones?q=EXP-PRUEBA&estado=activas",
       headers: await cabecerasCalidad(),
@@ -99,7 +99,7 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     expect(res.rawPayload.subarray(0, 2).toString("utf8")).toBe("PK");
   });
 
-  it("consulta /api/ultimo-proyecto respetando autorización", async () => {
+  it("consulta /api/ultimo-proyecto respetando autorización [GR-010/recordar-el-ultimo]", async () => {
     await sql`
       INSERT INTO gestion_riesgos_legacy.tbultimoproyecto (idproyecto, usuario, fecha)
       VALUES (1, ${REPARTO_PROPIO.tecnico1.usuariored.toUpperCase()}, '2026-12-28 10:00:00')
@@ -192,7 +192,7 @@ describe("gestiones y árbol de riesgos (BD)", () => {
     }
   });
 
-  it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y deniega 403 a técnico no autorizado", async () => {
+  it("carga el árbol de edición activa y publicada, aplica publicabilidad 2026-11-02 y deniega 403 a técnico no autorizado [GR-048/arbol-de-cuatro-niveles]", async () => {
     const resActiva = await app.inject({
       url: "/api/gestiones/1/arbol",
       headers: await cabecerasCalidad(),
@@ -305,7 +305,7 @@ describe("filtros y columnas del buscador de gestiones (BD)", () => {
     return res.json().gestiones.map((g: { idProyecto: number }) => g.idProyecto);
   };
 
-  it("filtra por responsable del expediente y por responsable de Calidad", async () => {
+  it("filtra por responsable del expediente y por responsable de Calidad [GR-021/buscar-y-filtrar]", async () => {
     const calidad = await cabecerasCalidad();
     expect(await ids("", calidad)).toEqual([1, 2, 3]);
     expect(await ids("responsable=persona prueba02", calidad)).toEqual([1, 2]);
@@ -366,7 +366,7 @@ describe("filtros y columnas del buscador de gestiones (BD)", () => {
     }
   });
 
-  it("devuelve la última edición publicada y las fechas de cierre", async () => {
+  it("devuelve la última edición publicada y las fechas de cierre [GR-021/columnas-del-listado]", async () => {
     const res = await app.inject({ url: "/api/gestiones", headers: await cabecerasCalidad() });
     const [uno, dos] = res.json().gestiones;
     expect(uno.edicionActual).toBe(3);

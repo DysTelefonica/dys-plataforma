@@ -236,6 +236,16 @@ html:has(.aviso-pruebas) {
 .nv small.pd {
   color: var(--amb);
 }
+/* A link to a screen where nothing works yet. */
+.side a small.pd {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amb);
+}
+.side a[aria-current] small.pd {
+  color: inherit;
+}
 .sub {
   color: var(--muted);
   font-size: 13px;
@@ -1310,6 +1320,10 @@ a.tarjeta:hover {
   .resizer {
     display: none;
   }
+  /* Below the tree, the panel takes its own height and the page scrolls. */
+  .detail-pane {
+    flex: none;
+  }
   .kv,
   .kv.three {
     grid-template-columns: minmax(0, 1fr);
@@ -1343,6 +1357,11 @@ a.tarjeta:hover {
   .nv {
     width: auto;
     white-space: nowrap;
+  }
+  /* One row, as the rest of the entries of the list. */
+  .side .pendientes {
+    flex-wrap: nowrap;
+    margin: 0;
   }
   .side :focus-visible {
     outline-offset: -3px;

@@ -17,6 +17,7 @@ import { FichaRiesgo } from "./FichaRiesgo";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { NuevaGestion } from "./NuevaGestion";
+import { PaginaPendientes } from "./pendientes/PaginaPendientes";
 import { SesionCaducada } from "./SesionCaducada";
 import { TareasPendientes } from "./TareasPendientes";
 import { UltimoProyecto } from "./UltimoProyecto";
@@ -94,7 +95,7 @@ export function App() {
                 }
               />
               <Route path="/gestiones/:id/arbol" element={<ArbolRiesgos me={me} />} />
-              <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo />} />
+              <Route path="/gestiones/:id/riesgos/:riesgoId" element={<FichaRiesgo me={me} />} />
               <Route path="/gestiones/:id/anexos" element={<AnexosGestion />} />
               <Route path="/gestiones/:id/cambios" element={<CambiosGestion />} />
               <Route
@@ -103,8 +104,17 @@ export function App() {
               />
               <Route path="/cambios" element={<CambiosGlobal />} />
               <Route
+                path="/gestiones/:id/publicacion"
+                element={<PaginaPendientes me={me} lugar="publicacion" />}
+              />
+              <Route
+                path="/indicadores"
+                element={<PaginaPendientes me={me} lugar="indicadores" />}
+              />
+              <Route path="/versiones" element={<PaginaPendientes me={me} lugar="versiones" />} />
+              <Route
                 path="/biblioteca"
-                element={me.rol === "tecnico" ? SIN_PERMISO : <BibliotecaRiesgos />}
+                element={me.rol === "tecnico" ? SIN_PERMISO : <BibliotecaRiesgos me={me} />}
               />
               <Route path="/ultimo-proyecto" element={<UltimoProyecto />} />
               <Route

@@ -15,6 +15,7 @@ import {
   fetchDatosProyecto,
 } from "./api";
 import { useEscritura } from "./ConfirmarActuar";
+import { Pendientes } from "./pendientes/Pendientes";
 
 type PestanaProyecto = "generales" | "responsables" | "oferta" | "suministradores";
 
@@ -524,6 +525,7 @@ export function DatosProyecto({ me }: { me: Me }) {
               aria-labelledby="tab-proyecto-generales"
               className="tareas-grupos"
             >
+              <Pendientes etiqueta="Pendiente en los datos generales" lugar="datos" rol={me.rol} />
               <section className="sec-box">
                 <h3>Resumen contractual y situación</h3>
                 <dl className="kv three">
@@ -932,6 +934,11 @@ export function DatosProyecto({ me }: { me: Me }) {
               aria-labelledby="tab-proyecto-oferta"
               className="tareas-grupos"
             >
+              <Pendientes
+                etiqueta="Pendiente en los riesgos de oferta"
+                lugar="oferta"
+                rol={me.rol}
+              />
               <div className="tarea-bloque-head">
                 <p className="sub">
                   Seleccione un riesgo de oferta para consultar su detalle completo y, si ha sido
@@ -1340,6 +1347,11 @@ export function DatosProyecto({ me }: { me: Me }) {
               role="tabpanel"
               aria-labelledby="tab-proyecto-suministradores"
             >
+              <Pendientes
+                etiqueta="Pendiente en los suministradores"
+                lugar="suministradores"
+                rol={me.rol}
+              />
               {data.suministradores.length === 0 ? (
                 <div className="empty-box" role="status">
                   <p>

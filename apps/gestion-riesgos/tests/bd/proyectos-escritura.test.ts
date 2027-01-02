@@ -154,7 +154,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     },
   );
 
-  it("busca expedientes y recarga datos derivados solo para Calidad/Admin", async () => {
+  it("busca expedientes y recarga datos derivados solo para Calidad/Admin [GR-033/recargar-del-expediente] [GR-036/buscar-y-rellenar]", async () => {
     const resBuscar = await app.inject({
       url: "/api/expedientes/buscar?q=EXP-PRUEBA",
       headers: await cabecerasCalidad(),
@@ -249,7 +249,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     },
   );
 
-  it("crea, edita y elimina una gestión de riesgo con IDENTITY nativo y validaciones", async () => {
+  it("crea, edita y elimina una gestión de riesgo con IDENTITY nativo y validaciones [GR-027/calidad-consulta-y-edita] [GR-029/eliminar-con-confirmacion] [GR-031/alta-con-primera-edicion] [GR-032/guardar-los-cambios] [GR-038/indicar-marcas-y-equipo]", async () => {
     // Rejects Elaborado === Revisado.
     const resIgual = await app.inject({
       method: "POST",
@@ -371,7 +371,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     expect(restantes).toHaveLength(0);
   });
 
-  it("gestiona ciclo CRUD completo de riesgos de oferta en Ed. 1 y bloquea fuera de Ed. 1", async () => {
+  it("gestiona ciclo CRUD completo de riesgos de oferta en Ed. 1 y bloquea fuera de Ed. 1 [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra]", async () => {
     // Seeded project 1 is on Ed. 3 -> must reject offer risk creation with 409.
     const resEd3 = await app.inject({
       method: "POST",
