@@ -20,6 +20,7 @@ import {
 import type { LoHecho } from "./Hecho";
 import { Campo } from "./NuevaCampos";
 import { Fallo } from "./NuevaMarco";
+import { Pendientes } from "./pendientes/Pendientes";
 import {
   type Auditoria,
   avisoDocumentos,
@@ -101,6 +102,7 @@ export function EditarAuditoria({
           <Campo {...f} key={c} campo={c} etiqueta={ETIQUETAS[c]} tipo="date" obligatorio />
         ))}
       </div>
+      {!auditoria && <Pendientes etiqueta="Documentos de la auditoría" lugar="nueva-auditoria" />}
     </Ventana>
   );
 }

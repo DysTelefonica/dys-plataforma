@@ -60,7 +60,7 @@
     "area": "Detalle",
     "audiencia": "usuario",
     "titulo": "Historial de la no conformidad",
-    "criterio": "DADA una no conformidad con cambios, CUANDO Calidad pulsa «Historial», ENTONCES salen por fecha con quién los hizo; sin cambios, se dice; y si falla, se puede reintentar.",
+    "criterio": "DADA una no conformidad con cambios, CUANDO Calidad pulsa «Historial», ENTONCES salen por fecha con quién los hizo; y sin cambios, se dice.",
     "ref": "NC-041; src/web/Detalle.tsx"
   },
   {
@@ -86,5 +86,13 @@
     "titulo": "Los riesgos del expediente",
     "criterio": "DADA una no conformidad con riesgos asociados, CUANDO la abre Calidad, ENTONCES avisa de los retirados y de los que no son de la última edición, y «Ver los riesgos del expediente» enseña todos, con los asociados marcados, o dice por qué no hay; CUANDO la abre un técnico, ENTONCES ve la lista sin avisos y sin ese botón.",
     "ref": "docs#268, C1; src/server/riesgos-proyecto.ts, src/web/RiesgosExpediente.tsx"
+  },
+  {
+    "id": "FI12",
+    "area": "Detalle",
+    "audiencia": "usuario",
+    "titulo": "El historial no se puede cargar",
+    "criterio": "DADA una no conformidad con cambios, CUANDO falla la carga de su historial, ENTONCES se dice y se puede reintentar.",
+    "ref": "src/web/Detalle.tsx"
   }
 ]

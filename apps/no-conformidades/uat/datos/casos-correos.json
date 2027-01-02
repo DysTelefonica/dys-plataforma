@@ -62,5 +62,13 @@
     "titulo": "Aviso de un error imprevisto",
     "criterio": "DADA una instalación que dice a quién avisar, CUANDO falla algo imprevisto en el servidor, ENTONCES la persona lee que no se ha podido y a quien administra le queda un correo en la cola con dónde ha fallado y cómo buscarlo, sin el texto del error.",
     "ref": "NC-216; src/server/correos.ts (avisarDelError)"
+  },
+  {
+    "id": "CO09",
+    "area": "Correos",
+    "audiencia": "usuario",
+    "titulo": "El envío se queda sin respuesta",
+    "criterio": "DADA una no conformidad que se envía por correo, CUANDO no llega la respuesta del servidor, ENTONCES se dice; repetirlo no lo envía dos veces y, si se corrige, sale el corregido.",
+    "ref": "src/web/EnviarCorreo.tsx"
   }
 ]

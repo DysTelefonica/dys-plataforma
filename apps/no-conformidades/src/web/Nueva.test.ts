@@ -200,7 +200,7 @@ describe("la pantalla", () => {
     ]);
     for (const [, id] of etiquetas) expect(html).toContain(`id="${id}"`);
     expect(html).toContain('<option value="Provedor">Proveedor</option>');
-    expect(html).toContain("<b>Riesgos asociados:</b> Próximamente");
+    expect(html).toMatch(/aria-label="Riesgos asociados">.*Elegir o quitar riesgos asociados/);
     expect(html).toContain('role="radiogroup"');
     // Ni avisos ni nada del control de eficacia hasta que se elige.
     expect(html).not.toMatch(/Falta|Fecha prevista|Motivo de que|role="alert"/);
@@ -219,7 +219,7 @@ describe("la pantalla", () => {
       me: { ...CALIDAD, suplantacion: actuando },
       opciones: OPCIONES,
     });
-    expect(otra).not.toContain('aria-disabled="true"');
+    expect(otra).not.toMatch(/<button[^>]*aria-disabled="true"[^>]*>Grabar/);
   });
 
   it("a un técnico le dice que no es para él, como en auditorías", () => {

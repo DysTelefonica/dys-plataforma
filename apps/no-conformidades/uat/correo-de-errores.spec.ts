@@ -6,7 +6,11 @@ import { CALIDAD } from "./edicion.js";
 const ERRORES = "uat-errores@ejemplo.invalid";
 const test = conBasePropia({ CORREO_ERRORES: ERRORES });
 
-test(titulo("CO08"), async ({ page: p, abrirConBase, enLaBase }) => {
+test(`${titulo("CO08")} [NC-216/avisar-de-un-error]`, async ({
+  page: p,
+  abrirConBase,
+  enLaBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const avisos = () =>
     enLaBase(

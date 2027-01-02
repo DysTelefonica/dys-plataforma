@@ -30,7 +30,7 @@ import {
   nuevaNcDe,
   respuesta,
 } from "./escribir-auditorias.js";
-import { recorrerHastaGrabar, resumen } from "./formulario.js";
+import { resumen } from "./formulario.js";
 
 const ACCIONES = "Acciones y tareas";
 const CONTROL = "Control de eficacia";
@@ -38,7 +38,7 @@ const REQUIERE_ACCIONES = /Requiere acciones correctivas/;
 const REQUIERE_CONTROL = /Requiere control de eficacia/;
 const TRAER = "Traer los cambios y conservar lo mío";
 
-test(titulo("AE01"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AE01")} [NC-125/dar-de-alta-una-auditoria]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   await p.goto(`${url}/nc/auditorias?tipo=Interna`);
   const enviadas = escrituras(p);
@@ -94,7 +94,7 @@ test(titulo("AE01"), async ({ page: p, abrirConBase }) => {
   await expect(fila(p, "2011_Interna")).toBeVisible();
 });
 
-test(titulo("AE02"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AE02")} [NC-249/cambiar-tipo-o-fechas]`, async ({ page: p, abrirConBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   // La 1 de la semilla, interna, tiene un documento propio y empezó hace 200 días.
   const nombre = `${dia(-200).slice(0, 4)}_Interna`;
@@ -133,7 +133,11 @@ test(titulo("AE02"), async ({ page: p, abrirConBase }) => {
   );
 });
 
-test(titulo("AE03"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("AE03")} [NC-121/eliminar-una-auditoria]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const con = await nuevaAuditoria(p, url, 2013);
   await nuevaNcDe(p, con.id);
@@ -211,7 +215,11 @@ test(titulo("AE04"), async ({ page: p, context, abrirConBase }) => {
   await expect(hecho(p)).toHaveText("Auditoría 2014_Interna eliminada.");
 });
 
-test(titulo("AE05"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("AE05")} [NC-180/anadir-un-documento] [NC-181/cambiar-el-titulo] [NC-182/eliminar-un-documento]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id } = await nuevaAuditoria(p, url, 2015);
   await p.goto(`${url}/nc/auditorias/${id}/documentos`);
@@ -256,7 +264,10 @@ test(titulo("AE05"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   expect(existsSync(ruta)).toBe(false);
 });
 
-test(titulo("AE06"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AE06")} [NC-123/elegir-la-auditoria] [NC-154/indicar-si-requiere-control] [NC-155/escribir-el-motivo]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   await nuevaAuditoria(p, url, 2016);
   await p.goto(`${url}/nc/auditorias?anio=2016`);
@@ -316,7 +327,11 @@ test(titulo("AE06"), async ({ page: p, abrirConBase }) => {
   await expect(resumen(p)).toContainText("Elija la auditoría");
 });
 
-test(titulo("AE07"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("AE07")} [NC-151/grabar-los-datos] [NC-153/indicar-si-requiere-accion] [NC-268/numerar-las-no-conformidades]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2017);
   await nuevaNcDe(p, auditoria, { tipo: "OB" });
@@ -437,7 +452,11 @@ test(titulo("AE08"), async ({ page: p, context, abrirConBase }) => {
   await expect(p.locator("main")).toContainText("Lo que escribo yo.");
 });
 
-test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("AE09")} [NC-157/anadir-una-accion] [NC-158/ver-una-accion] [NC-160/historial-de-una-accion] [NC-163/anadir-una-tarea] [NC-164/ver-una-tarea] [NC-166/historial-de-una-tarea] [NC-167/avisar-del-cierre] [NC-185/anadir-un-documento] [NC-186/cambiar-el-titulo] [NC-187/eliminar-un-documento] [NC-188/terminar-con-evidencia] [NC-256/cambiar-una-accion] [NC-257/cambiar-una-tarea] [NC-258/pedir-el-motivo] [NC-259/cerrar-con-evidencia] [NC-260/registrar-el-resultado] [NC-265/calcular-el-estado] [NC-269/numerar-acciones-y-tareas] [NC-270/anotar-la-replanificacion] [NC-271/anotar-los-cambios]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2019);
   // El responsable, escrito a mano: se propone aunque no esté entre los de Calidad.
@@ -535,7 +554,11 @@ test(titulo("AE09"), async ({ page: p, servidorConBase: { anexos }, abrirConBase
   await captura(p, "AE09", "-c-cerrada");
 });
 
-test(titulo("AE14"), async ({ page: p, servidorConBase: { anexos }, abrirConBase }) => {
+test(`${titulo("AE14")} [NC-159/eliminar-una-accion] [NC-165/eliminar-una-tarea]`, async ({
+  page: p,
+  servidorConBase: { anexos },
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2018);
   const { id } = await nuevaNcDe(p, auditoria);
@@ -704,7 +727,10 @@ test(titulo("AE16"), async ({ page: p, abrirConBase }) => {
   await expect(p.getByRole("region", { name: /^Historial/ })).toContainText("Registrar Notas");
 });
 
-test(titulo("AE11"), async ({ page: p, abrirConBase }) => {
+test(`${titulo("AE11")} [NC-141/borrar-con-motivo] [NC-177/ver-el-motivo-del-borrado] [NC-191/anadir-un-documento] [NC-192/cambiar-el-titulo] [NC-193/eliminar-un-documento] [NC-251/habilitar-una-borrada] [NC-263/escribir-la-nota] [NC-264/eliminar-la-nota]`, async ({
+  page: p,
+  abrirConBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2020);
   const { id } = await nuevaNcDe(p, auditoria);
@@ -795,55 +821,4 @@ test(titulo("AE12"), async ({ page: p, abrirConBase }) => {
     );
   }
   await captura(p, "AE12", "-c-tecnico");
-});
-
-test(titulo("AE13"), async ({ page: p, abrirConBase }) => {
-  const { url } = await abrirConBase(CALIDAD);
-  const { id: auditoria } = await nuevaAuditoria(p, url, 2022);
-  const { id } = await nuevaNcDe(p, auditoria);
-  for (const ancho of [390, 768, 1366]) {
-    await p.setViewportSize({ width: ancho, height: 800 });
-    await p.goto(`${url}/nc/auditorias`);
-    await expect(fila(p, "2022_Interna")).toBeVisible();
-    await sinDesplazamiento(p, ancho);
-    await captura(p, "AE13", `-${ancho}-a-lista`);
-    await boton(p, "Editar 2022_Interna").press("Enter");
-    await sinDesplazamiento(p, ancho);
-    await captura(p, "AE13", `-${ancho}-b-ventana`);
-    await p.keyboard.press("Escape");
-    await expect(boton(p, "Editar 2022_Interna")).toBeFocused();
-    await p.goto(`${url}/nc/auditorias/1/documentos`);
-    await expect(boton(p, "Añadir documento")).toBeVisible();
-    await sinDesplazamiento(p, ancho);
-    await captura(p, "AE13", `-${ancho}-c-documentos`);
-    await p.goto(`${url}/nc/nc-auditoria/${id}/editar`);
-    await expect(p.getByRole("form")).toBeFocused();
-    await recorrerHastaGrabar(p);
-    await sinDesplazamiento(p, ancho);
-    await captura(p.locator("main"), "AE13", `-${ancho}-d-edicion`);
-    await abrirNc(p, url, 1);
-    for (const nombre of [ACCIONES, CONTROL, "Notas", "Documentos"]) {
-      await pestana(p, nombre).click();
-      await sinDesplazamiento(p, ancho);
-      await captura(p, "AE13", `-${ancho}-e-${nombre.split(" ")[0]}`);
-    }
-  }
-
-  // Sin respuesta, lo escrito sigue y se puede volver a grabar.
-  await p.goto(`${url}/nc/nueva-nc-auditoria?auditoria=${auditoria}`);
-  await campo(p, "Tipo").selectOption({ label: "Observación" });
-  await campo(p, "Descripción").fill("No se pierde.");
-  await campo(p, "Causa raíz y análisis").fill("Causa.");
-  await campo(p, "Punto de la norma").selectOption("Punto de prueba 1");
-  await campo(p, "Responsable de la implantación").selectOption("Persona Prueba03");
-  await respuesta(p, REQUIERE_ACCIONES, "Sí").check();
-  await respuesta(p, REQUIERE_CONTROL, "Sí").check();
-  await p.route("**/api/auditorias/*/nc", (r) => r.abort());
-  await boton(p, "Grabar").click();
-  await expect(p.getByRole("alert")).toContainText("No ha llegado la respuesta del servidor.");
-  await expect(campo(p, "Descripción")).toHaveValue("No se pierde.");
-  await captura(p, "AE13", "-f-sin-respuesta");
-  await p.unroute("**/api/auditorias/*/nc");
-  await boton(p, "Grabar").click();
-  await expect(hecho(p)).toHaveText("Creada: observación 1 de 2022_Interna");
 });

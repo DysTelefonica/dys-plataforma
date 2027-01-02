@@ -51,12 +51,14 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Pulse el nombre de la aplicación, arriba a la izquierda, para cambiar a otra.",
     ],
     contenido: [
-      "En «Inicio» están los accesos a cada pantalla. En «Seguimiento» se ve cuántas tareas y cuántas no conformidades tiene pendientes. Lo que solo hacen Calidad y los administradores lo dice en el menú.",
+      "En «Inicio» están los accesos a cada pantalla. En «Seguimiento» se ve cuántas tareas y cuántas no conformidades tiene pendientes. Lo que solo hacen Calidad y los administradores lo dice en el menú. Lo marcado como «Próximamente» aún no funciona.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "a75e382b5b7c",
+      "src/web/Inicio.tsx": "9898728cd5f8",
       "src/web/Menu.tsx": "ead98a2b9e44",
       "src/web/Cabecera.tsx": "09a3d8cf89cd",
+      "src/web/pendientes/Pendientes.tsx": "617f06d93b44",
+      "src/web/pendientes/lista.ts": "a37ea73c6a66",
     },
   },
   {
@@ -134,14 +136,14 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     contenido: [
       "La ficha tiene varias pestañas: los datos generales, las acciones correctivas con sus tareas, el control de eficacia, las replanificaciones, las notas y los documentos.",
       "El estado y las fechas de cierre se calculan solos, a partir de las tareas y del control de eficacia.",
-      "En «General» están los riesgos asociados. A Calidad y a los administradores se les avisa de los retirados y de los que no son de la última edición del expediente, que es la última entre todos sus proyectos. Con «Ver los riesgos del expediente» ven los de esa edición y cuáles están asociados. Una vinculada tiene los suyos, no los de la original.",
+      "En «General» están los riesgos asociados. A Calidad y a los administradores se les avisa de los retirados y de los que no son de la última edición del expediente, que es la última entre todos sus proyectos. Con «Ver los riesgos del expediente» ven los de esa edición y cuáles están asociados. Una vinculada tiene los suyos, no los de la original. Elegirlos o quitarlos llegará próximamente.",
       "«Informe Word» descarga su informe, y «Ver como página» la abre entera en otra pestaña, lista para leer o imprimir.",
       "Si está vinculada a otra, la ficha enlaza con la original y enseña lo que esta tiene ahora: su estado, sus fechas de cierre, sus acciones y tareas, el control de eficacia, las notas y los documentos. Todo eso se cambia en la original; desde la vinculada solo se pueden añadir documentos a sus tareas, que se guardan en la original y no se admiten si está borrada. Con la original borrada, la ficha lo dice y enseña el estado que tendría si no lo estuviera. El informe Word y «Ver como página» llevan las acciones que se copiaron al crearla.",
     ],
     revisado: {
       "src/web/Ficha.tsx": "0ce9095c5bb3",
       "src/web/FichaPartes.tsx": "11353147b987",
-      "src/web/RiesgosExpediente.tsx": "e79dd47c105a",
+      "src/web/RiesgosExpediente.tsx": "08156c68ae4a",
       "src/web/VerPagina.tsx": "1a4cd3e53f2f",
     },
   },
@@ -194,13 +196,13 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Rellene los datos marcados con un asterisco, que son obligatorios, y pulse «Grabar».",
     ],
     contenido: [
-      "El código se pone solo al grabar. Nace en estado «Registrada», y después se añaden las acciones, las notas y los documentos.",
+      "El código se pone solo al grabar. Nace en estado «Registrada», y después se añaden las acciones, las notas y los documentos. Elegir los riesgos asociados llegará próximamente.",
       "Al salir de la ficha recién creada se avisa por correo a Calidad, si ya tiene alguna acción correctiva.",
     ],
     revisado: {
       "src/web/Nueva.tsx": "6d30f32d1125",
       "src/web/NuevaExpediente.tsx": "c4cf9031cceb",
-      "src/web/NuevaSecciones.tsx": "54842701a4db",
+      "src/web/NuevaSecciones.tsx": "4173d94213d2",
       "src/web/AvisoDeAlta.tsx": "091e41daf98a",
     },
   },
@@ -249,9 +251,10 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Al entrar sale lo suyo. Quite el filtro para ver lo de todo el equipo. Las tareas se pueden exportar a Excel, y de las no conformidades de la lista se puede sacar el informe Word (hasta 1.000 no conformidades).",
       "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
       "A Calidad y a los administradores, el menú les dice cuántos pendientes son suyos y cuántos hay en total.",
+      "Los avisos por correo de las tareas próximas a caducar se ven debajo de la lista, marcados como «Próximamente».",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "c813a6a9d34e",
+      "src/web/Seguimiento.tsx": "d901b20a114c",
       "src/web/AvisoRevisar.tsx": "9f786efb4bec",
     },
   },
@@ -273,7 +276,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
       "Una tarea que vence hoy ya sale entre las pendientes, como «Pendiente de replanificar». En las demás vistas y en su ficha sigue activa hasta que acabe el día.",
     ],
     revisado: {
-      "src/web/Seguimiento.tsx": "c813a6a9d34e",
+      "src/web/Seguimiento.tsx": "d901b20a114c",
     },
   },
   {
@@ -306,6 +309,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     contenido: [
       "Las auditorías solo las ven Calidad y los administradores.",
+      "Los documentos de una auditoría nueva se añaden después de grabarla, desde la lista. Adjuntarlos antes de grabar llegará próximamente.",
       "Al cambiar el tipo de una no conformidad se conserva su número. Si en la auditoría ya hay otra de ese tipo con ese número, se le ofrece el siguiente libre y no se graba nada hasta que usted lo confirme. Sus ficheros pasan a la carpeta del número nuevo; si falta alguno o no se puede quitar de la de antes, se le dice al grabar.",
       "Si dice que no requiere acciones correctivas, no se le pueden añadir ni cambiar; las que ya tuviera se siguen viendo.",
       "En una borrada se pueden cambiar la nota, el control de eficacia y los documentos de sus tareas, añadir o eliminar acciones y tareas, y añadirle documentos; la aplicación pide que lo confirme y sigue borrada. Para lo demás, habilítela.",
@@ -316,7 +320,7 @@ export const ARTICULOS_NO_CONFORMIDADES: readonly ArticuloAyuda<RolNc>[] = [
     ],
     revisado: {
       "src/web/Auditorias.tsx": "317d2dd406ba",
-      "src/web/AuditoriaVentanas.tsx": "698dcde35d04",
+      "src/web/AuditoriaVentanas.tsx": "07c0ea0569df",
       "src/web/AuditoriaDocumentos.tsx": "267815dd9bd6",
       "src/web/BuscarNcAuditoria.tsx": "2060a99ad6f0",
       "src/web/NuevaNcAuditoria.tsx": "462594c04c9f",
@@ -400,6 +404,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_NO_CONFORMIDADES: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Lo que falta, a la vista",
+    resumen:
+      "Las acciones de No Conformidades que faltan se ven ya en su sitio, marcadas como «Próximamente».",
+  },
   {
     fecha: "2026-12",
     titulo: "Ayuda contextual y Centro de Ayuda integrado",

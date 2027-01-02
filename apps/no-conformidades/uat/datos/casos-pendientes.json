@@ -1,0 +1,26 @@
+[
+  {
+    "id": "PD01",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "titulo": "Todo lo que falta se ve donde se buscaría",
+    "criterio": "DADA una persona administradora, CUANDO abre el inicio, la ayuda, el seguimiento, el alta, los riesgos del expediente o una auditoría nueva, ENTONCES ve cada acción que todavía no está, con «Próximamente»; recibe el foco y al pulsarla no pasa nada ni se pide nada al servidor.",
+    "ref": "src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PD02",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "titulo": "Cada perfil ve lo pendiente que le toca",
+    "criterio": "DADO un técnico, CUANDO recorre sus pantallas, ENTONCES no ve anunciado lo que solo hace o recibe Calidad; Calidad sí lo ve.",
+    "ref": "src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PD03",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "titulo": "Lo pendiente cabe y se lee",
+    "criterio": "DADAS las pantallas con acciones pendientes, CUANDO se abren a 1366 y a 390 de ancho, en claro y en oscuro, ENTONCES nada se corta ni ensancha la página.",
+    "ref": "src/web/pendientes/Pendientes.tsx"
+  }
+]

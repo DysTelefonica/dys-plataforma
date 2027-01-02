@@ -116,7 +116,7 @@
     "area": "Documentos",
     "audiencia": "usuario",
     "titulo": "Añadir, cambiar el título y eliminar",
-    "criterio": "DADA una no conformidad, CUANDO se añade un documento, ENTONCES se lee antes qué se admite, un tipo que no vale no se envía, propone el título y dice que se está subiendo; después se puede cambiar su título y eliminarlo con su fichero.",
+    "criterio": "DADA una no conformidad, CUANDO se añade un documento, ENTONCES se lee antes qué se admite, un tipo que no vale no se envía, y propone el título; después se puede cambiar su título y eliminarlo con su fichero.",
     "ref": "src/web/EdicionDocumentos.tsx"
   },
   {
@@ -150,5 +150,29 @@
     "titulo": "Habilitar una borrada",
     "criterio": "DADA una no conformidad borrada, CUANDO se habilita, ENTONCES lo pregunta antes y vuelve a su estado.",
     "ref": "src/web/BorrarNc.tsx"
+  },
+  {
+    "id": "AC11",
+    "area": "Tareas",
+    "audiencia": "usuario",
+    "titulo": "Una tarea que el servidor rechaza",
+    "criterio": "DADA una tarea que se cambia, CUANDO el servidor rechaza un dato que ahora no se ve en la ventana, ENTONCES se dice arriba, recibe el foco y lo escrito sigue.",
+    "ref": "src/web/EdicionAcciones.tsx"
+  },
+  {
+    "id": "DO04",
+    "area": "Documentos",
+    "audiencia": "usuario",
+    "titulo": "Mientras se sube un documento",
+    "criterio": "DADO un documento que se está subiendo, CUANDO todavía no ha contestado el servidor, ENTONCES el botón lo dice y no se puede pulsar otra vez; y al terminar, se dice que se ha añadido.",
+    "ref": "src/web/EdicionDocumentos.tsx"
+  },
+  {
+    "id": "NT03",
+    "area": "Notas",
+    "audiencia": "usuario",
+    "titulo": "Mientras se graba la nota",
+    "criterio": "DADA una nota que se está grabando, CUANDO se pulsa otra pestaña, ENTONCES no se cambia ni se pregunta; y al terminar, se dice que se ha guardado.",
+    "ref": "src/web/EdicionNotas.tsx"
   }
 ]

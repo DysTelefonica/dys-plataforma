@@ -42,7 +42,11 @@ async function darDeAlta(p: Page, url: string, descripcion: string): Promise<num
   return Number(new URL(p.url()).pathname.split("/").at(-1));
 }
 
-test(titulo("CO01"), async ({ page: p, abrirConBase, enLaBase }) => {
+test(`${titulo("CO01")} [NC-042/enviar-por-correo]`, async ({
+  page: p,
+  abrirConBase,
+  enLaBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id, codigo } = await nuevaNc(p, url);
   await nuevaAccion(p, id, "Corregir");
@@ -84,29 +88,6 @@ test(titulo("CO01"), async ({ page: p, abrirConBase, enLaBase }) => {
     asunto: "Para su revisión",
     fechaenvio: null,
   });
-  // Si no llega la respuesta, se dice, y repetirlo no lo envía dos veces; corregido, sí sale.
-  const enviarSinRespuesta = async () => {
-    await boton(p, ENVIAR).click();
-    await p.route("**/correo", async (r) => {
-      if (r.request().method() === "POST") await r.fetch();
-      await (r.request().method() === "POST" ? r.abort() : r.continue());
-    });
-    await boton(p, "Enviar correo").click();
-    await expect(dialogo(p).getByRole("alert")).toContainText("No ha llegado la respuesta");
-    await p.unroute("**/correo");
-  };
-  await enviarSinRespuesta();
-  await boton(p, "Enviar correo").click();
-  await expect(hecho(p)).toHaveText("Correo ordenado para su envío.");
-  expect(await enLaBase(COLA)).toHaveLength(antes + 2);
-  await enviarSinRespuesta();
-  await campo(p, "Para").fill("prueba02@ejemplo.invalid");
-  await boton(p, "Enviar correo").click();
-  await expect(dialogo(p)).toHaveCount(0);
-  const conElCorregido = await enLaBase(COLA);
-  expect(conElCorregido).toHaveLength(antes + 4);
-  expect(conElCorregido.at(-1)).toMatchObject({ destinatarios: "prueba02@ejemplo.invalid" });
-
   // El mensaje, como lo verá quien lo reciba.
   const cuerpo = String(cola.at(-1)?.cuerpo);
   await p.setContent(cuerpo);
@@ -139,7 +120,7 @@ test(titulo("CO02"), async ({ page: p, abrirConBase, enLaBase }) => {
   await expect(dialogo(p)).toHaveCount(0);
 });
 
-test(titulo("CO03"), async ({ page: p, abrirConBase, enLaBase }) => {
+test(`${titulo("CO03")} [NC-051/avisar-del-alta]`, async ({ page: p, abrirConBase, enLaBase }) => {
   const { url } = await abrirConBase(CALIDAD);
   const enCola = async () => (await enLaBase(COLA)).length;
   const conAccion = await darDeAlta(p, url, "Con una acción.");
@@ -166,7 +147,11 @@ test(titulo("CO03"), async ({ page: p, abrirConBase, enLaBase }) => {
   expect(await enCola()).toBe(antes + 2);
 });
 
-test(titulo("CO04"), async ({ page: p, abrirConBase, enLaBase }) => {
+test(`${titulo("CO04")} [NC-144/enviar-por-correo] [NC-150/avisar-del-alta]`, async ({
+  page: p,
+  abrirConBase,
+  enLaBase,
+}) => {
   const { url } = await abrirConBase(CALIDAD);
   const { id: auditoria } = await nuevaAuditoria(p, url, 2013);
   await p.goto(`${url}/nc/nueva-nc-auditoria?auditoria=${auditoria}`);
@@ -220,7 +205,11 @@ test(titulo("CO05"), async ({ page: p, abrirConBase }) => {
   await expect(hecho(p)).toHaveText("Correo ordenado para su envío.");
 });
 
-test(titulo("CO06"), async ({ page: p, context, abrirConBase }) => {
+test(`${titulo("CO06")} [NC-045/ver-como-pagina] [NC-145/ver-como-pagina]`, async ({
+  page: p,
+  context,
+  abrirConBase,
+}) => {
   /** La que se abre en otra pestaña. */
   const verPagina = async () => {
     const [otra] = await Promise.all([

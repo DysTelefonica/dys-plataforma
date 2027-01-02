@@ -52,7 +52,7 @@
     "area": "Seguimiento",
     "audiencia": "usuario",
     "titulo": "Exportar las tareas a Excel",
-    "criterio": "DADAS las tareas de Seguimiento de proyecto, CUANDO se exportan, ENTONCES se descarga un Excel con todas las que cumplen los filtros; si falla, se dice; y sin tareas no se puede pulsar.",
+    "criterio": "DADAS las tareas de Seguimiento de proyecto, CUANDO se exportan, ENTONCES se descarga un Excel con todas las que cumplen los filtros; y sin tareas no se puede pulsar.",
     "ref": "NC-099; src/web/ExportarExcel.tsx"
   },
   {
@@ -70,5 +70,13 @@
     "titulo": "Buscar el expediente en Seguimiento",
     "criterio": "DADAS las dos listas de Seguimiento de proyecto, CUANDO se busca un expediente por parte del título, ENTONCES cada una queda filtrada por él; en auditorías no se ofrece.",
     "ref": "NC-097 y 102; src/web/BuscarExpediente.tsx"
+  },
+  {
+    "id": "SE10",
+    "area": "Seguimiento",
+    "audiencia": "usuario",
+    "titulo": "La exportación de las tareas falla",
+    "criterio": "DADAS las tareas de Seguimiento de proyecto, CUANDO se exportan y no contesta el servidor, ENTONCES se dice.",
+    "ref": "src/web/ExportarExcel.tsx"
   }
 ]
