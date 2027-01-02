@@ -1,0 +1,1618 @@
+{
+  "huella": "4a461c7892c1abdcc56df0f656eddc3684f76c4fe9421cb71345d9c636764f58",
+  "catalogo": "apps/servicios-comunes/catalogo/nc.json",
+  "funciones": {
+    "NC-003": {
+      "comportamientos": {
+        "reconocer-el-perfil": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_frmSplash.cls:38 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-004": {
+      "comportamientos": {
+        "persona-y-perfil": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpciones.cls:95 @ 2026-014",
+          "pruebas": ["navegador"]
+        },
+        "version": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpciones.cls:95 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-012": {
+      "comportamientos": {
+        "video-de-ayuda": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDTecnicos.cls:8 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-015": {
+      "comportamientos": {
+        "contador-de-proyecto": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpcionesParteProyectos.cls:326 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-022": {
+      "comportamientos": {
+        "filtrar-por-codigo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:621 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-023": {
+      "comportamientos": {
+        "filtrar-por-expediente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1607 @ 2026-014",
+          "pruebas": ["navegador"]
+        },
+        "buscar-el-expediente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1607 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-024": {
+      "comportamientos": {
+        "filtrar-por-juridica": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:724 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-025": {
+      "comportamientos": {
+        "filtrar-por-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:787 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-026": {
+      "comportamientos": {
+        "filtrar-por-estado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:759 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-027": {
+      "comportamientos": {
+        "filtrar-por-descripcion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:811 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-028": {
+      "comportamientos": {
+        "filtrar-por-notas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1401 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-029": {
+      "comportamientos": {
+        "filtrar-por-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:673 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-030": {
+      "comportamientos": {
+        "filtrar-por-control-relleno": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:698 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-031": {
+      "comportamientos": {
+        "filtrar-por-cerrados": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:649 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-032": {
+      "comportamientos": {
+        "filtrar-por-calidad": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1469 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-033": {
+      "comportamientos": {
+        "filtrar-por-jefe": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1586 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-034": {
+      "comportamientos": {
+        "buscar-por-palabra": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1228 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-035": {
+      "comportamientos": {
+        "ver-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1240 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-036": {
+      "comportamientos": {
+        "actualizar-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:494 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-037": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:276 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-038": {
+      "comportamientos": {
+        "dar-de-alta": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:542 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-039": {
+      "comportamientos": {
+        "abrir-el-alta-vinculada": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:23 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-040": {
+      "comportamientos": {
+        "borrar-con-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:313 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-041": {
+      "comportamientos": {
+        "ver-el-historial": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:146 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-042": {
+      "comportamientos": {
+        "enviar-por-correo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:67 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-043": {
+      "comportamientos": {
+        "informe-de-una": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:503 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-044": {
+      "comportamientos": {
+        "exportar-a-excel": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:107 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-045": {
+      "comportamientos": {
+        "ver-como-pagina": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:1427 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-051": {
+      "comportamientos": {
+        "avisar-del-alta": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyecto.cls:58 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-053": {
+      "comportamientos": {
+        "elegir-el-expediente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:710 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-054": {
+      "comportamientos": {
+        "grabar-los-datos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:729 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-055": {
+      "comportamientos": {
+        "indicar-si-requiere-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:746 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-056": {
+      "comportamientos": {
+        "elegir-otro-expediente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneralConVinculoNC.cls:324 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-058": {
+      "comportamientos": {
+        "grabar-la-vinculada": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneralConVinculoNC.cls:145 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-062": {
+      "comportamientos": {
+        "ver-los-riesgos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_formRiesgosSeleccion.cls:14 @ 2026-014",
+          "pruebas": ["navegador"]
+        },
+        "elegir-los-riesgos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_formRiesgosSeleccion.cls:14 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-064": {
+      "comportamientos": {
+        "escribir-el-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormMotivosNoRequiereControlEficacia.cls:8 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-066": {
+      "comportamientos": {
+        "ver-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:521 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-067": {
+      "comportamientos": {
+        "anadir-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:17 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-068": {
+      "comportamientos": {
+        "ver-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:159 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-069": {
+      "comportamientos": {
+        "eliminar-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:58 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-070": {
+      "comportamientos": {
+        "historial-de-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:199 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-071": {
+      "comportamientos": {
+        "estados-de-acciones-al-dia": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:240 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-072": {
+      "comportamientos": {
+        "anadir-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:307 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-073": {
+      "comportamientos": {
+        "ver-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:424 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-074": {
+      "comportamientos": {
+        "eliminar-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:358 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-075": {
+      "comportamientos": {
+        "historial-de-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:476 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-076": {
+      "comportamientos": {
+        "avisar-del-cierre": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:1401 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-079": {
+      "comportamientos": {
+        "ver-el-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoControlEficacia.cls:205 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-080": {
+      "comportamientos": {
+        "describir-el-plan": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoControlEficacia.cls:36 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-082": {
+      "comportamientos": {
+        "ver-las-replanificaciones": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoReplanificaciones.cls:11 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-083": {
+      "comportamientos": {
+        "ver-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoNota.cls:65 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-084": {
+      "comportamientos": {
+        "abrir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoDocumentos.cls:25 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-085": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoDocumentos.cls:173 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-086": {
+      "comportamientos": {
+        "cambiar-el-titulo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoDocumentos.cls:338 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-087": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoDocumentos.cls:440 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-088": {
+      "comportamientos": {
+        "abrir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARProyectoDocumentos.cls:30 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-089": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARProyectoDocumentos.cls:164 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-090": {
+      "comportamientos": {
+        "cambiar-el-titulo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARProyectoDocumentos.cls:328 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-091": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARProyectoDocumentos.cls:430 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-093": {
+      "comportamientos": {
+        "ver-el-motivo-del-borrado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoMotivoEliminado.cls:9 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-096": {
+      "comportamientos": {
+        "ver-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:366 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-097": {
+      "comportamientos": {
+        "filtrar-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:338 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-098": {
+      "comportamientos": {
+        "informe-de-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:214 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-099": {
+      "comportamientos": {
+        "exportar-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:109 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-101": {
+      "comportamientos": {
+        "ver-las-pendientes-de-revisar": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoNC.cls:326 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-102": {
+      "comportamientos": {
+        "filtrar-las-pendientes": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoNC.cls:298 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-103": {
+      "comportamientos": {
+        "informe-de-una-pendiente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoNC.cls:172 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-105": {
+      "comportamientos": {
+        "ver-los-tipos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoTipologiaGestion.cls:152 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-106": {
+      "comportamientos": {
+        "anadir-un-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoTipologiaGestion.cls:20 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-107": {
+      "comportamientos": {
+        "cambiar-un-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoTipologiaGestion.cls:54 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-108": {
+      "comportamientos": {
+        "eliminar-un-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoTipologiaGestion.cls:95 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-111": {
+      "comportamientos": {
+        "contador-de-auditorias": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpcionesAuditorias.cls:287 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-119": {
+      "comportamientos": {
+        "ver-las-auditorias": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:438 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-120": {
+      "comportamientos": {
+        "filtrar-por-ano-y-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:15 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-121": {
+      "comportamientos": {
+        "eliminar-una-auditoria": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:189 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-122": {
+      "comportamientos": {
+        "ver-sus-no-conformidades": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:397 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-123": {
+      "comportamientos": {
+        "elegir-la-auditoria": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:54 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-125": {
+      "comportamientos": {
+        "dar-de-alta-una-auditoria": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoria.cls:154 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-128": {
+      "comportamientos": {
+        "buscar-por-palabra": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:1244 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-129": {
+      "comportamientos": {
+        "filtrar-por-auditoria": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:13 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-130": {
+      "comportamientos": {
+        "filtrar-por-tipo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:1384 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-131": {
+      "comportamientos": {
+        "filtrar-por-descripcion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:1260 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-132": {
+      "comportamientos": {
+        "filtrar-por-responsable": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:1223 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-133": {
+      "comportamientos": {
+        "filtrar-por-estado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:672 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-134": {
+      "comportamientos": {
+        "filtrar-por-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:619 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-135": {
+      "comportamientos": {
+        "filtrar-por-control-relleno": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:644 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-136": {
+      "comportamientos": {
+        "ver-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:921 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-137": {
+      "comportamientos": {
+        "actualizar-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:19 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-138": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:318 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-141": {
+      "comportamientos": {
+        "borrar-con-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:355 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-142": {
+      "comportamientos": {
+        "ver-el-historial": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:274 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-143": {
+      "comportamientos": {
+        "informe-de-una": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:535 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-144": {
+      "comportamientos": {
+        "enviar-por-correo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:81 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-145": {
+      "comportamientos": {
+        "ver-como-pagina": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:120 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-150": {
+      "comportamientos": {
+        "avisar-del-alta": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoria.cls:56 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-151": {
+      "comportamientos": {
+        "grabar-los-datos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:195 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-153": {
+      "comportamientos": {
+        "indicar-si-requiere-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:419 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-154": {
+      "comportamientos": {
+        "indicar-si-requiere-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:468 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-155": {
+      "comportamientos": {
+        "escribir-el-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:538 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-156": {
+      "comportamientos": {
+        "ver-las-acciones": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:530 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-157": {
+      "comportamientos": {
+        "anadir-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:16 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-158": {
+      "comportamientos": {
+        "ver-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:157 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-159": {
+      "comportamientos": {
+        "eliminar-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:57 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-160": {
+      "comportamientos": {
+        "historial-de-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:197 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-161": {
+      "comportamientos": {
+        "estados-de-acciones-al-dia": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:238 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-162": {
+      "comportamientos": {
+        "ver-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:660 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-163": {
+      "comportamientos": {
+        "anadir-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:305 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-164": {
+      "comportamientos": {
+        "ver-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:433 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-165": {
+      "comportamientos": {
+        "eliminar-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:356 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-166": {
+      "comportamientos": {
+        "historial-de-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:485 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-167": {
+      "comportamientos": {
+        "avisar-del-cierre": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:1357 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-172": {
+      "comportamientos": {
+        "describir-el-plan": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaControlEficacia.cls:190 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-176": {
+      "comportamientos": {
+        "ver-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaNota.cls:65 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-177": {
+      "comportamientos": {
+        "ver-el-motivo-del-borrado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaMotivoEliminado.cls:9 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-178": {
+      "comportamientos": {
+        "ver-las-replanificaciones": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaReplanificaciones.cls:11 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-179": {
+      "comportamientos": {
+        "abrir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriaDocumentos.cls:25 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-180": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriaDocumentos.cls:217 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-181": {
+      "comportamientos": {
+        "cambiar-el-titulo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriaDocumentos.cls:321 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-182": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriaDocumentos.cls:418 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-184": {
+      "comportamientos": {
+        "abrir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARAuditoriaDocumentos.cls:258 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-185": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARAuditoriaDocumentos.cls:19 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-186": {
+      "comportamientos": {
+        "cambiar-el-titulo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARAuditoriaDocumentos.cls:88 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-187": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARAuditoriaDocumentos.cls:149 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-188": {
+      "comportamientos": {
+        "terminar-con-evidencia": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormARAuditoriaDocumentos.cls:220 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-190": {
+      "comportamientos": {
+        "ver-los-documentos": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaDocumentos.cls:25 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-191": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaDocumentos.cls:205 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-192": {
+      "comportamientos": {
+        "cambiar-el-titulo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaDocumentos.cls:318 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-193": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaDocumentos.cls:420 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-196": {
+      "comportamientos": {
+        "filtrar-las-pendientes": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoNC.cls:370 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-197": {
+      "comportamientos": {
+        "ver-las-pendientes-de-revisar": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoNC.cls:251 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-198": {
+      "comportamientos": {
+        "abrir-una-pendiente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoNC.cls:64 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-199": {
+      "comportamientos": {
+        "filtrar-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoTareas.cls:350 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-200": {
+      "comportamientos": {
+        "ver-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoTareas.cls:219 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-201": {
+      "comportamientos": {
+        "abrir-la-de-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaSeguimientoTareas.cls:34 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-202": {
+      "comportamientos": {
+        "calcular-el-semestre": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:124 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-203": {
+      "comportamientos": {
+        "excel-de-las-abiertas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:150 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-204": {
+      "comportamientos": {
+        "excel-de-las-replanificadas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:154 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-205": {
+      "comportamientos": {
+        "excel-de-las-abiertas-durante": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:158 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-206": {
+      "comportamientos": {
+        "excel-de-las-de-riesgo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:162 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-208": {
+      "comportamientos": {
+        "calcular-el-estado": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/NCProyecto.cls:474 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-209": {
+      "comportamientos": {
+        "calcular-estados-de-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/ACProyecto.cls:152 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-210": {
+      "comportamientos": {
+        "calcular-las-fechas": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/NCProyecto.cls:297 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-211": {
+      "comportamientos": {
+        "generar-el-codigo": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/NCProyecto.cls:1244 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-212": {
+      "comportamientos": {
+        "numerar-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:3655 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-213": {
+      "comportamientos": {
+        "anotar-la-replanificacion": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/ReplanificacionesProyectoOperaciones.cls:107 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-214": {
+      "comportamientos": {
+        "anotar-los-cambios": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:895 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-216": {
+      "comportamientos": {
+        "avisar-de-un-error": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:1132 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-223": {
+      "comportamientos": {
+        "aviso-diario": {
+          "legacy": "00_Automatizacion/bats/NoConformidades_bat.vbs:1179 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-224": {
+      "comportamientos": {
+        "informe-semanal": {
+          "legacy": "00_Automatizacion/bats/NoConformidades_bat.vbs:1111 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-229": {
+      "comportamientos": {
+        "habilitar-una-borrada": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:313 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-230": {
+      "comportamientos": {
+        "informe-de-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGestion.cls:392 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-231": {
+      "comportamientos": {
+        "ver-los-datos-generales": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:373 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-232": {
+      "comportamientos": {
+        "senalar-lo-pendiente": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:2042 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-233": {
+      "comportamientos": {
+        "buscar-por-palabra-o-calidad": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormExpedientesBusqueda.cls:390 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-234": {
+      "comportamientos": {
+        "ver-los-datos-de-la-original": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/modNCVinculada.bas:13 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-235": {
+      "comportamientos": {
+        "cambiar-los-datos-propios": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:235 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-236": {
+      "comportamientos": {
+        "ordenar-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAcciones.cls:1178 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-237": {
+      "comportamientos": {
+        "cambiar-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAC.cls:225 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-238": {
+      "comportamientos": {
+        "cambiar-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAR.cls:369 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-239": {
+      "comportamientos": {
+        "pedir-el-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAR.cls:495 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-240": {
+      "comportamientos": {
+        "cerrar-con-evidencia": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAR.cls:501 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-241": {
+      "comportamientos": {
+        "registrar-el-resultado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoControlEficacia.cls:36 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-242": {
+      "comportamientos": {
+        "planificar-otra-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoControlEficacia.cls:36 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-243": {
+      "comportamientos": {
+        "escribir-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoNota.cls:186 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-244": {
+      "comportamientos": {
+        "eliminar-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoNota.cls:10 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-245": {
+      "comportamientos": {
+        "abrir-la-de-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:302 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-246": {
+      "comportamientos": {
+        "abrir-una-pendiente": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoNC.cls:262 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-247": {
+      "comportamientos": {
+        "informe-de-las-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoTareas.cls:259 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-248": {
+      "comportamientos": {
+        "informe-de-las-pendientes": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimientoNC.cls:217 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-249": {
+      "comportamientos": {
+        "cambiar-tipo-o-fechas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoriasGestion.cls:145 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-250": {
+      "comportamientos": {
+        "adjuntar-durante-el-alta": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormAuditoria.cls:20 @ 2026-014",
+          "pendiente": 608
+        }
+      }
+    },
+    "NC-251": {
+      "comportamientos": {
+        "habilitar-una-borrada": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:355 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-252": {
+      "comportamientos": {
+        "informe-de-la-lista": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGestion.cls:434 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-253": {
+      "comportamientos": {
+        "ver-los-datos-generales": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:195 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-254": {
+      "comportamientos": {
+        "senalar-lo-pendiente": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:2135 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-255": {
+      "comportamientos": {
+        "ordenar-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAcciones.cls:1315 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-256": {
+      "comportamientos": {
+        "cambiar-una-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAC.cls:213 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-257": {
+      "comportamientos": {
+        "cambiar-una-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAR.cls:356 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-258": {
+      "comportamientos": {
+        "pedir-el-motivo": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAR.cls:482 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-259": {
+      "comportamientos": {
+        "cerrar-con-evidencia": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAR.cls:488 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-260": {
+      "comportamientos": {
+        "registrar-el-resultado": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaControlEficacia.cls:35 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-261": {
+      "comportamientos": {
+        "planificar-otra-accion": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaControlEficacia.cls:35 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-262": {
+      "comportamientos": {
+        "ver-el-control": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaControlEficacia.cls:190 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-263": {
+      "comportamientos": {
+        "escribir-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaNota.cls:157 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-264": {
+      "comportamientos": {
+        "eliminar-la-nota": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaNota.cls:10 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-265": {
+      "comportamientos": {
+        "calcular-el-estado": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/modNCAuditoriaEstados.bas:115 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-266": {
+      "comportamientos": {
+        "calcular-las-fechas": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/NCAuditoria.cls:225 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-267": {
+      "comportamientos": {
+        "calcular-estados-de-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/ACAuditoria.cls:122 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-268": {
+      "comportamientos": {
+        "numerar-las-no-conformidades": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/Auditoria.cls:28 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-269": {
+      "comportamientos": {
+        "numerar-acciones-y-tareas": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/ACAuditoriaOperaciones.cls:109 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-270": {
+      "comportamientos": {
+        "anotar-la-replanificacion": {
+          "legacy": "00_NO_CONFORMIDADES/src/classes/ReplanificacionesAuditoriaOperaciones.cls:104 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-271": {
+      "comportamientos": {
+        "anotar-los-cambios": {
+          "legacy": "00_NO_CONFORMIDADES/src/modules/FuncionesGenerales.bas:1000 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-272": {
+      "comportamientos": {
+        "abrir-la-guia-del-seguimiento": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoSeguimiento.cls:18 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-273": {
+      "comportamientos": {
+        "abrir-la-ayuda-de-los-indicadores": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormIndicadores.cls:60 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-274": {
+      "comportamientos": {
+        "recalcular-al-abrir": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoGeneral.cls:72 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-275": {
+      "comportamientos": {
+        "recalcular-al-abrir": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaGeneral.cls:15 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-276": {
+      "comportamientos": {
+        "recalcular-accion-y-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCProyectoAC.cls:183 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-277": {
+      "comportamientos": {
+        "recalcular-accion-y-tarea": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_FormNCAuditoriaAC.cls:167 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-278": {
+      "comportamientos": {
+        "volver-a-leer-los-pendientes": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpcionesParteProyectos.cls:7 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "NC-279": {
+      "comportamientos": {
+        "volver-a-leer-los-pendientes": {
+          "legacy": "00_NO_CONFORMIDADES/src/forms/Form_Form0BDOpcionesAuditorias.cls:6 @ 2026-014",
+          "pruebas": ["navegador"]
+        }
+      }
+    }
+  }
+}
