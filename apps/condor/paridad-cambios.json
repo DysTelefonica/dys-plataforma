@@ -9,6 +9,676 @@
       "funcion": "CON-019",
       "comportamiento": "elegir-expediente-para-solicitud-o-peticion",
       "motivo": "Faltaba en el desglose: el buscador también sirve para elegir el expediente de una solicitud o de una petición, que es de la fase 2."
+    },
+    {
+      "funcion": "CON-052",
+      "comportamiento": "avanzar-a-la-fase-siguiente",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-010",
+      "comportamiento": "estados-a-los-que-se-puede-avanzar",
+      "motivo": "Pasa a CON-052, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-052",
+      "comportamiento": "estados-a-los-que-se-puede-avanzar",
+      "motivo": "Viene de CON-010, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-010",
+      "comportamiento": "por-que-el-tecnico-no-puede-avanzar",
+      "motivo": "Pasa a CON-052, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-052",
+      "comportamiento": "por-que-el-tecnico-no-puede-avanzar",
+      "motivo": "Viene de CON-010, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-053",
+      "comportamiento": "aceptar-y-pasar-a-validacion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-054",
+      "comportamiento": "devolver-al-tecnico-con-motivo",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "motivo-del-rechazo-de-calidad",
+      "motivo": "Pasa a CON-055, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-055",
+      "comportamiento": "motivo-del-rechazo-de-calidad",
+      "motivo": "Viene de CON-009, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-010",
+      "comportamiento": "editar-motivo-del-rechazo",
+      "motivo": "Pasa a CON-055, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-055",
+      "comportamiento": "editar-motivo-del-rechazo",
+      "motivo": "Viene de CON-010, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "cambios-tras-el-rechazo",
+      "motivo": "Pasa a CON-056, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-056",
+      "comportamiento": "cambios-tras-el-rechazo",
+      "motivo": "Viene de CON-009, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-desarrollo-tecnico",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-modificacion-y-validacion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-revision",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "deshacer-formalizacion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-057",
+      "comportamiento": "reabrir-desde-aprobada",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-010",
+      "comportamiento": "version-del-proximo-borrador",
+      "motivo": "Pasa a CON-058, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-058",
+      "comportamiento": "version-del-proximo-borrador",
+      "motivo": "Viene de CON-010, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-058",
+      "comportamiento": "exportar-borrador-en-word",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-059",
+      "comportamiento": "anotar-envio-al-rac-con-fecha",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-060",
+      "comportamiento": "registrar-aprobacion-del-rac",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-061",
+      "comportamiento": "registrar-comentarios-del-rac",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-062",
+      "comportamiento": "importar-word-del-rac",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "historial-del-rac",
+      "motivo": "Pasa a CON-063, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-063",
+      "comportamiento": "historial-del-rac",
+      "motivo": "Viene de CON-009, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-064",
+      "comportamiento": "generar-pdf-para-firma",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-065",
+      "comportamiento": "adjuntar-pdf-firmado-y-aprobar",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "documento-de-cada-estado",
+      "motivo": "Pasa a CON-066, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-066",
+      "comportamiento": "documento-de-cada-estado",
+      "motivo": "Viene de CON-009, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-009",
+      "comportamiento": "documento-de-cada-envio-rac",
+      "motivo": "Pasa a CON-066, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-066",
+      "comportamiento": "documento-de-cada-envio-rac",
+      "motivo": "Viene de CON-009, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-010",
+      "comportamiento": "por-desglosar",
+      "motivo": "CON-010 queda excluida: sustituida por CON-052 a CON-066."
+    },
+    {
+      "funcion": "CON-007",
+      "comportamiento": "crear-pre-registro",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-007",
+      "comportamiento": "asociar-no-conformidad",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-007",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-076",
+      "comportamiento": "editar-pre-registro",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-011",
+      "comportamiento": "rechazar-con-motivo-y-fecha",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-011",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-075",
+      "comportamiento": "deshacer-rechazo",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-012",
+      "comportamiento": "eliminar-definitivamente",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-012",
+      "comportamiento": "avisar-de-no-conformidad-vinculada",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-012",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-067",
+      "comportamiento": "anadir-adjunto",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-068",
+      "comportamiento": "eliminar-adjunto",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-014",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-015",
+      "comportamiento": "ficha-en-consulta",
+      "motivo": "Pasa a CON-016, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-016",
+      "comportamiento": "ficha-en-consulta",
+      "motivo": "Viene de CON-015, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-015",
+      "comportamiento": "abrir-documento",
+      "motivo": "Pasa a CON-016, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-016",
+      "comportamiento": "abrir-documento",
+      "motivo": "Viene de CON-015, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-015",
+      "comportamiento": "abrir-solicitud-vinculada",
+      "motivo": "Pasa a CON-016, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-016",
+      "comportamiento": "abrir-solicitud-vinculada",
+      "motivo": "Viene de CON-015, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-015",
+      "comportamiento": "ver-expediente",
+      "motivo": "Pasa a CON-016, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-016",
+      "comportamiento": "ver-expediente",
+      "motivo": "Viene de CON-015, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-016",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-015",
+      "comportamiento": "nueva-peticion",
+      "motivo": "Pasa a CON-069, la capacidad a la que pertenece, con sus mismas pruebas o su misma issue."
+    },
+    {
+      "funcion": "CON-069",
+      "comportamiento": "nueva-peticion",
+      "motivo": "Viene de CON-015, sin cambiar sus pruebas ni su issue."
+    },
+    {
+      "funcion": "CON-069",
+      "comportamiento": "guardar-peticion-nueva",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-070",
+      "comportamiento": "guardar-cambios-de-la-peticion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-071",
+      "comportamiento": "eliminar-peticion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-072",
+      "comportamiento": "sustituir-documento-original",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-073",
+      "comportamiento": "vincular-o-quitar-solicitud",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-074",
+      "comportamiento": "alta-de-solicitud-desde-peticion",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-018",
+      "comportamiento": "abrir-expedientes",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-018",
+      "comportamiento": "abrir-registro-de-cambios",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-018",
+      "comportamiento": "abrir-registro-de-errores",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-018",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-020",
+      "comportamiento": "filtrar-el-registro",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-020",
+      "comportamiento": "quitar-filtros",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-020",
+      "comportamiento": "ver-detalle",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-020",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-021",
+      "comportamiento": "filtrar-el-registro",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-021",
+      "comportamiento": "quitar-filtros",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-021",
+      "comportamiento": "ver-detalle",
+      "motivo": "Ya estaba hecho y lo comprueban pruebas de navegador, que ahora lo nombran."
+    },
+    {
+      "funcion": "CON-021",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-022",
+      "comportamiento": "avanzar-de-fase-al-guardar",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-022",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-030",
+      "comportamiento": "avanzar-de-fase-al-guardar",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-030",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-038",
+      "comportamiento": "avanzar-de-fase-al-guardar",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-038",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-045",
+      "comportamiento": "avanzar-de-fase-al-guardar",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-045",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-024",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-024",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-025",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-025",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-026",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-026",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-027",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-027",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-028",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-028",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-029",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-029",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-032",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-032",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-033",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-033",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-034",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-034",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-035",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-035",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-036",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-036",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-037",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-037",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-039",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-039",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-040",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-040",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-041",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-041",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-042",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-042",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-043",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-043",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-044",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-044",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-046",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-046",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-047",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-047",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-048",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-048",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-049",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-049",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-050",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-050",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-051",
+      "comportamiento": "guardar-el-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-051",
+      "comportamiento": "por-desglosar",
+      "motivo": "Sustituido por sus comportamientos reales."
+    },
+    {
+      "funcion": "CON-077",
+      "comportamiento": "cargar-datos-predeterminados",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
+    },
+    {
+      "funcion": "CON-078",
+      "comportamiento": "restaurar-datos-del-bloque",
+      "motivo": "Desglose de la capacidad en lo que falta por hacer."
     }
   ]
 }

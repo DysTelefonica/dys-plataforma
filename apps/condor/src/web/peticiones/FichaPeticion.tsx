@@ -1,13 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef } from "react";
 import { Link, type To, useLocation } from "react-router";
+import type { Me } from "../../shared/me";
 import { fetchPeticion } from "../api";
+import { Pendientes } from "../pendientes/Pendientes";
 import { SesionCaducada } from "../SesionCaducada";
 import { estadoDe, Fallo } from "../solicitudes/FichaSolicitud";
 import { DatosPeticion } from "./DatosPeticion";
 
 type Props = {
   id: string;
+  rol: Me["rol"];
   /** The list, with its filters. */
   lista: To;
   /** Somebody already says that the session expired. */
@@ -15,7 +18,7 @@ type Props = {
 };
 
 /** Record of a petición de sub-suministrador (`frmPeticionSub` at 26be0a2), read only. */
-export function FichaPeticion({ id, lista, caducada }: Props) {
+export function FichaPeticion({ id, rol, lista, caducada }: Props) {
   const { pathname, search } = useLocation();
   const titulo = useRef<HTMLHeadingElement>(null);
   const idTitulo = useId();
@@ -48,6 +51,12 @@ export function FichaPeticion({ id, lista, caducada }: Props) {
       {p && (
         <>
           <DatosPeticion peticion={p} />
+          <Pendientes
+            etiqueta="Gestionar la petición"
+            lugar="peticion"
+            rol={rol}
+            altaPosible={p.resultado === "APROBADA" && p.idSolicitud === null}
+          />
           <p>
             <Link
               className="btn sm"

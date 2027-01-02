@@ -132,7 +132,7 @@ it("[CON-009/rechazos-de-calidad] da todos los rechazos, activos o no, del más 
   expect((await historial(1001)).rechazos).toEqual([]);
 });
 
-it("[CON-009/cambios-tras-el-rechazo] cada rechazo lleva sus propios cambios, nulo si no se guardó ninguno y sin ocultar los que no se pueden leer", async () => {
+it("[CON-056/cambios-tras-el-rechazo] cada rechazo lleva sus propios cambios, nulo si no se guardó ninguno y sin ocultar los que no se pueden leer", async () => {
   const registro = (valor_final: string) =>
     JSON.stringify({
       CDCASUB_Propuesta: {
@@ -176,7 +176,7 @@ it("[CON-009/historial-de-estados] cada estado, pasado, actual o futuro, lleva s
   expect(descripciones).toEqual(esperadas);
 });
 
-it("[CON-009/documento-de-cada-estado] cada estado anterior lleva el último documento guardado con su nombre, o nulo", async () => {
+it("[CON-066/documento-de-cada-estado] cada estado anterior lleva el último documento guardado con su nombre, o nulo", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbsolicitudes SET idestadointerno = 7");
   // A number, an old name or a name without its accent do not count, as in the Access.
   await ejecutarSql(`INSERT INTO condor_legacy.tbadjuntos
@@ -194,7 +194,7 @@ it("[CON-009/documento-de-cada-estado] cada estado anterior lleva el último doc
   expect(estados.slice(6).map((e) => e.detalle)).toEqual([null, null, null]);
 });
 
-it("[CON-009/documento-de-cada-envio-rac] conserva el número aunque el adjunto ya no exista, como el Access", async () => {
+it("[CON-066/documento-de-cada-envio-rac] conserva el número aunque el adjunto ya no exista, como el Access", async () => {
   await ejecutarSql("DELETE FROM condor_legacy.tbadjuntos WHERE idadjunto = 5");
   expect((await historial(1005)).enviosRac.map((e) => e.idAdjunto)).toEqual([null, 5]);
 });
@@ -250,7 +250,7 @@ it("[CON-009/hitos-del-rac] ordena los envíos por vuelta, no por fecha, y da lo
   ]);
 });
 
-it("[CON-009/historial-del-rac] cada envío lleva su número de vuelta, y sin envíos la lista va vacía", async () => {
+it("[CON-063/historial-del-rac] cada envío lleva su número de vuelta, y sin envíos la lista va vacía", async () => {
   expect((await historial(1005)).enviosRac).toEqual([
     {
       vuelta: 2,

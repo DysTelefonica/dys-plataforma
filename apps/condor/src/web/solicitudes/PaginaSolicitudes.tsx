@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
 import type { Me } from "../../shared/me";
 import { ErrorApi, fetchOpcionesSolicitudes, fetchSolicitudes } from "../api";
+import { Pendientes } from "../pendientes/Pendientes";
 import { SesionCaducada } from "../SesionCaducada";
 import { FichaSolicitud } from "./FichaSolicitud";
 import { FiltrosSolicitudes } from "./FiltrosSolicitudes";
@@ -88,6 +89,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
   return (
     <>
       <h1>{me.rol === "tecnico" ? "Mis solicitudes" : "Solicitudes"}</h1>
+      <Pendientes etiqueta="Alta de solicitudes" lugar="solicitudes" rol={me.rol} />
       {estado === 401
         ? !caducada && <SesionCaducada />
         : error && (
@@ -146,6 +148,7 @@ export function PaginaSolicitudes({ me, caducada }: { me: Me; caducada: boolean 
         {id && (
           <FichaSolicitud
             id={id}
+            rol={me.rol}
             lista={{ pathname: "/solicitudes", search: consulta }}
             caducada={caducada || estado === 401}
           />

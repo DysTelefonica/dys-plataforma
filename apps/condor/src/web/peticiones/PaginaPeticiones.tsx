@@ -1,7 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router";
+import type { Me } from "../../shared/me";
 import { ErrorApi, fetchOpcionesPeticiones, fetchPeticiones } from "../api";
+import { Pendientes } from "../pendientes/Pendientes";
 import { SesionCaducada } from "../SesionCaducada";
 import { numeroDePaginas } from "../solicitudes/filtros";
 import { FichaPeticion } from "./FichaPeticion";
@@ -18,7 +20,7 @@ import { idEnlace, TablaPeticiones } from "./TablaPeticiones";
 
 /** List of peticiones de sub-suministradores and, beside it or in its place, the open one. The URL has the filters and
  * its number. Every role sees all of them. */
-export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
+export function PaginaPeticiones({ rol, caducada }: { rol: Me["rol"]; caducada: boolean }) {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const recuento = useRef<HTMLParagraphElement>(null);
@@ -92,6 +94,7 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
   return (
     <>
       <h1>Peticiones de sub-suministradores</h1>
+      <Pendientes etiqueta="Alta de peticiones" lugar="peticiones" rol={rol} />
       {estado === 401
         ? !caducada && <SesionCaducada />
         : error && (
@@ -151,6 +154,7 @@ export function PaginaPeticiones({ caducada }: { caducada: boolean }) {
         {id && (
           <FichaPeticion
             id={id}
+            rol={rol}
             lista={{ pathname: "/peticiones", search: consulta }}
             caducada={caducada || estado === 401}
           />

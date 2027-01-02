@@ -825,4 +825,16 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "El manual en los dos temas, a 1366 y a 390",
     criterio: "Se lee entero en los dos temas, sin desplazamiento horizontal.",
   },
+  {
+    id: "PD01",
+    titulo: "Lo que falta se ve donde se buscaría",
+    criterio:
+      "Cada acción de la lista de pendientes sale en su pantalla, con cada fase en la que se ofrece, desactivada y con «Próximamente».",
+  },
+  {
+    id: "PD02",
+    titulo: "Lo que falta, según la fase y el perfil",
+    criterio:
+      "Una solicitud aprobada o rechazada solo ofrece lo suyo, y el Técnico no ve lo que el Access reserva a Calidad.",
+  },
 ];

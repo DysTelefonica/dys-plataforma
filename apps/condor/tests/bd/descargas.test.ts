@@ -116,7 +116,7 @@ it("[CON-014/descargar-adjunto] cualquier perfil lo recibe entero, siempre como 
 });
 
 const historial = async () => (await pedir("solicitudes/1005/historial")).json();
-it("[CON-009/documento-de-cada-estado] se descarga con el número que da el historial", async () => {
+it("[CON-066/documento-de-cada-estado] se descarga con el número que da el historial", async () => {
   await guardar("pc-0118-v1.docx", "de Validación");
   const { estados } = await historial();
   const { detalle } = estados.find((e: { nombre: string }) => e.nombre === "VALIDACIÓN");
@@ -125,7 +125,7 @@ it("[CON-009/documento-de-cada-estado] se descarga con el número que da el hist
   );
 });
 
-it("[CON-009/documento-de-cada-envio-rac] se descarga con el número que da el historial", async () => {
+it("[CON-066/documento-de-cada-envio-rac] se descarga con el número que da el historial", async () => {
   await guardar("pc-0118-v1.docx", "del RAC");
   const { enviosRac } = await historial();
   const id = enviosRac.find((e: { idAdjunto: number | null }) => e.idAdjunto)?.idAdjunto;
@@ -138,7 +138,7 @@ it("[CON-009/documento-original-de-la-peticion] se descarga con la petición que
   expect((await pedir(`peticiones/${idPeticion}/documento`)).body).toBe("original");
 });
 
-it("[CON-015/abrir-documento] cualquier perfil descarga el de esa petición, y cada falta tiene su texto", async () => {
+it("[CON-016/abrir-documento] cualquier perfil descarga el de esa petición, y cada falta tiene su texto", async () => {
   await esperarError("peticiones/1/documento", 404, SIN_FICHERO);
   await guardar("peticion-1-original.pdf", "original");
   for (const perfil of PERFILES) {

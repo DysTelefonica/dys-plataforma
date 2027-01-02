@@ -188,7 +188,7 @@ async function cambios(pase = tecnico()) {
   return { ilegible, nuevos: bloques.flatMap((b) => b.campos.map((c) => c.despues)) };
 }
 
-it("[CON-009/motivo-del-rechazo-de-calidad] en Desarrollo Técnico da a cualquier perfil los comentarios del último rechazo activo", async () => {
+it("[CON-055/motivo-del-rechazo-de-calidad] en Desarrollo Técnico da a cualquier perfil los comentarios del último rechazo activo", async () => {
   const texto = ' <b>Falta</b> & "plano"\r\nHoja 2\n';
   await poner(3, "PENDIENTE", "De la solicitud");
   await rechazar(0, "2026-12-30", "Inactivo");
@@ -203,7 +203,7 @@ it("[CON-009/motivo-del-rechazo-de-calidad] en Desarrollo Técnico da a cualquie
   expect((await resumen(1003)).motivoRechazo).toBe("");
 });
 
-it("[CON-009/motivo-del-rechazo-de-calidad] sin rechazo activo da los de la solicitud si consta rechazada, y en otros estados nada", async () => {
+it("[CON-055/motivo-del-rechazo-de-calidad] sin rechazo activo da los de la solicitud si consta rechazada, y en otros estados nada", async () => {
   await poner(3, "rechazado", "De la solicitud");
   await rechazar(0, "2026-12-30", "Inactivo");
   expect((await resumen(1003)).motivoRechazo).toBe("De la solicitud");
@@ -214,7 +214,7 @@ it("[CON-009/motivo-del-rechazo-de-calidad] sin rechazo activo da los de la soli
   }
 });
 
-it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rechazo, activo o no", async () => {
+it("[CON-056/cambios-tras-el-rechazo] da a cualquier perfil los del último rechazo, activo o no", async () => {
   await poner(5, "APROBADO");
   await rechazar(-1, "2026-12-01", null, conCambio("Antiguo"));
   await rechazar(0, "2026-12-20", null, conCambio("P-2"));
@@ -227,7 +227,7 @@ it("[CON-009/cambios-tras-el-rechazo] da a cualquier perfil los del último rech
   expect((await resumen(1003)).verCambiosRechazo).toBe(true);
 });
 
-it("[CON-009/cambios-tras-el-rechazo] con dos rechazos activos de la misma fecha, cuenta el último registrado", async () => {
+it("[CON-056/cambios-tras-el-rechazo] con dos rechazos activos de la misma fecha, cuenta el último registrado", async () => {
   await poner(3, "RECHAZADO");
   await rechazar(-1, "2026-12-20", "Primero", conCambio("P-1"));
   await rechazar(-1, "2026-12-20", "Segundo", conCambio("P-2"));
@@ -243,7 +243,7 @@ it.each([
   [4, "RECHAZADO", "con cambios", conCambio("P-2"), true],
   [9, "PENDIENTE", "con cambios", conCambio("P-2"), true],
 ])(
-  "[CON-009/cambios-tras-el-rechazo] en el estado %i, %s y %s, los da solo si el Access los ofrece",
+  "[CON-056/cambios-tras-el-rechazo] en el estado %i, %s y %s, los da solo si el Access los ofrece",
   async (estado, revision, _caso, json, ofrece) => {
     await poner(estado, revision);
     await rechazar(-1, "2026-12-30", null, json);

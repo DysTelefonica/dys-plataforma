@@ -50,8 +50,14 @@ export function App() {
                 path="/solicitudes/:id"
                 element={<PaginaSolicitudes me={me} caducada={caducada} />}
               />
-              <Route path="/peticiones" element={<PaginaPeticiones caducada={caducada} />} />
-              <Route path="/peticiones/:id" element={<PaginaPeticiones caducada={caducada} />} />
+              <Route
+                path="/peticiones"
+                element={<PaginaPeticiones rol={me.rol} caducada={caducada} />}
+              />
+              <Route
+                path="/peticiones/:id"
+                element={<PaginaPeticiones rol={me.rol} caducada={caducada} />}
+              />
               <Route
                 path="/expedientes"
                 element={<PaginaExpedientes me={me} caducada={caducada} />}

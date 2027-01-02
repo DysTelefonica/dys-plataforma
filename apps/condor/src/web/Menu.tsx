@@ -5,6 +5,7 @@ import { Link, NavLink, useLocation } from "react-router";
 import type { Me } from "../shared/me";
 import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
+import { pendientesDe } from "./pendientes/lista";
 import { administracionParaRol, type Entrada, esActual, seccionesParaRol } from "./secciones";
 
 /** Served by `servicios-comunes` on the same domain, outside `/condor/`. */
@@ -58,6 +59,22 @@ export function Menu({ me }: { me: Me }) {
       <div className="sep" aria-hidden="true" />
       <SeccionLateral titulo="Gestión" id="gestion">
         <Entradas entradas={secciones} />
+        {pendientesDe({ lugar: "menu", rol: me.rol }).map((pendiente) => (
+          <li key={pendiente.clave}>
+            <button
+              className="nv"
+              type="button"
+              aria-disabled="true"
+              data-pendiente={pendiente.clave}
+            >
+              <Icon nombre="file" />
+              <span className="nm">
+                {pendiente.nombre}
+                <small className="pd">Próximamente</small>
+              </span>
+            </button>
+          </li>
+        ))}
       </SeccionLateral>
       {administracion.length > 0 && (
         <>

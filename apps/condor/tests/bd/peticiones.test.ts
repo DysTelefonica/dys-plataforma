@@ -213,7 +213,7 @@ async function ficha(id: number, pase = admin()): Promise<FichaPeticion> {
   return res.json();
 }
 
-it("[CON-015/ficha-en-consulta] cualquier perfil, también un Técnico ajeno al expediente, lee solo lo que enseña el Access", async () => {
+it("[CON-016/ficha-en-consulta] cualquier perfil, también un Técnico ajeno al expediente, lee solo lo que enseña el Access", async () => {
   await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = 'Sí'
     WHERE idsuministrador = 1`);
   for (const pase of [admin, calidad, tecnico]) {
@@ -240,7 +240,7 @@ it("[CON-015/ficha-en-consulta] cualquier perfil, también un Técnico ajeno al 
   }
 });
 
-it("[CON-015/abrir-documento] un documento guardado sin nombre no se ofrece, igual que no se descarga", async () => {
+it("[CON-016/abrir-documento] un documento guardado sin nombre no se ofrece, igual que no se descarga", async () => {
   await ejecutarSql("UPDATE condor_legacy.tbpeticionessubadjuntos SET nombrearchivo = ''");
   expect((await ficha(1)).documento).toBeNull();
   const descarga = await pedir("/1/documento");
@@ -248,7 +248,7 @@ it("[CON-015/abrir-documento] un documento guardado sin nombre no se ofrece, igu
   expect([descarga.statusCode, descarga.json()]).toEqual([404, { error }]);
 });
 
-it("[CON-015/ficha-en-consulta] la cadena llega de la raíz a cada empresa del grupo más alta de su rama", async () => {
+it("[CON-016/ficha-en-consulta] la cadena llega de la raíz a cada empresa del grupo más alta de su rama", async () => {
   // Own companies: 2 and 4, the latter without nemotécnico: the Access shows its number, not its name.
   await ejecutarSql(`UPDATE expedientes_legacy.tbsuministradores SET consorciopropio = 'Sí'
     WHERE idsuministrador = 2`);
@@ -263,7 +263,7 @@ it("[CON-015/ficha-en-consulta] la cadena llega de la raíz a cada empresa del g
   expect((await ficha(1)).cadenaContratacion).toEqual(cadena);
 });
 
-it("[CON-015/ficha-en-consulta] se abre sin sub-suministrador, pero no sin expediente, como en el Access", async () => {
+it("[CON-016/ficha-en-consulta] se abre sin sub-suministrador, pero no sin expediente, como en el Access", async () => {
   await insertar(10, "2026-12-28", { suministrador: 998 });
   await insertar(11, "2026-12-28", { expediente: 999 });
   expect(await ficha(10)).toMatchObject({ idSubsuministrador: 998, subsuministrador: null });

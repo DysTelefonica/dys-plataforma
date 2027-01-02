@@ -135,7 +135,7 @@ test(`${titulo("AD02")} [CON-014/descargar-adjunto]`, async ({
   }
 });
 
-test(`${titulo("AD03")} [CON-009/documento-de-cada-estado] [CON-009/documento-de-cada-envio-rac] [CON-009/documento-original-de-la-peticion] [CON-015/abrir-documento]`, async ({
+test(`${titulo("AD03")} [CON-066/documento-de-cada-estado] [CON-066/documento-de-cada-envio-rac] [CON-009/documento-original-de-la-peticion] [CON-016/abrir-documento]`, async ({
   page: p,
   abrir,
   servidorConBase: { anexos },
