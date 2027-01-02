@@ -499,7 +499,8 @@ test(titulo("RG09"), async ({ page: p, abrir }) => {
   await expect(cuadro(p, "Descripción")).toBeFocused();
   await captura(p, "RG09", "-b-detalle");
   await p.keyboard.press("Escape");
-  await expect(detalle(p)).toHaveCount(0);
+  // Out of the page, not only hidden: the browser tells of the closing a moment after giving the focus back.
+  await expect(p.locator(".reg-detalle")).toHaveCount(0);
   await expect(linea(p, E_GUARDAR)).toBeFocused();
   await p.keyboard.press("Space");
   await expect(detalle(p).getByRole("button", { name: "Cerrar" })).toBeFocused();
