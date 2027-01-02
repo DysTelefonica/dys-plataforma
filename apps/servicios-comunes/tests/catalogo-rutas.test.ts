@@ -752,7 +752,7 @@ describe("ficheros del catálogo", () => {
     expect(catalogos.get("expedientes")?.funciones).toHaveLength(143);
     expect(catalogos.get("expedientes")?.version).toBe("2026-011");
     // La clave es la del pase: con ella enlaza el menú de Gestión de Riesgos.
-    expect(catalogos.get("riesgos")?.funciones).toHaveLength(111);
+    expect(catalogos.get("riesgos")?.funciones).toHaveLength(158);
   });
 
   it("se sirve cada .json de la carpeta, y nada más", () =>
