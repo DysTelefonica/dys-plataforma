@@ -1,5 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { BotonProximamente } from "../BotonProximamente";
 import { Campana, type DatosCampana } from "../Campana";
 import { TRAZOS_COMUNES, Trazo } from "../Icon";
 import { iniciales } from "../iniciales";
@@ -23,6 +24,20 @@ describe("iniciales", () => {
     ["", ""],
   ])("de «%s»: «%s»", (nombre, esperado) => {
     expect(iniciales(nombre)).toBe(esperado);
+  });
+});
+
+describe("BotonProximamente", () => {
+  it("se ve y se puede leer con el teclado, pero está desactivado", () => {
+    const html = renderToString(
+      <BotonProximamente nombre="Nueva solicitud" clave="nueva" condicion="Solo en Registro" />,
+    );
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).not.toContain(" disabled");
+    expect(html).toContain('data-pendiente="nueva"');
+    for (const texto of ["Nueva solicitud", "Próximamente", "Solo en Registro"]) {
+      expect(html).toContain(texto);
+    }
   });
 });
 

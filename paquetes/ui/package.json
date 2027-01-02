@@ -10,6 +10,7 @@
     "./servicios-comunes": "./src/servicios-comunes.ts",
     "./marco": "./src/marco.ts",
     "./despliegue": "./src/despliegue.ts",
+    "./BotonProximamente": "./src/BotonProximamente.tsx",
     "./Campana": "./src/Campana.tsx",
     "./Cabecera": "./src/Cabecera.tsx",
     "./LogoTelefonica": "./src/LogoTelefonica.tsx",

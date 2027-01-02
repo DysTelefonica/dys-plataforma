@@ -1,9 +1,9 @@
+import { BotonProximamente } from "@dys/ui/BotonProximamente";
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
 import { ContadorPendientes } from "./ContadorPendientes";
 import { Icon } from "./Icon";
 import { pendientesDe } from "./pendientes/lista";
-import { BotonPendiente } from "./pendientes/Pendientes";
 import { administracionParaRol, type Entrada, seccionesParaRol } from "./secciones";
 
 function Tarjeta({ entrada }: { entrada: Entrada }) {
@@ -51,7 +51,7 @@ export function Inicio({ me }: { me: Me }) {
         <Tarjetas entradas={seccionesParaRol(me.rol)} />
         {pendientesDe({ lugar: "inicio", rol: me.rol }).map((pendiente) => (
           <p key={pendiente.clave}>
-            <BotonPendiente pendiente={pendiente} />
+            <BotonProximamente {...pendiente} />
           </p>
         ))}
       </section>

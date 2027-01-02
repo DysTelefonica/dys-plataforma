@@ -1,20 +1,5 @@
-import { type Contexto, type Pendiente, pendientesDe } from "./lista";
-
-/** A pending control can take the focus, so that it is read, and does nothing. */
-export function BotonPendiente({ pendiente }: { pendiente: Pendiente }) {
-  return (
-    <button
-      type="button"
-      className="btn sm pendiente"
-      aria-disabled="true"
-      data-pendiente={pendiente.clave}
-    >
-      <span>{pendiente.nombre}</span>
-      <small className="pd">Próximamente</small>
-      {pendiente.condicion && <small>{pendiente.condicion}</small>}
-    </button>
-  );
-}
+import { BotonProximamente } from "@dys/ui/BotonProximamente";
+import { type Contexto, pendientesDe } from "./lista";
 
 /** The pending actions of one place of a screen, with its name. Nothing if there is none. */
 export function Pendientes({ etiqueta, ...contexto }: Contexto & { etiqueta: string }) {
@@ -24,7 +9,7 @@ export function Pendientes({ etiqueta, ...contexto }: Contexto & { etiqueta: str
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for the controls of a form.
     <div className="pendientes" role="group" aria-label={etiqueta}>
       {pendientes.map((pendiente) => (
-        <BotonPendiente key={pendiente.clave} pendiente={pendiente} />
+        <BotonProximamente key={pendiente.clave} {...pendiente} />
       ))}
     </div>
   );
