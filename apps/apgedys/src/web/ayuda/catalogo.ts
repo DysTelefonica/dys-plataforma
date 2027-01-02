@@ -85,7 +85,7 @@ export const ARTICULOS_APGEDYS: readonly ArticuloAyuda<RolApgedys>[] = [
       "En esta primera fase, el acceso viendo o actuando como otra persona no está disponible: salga antes de ese modo en la Lanzadera para entrar en APGEDYS.",
     ],
     revisado: {
-      "src/web/App.tsx": "dae9d08e7605",
+      "src/web/App.tsx": "ae9371e9c679",
     },
   },
   {

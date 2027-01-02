@@ -292,7 +292,7 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando se entra en modo «Actuar como» otra persona, cada operación de escritura sobre registros, documentos adjuntos o relaciones exige marcar antes la casilla de confirmación explícita y queda auditada indicando quién actúa y en nombre de qué persona.",
     ],
     revisado: {
-      "src/web/App.tsx": "22fbde440199",
+      "src/web/App.tsx": "2bcfd497f22b",
     },
   },
   {

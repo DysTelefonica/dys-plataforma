@@ -29,6 +29,11 @@ export function App() {
           Saltar al contenido
         </a>
         <Cabecera me={me} />
+        {me.entornoPruebas && (
+          <p className="aviso-pruebas" role="note" aria-label="Entorno de pruebas">
+            <b>Entorno de pruebas:</b> los datos no son reales.
+          </p>
+        )}
         <div className="shell">
           <Menu me={me} />
           <main id="main">
