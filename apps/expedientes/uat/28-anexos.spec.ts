@@ -29,7 +29,7 @@ const ficheros = (id: number): string[] => {
   return existsSync(dir) ? readdirSync(dir).sort() : [];
 };
 
-test(titulo("U50"), async ({ page }) => {
+test(`${titulo("U50")} [EXP-115/anadir-un-documento]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 28, "anexos");
   await expect(page.getByText("Este expediente no tiene anexos.")).toBeVisible();
@@ -91,7 +91,7 @@ test(titulo("U52"), async ({ page }) => {
   expect(ficheros(22)).toEqual(["Plano.pdf"]);
 });
 
-test(titulo("U53"), async ({ page }) => {
+test(`${titulo("U53")} [EXP-232/abrir-un-documento]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 23, "anexos");
   const enlace = page.getByRole("link", { name: "Informe año ñandú.pdf" });
@@ -111,7 +111,7 @@ test(titulo("U53"), async ({ page }) => {
   await foto(page, "U53", "tras-abrir");
 });
 
-test(titulo("U54"), async ({ page }) => {
+test(`${titulo("U54")} [EXP-117/eliminar-un-documento]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 24, "anexos");
   await expect(filas(page)).toHaveCount(2);
@@ -139,7 +139,7 @@ test(titulo("U54"), async ({ page }) => {
   await foto(page, "U54", "anexo-eliminado");
 });
 
-test(titulo("U55"), async ({ page }) => {
+test(`${titulo("U55")} [EXP-116/consultar-la-lista-de-documentos]`, async ({ page }) => {
   await iniciarSesion(page, "tecnico");
   await abrirFicha(page, 25, "anexos");
   const enlace = page.getByRole("link", { name: "heredado.dwx" });
@@ -170,7 +170,9 @@ test(titulo("U55"), async ({ page }) => {
   await foto(page, "U55", "tras-intentos");
 });
 
-test(titulo("U56"), async ({ page }) => {
+test(`${titulo("U56")} [EXP-088/abrir-la-carpeta-de-sharepoint] [EXP-214/guardar-el-enlace-de-sharepoint]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 26);
   const antes = (await valorCampo(page, "Acceso a SharePoint").innerText()).trim();

@@ -77,11 +77,11 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "La tecla «?» no actúa mientras escribe en un campo o con un cuadro de diálogo abierto. Si le estorba, desmarque en el pie del panel de ayuda la casilla «Activar atajo de teclado «?» ».",
     ],
     revisado: {
-      "src/web/App.tsx": "7c01a32d3f3a",
+      "src/web/App.tsx": "0631cff480b1",
       "src/web/Cabecera.tsx": "579534bd468d",
       "src/web/Layout.tsx": "1994287448eb",
-      "src/web/Sidebar.tsx": "24374141ce15",
-      "src/web/Home.tsx": "da5ace59d6ff",
+      "src/web/Sidebar.tsx": "f38025c82285",
+      "src/web/Home.tsx": "ba98406112b1",
       "src/web/BusquedaRapida.tsx": "eb320e291e53",
       "src/web/Proximos.tsx": "a7f487dcdc6b",
     },
@@ -193,7 +193,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "En «Tipo de consulta», «Consulta Simple» exporta 13 columnas y «Consulta Completa» exporta todas las del expediente.",
     ],
     revisado: {
-      "src/web/Busqueda.tsx": "b6534f93b6b5",
+      "src/web/Busqueda.tsx": "6ea0d6abfa26",
       "src/web/BusquedaCriterios.tsx": "7a89062c32af",
       "src/web/BusquedaListas.tsx": "3a3076261526",
       "src/web/BusquedaSeleccion.tsx": "7ba609298a78",
@@ -227,7 +227,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Los criterios elegidos permanecen en la dirección del navegador, de modo que «Volver a la búsqueda simplificada» en la ficha recupera exactamente la lista anterior.",
     ],
     revisado: {
-      "src/web/BusquedaTecnica.tsx": "43b24ff8c06a",
+      "src/web/BusquedaTecnica.tsx": "91c836d8ce34",
       "src/web/BusquedaTecnicaLista.tsx": "44f0c3b58f1f",
     },
   },
@@ -287,12 +287,12 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Las personas con perfil «Consulta», o quienes están en «Ver como», ven todas las pestañas en solo lectura.",
     ],
     revisado: {
-      "src/web/Expediente.tsx": "d505b6c7f453",
-      "src/web/FichaPestana.tsx": "45c9eb2c9728",
+      "src/web/Expediente.tsx": "e33765273a09",
+      "src/web/FichaPestana.tsx": "5df64c611f7f",
       "src/web/FichaEdicion.tsx": "2e9c50bd58ad",
       "src/web/FichaRegistrar.tsx": "fe6b5291b8c2",
       "src/web/FichaEntidades.tsx": "04f5c40132fc",
-      "src/web/FichaSuministradores.tsx": "1d37cff958f8",
+      "src/web/FichaSuministradores.tsx": "47ed3d92834b",
       "src/web/FichaAnexos.tsx": "4677531642d5",
       "src/web/FichaHitos.tsx": "79b88cc2436b",
       "src/web/FichaModificados.tsx": "c665c087bdf5",
@@ -333,7 +333,7 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "Solo las personas tramitadoras pueden abrir esta pantalla. Durante «Ver como», los catálogos se muestran en solo lectura sin botones de alta, edición ni baja.",
     ],
     revisado: {
-      "src/web/Entidades.tsx": "6d72e581863d",
+      "src/web/Entidades.tsx": "74e6f7cca555",
       "src/web/EntidadesEdicion.tsx": "42a4df1bbeba",
     },
   },
@@ -439,6 +439,26 @@ export const ARTICULOS_EXPEDIENTES: readonly ArticuloAyuda<RolExpedientes>[] = [
       "src/web/Personas.tsx": "aceb6d98c272",
     },
   },
+  {
+    id: "pendientes",
+    titulo: "Lo que todavía no está disponible",
+    resumen: "Qué significa «Próximamente» y dónde aparece.",
+    categoria: "primeros-pasos",
+    rutas: ["/pantallas/:clave"],
+    palabrasClave: ["proximamente", "pendiente", "usuarios registrados", "no disponible"],
+    contenido: [
+      "Lo marcado como «Próximamente» todavía no está disponible. Aparece donde lo buscaría, para que vea todo lo que tendrá la aplicación. Lo demás funciona como siempre.",
+      "Si dice «Ver la pantalla», lleva a la pantalla en la que estará, con la acción señalada. Si no, completa una pantalla que ya funciona y pulsarlo no hace nada.",
+      "Una pantalla con el aviso «Próximamente» enseña cómo será: sus campos, listas y botones. No se puede escribir en ella ni enseña datos.",
+      "Lo encontrará en «Tareas», en las dos búsquedas, en la ficha del expediente, al pie del menú y, si tramita expedientes, también en «Entidades».",
+    ],
+    revisado: {
+      "src/web/PaginaPantalla.tsx": "fdab916a3c34",
+      "src/web/PaginaPendiente.tsx": "06b2ad4c23df",
+      "src/web/pendientes/Pendientes.tsx": "ed7f0d5b5c13",
+      "src/web/pendientes/lista.ts": "f387ef305a99",
+    },
+  },
 ];
 
 export const EXCEPCIONES_RUTAS: Readonly<Record<string, string>> = {};
@@ -463,6 +483,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_EXPEDIENTES: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Lo que le falta a Expedientes, a la vista",
+    resumen:
+      "Lo que todavía no está disponible aparece ya en su sitio, marcado como «Próximamente».",
+  },
   {
     fecha: "2026-12",
     titulo: "Ayuda contextual y Centro de Ayuda integrado",
@@ -502,6 +528,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/catalogo", "Catálogo de funciones"],
   ["/catalogo/resultados", "Resultados del catálogo"],
   ["/admin/personas", "Personas"],
+  ["/pantallas/:clave", "Próximamente"],
   ["/ayuda", "Centro de Ayuda"],
 ];
 

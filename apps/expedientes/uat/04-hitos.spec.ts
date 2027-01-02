@@ -10,7 +10,9 @@ const anadir = (page: Page) => page.getByRole("button", { name: "Añadir hito" }
 const alerta = (page: Page) => page.getByRole("alert");
 const dialogo = (page: Page) => page.getByRole("dialog");
 
-test(titulo("U17"), async ({ page }) => {
+test(`${titulo("U17")} [EXP-118/anadir-un-hito] [EXP-247/consultar-los-hitos-del-expediente]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 40, "hitos");
   await expect(filas(page)).toHaveCount(2);
@@ -182,7 +184,7 @@ test(titulo("U20"), async ({ page }) => {
   await expect(fila(page, "Importe erróneo")).toHaveCount(0);
 });
 
-test(titulo("U21"), async ({ page }) => {
+test(`${titulo("U21")} [EXP-119/eliminar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 75, "hitos");
   await fila(page, "Puesta en servicio")

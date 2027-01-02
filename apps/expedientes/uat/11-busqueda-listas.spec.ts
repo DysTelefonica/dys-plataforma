@@ -7,7 +7,9 @@ const filaId = (page: Page, idLista: "am" | "lo" | "ba", idExp: number) =>
 const mostrarEstado = (page: Page, valor: "Sí" | "No") =>
   page.locator("fieldset.bq-modo").getByLabel(valor, { exact: true });
 
-test(titulo("BU11"), async ({ page }) => {
+test(`${titulo("BU11")} [EXP-033/lista-de-acuerdos-marco-y-expedientes] [EXP-036/contadores-de-resultados]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -36,7 +38,7 @@ test(titulo("BU11"), async ({ page }) => {
   await foto(page, "BU11", "tres-columnas-y-contadores");
 });
 
-test(titulo("BU12"), async ({ page }) => {
+test(`${titulo("BU12")} [EXP-034/lista-de-lotes]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -103,7 +105,7 @@ test(titulo("BU14"), async ({ page }) => {
   await foto(page, "BU14", "lote-estrecha-am-y-titula-basados");
 });
 
-test(titulo("BU15"), async ({ page }) => {
+test(`${titulo("BU15")} [EXP-035/lista-de-basados]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -192,7 +194,7 @@ test(titulo("BU17"), async ({ page }) => {
   await expect(sep).toHaveAttribute("aria-valuenow", String(inicial));
 });
 
-test(titulo("BU18"), async ({ page }) => {
+test(`${titulo("BU18")} [EXP-030/mostrar-el-estado-en-las-listas]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 

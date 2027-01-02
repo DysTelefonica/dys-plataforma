@@ -11,6 +11,8 @@ import { BarraRegistrar, type Registrar, useRegistrar } from "./FichaRegistrar";
 import { Suministradores } from "./FichaSuministradores";
 import { fechaNumericaLarga } from "./fechas";
 import { type ClaveAltaGeneral, camposGeneralVista } from "./ficha-edicion";
+import type { Rol } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const Vacio = () => <span className="nul">—</span>;
 
@@ -74,7 +76,9 @@ function Edicion({ reg, pestana }: { reg: Registrar; pestana: "general" | "fecha
   );
 }
 
-export function FichaPestana({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
+type Props = { ficha: Ficha; pestana: Pestana; rol: Rol };
+
+export function FichaPestana({ ficha, pestana, rol }: Props) {
   const reg = useRegistrar(ficha);
   const cabecera = pestana === "general" || pestana === "fechas";
   return (
@@ -83,22 +87,27 @@ export function FichaPestana({ ficha, pestana }: { ficha: Ficha; pestana: Pestan
       {reg.sesion && cabecera ? (
         <Edicion reg={reg} pestana={pestana} />
       ) : (
-        <Contenido ficha={ficha} pestana={pestana} />
+        <Contenido ficha={ficha} pestana={pestana} rol={rol} />
       )}
     </>
   );
 }
 
-function Contenido({ ficha, pestana }: { ficha: Ficha; pestana: Pestana }) {
+function Contenido({ ficha, pestana, rol }: Props) {
   switch (pestana) {
     case "general":
-      return <Campos campos={camposGeneralVista(ficha.general)} />;
+      return (
+        <>
+          <Campos campos={camposGeneralVista(ficha.general)} />
+          <Pendientes etiqueta="Próximamente en General" lugar="ficha-general" rol={rol} />
+        </>
+      );
     case "fechas":
       return <Campos campos={ficha.fechas} />;
     case "entidades":
       return <FichaEntidades ficha={ficha} />;
     case "suministradores":
-      return <Suministradores ficha={ficha} />;
+      return <Suministradores ficha={ficha} rol={rol} />;
     case "anexos":
       return <Anexos ficha={ficha} />;
     case "hitos":

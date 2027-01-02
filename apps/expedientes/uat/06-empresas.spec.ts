@@ -18,7 +18,9 @@ const btnQuitar = (page: Page) => page.getByRole("button", { name: "Quitar de ex
 const btnMover = (page: Page) => page.getByRole("button", { name: "Mover", exact: true });
 const btnDetalle = (page: Page) => page.getByRole("button", { name: "Ver detalle" });
 
-test(titulo("U29"), async ({ page }) => {
+test(`${titulo("U29")} [EXP-107/arbol-de-la-cadena-de-contratacion] [EXP-108/lista-al-editar] [EXP-109/anadir-una-empresa-a-la-cadena-de-contratacion]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 3, "suministradores");
   await expect(cuenta(page)).toHaveText("1 empresa");
@@ -57,7 +59,7 @@ test(titulo("U29"), async ({ page }) => {
   await foto(page, "U29", "empresa-colocada");
 });
 
-test(titulo("U30"), async ({ page }) => {
+test(`${titulo("U30")} [EXP-246/cambiar-una-empresa-de-sitio-en-la-cadena]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 12, "suministradores");
   await expect(tarjeta(page, "SIMED")).toBeVisible();
@@ -156,7 +158,7 @@ test(titulo("U32"), async ({ page }) => {
   await expect(page.locator(".fi-nodo")).toHaveCount(1);
 });
 
-test(titulo("U33"), async ({ page }) => {
+test(`${titulo("U33")} [EXP-111/quitar-de-expediente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 97, "suministradores");
   await expect(

@@ -43,7 +43,7 @@ async function empezarVerComo(page: Page) {
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
-test(titulo("AU01"), async ({ page }) => {
+test(`${titulo("AU01")} [EXP-065/alta-de-acuerdo-marco]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await page.getByRole("link", { name: "Alta AM/Lote/Exp" }).click();
   const tipos = page.getByRole("region", { name: "Tipo de expediente" });
@@ -65,7 +65,7 @@ test(titulo("AU01"), async ({ page }) => {
   await foto(page, "AU01", "ficha-nueva");
 });
 
-test(titulo("AU02"), async ({ page }) => {
+test(`${titulo("AU02")} [EXP-066/alta-de-lote]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   // La lista y su barra se pintan al llegar la búsqueda: se espera a esa respuesta y al botón
   // habilitado antes de pulsar, y se comprueba la navegación antes de rellenar.
@@ -84,7 +84,7 @@ test(titulo("AU02"), async ({ page }) => {
   await foto(page, "AU02", "ficha-lote-sin-am");
 });
 
-test(titulo("AU03"), async ({ page }) => {
+test(`${titulo("AU03")} [EXP-067/alta-de-expediente-individual]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await page.goto("/expedientes/nuevo");
   await page
@@ -125,7 +125,9 @@ test(titulo("AU05"), async ({ page }) => {
   await foto(page, "AU05", "codigo-obligatorio");
 });
 
-test(titulo("AU06"), async ({ page }) => {
+test(`${titulo("AU06")} [EXP-068/alta-de-un-lote-de-un-acuerdo-marco] [EXP-177/propuesta-automatica-de-nemotecnico-titulo]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
   await pulsarFila(page, "am", 9501);
@@ -149,7 +151,7 @@ test(titulo("AU06"), async ({ page }) => {
   await foto(page, "AU06", "ficha-lote-derivado");
 });
 
-test(titulo("AU07"), async ({ page }) => {
+test(`${titulo("AU07")} [EXP-221/alta-de-un-contrato-basado-de-un-lote]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
   await pulsarFila(page, "am", 9501);
@@ -198,7 +200,9 @@ test(titulo("AU09"), async ({ page }) => {
   await foto(page, "AU09", "aviso-numero-usado");
 });
 
-test(titulo("AU10"), async ({ page }) => {
+test(`${titulo("AU10")} [EXP-210/pecal-adjudicado-con-responsable-de-calidad]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await page.goto("/expedientes/nuevo?tipo=lote&padre=9501");
   await campo(page, "Título").fill("Lote UAT AU10");
@@ -276,7 +280,9 @@ test(titulo("AU12"), async ({ page }) => {
   await foto(page, "AU12", "propuesta-04");
 });
 
-test(titulo("AU13"), async ({ page }) => {
+test(`${titulo("AU13")} [EXP-220/alta-de-un-contrato-basado-de-un-acuerdo-marco]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await page.goto("/expedientes/nuevo?tipo=basado&padre=9513");
   await expect(campo(page, "N.º de basado")).toHaveValue("01");

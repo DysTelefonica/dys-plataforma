@@ -1,0 +1,2061 @@
+{
+  "huella": "2c3ef2ad77057af777092d2288e11d6c11506ae1e188829b1d514fbb1bf9dcf2",
+  "funciones": {
+    "EXP-006": {
+      "comportamientos": {
+        "ver-la-aplicacion-como-la-ve-un-tecnico": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:83 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:83 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-008": {
+      "comportamientos": {
+        "aviso-de-tareas-pendientes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:343 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:343 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-009": {
+      "comportamientos": {
+        "ver-el-usuario": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:249 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "version-de-la-aplicacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:249 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-014": {
+      "comportamientos": {
+        "busqueda-por-palabra-clave": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3649 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3649 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-016": {
+      "comportamientos": {
+        "filtro-por-estado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1721 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1721 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-017": {
+      "comportamientos": {
+        "filtro-por-n-de-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:830 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:830 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-018": {
+      "comportamientos": {
+        "filtro-por-idexp": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1744 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-019": {
+      "comportamientos": {
+        "filtro-por-comercial": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1697 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1697 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-020": {
+      "comportamientos": {
+        "filtro-por-jefe-de-proyecto": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1869 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1869 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-021": {
+      "comportamientos": {
+        "filtro-por-rac": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3667 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3667 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-022": {
+      "comportamientos": {
+        "filtro-por-contratista": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1893 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1893 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-023": {
+      "comportamientos": {
+        "filtro-con-pecal-sin-pecal": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3307 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3307 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-024": {
+      "comportamientos": {
+        "filtro-por-seguridad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3371 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3371 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-025": {
+      "comportamientos": {
+        "filtro-post-agedo": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3332 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3332 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-026": {
+      "comportamientos": {
+        "filtro-por-ambito": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:159 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:159 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-027": {
+      "comportamientos": {
+        "filtro-por-responsable-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1767 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1767 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-028": {
+      "comportamientos": {
+        "filtro-por-responsable-de-seguridad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1790 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1790 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-029": {
+      "comportamientos": {
+        "filtro-enlazado-a-e2e": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:184 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-030": {
+      "comportamientos": {
+        "mostrar-el-estado-en-las-listas": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3691 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3691 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-032": {
+      "comportamientos": {
+        "restablecer-todos-los-filtros": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1569 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1569 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-033": {
+      "comportamientos": {
+        "lista-de-acuerdos-marco-y-expedientes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1916 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1916 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-034": {
+      "comportamientos": {
+        "lista-de-lotes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2928 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2928 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-035": {
+      "comportamientos": {
+        "lista-de-basados": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2274 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2274 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-036": {
+      "comportamientos": {
+        "contadores-de-resultados": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3631 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3631 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-037": {
+      "comportamientos": {
+        "ultima-modificacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.form.txt:5331 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-042": {
+      "comportamientos": {
+        "busqueda-simplificada-en-solo-lectura": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2867 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "busqueda-completa-en-solo-lectura": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2867 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-044": {
+      "comportamientos": {
+        "palabra-clave": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:755 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:755 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-045": {
+      "comportamientos": {
+        "filtro-por-estado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:479 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:479 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-046": {
+      "comportamientos": {
+        "restablecer-todos-los-filtros": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:718 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:718 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-047": {
+      "comportamientos": {
+        "lista-de-expedientes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:78 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:78 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-049": {
+      "comportamientos": {
+        "consulta-simple": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEleccionTipoConsulta.cls:57 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEleccionTipoConsulta.cls:57 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-050": {
+      "comportamientos": {
+        "consulta-completa": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEleccionTipoConsulta.cls:57 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEleccionTipoConsulta.cls:57 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-051": {
+      "comportamientos": {
+        "exportar-a-excel-desde-cada-lista": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1102 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1102 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-052": {
+      "comportamientos": {
+        "informe-unificado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1196 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:1196 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-053": {
+      "comportamientos": {
+        "exportar-a-excel": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:228 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:228 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-054": {
+      "comportamientos": {
+        "tipos-de-tarea-y-sus-expedientes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:276 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:276 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-055": {
+      "comportamientos": {
+        "lista-de-estado-desconocido": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-056": {
+      "comportamientos": {
+        "a-punto-de-recepcionar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-057": {
+      "comportamientos": {
+        "a-punto-de-recepcionar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-058": {
+      "comportamientos": {
+        "adjudicados-sin-datos-de-contrato": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-059": {
+      "comportamientos": {
+        "adjudicados-tsol-sin-codigo-s4h": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-060": {
+      "comportamientos": {
+        "ofertas-sin-decidir-durante-mucho-tiempo": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-061": {
+      "comportamientos": {
+        "informe-de-la-tarea": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormTareas.cls:205 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-065": {
+      "comportamientos": {
+        "alta-de-acuerdo-marco": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-066": {
+      "comportamientos": {
+        "alta-de-lote": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-067": {
+      "comportamientos": {
+        "alta-de-expediente-individual": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-068": {
+      "comportamientos": {
+        "alta-de-un-lote-de-un-acuerdo-marco": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2485 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2485 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-073": {
+      "comportamientos": {
+        "registrar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:55 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:55 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-074": {
+      "comportamientos": {
+        "actualizar-para-informe": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:10 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-076": {
+      "comportamientos": {
+        "ultimo-cambio-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:163 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-077": {
+      "comportamientos": {
+        "consultar-el-expediente-en-solo-lectura": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:111 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-078": {
+      "comportamientos": {
+        "identificacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:229 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:229 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-079": {
+      "comportamientos": {
+        "autorrellenar-nemotecnico": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:162 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-080": {
+      "comportamientos": {
+        "n-de-lote-n-de-basado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:725 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:725 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-081": {
+      "comportamientos": {
+        "clasificacion-y-organismos": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:428 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-082": {
+      "comportamientos": {
+        "alta-rapida-de-un-grado-de-clasificacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:45 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-083": {
+      "comportamientos": {
+        "anadir-un-responsable-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1820 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-084": {
+      "comportamientos": {
+        "ambito": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:21 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-085": {
+      "comportamientos": {
+        "indicar-si-aplica-agedys": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-086": {
+      "comportamientos": {
+        "importes": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.form.txt:1490 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.form.txt:1490 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-087": {
+      "comportamientos": {
+        "objeto-del-contrato-y-observaciones": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.form.txt:2699 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-088": {
+      "comportamientos": {
+        "abrir-la-carpeta-de-sharepoint": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:186 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:186 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-089": {
+      "comportamientos": {
+        "fechas-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteFechas.cls:165 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-091": {
+      "comportamientos": {
+        "calculo-automatico-de-fin-de-garantia": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteFechas.cls:51 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-092": {
+      "comportamientos": {
+        "estado-calculado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteFechas.cls:165 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteFechas.cls:165 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-093": {
+      "comportamientos": {
+        "anadir-un-comercial-al-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:107 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:107 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-094": {
+      "comportamientos": {
+        "anadir-un-codigo-cpv-al-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:180 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:180 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-095": {
+      "comportamientos": {
+        "copiar-cpv-al-portapapeles": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:427 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:427 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-098": {
+      "comportamientos": {
+        "anadir-una-pecal-al-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:256 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:256 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-099": {
+      "comportamientos": {
+        "anadir-un-rac-al-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:295 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:295 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-100": {
+      "comportamientos": {
+        "alta-rapida-de-un-comercial": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1055 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1055 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-101": {
+      "comportamientos": {
+        "anadir-responsable-al-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:334 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:334 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-102": {
+      "comportamientos": {
+        "editar-responsable": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:357 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:357 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-103": {
+      "comportamientos": {
+        "quitar-responsable": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:846 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:846 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-104": {
+      "comportamientos": {
+        "dar-de-alta-un-usuario-tecnico-nuevo": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:990 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-105": {
+      "comportamientos": {
+        "anadir-una-anualidad-con-su-presupuesto": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:16 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:16 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-106": {
+      "comportamientos": {
+        "es-preventa-es-jp-notificaciones": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesResponsables.cls:44 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesResponsables.cls:44 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-107": {
+      "comportamientos": {
+        "arbol-de-la-cadena-de-contratacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:40 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:40 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-108": {
+      "comportamientos": {
+        "lista-al-editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:167 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "lista-para-todos-los-perfiles": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:167 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-109": {
+      "comportamientos": {
+        "anadir-una-empresa-a-la-cadena-de-contratacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:377 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:377 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-111": {
+      "comportamientos": {
+        "quitar-de-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:544 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:544 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-112": {
+      "comportamientos": {
+        "ver-detalle": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:559 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-113": {
+      "comportamientos": {
+        "nuevo-suministrador": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:684 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:684 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-115": {
+      "comportamientos": {
+        "anadir-un-documento": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteDocumentacion.cls:10 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteDocumentacion.cls:10 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-116": {
+      "comportamientos": {
+        "consultar-la-lista-de-documentos": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteDocumentacion.cls:222 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-117": {
+      "comportamientos": {
+        "eliminar-un-documento": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteDocumentacion.cls:80 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-118": {
+      "comportamientos": {
+        "anadir-un-hito": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteHitos.cls:9 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-119": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteHitos.cls:92 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteHitos.cls:92 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-120": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:61 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:61 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-121": {
+      "comportamientos": {
+        "editar-un-modificado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:9 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:9 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-123": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:126 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-124": {
+      "comportamientos": {
+        "convertir-a-acuerdo-marco": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteCambioTipo.cls:68 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-125": {
+      "comportamientos": {
+        "convertir-a-lote-a-lote-de-acuerdo-marco": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteCambioTipo.cls:68 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteCambioTipo.cls:68 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-126": {
+      "comportamientos": {
+        "convertir-a-basado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteCambioTipo.cls:68 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-127": {
+      "comportamientos": {
+        "convertir-a-expediente-independiente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteCambioTipo.cls:68 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-128": {
+      "comportamientos": {
+        "buscar-el-expediente-padre": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesParaCambioTipo.cls:20 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-130": {
+      "comportamientos": {
+        "eliminar-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2681 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-132": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-133": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:63 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-134": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:146 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-135": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormCPVsGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormCPVsGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-136": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormCPVsGestion.cls:64 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-137": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormCPVsGestion.cls:147 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-138": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-139": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:64 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-140": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:147 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:147 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-141": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:20 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:20 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-142": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:67 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:67 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-143": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:150 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:150 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-144": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormLugarEjecucionGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormLugarEjecucionGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-145": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormLugarEjecucionGestion.cls:64 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-146": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormLugarEjecucionGestion.cls:147 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-147": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOficinasProgramaGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOficinasProgramaGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-148": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOficinasProgramaGestion.cls:65 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-149": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOficinasProgramaGestion.cls:148 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-150": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOrganoContratacionGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOrganoContratacionGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-151": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOrganoContratacionGestion.cls:65 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-152": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOrganoContratacionGestion.cls:148 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-153": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-154": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:64 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:64 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-155": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:147 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-156": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormRACSGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormRACSGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-157": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormRACSGestion.cls:63 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-158": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormRACSGestion.cls:146 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-159": {
+      "comportamientos": {
+        "buscar-y-consultar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:18 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:18 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-160": {
+      "comportamientos": {
+        "alta": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:66 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:66 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-161": {
+      "comportamientos": {
+        "eliminar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:149 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-162": {
+      "comportamientos": {
+        "lista-de-usuarios-registrados": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormUsuariosRegistradosGestion.cls:33 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-164": {
+      "comportamientos": {
+        "alta-desde-responsables": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormUsuarioRegistradoAlta.cls:90 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "alta-desde-la-lista-de-usuarios": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormUsuarioRegistradoAlta.cls:90 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-165": {
+      "comportamientos": {
+        "aviso-de-correo-ya-existente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormUsuarioRegistradoAlta.cls:90 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormUsuarioRegistradoAlta.cls:90 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-166": {
+      "comportamientos": {
+        "consultar-la-lista-de-enlaces": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:191 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:191 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-167": {
+      "comportamientos": {
+        "desvincular": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:76 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-168": {
+      "comportamientos": {
+        "exportar-a-e2e-ahora": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:113 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:113 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-169": {
+      "comportamientos": {
+        "generar-json": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:146 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:146 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-170": {
+      "comportamientos": {
+        "panel-de-cola-e2e": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDGestorEntidades.cls:41 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDGestorEntidades.cls:41 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-171": {
+      "comportamientos": {
+        "enlazar-un-expediente-desde-la-busqueda": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3836 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3836 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-172": {
+      "comportamientos": {
+        "datos-obligatorios-y-tipo": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:970 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:970 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-173": {
+      "comportamientos": {
+        "duplicados": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:1091 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-174": {
+      "comportamientos": {
+        "fechas-irregulares": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:4967 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-175": {
+      "comportamientos": {
+        "no-quitar-agedys-con-dpd-vinculados": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:949 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-176": {
+      "comportamientos": {
+        "estado-del-expediente-calculado-automaticamente": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:4800 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:4800 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-177": {
+      "comportamientos": {
+        "propuesta-automatica-de-nemotecnico-titulo": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteAltaTipo.cls:65 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-178": {
+      "comportamientos": {
+        "sincronizacion-automatica-con-e2e-al-guardar": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:23 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:23 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-179": {
+      "comportamientos": {
+        "aviso-automatico-de-tareas-pendientes": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:3285 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:3285 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-181": {
+      "comportamientos": {
+        "tramitador-y-tecnico": {
+          "legacy": "00_EXPEDIENTES/src/modules/Variables Globales.bas:381 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "perfil-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/modules/Variables Globales.bas:381 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-182": {
+      "comportamientos": {
+        "aviso-de-correo-a-responsables": {
+          "legacy": "00_EXPEDIENTES/src/classes/Expediente.cls:2860 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-183": {
+      "comportamientos": {
+        "boton-de-ayuda-de-cada-pantalla": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_Form0BDOpciones.cls:59 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-235": {
+      "comportamientos": {
+        "marca-de-cambios": {
+          "legacy": "00_EXPEDIENTES/src/modules/E2EEnlacesUIHelper.bas:156 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-236": {
+      "comportamientos": {
+        "quitar-un-comercial-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:533 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:533 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-237": {
+      "comportamientos": {
+        "quitar-un-codigo-cpv-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:610 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:610 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-238": {
+      "comportamientos": {
+        "quitar-una-pecal-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:691 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:691 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-239": {
+      "comportamientos": {
+        "quitar-un-rac-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:769 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:769 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-240": {
+      "comportamientos": {
+        "quitar-una-anualidad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:462 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:462 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-241": {
+      "comportamientos": {
+        "anadir-un-responsable-de-seguridad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1824 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-242": {
+      "comportamientos": {
+        "elegir-el-responsable-principal-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1836 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-243": {
+      "comportamientos": {
+        "elegir-el-responsable-principal-de-seguridad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1840 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-244": {
+      "comportamientos": {
+        "quitar-un-responsable-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1828 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-245": {
+      "comportamientos": {
+        "quitar-un-responsable-de-seguridad": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1832 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-246": {
+      "comportamientos": {
+        "cambiar-una-empresa-de-sitio-en-la-cadena": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:385 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteSuministradores.cls:385 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-247": {
+      "comportamientos": {
+        "consultar-los-hitos-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteHitos.cls:168 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-248": {
+      "comportamientos": {
+        "consultar-los-modificados-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:188 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteModificados.cls:188 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-249": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormComercialesGestion.cls:203 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-201": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormCPVsGestion.cls:204 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-202": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEjercitosGestion.cls:204 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-203": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:208 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormSuministradoresGestion.cls:208 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-204": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormLugarEjecucionGestion.cls:204 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-205": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOficinasProgramaGestion.cls:205 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-206": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormOrganoContratacionGestion.cls:205 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-207": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:204 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormPECALESGestion.cls:204 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-208": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormRACSGestion.cls:203 @ 2026-013",
+          "pruebas": ["servidor"]
+        }
+      }
+    },
+    "EXP-209": {
+      "comportamientos": {
+        "editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:206 @ 2026-013",
+          "pruebas": ["servidor"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormGradosClasificacionGestion.cls:206 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-210": {
+      "comportamientos": {
+        "pecal-adjudicado-con-responsable-de-calidad": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:949 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/classes/ExpedienteOperaciones.cls:949 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-211": {
+      "comportamientos": {
+        "registro-automatico-de-quien-cambio": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:189 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-212": {
+      "comportamientos": {
+        "actualizacion-automatica-del-expediente": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:5272 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:5272 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-213": {
+      "comportamientos": {
+        "actualizar-autorizados": {
+          "legacy": "00_EXPEDIENTES/src/modules/FUNCIONES UTILES.bas:5009 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-214": {
+      "comportamientos": {
+        "guardar-el-enlace-de-sharepoint": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:13 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:13 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-215": {
+      "comportamientos": {
+        "ver-el-ordinal-al-editar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:194 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "ver-el-ordinal-en-lectura": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:194 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-216": {
+      "comportamientos": {
+        "actualizar-para-informe": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormEleccionTipoConsulta.cls:24 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-217": {
+      "comportamientos": {
+        "filtro-por-n-de-expediente": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:148 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:148 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-218": {
+      "comportamientos": {
+        "filtro-por-jefe-de-proyecto": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:502 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:502 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-219": {
+      "comportamientos": {
+        "filtro-por-empresa": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:526 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestionTecnica.cls:526 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-220": {
+      "comportamientos": {
+        "alta-de-un-contrato-basado-de-un-acuerdo-marco": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2485 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:2485 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-221": {
+      "comportamientos": {
+        "alta-de-un-contrato-basado-de-un-lote": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:886 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:886 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-222": {
+      "comportamientos": {
+        "alta-rapida-de-un-organo-de-contratacion": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:133 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-223": {
+      "comportamientos": {
+        "alta-rapida-de-una-oficina-de-programa": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:74 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-224": {
+      "comportamientos": {
+        "alta-rapida-de-un-ejercito": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:103 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-225": {
+      "comportamientos": {
+        "indicar-si-aplica-hps": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:21 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteGeneral.cls:21 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-226": {
+      "comportamientos": {
+        "indicar-si-se-hace-seguimiento-del-estado": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-227": {
+      "comportamientos": {
+        "indicar-si-el-expediente-esta-en-listas": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-228": {
+      "comportamientos": {
+        "indicar-si-aplica-la-tarea-s4h": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpediente.cls:495 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-229": {
+      "comportamientos": {
+        "alta-rapida-de-un-codigo-cpv": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1084 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:1084 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-230": {
+      "comportamientos": {
+        "alta-rapida-de-una-pecal": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:932 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:932 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-231": {
+      "comportamientos": {
+        "alta-rapida-de-un-rac": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:961 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteEntidades.cls:961 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-232": {
+      "comportamientos": {
+        "abrir-un-documento": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedienteDocumentacion.cls:327 @ 2026-013",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "EXP-233": {
+      "comportamientos": {
+        "buscar-en-la-lista-de-enlaces": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:29 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormE2EGestionEnlaces.cls:29 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    },
+    "EXP-234": {
+      "comportamientos": {
+        "desvincular-un-expediente-desde-la-busqueda": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3836 @ 2026-013",
+          "pruebas": ["navegador"]
+        },
+        "sin-desglosar": {
+          "legacy": "00_EXPEDIENTES/src/forms/Form_FormExpedientesGestion.cls:3836 @ 2026-013",
+          "pendiente": 608
+        }
+      }
+    }
+  }
+}

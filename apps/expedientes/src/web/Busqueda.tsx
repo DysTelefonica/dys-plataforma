@@ -62,6 +62,8 @@ import {
 import { CambiarTipo } from "./CambiarTipo";
 import { DialogoConsulta } from "./DialogoConsulta";
 import { descargar } from "./descarga";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 import { parametrosActuales } from "./url-actual";
 
 const RETARDO_PALABRA_CLAVE = 400;
@@ -524,6 +526,7 @@ export function Busqueda({ me }: { me: Me }) {
         />
       )}
       <BusquedaSeleccion ruta={ruta} alAbrir={abrir} alQuitar={() => setGuardado(null)} />
+      <Pendientes etiqueta="Próximamente en la búsqueda" lugar="busqueda" rol={rolDe(me)} />
       {ultimoCambio.data?.texto != null && <p className="bq-ultimo">{ultimoCambio.data.texto}</p>}
       <div className="sr" role="status" aria-live="polite">
         {anuncio}

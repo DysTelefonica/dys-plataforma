@@ -56,6 +56,13 @@ test("una aplicación correcta no tiene fallos", () => {
   assert.deepEqual(comprobarPantallas(demo()), []);
 });
 
+test("una dirección de la web con varios tramos no es una ruta de la instalación", () => {
+  const datos = demo();
+  datos.rutas.add("/lista/nueva");
+  datos.formularios["00_DEMO/Inicio"].ruta = "/lista/nueva";
+  assert.deepEqual(comprobarPantallas(datos), []);
+});
+
 for (const [nombre, regla, estropear] of [
   ["un formulario sin decidir", "P1", (d) => (d.formularios["00_DEMO/Otro"] = {})],
   ["un formulario que falta en el registro", "P1", (d) => delete d.formularios["00_DEMO/Ficha"]],
@@ -82,6 +89,7 @@ for (const [nombre, regla, estropear] of [
   ["un correo", "P5", texto(["buzon", "ejemplo.invalid"].join("@"))],
   ["un documento de identidad", "P5", texto(`Ficha ${"0".repeat(8)}T`)],
   ["una ruta de Windows", "P5", texto(["C:", "datos", "fichero"].join("\\"))],
+  ["una ruta de Unix", "P5", texto(["", "datos", "fichero"].join("/"))],
   ["una ruta de red", "P5", texto(`\\\\${["equipo", "carpeta"].join("\\")}`)],
 ]) {
   test(`encuentra ${nombre}`, () => {

@@ -51,7 +51,7 @@ const IDS: Record<number, string> = {
         AND e.fechaadjudicacion IS NULL AND e.fechaoferta < ${HOY} - 44 ORDER BY 1`,
 };
 
-test(titulo("ID01"), async ({ page }) => {
+test(`${titulo("ID01")} [EXP-061/informe-de-la-tarea]`, async ({ page }) => {
   const reg = new Registro("ID01");
   await iniciarSesion(page, "tramitadora");
   for (const tipo of [2, 3, 4, 5, 6]) {
@@ -69,7 +69,7 @@ test(titulo("ID01"), async ({ page }) => {
   }
 });
 
-test(titulo("ID02"), async ({ page }) => {
+test(`${titulo("ID02")} [EXP-056/a-punto-de-recepcionar]`, async ({ page }) => {
   const reg = new Registro("ID02");
   reg.nota("Paso 1: días para el fin con SQL (la mayor de certificación y fin, menos hoy)");
   const sql = `SELECT e.idexpediente, CASE WHEN e.fechafincontrato IS NOT NULL AND e.garantiameses IS NOT NULL
@@ -93,7 +93,7 @@ test(titulo("ID02"), async ({ page }) => {
   expect(obtenido).toEqual(esperado);
 });
 
-test(titulo("ID03"), async ({ page }) => {
+test(`${titulo("ID03")} [EXP-057/a-punto-de-recepcionar]`, async ({ page }) => {
   const reg = new Registro("ID03");
   reg.nota("Paso 1: hitos de la ventana de aviso");
   const hitos = psql(
@@ -125,7 +125,7 @@ test(titulo("ID03"), async ({ page }) => {
   ]);
 });
 
-test(titulo("ID04"), async ({ page }) => {
+test(`${titulo("ID04")} [EXP-060/ofertas-sin-decidir-durante-mucho-tiempo]`, async ({ page }) => {
   const reg = new Registro("ID04");
   reg.nota("Paso 1: ofertas sin resolución y adjudicados de TSOL");
   const ofertas = psql(reg, IDS[6] as string).filas.map((f) => f[0]);

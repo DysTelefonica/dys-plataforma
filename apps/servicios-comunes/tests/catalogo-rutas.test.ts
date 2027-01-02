@@ -748,9 +748,9 @@ describe("ficheros del catálogo", () => {
     const catalogos = cargarCatalogos();
     expect([...catalogos.keys()].map((clave) => `${clave}.json`)).toEqual(publicados.sort());
     expect(catalogos.get("nc")?.funciones).toHaveLength(200);
-    // Las respuestas que se trasladan se dieron a estas funciones y a esta versión.
-    expect(catalogos.get("expedientes")?.funciones).toHaveLength(143);
-    expect(catalogos.get("expedientes")?.version).toBe("2026-011");
+    // Las respuestas anteriores se dieron a la versión 2026-011, que tenía 143 funciones.
+    expect(catalogos.get("expedientes")?.funciones).toHaveLength(196);
+    expect(catalogos.get("expedientes")?.version).toBe("2026-013");
     // La clave es la del pase: con ella enlaza el menú de Gestión de Riesgos.
     expect(catalogos.get("riesgos")?.funciones).toHaveLength(158);
   });

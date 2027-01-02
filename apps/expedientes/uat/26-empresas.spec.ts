@@ -113,7 +113,7 @@ async function devolver(page: Page, id: number, cuerpo: object) {
   expect(res.status(), await res.text()).toBe(200);
 }
 
-test(titulo("MU01"), async ({ page }) => {
+test(`${titulo("MU01")} [EXP-142/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page);
   const antes = await registros(page);
@@ -250,7 +250,7 @@ test(titulo("MU07"), async ({ page }) => {
   await foto(page, "MU07", "las-tres-conviven");
 });
 
-test(titulo("MU08"), async ({ page }) => {
+test(`${titulo("MU08")} [EXP-203/editar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page);
   await expect(fila(page, "UAT emp libre editar")).toContainText("UATE-0001");
@@ -328,7 +328,7 @@ test(titulo("MU11"), async ({ page }) => {
   await cancelar(reabierta).click();
 });
 
-test(titulo("MU12"), async ({ page }) => {
+test(`${titulo("MU12")} [EXP-143/eliminar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page);
   const antes = await registros(page);
@@ -415,7 +415,7 @@ test(titulo("MU22"), async ({ page }) => {
   );
 });
 
-test(titulo("MU18"), async ({ page }) => {
+test(`${titulo("MU18")} [EXP-141/buscar-y-consultar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page);
   await buscar(page, "uate-0016");
@@ -547,7 +547,7 @@ const FICHA_DETALLE = {
   hps: "Sí",
 };
 
-test(titulo("MU23"), async ({ page }) => {
+test(`${titulo("MU23")} [EXP-112/ver-detalle]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99720, "suministradores");
   await expect(cuenta(page)).toHaveText("2 empresas");
@@ -716,7 +716,7 @@ test(titulo("MU28"), async ({ page }) => {
   await expect(btnDetalle(page)).toBeDisabled();
 });
 
-test(titulo("MU29"), async ({ page }) => {
+test(`${titulo("MU29")} [EXP-113/nuevo-suministrador]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99725, "suministradores");
   await expect(cuenta(page)).toHaveText("1 empresa");

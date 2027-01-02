@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useRef } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import type { Me } from "../shared/auth";
 import { esPestana, PESTANA_DEFECTO, PESTANAS, type Pestana } from "../shared/ficha";
 import { ApiError, fetchFicha } from "./api";
 import { estadoClase, estadoTexto, TIPO_TEXTO } from "./etiquetas";
 import { FichaPestana } from "./FichaPestana";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
 /** La bandeja desde la que se llegó: su consulta (`?q=…`) viaja en el estado de la navegación. */
 const bandejaDe = (state: unknown): string => {
@@ -35,7 +38,7 @@ const destinoDe = (tecla: string, indice: number): number => {
 };
 
 /** Ficha de un expediente: cabecera y pestañas de solo lectura; la pestaña vive en `?pestana=`. */
-export function Expediente() {
+export function Expediente({ me }: { me: Me }) {
   const { id } = useParams();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -109,6 +112,7 @@ export function Expediente() {
           <p className="eyebrow">Expediente</p>
           <h1 className="num">{datos.codigo}</h1>
           <p className="ph-sub fi-titulo">{datos.titulo}</p>
+          <Pendientes etiqueta="Próximamente en la ficha" lugar="ficha" rol={rolDe(me)} />
         </div>
         <div className="fi-marcas">
           {datos.estado && (
@@ -156,7 +160,7 @@ export function Expediente() {
           // biome-ignore lint/a11y/noNoninteractiveTabindex: el panel debe poder recorrerse con el teclado
           tabIndex={0}
         >
-          <FichaPestana ficha={datos} pestana={activa} />
+          <FichaPestana ficha={datos} pestana={activa} rol={rolDe(me)} />
         </div>
       </section>
     </>

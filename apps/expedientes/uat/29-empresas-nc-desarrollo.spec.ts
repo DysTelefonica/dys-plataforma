@@ -74,7 +74,7 @@ async function pagina(browser: Browser): Promise<Page> {
   return await contexto.newPage();
 }
 
-test(titulo("MD14"), async ({ page }) => {
+test(`${titulo("MD14")} [EXP-212/actualizacion-automatica-del-expediente]`, async ({ page }) => {
   const reg = new Registro("MD14");
   await iniciarSesion(page, "tramitadora");
   restablecer(reg);

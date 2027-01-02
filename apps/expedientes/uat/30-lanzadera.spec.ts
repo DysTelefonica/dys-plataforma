@@ -104,7 +104,7 @@ test(titulo("LU01"), async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Lanzadera de prueba" })).toBeVisible();
 });
 
-test(titulo("LU02"), async ({ page }) => {
+test(`${titulo("LU02")} [EXP-181/tramitador-y-tecnico]`, async ({ page }) => {
   puerta.entrar(TECNICO);
   await abrir(page, "/expedientes/nuevo");
   await expect(page.getByText("Solo para personas tramitadoras")).toBeVisible();

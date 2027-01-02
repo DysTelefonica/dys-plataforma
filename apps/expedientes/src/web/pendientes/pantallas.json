@@ -1,0 +1,8 @@
+{
+"usuarios-registrados":{
+"titulo":"Usuarios registrados",
+"de":"/entidades",
+"secciones":[{"elementos":[{"campo":"Nombre","tipo":"texto","ancho":true,"caps":["EXP-162"]},{"boton":"Ejecutar la búsqueda","caps":["EXP-162"]},{"boton":"Limpiar campo Búsqueda","caps":["EXP-162"]},{"tabla":"Usuarios registrados","columnas":["Nombre","Correo"],"caps":["EXP-162"]},{"boton":"Alta de nuevo usuario","solo":"administrador","caps":["EXP-164"]}]}],
+"caps":["EXP-183"]
+}
+}

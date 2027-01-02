@@ -9,7 +9,9 @@ const total = async (page: Page) => {
 const grupo = (page: Page, leyenda: string) =>
   page.locator("fieldset.bq-grupo").filter({ has: page.locator("legend", { hasText: leyenda }) });
 
-test(titulo("BU05"), async ({ page }) => {
+test(`${titulo("BU05")} [EXP-025/filtro-post-agedo] [EXP-026/filtro-por-ambito] [EXP-032/restablecer-todos-los-filtros]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -33,7 +35,7 @@ test(titulo("BU05"), async ({ page }) => {
   await foto(page, "BU05", "restablecer-criterios");
 });
 
-test(titulo("BU06"), async ({ page }) => {
+test(`${titulo("BU06")} [EXP-014/busqueda-por-palabra-clave]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -54,7 +56,9 @@ test(titulo("BU06"), async ({ page }) => {
   await foto(page, "BU06", "busqueda-por-codigo");
 });
 
-test(titulo("BU07"), async ({ page }) => {
+test(`${titulo("BU07")} [EXP-016/filtro-por-estado] [EXP-018/filtro-por-idexp] [EXP-022/filtro-por-contratista] [EXP-023/filtro-con-pecal-sin-pecal] [EXP-024/filtro-por-seguridad]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "admin");
   await abrirBusqueda(page);
   await expect(grupo(page, "Post-AGEDO").getByLabel("Sólo", { exact: true })).toBeChecked();
@@ -103,7 +107,7 @@ test(titulo("BU07"), async ({ page }) => {
   await foto(page, "BU07", "filtros-empresa-y-postagedo");
 });
 
-test(titulo("BU08"), async ({ page }) => {
+test(`${titulo("BU08")} [EXP-029/filtro-enlazado-a-e2e]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
   const todos = await total(page);
@@ -281,7 +285,7 @@ async function probarFiltroDesplegable(
   expect(await totalTrasRespuesta(page, await restaurada)).toBe(inicial);
 }
 
-test(titulo("BU35"), async ({ page }) => {
+test(`${titulo("BU35")} [EXP-017/filtro-por-n-de-expediente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
   const inicial = await total(page);
@@ -308,22 +312,22 @@ test(titulo("BU35"), async ({ page }) => {
   await expect(page.locator(".bq-lc-am tbody")).toContainText("EXP-2025-0004");
 });
 
-test(titulo("BU36"), async ({ page }) => {
+test(`${titulo("BU36")} [EXP-019/filtro-por-comercial]`, async ({ page }) => {
   await probarFiltroDesplegable(page, "BU36", "Comercial", "comercial", "filtro-comercial");
 });
 
-test(titulo("BU37"), async ({ page }) => {
+test(`${titulo("BU37")} [EXP-020/filtro-por-jefe-de-proyecto]`, async ({ page }) => {
   await probarFiltroDesplegable(page, "BU37", "Jefe de proyecto", "jp", "filtro-jp");
 });
 
-test(titulo("BU38"), async ({ page }) => {
+test(`${titulo("BU38")} [EXP-021/filtro-por-rac]`, async ({ page }) => {
   await probarFiltroDesplegable(page, "BU38", "RAC", "rac", "filtro-rac");
 });
 
-test(titulo("BU39"), async ({ page }) => {
+test(`${titulo("BU39")} [EXP-027/filtro-por-responsable-de-calidad]`, async ({ page }) => {
   await probarFiltroDesplegable(page, "BU39", "Calidad", "calidad", "filtro-calidad");
 });
 
-test(titulo("BU40"), async ({ page }) => {
+test(`${titulo("BU40")} [EXP-028/filtro-por-responsable-de-seguridad]`, async ({ page }) => {
   await probarFiltroDesplegable(page, "BU40", "Técnico de seguridad", "tecnico", "filtro-tecnico");
 });

@@ -12,7 +12,7 @@ import {
 
 const BOTONES_EDICION = /^(Editar|Añadir hito|Registrar|Eliminar|Añadir empresa|Mover|Quitar)/;
 
-test(titulo("U01"), async ({ page }) => {
+test(`${titulo("U01")} [EXP-077/consultar-el-expediente-en-solo-lectura]`, async ({ page }) => {
   await iniciarSesion(page, "tecnico");
   await foto(page, "U01", "sesion-iniciada");
   await abrirFicha(page, 31);

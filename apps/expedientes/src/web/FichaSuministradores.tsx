@@ -37,6 +37,8 @@ import {
   textoCuenta,
 } from "./ficha-suministradores";
 import { Icon } from "./Icon";
+import type { Rol } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const ICONOS_EMPRESA = {
   org: "M4 21V8l8-5 8 5v13M9 21v-6h6v6M9 10h.01M12 10h.01M15 10h.01",
@@ -561,7 +563,7 @@ const textoError = (error: unknown) =>
     ? error.message
     : "No se ha podido guardar el cambio. Inténtelo de nuevo.";
 
-export function Suministradores({ ficha }: { ficha: Ficha }) {
+export function Suministradores({ ficha, rol }: { ficha: Ficha; rol: Rol }) {
   const s = ficha.suministradores;
   const cliente = useQueryClient();
   const me = useQuery({ queryKey: ["me"], queryFn: fetchMe, retry: false, staleTime: 60_000 });
@@ -914,6 +916,9 @@ export function Suministradores({ ficha }: { ficha: Ficha }) {
             </span>
           )}
         </div>
+      )}
+      {!puedeEditar && (
+        <Pendientes etiqueta="Próximamente en las empresas" lugar="ficha-empresas" rol={rol} />
       )}
 
       <div className={`fs-split${puedeEditar ? "" : " readonly"}`}>

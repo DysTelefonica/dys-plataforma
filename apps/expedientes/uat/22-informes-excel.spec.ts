@@ -93,7 +93,7 @@ const TITULOS_UNIFICADO = [
   "UAT informes: basado directo dos",
 ];
 
-test(titulo("XU01"), async ({ page }) => {
+test(`${titulo("XU01")} [EXP-051/exportar-a-excel-desde-cada-lista]`, async ({ page }) => {
   let descargas = 0;
   page.on("download", () => descargas++);
   await iniciarSesion(page, "tramitadora");
@@ -113,7 +113,7 @@ test(titulo("XU01"), async ({ page }) => {
   await foto(page, "XU01", "dialogo-cerrado-sin-descarga");
 });
 
-test(titulo("XU02"), async ({ page }) => {
+test(`${titulo("XU02")} [EXP-049/consulta-simple]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page, BUSQUEDA);
   await expect(lista(page, "ba").locator("tbody tr")).toHaveCount(5);
@@ -151,7 +151,7 @@ test(titulo("XU02"), async ({ page }) => {
   );
 });
 
-test(titulo("XU03"), async ({ page }) => {
+test(`${titulo("XU03")} [EXP-050/consulta-completa]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page, BUSQUEDA);
   await expect(lista(page, "ba").locator("tbody tr")).toHaveCount(5);
@@ -185,7 +185,7 @@ test(titulo("XU03"), async ({ page }) => {
   );
 });
 
-test(titulo("XU04"), async ({ page }) => {
+test(`${titulo("XU04")} [EXP-053/exportar-a-excel]`, async ({ page }) => {
   await iniciarSesion(page, "tecnico");
   await page.getByRole("link", { name: "Abrir como técnico" }).click();
   await expect(
@@ -223,7 +223,7 @@ test(titulo("XU04"), async ({ page }) => {
   );
 });
 
-test(titulo("XU05"), async ({ page }) => {
+test(`${titulo("XU05")} [EXP-052/informe-unificado]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page, BUSQUEDA);
   await expect(lista(page, "ba").locator("tbody tr")).toHaveCount(5);

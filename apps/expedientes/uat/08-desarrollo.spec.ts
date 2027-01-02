@@ -123,7 +123,7 @@ test(titulo("D03"), async ({ page }) => {
   expect.soft(vitest(reg, "tests/hitos.test.ts", "-t", "longitud de descripción")).toMatch(pasan);
 });
 
-test(titulo("D04"), async ({ page }) => {
+test(`${titulo("D04")} [EXP-211/registro-automatico-de-quien-cambio]`, async ({ page }) => {
   const reg = new Registro("D04");
   reg.nota("Paso 1: la tramitadora registra un cambio en el expediente 110");
   await iniciarSesion(page, "tramitadora");
@@ -234,7 +234,7 @@ test(titulo("D05"), async ({ page }) => {
   expect.soft(vitest(reg, "tests/e2e-aviso.test.ts", "-t", "sin enlazar")).toMatch(pasan);
 });
 
-test(titulo("D06"), async ({ page }) => {
+test(`${titulo("D06")} [EXP-087/objeto-del-contrato-y-observaciones]`, async ({ page }) => {
   const reg = new Registro("D06");
   reg.nota("Paso 1: Registrar con salto de línea, tabulador y espacios finales");
   await iniciarSesion(page, "tramitadora");
@@ -343,7 +343,9 @@ async function alternarE2e(page: Page, id: number) {
   expect(respuesta.status()).toBe(200);
 }
 
-test(titulo("D08"), async ({ page }) => {
+test(`${titulo("D08")} [EXP-178/sincronizacion-automatica-con-e2e-al-guardar]`, async ({
+  page,
+}) => {
   const reg = new Registro("D08");
   const raiz = psql(reg, RAIZ_E2E).filas[0]?.[0] ?? "";
   expect(raiz).toMatch(/^\d+$/);

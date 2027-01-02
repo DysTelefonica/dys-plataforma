@@ -22,7 +22,7 @@ const sinFoco = (p: Page) =>
 const SOLO_TRAMITADOR = ["Alta de expediente", "Entidades y catálogos", "Gestor E2E"];
 const SOLO_ADMIN = ["Resultados del catálogo", "Personas y «Ver como»"];
 
-test(titulo("HU01"), async ({ page }) => {
+test(`${titulo("HU01")} [EXP-183/boton-de-ayuda-de-cada-pantalla]`, async ({ page }) => {
   await iniciarSesion(page, "tecnico");
   await expect(abrir(page)).toBeVisible();
   await expect(abrir(page)).toHaveAttribute("aria-expanded", "false");

@@ -23,6 +23,8 @@ import {
 } from "./api";
 import { ConfirmarBajaEntidad, FormularioEmpresa, FormularioEntidad } from "./EntidadesEdicion";
 import { Icon } from "./Icon";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 import { SinAcceso } from "./SinAcceso";
 
 const n = (x: number) => x.toLocaleString("es-ES");
@@ -104,6 +106,7 @@ export function Entidades({ me }: { me: Me }) {
             </li>
           ))}
         </ul>
+        <Pendientes etiqueta="Próximamente en Entidades" lugar="entidades" rol={rolDe(me)} />
       </nav>
       <div className="bq-res en-res">
         {!clave.success ? (

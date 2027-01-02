@@ -168,7 +168,7 @@ test(titulo("BU32"), async ({ page }) => {
   await foto(page, "BU32", "aun-sin-registrar");
 });
 
-test(titulo("BU33"), async ({ page }) => {
+test(`${titulo("BU33")} [EXP-037/ultima-modificacion]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await page.goto("/expedientes/118");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("EXP-2025-0118");

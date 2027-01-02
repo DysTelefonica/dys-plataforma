@@ -63,7 +63,7 @@ async function palabraClave(page: Page, texto: string, conIntro = true) {
 const verTodos = (page: Page, criterio: string) =>
   page.getByRole("button", { name: `Ver Todos: ${criterio}`, exact: true });
 
-test(titulo("TU01"), async ({ page }) => {
+test(`${titulo("TU01")} [EXP-042/busqueda-simplificada-en-solo-lectura]`, async ({ page }) => {
   await iniciarSesion(page, "tecnico");
   const entrada = page.getByRole("link", { name: "Abrir como técnico" });
   await expect(entrada).not.toContainText("Próximamente");
@@ -87,7 +87,7 @@ test(titulo("TU01"), async ({ page }) => {
   await foto(page, "TU01", "pantalla-inicial");
 });
 
-test(titulo("TU02"), async ({ page }) => {
+test(`${titulo("TU02")} [EXP-006/ver-la-aplicacion-como-la-ve-un-tecnico]`, async ({ page }) => {
   await abrir(page, "tramitadora");
   await expect(page.getByText("Solo lectura", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Guardar|Nuevo|Eliminar/ })).toHaveCount(0);
@@ -101,7 +101,7 @@ test(titulo("TU02"), async ({ page }) => {
   await foto(page, "TU02", "tecnico");
 });
 
-test(titulo("TU03"), async ({ page }) => {
+test(`${titulo("TU03")} [EXP-047/lista-de-expedientes]`, async ({ page }) => {
   await abrir(page);
   const n = await total(page);
   expect(n).toBeGreaterThan(2000);
@@ -129,7 +129,7 @@ test(titulo("TU03"), async ({ page }) => {
   await foto(page, "TU03", "final-de-la-lista");
 });
 
-test(titulo("TU04"), async ({ page }) => {
+test(`${titulo("TU04")} [EXP-044/palabra-clave]`, async ({ page }) => {
   await abrir(page);
   await palabraClave(page, "avila UAT TECNICA", false);
   await esperarFilas(page, ["UAT-TC-01"]);
@@ -145,7 +145,7 @@ test(titulo("TU04"), async ({ page }) => {
   await foto(page, "TU04", "por-id");
 });
 
-test(titulo("TU05"), async ({ page }) => {
+test(`${titulo("TU05")} [EXP-045/filtro-por-estado]`, async ({ page }) => {
   await abrir(page);
   await palabraClave(page, PALABRA);
   await esperarFilas(page, TODOS_UAT);
@@ -160,7 +160,7 @@ test(titulo("TU05"), async ({ page }) => {
   await foto(page, "TU05", "oferta-sin-el-lote");
 });
 
-test(titulo("TU06"), async ({ page }) => {
+test(`${titulo("TU06")} [EXP-217/filtro-por-n-de-expediente]`, async ({ page }) => {
   await abrir(page);
   const n = await total(page);
   await page.locator("#bt-codexp").fill("uat-tc-0");
@@ -175,7 +175,7 @@ test(titulo("TU06"), async ({ page }) => {
   await foto(page, "TU06", "codigo-igual");
 });
 
-test(titulo("TU07"), async ({ page }) => {
+test(`${titulo("TU07")} [EXP-218/filtro-por-jefe-de-proyecto]`, async ({ page }) => {
   await abrir(page);
   await page.locator("#bt-miembro").selectOption({ label: "Técnica Uat 01" });
   await esperarFilas(page, ["UAT-TC-02", "UAT-TC-03"]);
@@ -183,7 +183,7 @@ test(titulo("TU07"), async ({ page }) => {
   await foto(page, "TU07", "jefa-de-proyecto");
 });
 
-test(titulo("TU08"), async ({ page }) => {
+test(`${titulo("TU08")} [EXP-219/filtro-por-empresa]`, async ({ page }) => {
   await abrir(page);
   const textos = () => page.locator("#bt-empresa option").allTextContents();
   await expect
@@ -216,7 +216,7 @@ test(titulo("TU09"), async ({ page }) => {
   await foto(page, "TU09", "estado-en-todos");
 });
 
-test(titulo("TU10"), async ({ page }) => {
+test(`${titulo("TU10")} [EXP-046/restablecer-todos-los-filtros]`, async ({ page }) => {
   await abrir(page);
   const n = await total(page);
   await page.locator("#bt-empresa").selectOption({ label: "UATALFA" });
