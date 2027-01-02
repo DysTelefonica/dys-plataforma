@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { APLICACIONES_LEGACY } from "../src/server/aplicaciones-legacy.js";
+import { APLICACIONES_LEGACY, APLICACIONES_UNIFICADAS } from "../src/server/aplicaciones-legacy.js";
 import { insertarPersonaLegacy, ponerAplicacionesLegacy } from "../src/server/seed-datos.js";
 import {
   CREDENCIALES,
@@ -19,6 +19,9 @@ import {
   sesionDe,
   urlDelRol,
 } from "./helpers.js";
+
+/** Cada pareja unificada ocupa un solo sitio en el menú. */
+const EN_EL_MENU = APLICACIONES_LEGACY.length - APLICACIONES_UNIFICADAS.length;
 
 /** La persona que se da de alta: otra en cada prueba, porque su fila del legacy no se borra. */
 let nueva = "";
@@ -117,7 +120,7 @@ describe("alta de la persona administradora", () => {
       expect(me.esAdmin).toBe(true);
       expect(me.usuario.nombre).toBe(DATOS.LANZADERA_ADMIN_NOMBRE);
       expect(me.otrasAplicaciones).toEqual([]);
-      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(me.aplicaciones).toHaveLength(EN_EL_MENU);
       for (const a of me.aplicaciones) expect(a.permisos.EsUsuarioAdministrador).toBe(true);
 
       const despues = await estado();
@@ -330,7 +333,7 @@ describe("alta de la persona administradora", () => {
       expect(r.status).toBe(0);
       const me = await yo(app, nueva, DATOS.LANZADERA_ADMIN_PASSWORD);
       expect(me.esAdmin).toBe(true);
-      expect(me.aplicaciones).toHaveLength(APLICACIONES_LEGACY.length);
+      expect(me.aplicaciones).toHaveLength(EN_EL_MENU);
       const despues = await estado();
       expect(despues.permisos.filter(de(nueva))).toHaveLength(APLICACIONES_LEGACY.length);
       expect(despues.auditoria.slice(0, -1)).toEqual(antes.auditoria);

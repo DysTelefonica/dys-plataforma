@@ -32,9 +32,7 @@ const CLAVES = [
   "contratos",
   "hps",
   "nc",
-  "solicitudes-hps",
   "condor",
-  "agedys-eco",
   "agedys-tec",
   "registros",
   "riesgos",
@@ -148,14 +146,49 @@ describe("S2: solo cuentan los ids del fichero", () => {
     expect(claves(resumen.aplicaciones)).toEqual(claves(antes.aplicaciones));
   });
 
-  it("agedys-eco y agedys-tec salen de los ids 2 y 3, no del 21", async () => {
+  it.each([
+    ["solo ECO", 2, 3],
+    ["solo TEC", 3, 2],
+  ])("AGEDYS es una sola aplicación y se ofrece con %s, no con el id 21", async (_, con, sin) => {
     await quitarPermisos(LUCIA);
     await fijarPermisos(LUCIA, 21, { esusuariotecnico: "Sí" });
-    await fijarPermisos(LUCIA, 2, { esusuariotecnico: "Sí" });
-    await fijarPermisos(LUCIA, 3, { esusuariosinacceso: "Sí" });
+    const antes = await meDe(LUCIA);
+    expect(antes.aplicaciones).toEqual([]);
+    expect(
+      antes.otrasAplicaciones.filter((a: { nombre: string }) => /agedys/i.test(a.nombre)),
+    ).toEqual([
+      {
+        clave: "agedys-tec",
+        nombre: "AGEDYS",
+        descripcion: "Gestión técnica y económica de programas",
+      },
+    ]);
+    await fijarPermisos(LUCIA, con, { esusuariotecnico: "Sí" });
+    await fijarPermisos(LUCIA, sin, { esusuariosinacceso: "Sí" });
     const me = await meDe(LUCIA);
-    expect(claves(me.aplicaciones)).toEqual(["agedys-eco"]);
-    expect(claves(me.otrasAplicaciones)).toContain("agedys-tec");
+    expect(me.aplicaciones).toMatchObject([
+      { clave: "agedys-tec", nombre: "AGEDYS", permisos: { EsUsuarioTecnico: true } },
+    ]);
+    expect(claves(me.otrasAplicaciones)).not.toContain("agedys-eco");
+  });
+
+  it("HPS es una sola aplicación, y el permiso de Solicitudes HPS no la abre", async () => {
+    await quitarPermisos(LUCIA);
+    await fijarPermisos(LUCIA, 22, { esusuariocalidad: "Sí" });
+    const sin = await meDe(LUCIA);
+    expect(sin.aplicaciones).toEqual([]);
+    expect(sin.otrasAplicaciones.filter((a: { nombre: string }) => /hps/i.test(a.nombre))).toEqual([
+      { clave: "hps", nombre: "HPS", descripcion: "Habilitaciones de seguridad y sus solicitudes" },
+    ]);
+    await fijarPermisos(LUCIA, 17, { esusuariocalidad: "Sí" });
+    expect(claves((await meDe(LUCIA)).aplicaciones)).toEqual(["hps"]);
+  });
+
+  it("AGEDYS sigue en el menú aunque falte la fila de una de las dos", async () => {
+    await conBd((db) =>
+      sql`DELETE FROM lanzadera_legacy.tbaplicaciones WHERE idaplicacion = 3`.execute(db),
+    );
+    expect(claves((await meDe(MARTA)).aplicaciones)).toContain("agedys-tec");
   });
 });
 
@@ -254,7 +287,7 @@ describe("S5: entrar en la Lanzadera", () => {
   it("los espacios alrededor del correo del legacy no impiden entrar", async () => {
     await ponerPersona(LUCIA, { correousuario: ` ${LUCIA} ` });
     try {
-      expect((await meDe(LUCIA)).aplicaciones).toHaveLength(8);
+      expect((await meDe(LUCIA)).aplicaciones).toHaveLength(7);
     } finally {
       await ponerPersona(` ${LUCIA} `, { correousuario: LUCIA });
     }

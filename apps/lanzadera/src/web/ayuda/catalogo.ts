@@ -70,7 +70,7 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "src/web/Perfil.tsx": "bf25a45f1558",
       "src/web/SinAcceso.tsx": "2d9e0d015a91",
       "src/web/ficha.ts": "3f688420aefc",
-      "src/server/menu.ts": "0401423402a1",
+      "src/server/menu.ts": "0e8c40f31d5b",
     },
   },
   {
@@ -232,11 +232,12 @@ export const ARTICULOS_LANZADERA: readonly ArticuloAyuda<RolLanzadera>[] = [
       "El menú lateral tiene «Sus aplicaciones» (con «Inicio» y una entrada por aplicación), «Otras aplicaciones» (las que no puede abrir, con «Sin acceso»), «Mi cuenta» y, solo para el administrador global, «Administración». Debajo, una leyenda explica los símbolos: rojo, tareas urgentes; «Ej.», número de ejemplo; reloj, datos en caché; aviso, sin contadores pero se puede abrir; candado, sin acceso.",
       "El número junto a una aplicación son sus pendientes. Con «Ej.» es de demostración y no suma en «Inicio». Con un guion, los contadores no están disponibles, y la aplicación se puede abrir igualmente.",
       "Una aplicación que esta instalación todavía no tiene dada de alta no aparece en el menú, tampoco para el administrador global.",
+      "«AGEDYS» reúne AGEDYS TEC y AGEDYS ECO, y se abre con permiso en cualquiera de las dos. «HPS» reúne HPS y Solicitudes HPS, y se abre con permiso en HPS. En la ficha de una persona, los permisos de cada una se siguen dando por separado.",
     ],
     revisado: {
       "src/web/Lateral.tsx": "d9be38226a11",
       "src/web/Cabecera.tsx": "9cb10c72feed",
-      "src/server/menu.ts": "0401423402a1",
+      "src/server/menu.ts": "0e8c40f31d5b",
     },
   },
   {

@@ -71,6 +71,45 @@ const fichaDe = (correo: string) =>
       ).rows[0],
   );
 
+describe("AGEDYS, una sola aplicación con los permisos de dos del Access", () => {
+  const AGEDYS_ECO = 2;
+  const AGEDYS_TEC = 3;
+
+  it.each([
+    ["solo ECO", AGEDYS_ECO, "agedys-eco"],
+    ["solo TEC", AGEDYS_TEC, "agedys-tec"],
+  ])("con %s entra, con el pase de ese permiso", async (_, id, aud) => {
+    await fijarPermisos(LUCIA, id, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    const res = await pedir("agedys-tec", cookie);
+    expect(res.statusCode).toBe(204);
+    const pase = await verificar(res.headers["x-lanzadera-pase"], aud);
+    expect(pase.permisos).toEqual({ ...NINGUN_PERMISO, EsUsuarioTecnico: true });
+  });
+
+  it("con los dos, vale el de TEC; sin ninguno, no entra", async () => {
+    const { cookie } = await sesionDe(app, LUCIA);
+    expect((await pedir("agedys-tec", cookie)).statusCode).toBe(403);
+    await fijarPermisos(LUCIA, AGEDYS_ECO, { esusuarioeconomia: "Sí" });
+    await fijarPermisos(LUCIA, AGEDYS_TEC, { esusuariotecnico: "Sí" });
+    const res = await pedir("agedys-tec", cookie);
+    const pase = await verificar(res.headers["x-lanzadera-pase"], "agedys-tec");
+    expect(pase.permisos).toEqual({ ...NINGUN_PERMISO, EsUsuarioTecnico: true });
+  });
+
+  it("el permiso de ECO no abre ninguna otra aplicación", async () => {
+    await fijarPermisos(LUCIA, AGEDYS_ECO, { esusuariotecnico: "Sí" });
+    const { cookie } = await sesionDe(app, LUCIA);
+    expect((await pedir("condor", cookie)).statusCode).toBe(403);
+  });
+});
+
+it("el permiso de Solicitudes HPS no da pase para HPS", async () => {
+  await fijarPermisos(LUCIA, 22, { esusuariocalidad: "Sí" });
+  const { cookie } = await sesionDe(app, LUCIA);
+  expect((await pedir("hps", cookie)).statusCode).toBe(403);
+});
+
 describe("pase para una aplicación de negocio", () => {
   it("lleva los datos de la persona y sus siete permisos, y vale 60 segundos", async () => {
     await fijarPermisos(LUCIA, EXPEDIENTES, {
