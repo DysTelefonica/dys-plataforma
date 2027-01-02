@@ -371,7 +371,7 @@ describe("Fase 2 Slice 2A: expedientes, proyectos y riesgos de oferta (BD)", () 
     expect(restantes).toHaveLength(0);
   });
 
-  it("gestiona ciclo CRUD completo de riesgos de oferta en Ed. 1 y bloquea fuera de Ed. 1 [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra]", async () => {
+  it("gestiona ciclo CRUD completo de riesgos de oferta en Ed. 1 y bloquea fuera de Ed. 1 [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra] [GR-161/indicar-si-se-traslada-o-el-motivo] [GR-191/crear-el-riesgo-al-trasladar] [GR-192/borrar-el-riesgo-al-no-trasladar]", async () => {
     // Seeded project 1 is on Ed. 3 -> must reject offer risk creation with 409.
     const resEd3 = await app.inject({
       method: "POST",

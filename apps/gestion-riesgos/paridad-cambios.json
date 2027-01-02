@@ -1,0 +1,539 @@
+{
+  "cambios": [
+    {
+      "funcion": "GR-041",
+      "comportamiento": "alta-del-tecnico",
+      "motivo": "El catálogo completo aclara que el técnico solo consulta los riesgos de oferta; su consulta sigue pendiente."
+    },
+    {
+      "funcion": "GR-042",
+      "comportamiento": "ver-y-registrar-el-detalle",
+      "motivo": "Viene de GR-046/ver-y-registrar-el-detalle: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-042",
+      "comportamiento": "guardar-solo-con-cambios",
+      "motivo": "Viene de GR-046/guardar-solo-con-cambios: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-042",
+      "comportamiento": "consulta-del-tecnico",
+      "motivo": "Viene de GR-046/detalle-del-tecnico: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-042",
+      "comportamiento": "edicion-del-tecnico",
+      "motivo": "El catálogo completo aclara que el técnico solo consulta los riesgos de oferta; su consulta sigue pendiente."
+    },
+    {
+      "funcion": "GR-043",
+      "comportamiento": "borrado-del-tecnico",
+      "motivo": "El catálogo completo aclara que el técnico solo consulta los riesgos de oferta; su consulta sigue pendiente."
+    },
+    {
+      "funcion": "GR-044",
+      "comportamiento": "asociacion-del-tecnico",
+      "motivo": "El catálogo completo aclara que el técnico solo consulta los riesgos de oferta; su consulta sigue pendiente."
+    },
+    {
+      "funcion": "GR-046",
+      "comportamiento": "ver-y-registrar-el-detalle",
+      "motivo": "El catálogo completo lo lleva a GR-042, donde sigue como ver-y-registrar-el-detalle."
+    },
+    {
+      "funcion": "GR-046",
+      "comportamiento": "guardar-solo-con-cambios",
+      "motivo": "El catálogo completo lo lleva a GR-042, donde sigue como guardar-solo-con-cambios."
+    },
+    {
+      "funcion": "GR-046",
+      "comportamiento": "detalle-del-tecnico",
+      "motivo": "El catálogo completo lo lleva a GR-042, donde sigue como consulta-del-tecnico."
+    },
+    {
+      "funcion": "GR-047",
+      "comportamiento": "actualizar-la-lista",
+      "motivo": "El catálogo completo lo lleva a GR-175, donde sigue como actualizar-la-lista."
+    },
+    {
+      "funcion": "GR-069",
+      "comportamiento": "alta-de-plan-desde-el-riesgo",
+      "motivo": "El catálogo completo lo une a GR-088/alta-de-plan, que sigue pendiente."
+    },
+    {
+      "funcion": "GR-075",
+      "comportamiento": "elegir-mitigacion-y-proponer-aceptacion",
+      "motivo": "Pasa a llamarse proponer-la-aceptacion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-075",
+      "comportamiento": "proponer-la-aceptacion",
+      "motivo": "Antes se llamaba elegir-mitigacion-y-proponer-aceptacion."
+    },
+    {
+      "funcion": "GR-076",
+      "comportamiento": "aprobar-o-rechazar-la-aceptacion",
+      "motivo": "Pasa a llamarse aprobar-la-aceptacion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-076",
+      "comportamiento": "aprobar-la-aceptacion",
+      "motivo": "Antes se llamaba aprobar-o-rechazar-la-aceptacion."
+    },
+    {
+      "funcion": "GR-079",
+      "comportamiento": "aprobar-o-rechazar-la-retirada",
+      "motivo": "Pasa a llamarse aprobar-la-retirada: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-079",
+      "comportamiento": "aprobar-la-retirada",
+      "motivo": "Antes se llamaba aprobar-o-rechazar-la-retirada."
+    },
+    {
+      "funcion": "GR-084",
+      "comportamiento": "pedir-fecha-y-plan",
+      "motivo": "El catálogo completo lo une a GR-083/materializar, que sigue pendiente."
+    },
+    {
+      "funcion": "GR-085",
+      "comportamiento": "editar-o-quitar-la-materializacion",
+      "motivo": "Pasa a llamarse quitar-la-materializacion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-085",
+      "comportamiento": "quitar-la-materializacion",
+      "motivo": "Antes se llamaba editar-o-quitar-la-materializacion."
+    },
+    {
+      "funcion": "GR-086",
+      "comportamiento": "decidir-la-no-conformidad",
+      "motivo": "Pasa a llamarse vincular-a-una-no-conformidad: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-086",
+      "comportamiento": "vincular-a-una-no-conformidad",
+      "motivo": "Antes se llamaba decidir-la-no-conformidad."
+    },
+    {
+      "funcion": "GR-090",
+      "comportamiento": "editar-y-eliminar-el-plan",
+      "motivo": "Pasa a llamarse editar-el-plan: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-090",
+      "comportamiento": "editar-el-plan",
+      "motivo": "Antes se llamaba editar-y-eliminar-el-plan."
+    },
+    {
+      "funcion": "GR-091",
+      "comportamiento": "editar-y-eliminar-la-accion",
+      "motivo": "Pasa a llamarse editar-la-accion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-091",
+      "comportamiento": "editar-la-accion",
+      "motivo": "Antes se llamaba editar-y-eliminar-la-accion."
+    },
+    {
+      "funcion": "GR-093",
+      "comportamiento": "abrir-el-documento",
+      "motivo": "El catálogo completo lo lleva a GR-176, donde sigue como abrir-el-documento."
+    },
+    {
+      "funcion": "GR-101",
+      "comportamiento": "alta-y-edicion",
+      "motivo": "Pasa a llamarse alta: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-101",
+      "comportamiento": "alta",
+      "motivo": "Antes se llamaba alta-y-edicion."
+    },
+    {
+      "funcion": "GR-103",
+      "comportamiento": "ver-uso-y-eliminar",
+      "motivo": "Pasa a llamarse ver-si-se-ha-usado: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-103",
+      "comportamiento": "ver-si-se-ha-usado",
+      "motivo": "Antes se llamaba ver-uso-y-eliminar."
+    },
+    {
+      "funcion": "GR-104",
+      "comportamiento": "marcar-que-no-existe",
+      "motivo": "El catálogo completo lo lleva a GR-178, donde sigue como marcar-que-no-existe."
+    },
+    {
+      "funcion": "GR-106",
+      "comportamiento": "proponer-y-quitar-la-propuesta",
+      "motivo": "Pasa a llamarse proponer-la-edicion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-106",
+      "comportamiento": "proponer-la-edicion",
+      "motivo": "Antes se llamaba proponer-y-quitar-la-propuesta."
+    },
+    {
+      "funcion": "GR-107",
+      "comportamiento": "borrador-y-publicabilidad",
+      "motivo": "Pasa a llamarse generar-el-informe-previo: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-107",
+      "comportamiento": "generar-el-informe-previo",
+      "motivo": "Antes se llamaba borrador-y-publicabilidad."
+    },
+    {
+      "funcion": "GR-108",
+      "comportamiento": "ver-el-motivo-del-rechazo",
+      "motivo": "El catálogo completo lo lleva a GR-181, donde sigue como ver-el-motivo-del-rechazo."
+    },
+    {
+      "funcion": "GR-110",
+      "comportamiento": "avisar-al-tecnico",
+      "motivo": "El catálogo completo lo une a GR-144/correo-de-revision, que sigue pendiente."
+    },
+    {
+      "funcion": "GR-110",
+      "comportamiento": "ver-si-faltan-evidencias",
+      "motivo": "El catálogo completo lo detalla; falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-112",
+      "comportamiento": "registrar-los-motivos",
+      "motivo": "El catálogo completo lo une a GR-111/rechazar-la-propuesta, que sigue pendiente."
+    },
+    {
+      "funcion": "GR-113",
+      "comportamiento": "ver-historiales",
+      "motivo": "El catálogo completo lo une a GR-108/ver-el-historial y GR-133/ver-los-correos-de-revision, que sigue pendiente."
+    },
+    {
+      "funcion": "GR-133",
+      "comportamiento": "historial-de-publicaciones-y-correos",
+      "motivo": "Pasa a llamarse ver-los-correos-de-revision: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-133",
+      "comportamiento": "ver-los-correos-de-revision",
+      "motivo": "Antes se llamaba historial-de-publicaciones-y-correos."
+    },
+    {
+      "funcion": "GR-134",
+      "comportamiento": "elegir-periodo-y-proyectos",
+      "motivo": "Pasa a llamarse elegir-el-periodo: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-134",
+      "comportamiento": "elegir-el-periodo",
+      "motivo": "Antes se llamaba elegir-periodo-y-proyectos."
+    },
+    {
+      "funcion": "GR-146",
+      "comportamiento": "aviso-de-aceptacion-o-retirada",
+      "motivo": "Pasa a llamarse aviso-de-aceptacion: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-146",
+      "comportamiento": "aviso-de-aceptacion",
+      "motivo": "Antes se llamaba aviso-de-aceptacion-o-retirada."
+    },
+    {
+      "funcion": "GR-147",
+      "comportamiento": "aviso-de-la-decision",
+      "motivo": "Pasa a llamarse aviso-de-aceptacion-aprobada: el resto lo tiene ahora otra capacidad del catálogo."
+    },
+    {
+      "funcion": "GR-147",
+      "comportamiento": "aviso-de-aceptacion-aprobada",
+      "motivo": "Antes se llamaba aviso-de-la-decision."
+    },
+    {
+      "funcion": "GR-160",
+      "comportamiento": "saber-si-ya-tiene-gestion",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-160",
+      "comportamiento": "abrir-la-gestion-existente",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-161",
+      "comportamiento": "indicar-si-se-traslada-o-el-motivo",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-162",
+      "comportamiento": "elegir-la-mitigacion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-163",
+      "comportamiento": "quitar-la-aceptacion-propuesta",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-164",
+      "comportamiento": "quitar-la-aprobacion-de-la-aceptacion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-165",
+      "comportamiento": "quitar-la-aprobacion-de-la-retirada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-166",
+      "comportamiento": "corregir-la-materializacion-vigente",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-167",
+      "comportamiento": "no-requiere-no-conformidad",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-168",
+      "comportamiento": "revocar-la-decision",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-169",
+      "comportamiento": "eliminar-el-plan",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-170",
+      "comportamiento": "eliminar-la-accion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-171",
+      "comportamiento": "abrir-la-evidencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-172",
+      "comportamiento": "quitar-la-evidencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-173",
+      "comportamiento": "abrir-la-evidencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-174",
+      "comportamiento": "quitar-la-evidencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-175",
+      "comportamiento": "actualizar-la-lista",
+      "motivo": "Viene de GR-047/actualizar-la-lista: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-176",
+      "comportamiento": "abrir-el-documento",
+      "motivo": "Viene de GR-093/abrir-el-documento: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-177",
+      "comportamiento": "eliminar-el-riesgo-tipo",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-178",
+      "comportamiento": "marcar-que-no-existe",
+      "motivo": "Viene de GR-104/marcar-que-no-existe: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-179",
+      "comportamiento": "ver-o-modificar-el-riesgo-tipo",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-180",
+      "comportamiento": "quitar-la-propuesta",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-181",
+      "comportamiento": "ver-el-motivo-del-rechazo",
+      "motivo": "Viene de GR-108/ver-el-motivo-del-rechazo: el catálogo completo lo separa."
+    },
+    {
+      "funcion": "GR-182",
+      "comportamiento": "cerrar-la-gestion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-183",
+      "comportamiento": "registrar-en-agedo",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-184",
+      "comportamiento": "recalcular-la-fecha",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-185",
+      "comportamiento": "abrir-el-informe-de-la-version",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-186",
+      "comportamiento": "asignar-el-riesgo-tipo",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-187",
+      "comportamiento": "abrir-el-ultimo-informe",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-188",
+      "comportamiento": "guardar-el-correo-del-rac",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-189",
+      "comportamiento": "enviar-tambien-al-rac",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-190",
+      "comportamiento": "crear-la-edicion-siguiente",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-191",
+      "comportamiento": "crear-el-riesgo-al-trasladar",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-192",
+      "comportamiento": "borrar-el-riesgo-al-no-trasladar",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-193",
+      "comportamiento": "rechazar-la-aceptacion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-194",
+      "comportamiento": "rechazar-la-retirada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-195",
+      "comportamiento": "quitar-el-rechazo-de-la-aceptacion",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-196",
+      "comportamiento": "quitar-el-rechazo-de-la-retirada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-197",
+      "comportamiento": "ver-los-planes-de-contingencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-198",
+      "comportamiento": "elegir-descripcion-o-estado",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-198",
+      "comportamiento": "recordar-la-preferencia",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-199",
+      "comportamiento": "ver-el-ultimo-cambio",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-200",
+      "comportamiento": "escoger-los-proyectos",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-201",
+      "comportamiento": "aviso-de-propuesta-quitada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-202",
+      "comportamiento": "aviso-de-retirada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-203",
+      "comportamiento": "aviso-de-aceptacion-rechazada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-204",
+      "comportamiento": "aviso-de-retirada-aprobada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-205",
+      "comportamiento": "aviso-de-retirada-rechazada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-206",
+      "comportamiento": "aviso-de-aprobacion-de-retirada-quitada",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-207",
+      "comportamiento": "aviso-de-rechazo-de-retirada-quitado",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-208",
+      "comportamiento": "aviso-de-riesgo-tipo-asignado",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-209",
+      "comportamiento": "calcular-la-valoracion",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-209",
+      "comportamiento": "verla-al-valorar-el-riesgo",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-210",
+      "comportamiento": "decidir-si-lo-necesita",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-210",
+      "comportamiento": "indicarlo-en-el-informe",
+      "motivo": "Capacidad nueva del catálogo: falta por hacer en la web."
+    },
+    {
+      "funcion": "GR-211",
+      "comportamiento": "calcular-el-estado",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "GR-211",
+      "comportamiento": "ver-el-estado-en-el-arbol",
+      "motivo": "Capacidad nueva del catálogo: ya está en la web y tiene su prueba."
+    }
+  ]
+}

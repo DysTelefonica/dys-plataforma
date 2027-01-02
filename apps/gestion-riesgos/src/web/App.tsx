@@ -17,7 +17,7 @@ import { FichaRiesgo } from "./FichaRiesgo";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { NuevaGestion } from "./NuevaGestion";
-import { PaginaPendientes } from "./pendientes/PaginaPendientes";
+import { PaginaPantalla, PaginaPendientes } from "./pendientes/PaginaPendientes";
 import { SesionCaducada } from "./SesionCaducada";
 import { TareasPendientes } from "./TareasPendientes";
 import { UltimoProyecto } from "./UltimoProyecto";
@@ -112,6 +112,7 @@ export function App() {
                 element={<PaginaPendientes me={me} lugar="indicadores" />}
               />
               <Route path="/versiones" element={<PaginaPendientes me={me} lugar="versiones" />} />
+              <Route path="/pantallas/:clave" element={<PaginaPantalla me={me} />} />
               <Route
                 path="/biblioteca"
                 element={me.rol === "tecnico" ? SIN_PERMISO : <BibliotecaRiesgos me={me} />}

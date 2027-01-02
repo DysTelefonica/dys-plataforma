@@ -2,11 +2,26 @@
   {
     "id": "PD01",
     "titulo": "Cada capacidad pendiente está donde se buscaría",
-    "criterio": "Toda la lista de pendientes sale en su pantalla, deshabilitada, con «Próximamente», y no llama a nada."
+    "criterio": "Toda la lista de pendientes sale en su pantalla con «Próximamente». La que tiene pantalla pintada lleva a ella; la que no, está deshabilitada y no llama a nada."
   },
   {
     "id": "PD02",
     "titulo": "Lo que la web ya hace en esas pantallas",
     "criterio": "El último proyecto, los datos de la edición, las tareas y «Ver como» funcionan."
+  },
+  {
+    "id": "PD03",
+    "titulo": "Todas las pantallas pendientes se ven pintadas",
+    "criterio": "Cada pantalla pendiente enseña su título, un solo aviso «Próximamente», sus pestañas y sus listas vacías; no deja escribir, no pide datos al servidor y cabe en 1366 y en 390."
+  },
+  {
+    "id": "PD04",
+    "titulo": "Cada acción pendiente lleva a su pantalla y la señala",
+    "criterio": "La pantalla nombra la acción y la señala. Las pestañas y las ventanas se manejan con el teclado, cerrar o volver lleva a la pantalla de la que se venía y la ayuda es la de esa pantalla."
+  },
+  {
+    "id": "PD05",
+    "titulo": "Cada perfil solo ve pintado lo que puede hacer",
+    "criterio": "Con Calidad y con Técnico no se abren las pantallas del otro perfil y las demás no enseñan los botones que no son suyos."
   }
 ]

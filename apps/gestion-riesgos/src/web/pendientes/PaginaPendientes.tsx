@@ -1,62 +1,54 @@
-import { BotonProximamente } from "@dys/ui/BotonProximamente";
-import { Link, useParams } from "react-router";
+import { lazy, Suspense } from "react";
+import { useParams } from "react-router";
 import type { Me } from "../../shared/me";
 import { type Lugar, pendientesDe } from "./lista";
+import { Apartados } from "./Pendientes";
 
-const PANTALLAS = {
-  publicacion: {
-    titulo: "Publicación de la edición",
-    intro: "La publicación de una edición todavía no se puede hacer desde la web.",
-  },
-  indicadores: {
-    titulo: "Informe indicador",
-    intro: "Los indicadores semestrales todavía no se pueden calcular desde la web.",
-  },
-  versiones: {
-    titulo: "Versiones de la aplicación",
-    intro:
-      "El historial de versiones todavía no está en la web. «Control de cambios» muestra los cambios de los planes de riesgo.",
-  },
-} as const satisfies Partial<Record<Lugar, { titulo: string; intro: string }>>;
+// The painted screens are only loaded when one of them is opened.
+const PaginaPendiente = lazy(() =>
+  import("../PaginaPendiente").then((modulo) => ({ default: modulo.PaginaPendiente })),
+);
 
-/** A screen that the web does not have yet: what can be done in it, grouped by section. */
-export function PaginaPendientes({ me, lugar }: { me: Me; lugar: keyof typeof PANTALLAS }) {
-  const { id } = useParams();
-  const { titulo, intro } = PANTALLAS[lugar];
-  const pendientes = pendientesDe({ lugar, rol: me.rol });
-  const secciones = [...new Set(pendientes.map((p) => p.seccion ?? titulo))];
-  return (
-    <div className="gestiones-page">
-      <header className="page-head">
-        <div>
-          <h1>{titulo}</h1>
-          <p className="sub">{intro}</p>
-        </div>
-        {id && (
-          <div className="page-actions">
-            <Link className="btn" to={`/gestiones/${id}/arbol`}>
-              Volver al árbol
-            </Link>
-          </div>
-        )}
-      </header>
-      {pendientes.length === 0 && (
+const Pintada = ({ clave, me }: { clave: string; me: Me }) => (
+  <Suspense fallback={<p role="status">Cargando la pantalla…</p>}>
+    <PaginaPendiente clave={clave} me={me} />
+  </Suspense>
+);
+
+/** A screen that is opened from another one. */
+export function PaginaPantalla({ me }: { me: Me }) {
+  return <Pintada clave={useParams().clave ?? ""} me={me} />;
+}
+
+const TITULOS = {
+  publicacion: "Publicación de la edición",
+  indicadores: "Informe indicador",
+  versiones: "Versiones de la aplicación",
+} as const satisfies Partial<Record<Lugar, string>>;
+
+/** A screen with its own address that the web does not have yet: how it will be and what it will let a person do. */
+export function PaginaPendientes({ me, lugar }: { me: Me; lugar: keyof typeof TITULOS }) {
+  const titulo = TITULOS[lugar];
+  if (pendientesDe({ lugar, rol: me.rol }).length === 0) {
+    return (
+      <div className="gestiones-page">
+        <h1>{titulo}</h1>
         <p className="note amb" role="status">
           Este apartado es de Calidad y Administración.
         </p>
-      )}
-      {secciones.map((seccion) => (
-        <section className="sec-box" key={seccion} aria-label={seccion}>
-          <h2>{seccion}</h2>
-          <div className="pendientes">
-            {pendientes
-              .filter((p) => (p.seccion ?? titulo) === seccion)
-              .map((p) => (
-                <BotonProximamente key={p.clave} {...p} />
-              ))}
-          </div>
-        </section>
-      ))}
+      </div>
+    );
+  }
+  return (
+    <div className="gestiones-page">
+      <Pintada
+        clave={lugar === "publicacion" && me.rol === "tecnico" ? "publicacion-tecnico" : lugar}
+        me={me}
+      />
+      <p className="note blu">
+        Estas son las acciones que tendrá «{titulo}». Pulse una para ver dónde estará.
+      </p>
+      <Apartados lugar={lugar} rol={me.rol} />
     </div>
   );
 }

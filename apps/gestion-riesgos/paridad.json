@@ -1,5 +1,5 @@
 {
-  "huella": "8923741e9f6c343a10eb5dd6af77bf4ab2bc43fe8b6949060bce13780c78899f",
+  "huella": "e3a90d3992b6ec9ab654128c1c744e34903e1f63c52dceb47a02ddad84cb3fb9",
   "catalogo": "apps/servicios-comunes/catalogo/riesgos.json",
   "funciones": {
     "GR-003": {
@@ -199,10 +199,6 @@
         "calidad-da-de-alta": {
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:82 @ c2f0456",
           "pruebas": ["servidor", "navegador"]
-        },
-        "alta-del-tecnico": {
-          "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:82 @ c2f0456",
-          "pendiente": 609
         }
       }
     },
@@ -212,13 +208,21 @@
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:158 @ c2f0456",
           "pruebas": ["servidor", "navegador"]
         },
-        "edicion-del-tecnico": {
-          "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:158 @ c2f0456",
-          "pendiente": 609
-        },
         "conservar-fecha-y-origen": {
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:158 @ c2f0456",
           "pendiente": 590
+        },
+        "ver-y-registrar-el-detalle": {
+          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
+          "pruebas": ["navegador"]
+        },
+        "guardar-solo-con-cambios": {
+          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
+          "pendiente": 590
+        },
+        "consulta-del-tecnico": {
+          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
+          "pendiente": 609
         }
       }
     },
@@ -227,10 +231,6 @@
         "calidad-borra": {
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:201 @ c2f0456",
           "pruebas": ["servidor", "navegador"]
-        },
-        "borrado-del-tecnico": {
-          "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:201 @ c2f0456",
-          "pendiente": 609
         }
       }
     },
@@ -239,10 +239,6 @@
         "calidad-asocia-un-riesgo-tipo": {
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:281 @ c2f0456",
           "pruebas": ["navegador"]
-        },
-        "asociacion-del-tecnico": {
-          "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:281 @ c2f0456",
-          "pendiente": 609
         },
         "rechazar-riesgo-tipo-inactivo": {
           "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:281 @ c2f0456",
@@ -258,22 +254,6 @@
         }
       }
     },
-    "GR-046": {
-      "comportamientos": {
-        "ver-y-registrar-el-detalle": {
-          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
-          "pruebas": ["navegador"]
-        },
-        "detalle-del-tecnico": {
-          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
-          "pendiente": 609
-        },
-        "guardar-solo-con-cambios": {
-          "legacy": "src/forms/Form_FormRiesgoExternoDetalle.cls:13 @ c2f0456",
-          "pendiente": 590
-        }
-      }
-    },
     "GR-047": {
       "comportamientos": {
         "calidad-ve-los-suministradores": {
@@ -281,10 +261,6 @@
           "pruebas": ["navegador"]
         },
         "consulta-del-tecnico": {
-          "legacy": "src/forms/Form_FormGestionRiesgosSuministradores.cls:45 @ c2f0456",
-          "pendiente": 609
-        },
-        "actualizar-la-lista": {
           "legacy": "src/forms/Form_FormGestionRiesgosSuministradores.cls:45 @ c2f0456",
           "pendiente": 609
         }
@@ -386,14 +362,6 @@
         }
       }
     },
-    "GR-069": {
-      "comportamientos": {
-        "alta-de-plan-desde-el-riesgo": {
-          "legacy": "src/forms/Form_FormRiesgosGestionRiesgo.cls:68 @ c2f0456",
-          "pendiente": 609
-        }
-      }
-    },
     "GR-070": {
       "comportamientos": {
         "consultar-la-ficha": {
@@ -440,7 +408,7 @@
     },
     "GR-075": {
       "comportamientos": {
-        "elegir-mitigacion-y-proponer-aceptacion": {
+        "proponer-la-aceptacion": {
           "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:27 @ c2f0456",
           "pendiente": 609
         }
@@ -448,7 +416,7 @@
     },
     "GR-076": {
       "comportamientos": {
-        "aprobar-o-rechazar-la-aceptacion": {
+        "aprobar-la-aceptacion": {
           "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:84 @ c2f0456",
           "pendiente": 609
         }
@@ -472,7 +440,7 @@
     },
     "GR-079": {
       "comportamientos": {
-        "aprobar-o-rechazar-la-retirada": {
+        "aprobar-la-retirada": {
           "legacy": "src/forms/Form_FormRiesgoRetirado.cls:28 @ c2f0456",
           "pendiente": 609
         }
@@ -494,17 +462,9 @@
         }
       }
     },
-    "GR-084": {
-      "comportamientos": {
-        "pedir-fecha-y-plan": {
-          "legacy": "src/forms/Form_FormMaterializacionPlanContingencia.cls:15 @ c2f0456",
-          "pendiente": 609
-        }
-      }
-    },
     "GR-085": {
       "comportamientos": {
-        "editar-o-quitar-la-materializacion": {
+        "quitar-la-materializacion": {
           "legacy": "src/forms/Form_FormRiesgoMaterializado.cls:225 @ c2f0456",
           "pendiente": 609
         }
@@ -512,7 +472,7 @@
     },
     "GR-086": {
       "comportamientos": {
-        "decidir-la-no-conformidad": {
+        "vincular-a-una-no-conformidad": {
           "legacy": "src/forms/Form_FormCalidadRiesgoMaterializaciones.cls:494 @ c2f0456",
           "pendiente": 609
         }
@@ -540,7 +500,7 @@
           "legacy": "src/forms/Form_FormRiesgosGestionPlanPrincipal.cls:21 @ c2f0456",
           "pruebas": ["navegador"]
         },
-        "editar-y-eliminar-el-plan": {
+        "editar-el-plan": {
           "legacy": "src/forms/Form_FormRiesgosGestionPlanPrincipal.cls:21 @ c2f0456",
           "pendiente": 609
         }
@@ -552,7 +512,7 @@
           "legacy": "src/forms/Form_FormRiesgosGestionPlanAcciones.cls:29 @ c2f0456",
           "pruebas": ["navegador"]
         },
-        "editar-y-eliminar-la-accion": {
+        "editar-la-accion": {
           "legacy": "src/forms/Form_FormRiesgosGestionPlanAcciones.cls:29 @ c2f0456",
           "pendiente": 609
         }
@@ -571,16 +531,15 @@
         "listar-los-anexos": {
           "legacy": "src/forms/Form_FormAnexos.cls:407 @ c2f0456",
           "pruebas": ["servidor", "navegador"]
-        },
-        "abrir-el-documento": {
-          "legacy": "src/forms/Form_FormAnexos.cls:407 @ c2f0456",
-          "pendiente": 609
         }
       }
     },
     "GR-094": {
       "comportamientos": {
-        "anadir": { "legacy": "src/forms/Form_FormAnexos.cls:57 @ c2f0456", "pendiente": 609 }
+        "anadir": {
+          "legacy": "src/forms/Form_FormAnexos.cls:57 @ c2f0456",
+          "pendiente": 609
+        }
       }
     },
     "GR-095": {
@@ -593,7 +552,10 @@
     },
     "GR-096": {
       "comportamientos": {
-        "borrar": { "legacy": "src/forms/Form_FormAnexos.cls:374 @ c2f0456", "pendiente": 609 }
+        "borrar": {
+          "legacy": "src/forms/Form_FormAnexos.cls:374 @ c2f0456",
+          "pendiente": 609
+        }
       }
     },
     "GR-098": {
@@ -622,7 +584,7 @@
     },
     "GR-101": {
       "comportamientos": {
-        "alta-y-edicion": {
+        "alta": {
           "legacy": "src/forms/Form_FormRiesgoBiblioteca.cls:39 @ c2f0456",
           "pendiente": 609
         }
@@ -630,7 +592,7 @@
     },
     "GR-103": {
       "comportamientos": {
-        "ver-uso-y-eliminar": {
+        "ver-si-se-ha-usado": {
           "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:348 @ c2f0456",
           "pendiente": 609
         }
@@ -645,16 +607,12 @@
         "elegir-para-el-riesgo": {
           "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:110 @ c2f0456",
           "pendiente": 609
-        },
-        "marcar-que-no-existe": {
-          "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:110 @ c2f0456",
-          "pendiente": 609
         }
       }
     },
     "GR-106": {
       "comportamientos": {
-        "proponer-y-quitar-la-propuesta": {
+        "proponer-la-edicion": {
           "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:323 @ c2f0456",
           "pendiente": 328
         }
@@ -662,7 +620,7 @@
     },
     "GR-107": {
       "comportamientos": {
-        "borrador-y-publicabilidad": {
+        "generar-el-informe-previo": {
           "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:6 @ c2f0456",
           "pendiente": 328
         }
@@ -670,10 +628,6 @@
     },
     "GR-108": {
       "comportamientos": {
-        "ver-el-motivo-del-rechazo": {
-          "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:89 @ c2f0456",
-          "pruebas": ["navegador"]
-        },
         "ver-el-historial": {
           "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:89 @ c2f0456",
           "pendiente": 328
@@ -686,9 +640,9 @@
           "legacy": "src/forms/Form_FormPublicacionCalidadPublicar.cls:257 @ c2f0456",
           "pruebas": ["navegador"]
         },
-        "avisar-al-tecnico": {
+        "ver-si-faltan-evidencias": {
           "legacy": "src/forms/Form_FormPublicacionCalidadPublicar.cls:257 @ c2f0456",
-          "pendiente": 345
+          "pendiente": 609
         }
       }
     },
@@ -696,22 +650,6 @@
       "comportamientos": {
         "rechazar-la-propuesta": {
           "legacy": "src/forms/Form_FormPublicacionCalidadPublicar.cls:212 @ c2f0456",
-          "pendiente": 328
-        }
-      }
-    },
-    "GR-112": {
-      "comportamientos": {
-        "registrar-los-motivos": {
-          "legacy": "src/forms/Form_FormPublicacionCalidadRechazoObservaciones.cls:37 @ c2f0456",
-          "pendiente": 328
-        }
-      }
-    },
-    "GR-113": {
-      "comportamientos": {
-        "ver-historiales": {
-          "legacy": "src/forms/Form_FormPublicacionCalidadPublicar.cls:91 @ c2f0456",
           "pendiente": 328
         }
       }
@@ -894,7 +832,7 @@
     },
     "GR-133": {
       "comportamientos": {
-        "historial-de-publicaciones-y-correos": {
+        "ver-los-correos-de-revision": {
           "legacy": "src/forms/Form_FormPublicacionCalidadPublicar.cls:91 @ c2f0456",
           "pendiente": 328
         }
@@ -902,7 +840,7 @@
     },
     "GR-134": {
       "comportamientos": {
-        "elegir-periodo-y-proyectos": {
+        "elegir-el-periodo": {
           "legacy": "src/forms/Form_FormIndicador.cls:11 @ c2f0456",
           "pendiente": 609
         }
@@ -910,7 +848,10 @@
     },
     "GR-135": {
       "comportamientos": {
-        "calcular": { "legacy": "src/forms/Form_FormIndicador.cls:87 @ c2f0456", "pendiente": 609 }
+        "calcular": {
+          "legacy": "src/forms/Form_FormIndicador.cls:87 @ c2f0456",
+          "pendiente": 609
+        }
       }
     },
     "GR-136": {
@@ -979,7 +920,7 @@
     },
     "GR-146": {
       "comportamientos": {
-        "aviso-de-aceptacion-o-retirada": {
+        "aviso-de-aceptacion": {
           "legacy": "src/modules/Funciones Generales.bas:2564 @ c2f0456",
           "pendiente": 345
         }
@@ -987,7 +928,7 @@
     },
     "GR-147": {
       "comportamientos": {
-        "aviso-de-la-decision": {
+        "aviso-de-aceptacion-aprobada": {
           "legacy": "src/modules/Funciones Generales.bas:2664 @ c2f0456",
           "pendiente": 345
         }
@@ -1034,6 +975,442 @@
         "recalcular-al-publicar": {
           "legacy": "src/classes/Edicion.cls:4843 @ c2f0456",
           "pendiente": 328
+        }
+      }
+    },
+    "GR-160": {
+      "comportamientos": {
+        "saber-si-ya-tiene-gestion": {
+          "legacy": "src/forms/Form_FormExpedientesBusqueda.cls:136 @ c2f0456",
+          "pruebas": ["navegador"]
+        },
+        "abrir-la-gestion-existente": {
+          "legacy": "src/forms/Form_FormExpedientesBusqueda.cls:136 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-161": {
+      "comportamientos": {
+        "indicar-si-se-traslada-o-el-motivo": {
+          "legacy": "src/forms/Form_FormGestionRiesgosRiesgosOferta.cls:373 @ c2f0456",
+          "pruebas": ["servidor", "navegador"]
+        }
+      }
+    },
+    "GR-162": {
+      "comportamientos": {
+        "elegir-la-mitigacion": {
+          "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:190 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-163": {
+      "comportamientos": {
+        "quitar-la-aceptacion-propuesta": {
+          "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:468 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-164": {
+      "comportamientos": {
+        "quitar-la-aprobacion-de-la-aceptacion": {
+          "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:84 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-165": {
+      "comportamientos": {
+        "quitar-la-aprobacion-de-la-retirada": {
+          "legacy": "src/forms/Form_FormRiesgoRetirado.cls:28 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-166": {
+      "comportamientos": {
+        "corregir-la-materializacion-vigente": {
+          "legacy": "src/forms/Form_FormRiesgoMaterializado.cls:151 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-167": {
+      "comportamientos": {
+        "no-requiere-no-conformidad": {
+          "legacy": "src/forms/Form_FormCalidadRiesgoMaterializaciones.cls:83 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-168": {
+      "comportamientos": {
+        "revocar-la-decision": {
+          "legacy": "src/forms/Form_FormCalidadRiesgoMaterializaciones.cls:157 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-169": {
+      "comportamientos": {
+        "eliminar-el-plan": {
+          "legacy": "src/forms/Form_FormRiesgosGestionPlanPrincipal.cls:113 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-170": {
+      "comportamientos": {
+        "eliminar-la-accion": {
+          "legacy": "src/forms/Form_FormRiesgosGestionPlanAcciones.cls:83 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-171": {
+      "comportamientos": {
+        "abrir-la-evidencia": {
+          "legacy": "src/forms/Form_FormPublicacionUTE.cls:191 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-172": {
+      "comportamientos": {
+        "quitar-la-evidencia": {
+          "legacy": "src/forms/Form_FormPublicacionUTE.cls:71 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-173": {
+      "comportamientos": {
+        "abrir-la-evidencia": {
+          "legacy": "src/forms/Form_FormPublicacionSuministradores.cls:315 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-174": {
+      "comportamientos": {
+        "quitar-la-evidencia": {
+          "legacy": "src/forms/Form_FormPublicacionSuministradores.cls:177 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-175": {
+      "comportamientos": {
+        "actualizar-la-lista": {
+          "legacy": "src/forms/Form_FormGestionRiesgosSuministradores.cls:45 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-176": {
+      "comportamientos": {
+        "abrir-el-documento": {
+          "legacy": "src/forms/Form_FormAnexos.cls:609 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-177": {
+      "comportamientos": {
+        "eliminar-el-riesgo-tipo": {
+          "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:250 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-178": {
+      "comportamientos": {
+        "marcar-que-no-existe": {
+          "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:317 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-179": {
+      "comportamientos": {
+        "ver-o-modificar-el-riesgo-tipo": {
+          "legacy": "src/forms/Form_FormRiesgosBibliotecaGestion.cls:207 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-180": {
+      "comportamientos": {
+        "quitar-la-propuesta": {
+          "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:323 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-181": {
+      "comportamientos": {
+        "ver-el-motivo-del-rechazo": {
+          "legacy": "src/forms/Form_FormPublicacionTecnicoPropuesta.cls:117 @ c2f0456",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "GR-182": {
+      "comportamientos": {
+        "cerrar-la-gestion": {
+          "legacy": "src/forms/Form_FormPublicacionCalidadPublicarEjecutar.cls:86 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-183": {
+      "comportamientos": {
+        "registrar-en-agedo": {
+          "legacy": "src/forms/Form_FormPublicacionCalidadPublicarEjecutar.cls:86 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-184": {
+      "comportamientos": {
+        "recalcular-la-fecha": {
+          "legacy": "src/forms/Form_FormCalidadTareasDetalleEdicion.cls:7 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-185": {
+      "comportamientos": {
+        "abrir-el-informe-de-la-version": {
+          "legacy": "src/forms/Form_FormControlCambiosGestion.cls:147 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-186": {
+      "comportamientos": {
+        "asignar-el-riesgo-tipo": {
+          "legacy": "src/forms/Form_FormCalidadTareaRiesgosRetipificacion.cls:11 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-187": {
+      "comportamientos": {
+        "abrir-el-ultimo-informe": {
+          "legacy": "src/forms/Form_FormRiesgosGestionEdicion.cls:634 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-188": {
+      "comportamientos": {
+        "guardar-el-correo-del-rac": {
+          "legacy": "src/forms/Form_FormPublicacionCalidadPublicarEjecutar.cls:86 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-189": {
+      "comportamientos": {
+        "enviar-tambien-al-rac": {
+          "legacy": "src/forms/Form_FormPublicacionCalidadPublicarEjecutar.cls:86 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-190": {
+      "comportamientos": {
+        "crear-la-edicion-siguiente": {
+          "legacy": "src/modules/Funciones Generales.bas:4009 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-191": {
+      "comportamientos": {
+        "crear-el-riesgo-al-trasladar": {
+          "legacy": "src/classes/RiesgoExterno.cls:774 @ c2f0456",
+          "pruebas": ["servidor", "navegador"]
+        }
+      }
+    },
+    "GR-192": {
+      "comportamientos": {
+        "borrar-el-riesgo-al-no-trasladar": {
+          "legacy": "src/classes/RiesgoExterno.cls:774 @ c2f0456",
+          "pruebas": ["servidor", "navegador"]
+        }
+      }
+    },
+    "GR-193": {
+      "comportamientos": {
+        "rechazar-la-aceptacion": {
+          "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:138 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-194": {
+      "comportamientos": {
+        "rechazar-la-retirada": {
+          "legacy": "src/forms/Form_FormRiesgoRetirado.cls:89 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-195": {
+      "comportamientos": {
+        "quitar-el-rechazo-de-la-aceptacion": {
+          "legacy": "src/forms/Form_FormRiesgoMitigacion.cls:138 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-196": {
+      "comportamientos": {
+        "quitar-el-rechazo-de-la-retirada": {
+          "legacy": "src/forms/Form_FormRiesgoRetirado.cls:89 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-197": {
+      "comportamientos": {
+        "ver-los-planes-de-contingencia": {
+          "legacy": "src/forms/Form_FormCalidadRiesgoMaterializaciones.cls:241 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-198": {
+      "comportamientos": {
+        "elegir-descripcion-o-estado": {
+          "legacy": "src/forms/Form_FormRiesgosGestion.cls:1499 @ c2f0456",
+          "pruebas": ["navegador"]
+        },
+        "recordar-la-preferencia": {
+          "legacy": "src/forms/Form_FormRiesgosGestion.cls:1499 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-199": {
+      "comportamientos": {
+        "ver-el-ultimo-cambio": {
+          "legacy": "src/forms/Form_FormRiesgosGestion.cls:254 @ c2f0456",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "GR-200": {
+      "comportamientos": {
+        "escoger-los-proyectos": {
+          "legacy": "src/forms/Form_FormIndicador.cls:44 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-201": {
+      "comportamientos": {
+        "aviso-de-propuesta-quitada": {
+          "legacy": "src/modules/Funciones Generales.bas:3103 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-202": {
+      "comportamientos": {
+        "aviso-de-retirada": {
+          "legacy": "src/modules/Funciones Generales.bas:2615 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-203": {
+      "comportamientos": {
+        "aviso-de-aceptacion-rechazada": {
+          "legacy": "src/modules/Funciones Generales.bas:2758 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-204": {
+      "comportamientos": {
+        "aviso-de-retirada-aprobada": {
+          "legacy": "src/modules/Funciones Generales.bas:2850 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-205": {
+      "comportamientos": {
+        "aviso-de-retirada-rechazada": {
+          "legacy": "src/modules/Funciones Generales.bas:2942 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-206": {
+      "comportamientos": {
+        "aviso-de-aprobacion-de-retirada-quitada": {
+          "legacy": "src/modules/Funciones Generales.bas:2896 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-207": {
+      "comportamientos": {
+        "aviso-de-rechazo-de-retirada-quitado": {
+          "legacy": "src/modules/Funciones Generales.bas:2989 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-208": {
+      "comportamientos": {
+        "aviso-de-riesgo-tipo-asignado": {
+          "legacy": "src/modules/Funciones Generales.bas:3285 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-209": {
+      "comportamientos": {
+        "calcular-la-valoracion": {
+          "legacy": "src/classes/Riesgo.cls:1698 @ c2f0456",
+          "pruebas": ["servidor"]
+        },
+        "verla-al-valorar-el-riesgo": {
+          "legacy": "src/classes/Riesgo.cls:1698 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-210": {
+      "comportamientos": {
+        "decidir-si-lo-necesita": {
+          "legacy": "src/classes/Riesgo.cls:917 @ c2f0456",
+          "pruebas": ["servidor"]
+        },
+        "indicarlo-en-el-informe": {
+          "legacy": "src/classes/Riesgo.cls:917 @ c2f0456",
+          "pendiente": 609
+        }
+      }
+    },
+    "GR-211": {
+      "comportamientos": {
+        "calcular-el-estado": {
+          "legacy": "src/classes/Riesgo.cls:682 @ c2f0456",
+          "pruebas": ["servidor"]
+        },
+        "ver-el-estado-en-el-arbol": {
+          "legacy": "src/classes/Riesgo.cls:682 @ c2f0456",
+          "pruebas": ["navegador"]
         }
       }
     }

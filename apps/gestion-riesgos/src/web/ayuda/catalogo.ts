@@ -339,9 +339,9 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     id: "acciones-proximamente",
     titulo: "Acciones marcadas como «Próximamente»",
     resumen:
-      "Qué significan los botones con borde discontinuo y las pantallas que todavía no hacen nada.",
+      "Qué significan los botones con borde discontinuo y las pantallas que enseñan cómo será lo que falta.",
     categoria: "explicacion",
-    rutas: ["/versiones", "/indicadores", "/gestiones/:id/publicacion"],
+    rutas: ["/versiones", "/indicadores", "/gestiones/:id/publicacion", "/pantallas/:clave"],
     palabrasClave: [
       "proximamente",
       "pendiente",
@@ -352,16 +352,20 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
     ],
     pasos: [
       "Busque la acción en la pantalla donde la haría: el menú, el listado, la ficha o el apartado sobre el que actúa.",
-      "Si figura con «Próximamente», la web todavía no la realiza: al pulsarla no ocurre nada ni se guarda nada.",
+      "Si figura con «Próximamente», la web todavía no la realiza ni guarda nada.",
+      "Si además dice «Ver la pantalla», púlsela para ver la pantalla en la que estará, con la acción señalada.",
     ],
     contenido: [
       "Cada botón se ofrece según su perfil y, cuando la pantalla lo sabe, según la situación de la edición o del riesgo.",
-      "«Publicación», en la cabecera del árbol, reúne por apartados lo que se hará al proponer, decidir y publicar una edición. «Versiones de la aplicación» y «Informe indicador», este último para Calidad y Administración, hacen lo mismo con su contenido.",
+      "Las que no llevan a ninguna pantalla no hacen nada al pulsarlas: completan una pantalla que ya funciona u ocurrirán solas, como los avisos por correo.",
+      "Una pantalla con el aviso «Próximamente» enseña cómo será: sus pestañas, campos, listas y botones. No se puede escribir en ella ni enseña datos. Solo funcionan las pestañas y los botones que abren otra pantalla; si se abre como ventana, se cierra con «Cerrar» o con la tecla Esc.",
+      "«Publicación», en la cabecera del árbol, enseña la pantalla de su perfil y, debajo, reúne por apartados lo que se hará al proponer, decidir y publicar una edición. «Versiones de la aplicación» y «Informe indicador», este último para Calidad y Administración, hacen lo mismo con su contenido.",
       "«Control de cambios» muestra los cambios de los planes de riesgo, no las versiones de la aplicación.",
     ],
     revisado: {
-      "src/web/pendientes/PaginaPendientes.tsx": "e330300a134c",
-      "src/web/pendientes/Pendientes.tsx": "6172c4e1b4f3",
+      "src/web/PaginaPendiente.tsx": "ad69507be162",
+      "src/web/pendientes/PaginaPendientes.tsx": "33e816239935",
+      "src/web/pendientes/Pendientes.tsx": "fcbd835fcb6c",
     },
   },
   {
@@ -388,7 +392,7 @@ export const ARTICULOS_GESTION_RIESGOS: readonly ArticuloAyuda<RolRiesgos>[] = [
       "Si ve bajo la cabecera «Entorno de pruebas: los datos no son reales.», está en una instalación de pruebas: lo que consulte o cambie en ella no afecta a los datos reales.",
     ],
     revisado: {
-      "src/web/App.tsx": "d42d66c4b4a0",
+      "src/web/App.tsx": "51c69b3a7aa6",
       "src/web/ConfirmarActuar.tsx": "aed895270b1c",
     },
   },
@@ -410,6 +414,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_GESTION_RIESGOS: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Las pantallas que faltan, a la vista",
+    resumen:
+      "Las acciones marcadas como «Próximamente» llevan a la pantalla en la que estarán: la ficha del riesgo, los planes, la publicación, los anexos, las tareas, los indicadores y las versiones.",
+  },
   {
     fecha: "2027-01",
     titulo: "Las tareas pendientes se abren al entrar",
@@ -492,6 +502,7 @@ const ETIQUETAS_PANTALLA: readonly [string, string][] = [
   ["/gestiones/:id/publicacion", "Publicación de la edición"],
   ["/indicadores", "Informe indicador"],
   ["/versiones", "Versiones de la aplicación"],
+  ["/pantallas/:clave", "Próximamente"],
   ["/", "Inicio"],
   ["/tareas", "Tareas pendientes"],
   ["/gestiones", "Gestiones de riesgo"],

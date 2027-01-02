@@ -49,14 +49,14 @@ describe("calcularImpactoGlobal (GR-073)", () => {
 });
 
 describe("buscarValoracionEnMatriz y calcularRequierePlanContingencia (GR-074)", () => {
-  it("resuelve valoración exacta desde la matriz tbriesgosvaloracion", () => {
+  it("resuelve valoración exacta desde la matriz tbriesgosvaloracion [GR-209/calcular-la-valoracion]", () => {
     expect(buscarValoracionEnMatriz("Alto", "Bajo", MATRIZ)).toBe("Alto");
     expect(buscarValoracionEnMatriz("Alto", "Alto", MATRIZ)).toBe("Muy Alto");
     expect(buscarValoracionEnMatriz("Medio", "Medio", MATRIZ)).toBe("Medio");
     expect(buscarValoracionEnMatriz("Muy Bajo", "Alto", MATRIZ)).toBeNull();
   });
 
-  it("determina si requiere plan de contingencia según estado y valoración", () => {
+  it("determina si requiere plan de contingencia según estado y valoración [GR-210/decidir-si-lo-necesita]", () => {
     expect(calcularRequierePlanContingencia({ estado: "Retirado", valoracion: "Muy Alto" })).toBe(
       "No",
     );

@@ -1,0 +1,150 @@
+{
+"riesgo":{
+"titulo":"Ficha del riesgo",
+"de":"/gestiones/:id/arbol",
+"pestanas":[{"titulo":"General","secciones":[{"titulo":"Búsqueda en la biblioteca","elementos":[{"campo":"Familia","tipo":"lista","caps":["GR-071"]},{"boton":"Quitar la familia","caps":["GR-071"]},{"campo":"Pendiente de retipificar","tipo":"texto","caps":["GR-071","GR-178"]},{"campo":"Palabra","tipo":"texto","caps":["GR-071"]},{"boton":"Quitar la palabra","caps":["GR-071"]},{"campo":"Origen","tipo":"lista","caps":["GR-071"]},{"campo":"Prioridad","tipo":"lista","caps":["GR-071"]},{"tabla":"Riesgos tipo de la biblioteca","columnas":[],"caps":["GR-071","GR-186"]}]},{"titulo":"Riesgo","elementos":[{"campo":"Descripción","tipo":"nota","ancho":true,"caps":["GR-071"]},{"campo":"Causa raíz","tipo":"nota","ancho":true,"caps":["GR-071"]},{"campo":"F. Detectado","tipo":"fecha","caps":["GR-071"]},{"campo":"Entidad que detecta","tipo":"lista","caps":["GR-071"]},{"campo":"Detectado por","tipo":"lista","caps":["GR-071"]},{"campo":"Riesgo principal","tipo":"lista","caps":["GR-071"]}]}]},{"titulo":"General, sin biblioteca","secciones":[{"elementos":[{"campo":"Origen","tipo":"lista","caps":["GR-072"]},{"campo":"Prioridad","tipo":"lista","caps":["GR-072"]},{"campo":"Descripción","tipo":"nota","ancho":true,"caps":["GR-072"]},{"campo":"F. Detectado","tipo":"fecha","caps":["GR-072"]},{"campo":"Entidad que detecta","tipo":"lista","caps":["GR-072"]},{"campo":"Detectado por","tipo":"lista","caps":["GR-072"]},{"campo":"Riesgo principal","tipo":"lista","caps":["GR-072"]}]}]},{"titulo":"Plazo, coste, calidad","secciones":[{"elementos":[{"tabla":"Plazo","columnas":["Impacto","Descripción"],"caps":["GR-073"]},{"tabla":"Coste","columnas":["Impacto","Descripción"],"caps":["GR-073"]},{"tabla":"Calidad","columnas":["Impacto","Descripción"],"caps":["GR-073"]},{"campo":"Descripción del impacto en la calidad","tipo":"texto","ancho":true,"caps":["GR-073"]}]}]},{"titulo":"Vulnerabilidad","secciones":[{"elementos":[{"tabla":"Vulnerabilidad","columnas":[],"caps":["GR-074"]}]}]},{"titulo":"Mitigación","secciones":[{"elementos":[{"tabla":"Mitigaciones","columnas":["Mitigación","Descripción"],"caps":["GR-162","GR-163"]},{"campo":"Descripción de la mitigación elegida","tipo":"nota","ancho":true,"caps":["GR-162"]}]},{"titulo":"Aceptación del riesgo","elementos":[{"boton":"Registrar aceptación","caps":["GR-075"]},{"campo":"Justificación para aceptar el riesgo","tipo":"nota","ancho":true,"caps":["GR-075"]},{"campo":"Fecha justificado","tipo":"fecha","caps":["GR-075"]},{"campo":"Aceptado","tipo":"fecha","caps":["GR-075"]},{"campo":"Rechazado","tipo":"fecha","caps":["GR-075"]},{"boton":"Aceptar / Quitar aceptar","solo":["administrador","calidad"],"caps":["GR-076","GR-164"]},{"boton":"Rechazar / Quitar rechazar","solo":["administrador","calidad"],"caps":["GR-193","GR-195"]}]}]},{"titulo":"Retirado","secciones":[{"elementos":[{"campo":"F. Retirado","tipo":"fecha","caps":["GR-077"]},{"boton":"Fecha de hoy","caps":["GR-077"]},{"boton":"Registrar retiro","caps":["GR-077"]},{"boton":"Eliminar la retirada","caps":["GR-078"]},{"campo":"Justificación para retirar el riesgo","tipo":"nota","ancho":true,"caps":["GR-077"]},{"campo":"Fecha justificado","tipo":"fecha","caps":["GR-077"]},{"campo":"Aceptado","tipo":"fecha","caps":["GR-077"]},{"campo":"Rechazado","tipo":"fecha","caps":["GR-077"]},{"boton":"Aceptar / Quitar aceptar","solo":["administrador","calidad"],"caps":["GR-079","GR-165"]},{"boton":"Rechazar / Quitar rechazar","solo":["administrador","calidad"],"caps":["GR-194","GR-196"]}]}]},{"titulo":"Materializado","secciones":[{"elementos":[{"boton":"Materializar riesgo","abre":"materializacion","caps":["GR-083"]},{"boton":"Quitar materializado","caps":["GR-085"]},{"tabla":"Histórico de materializaciones","columnas":["Edición","F. materialización","Materializado","Decidido","Plan"],"caps":["GR-083","GR-166"]},{"boton":"Ver en tareas","abre":"materializaciones","solo":["administrador","calidad"],"caps":["GR-086"]}]}]}],
+"secciones":[{"elementos":[{"boton":"Ver edición","caps":["GR-070"]},{"boton":"Actualizar","caps":["GR-070"]},{"boton":"Grabar","caps":["GR-070","GR-186"]}]}]
+},
+"materializacion":{
+"titulo":"Materialización del riesgo",
+"dialogo":true,
+"de":"riesgo",
+"secciones":[{"elementos":[{"campo":"Fecha materialización","tipo":"fecha","caps":["GR-083"]},{"campo":"Plan contingencia","tipo":"lista","ancho":true,"caps":["GR-083"]},{"boton":"Aceptar","caps":["GR-083","GR-166"]},{"boton":"Cancelar","caps":["GR-083","GR-166"]}]}]
+},
+"alta-plan":{
+"titulo":"Alta de plan",
+"dialogo":true,
+"de":"/gestiones/:id/arbol",
+"secciones":[{"elementos":[{"campo":"Descripción del riesgo","tipo":"nota","ancho":true,"caps":["GR-088"]},{"campo":"Causa raíz del riesgo","tipo":"nota","ancho":true,"caps":["GR-088"]},{"campo":"Denominación o disparador","tipo":"nota","ancho":true,"caps":["GR-088"]},{"boton":"Grabar","caps":["GR-088"]}]}]
+},
+"alta-accion":{
+"titulo":"Alta de acción",
+"dialogo":true,
+"de":"/gestiones/:id/arbol",
+"secciones":[{"elementos":[{"campo":"Descripción del riesgo","tipo":"nota","ancho":true,"caps":["GR-089"]},{"campo":"Causa raíz del riesgo","tipo":"nota","ancho":true,"caps":["GR-089"]},{"campo":"Denominación o disparador del plan","tipo":"nota","ancho":true,"caps":["GR-089"]},{"campo":"Acción","tipo":"nota","ancho":true,"caps":["GR-089"]},{"campo":"Responsable","tipo":"lista","ancho":true,"caps":["GR-089"]},{"campo":"F. Inicio","tipo":"fecha","caps":["GR-089"]},{"campo":"F. Fin prevista","tipo":"fecha","caps":["GR-089"]},{"campo":"F. Fin real","tipo":"fecha","caps":["GR-089"]},{"boton":"Grabar","caps":["GR-089"]}]}]
+},
+"plan":{
+"titulo":"Plan de mitigación o de contingencia",
+"dialogo":true,
+"de":"/gestiones/:id/arbol",
+"secciones":[{"elementos":[{"boton":"Alta acción","abre":"alta-accion","caps":["GR-089"]},{"boton":"Eliminar","caps":["GR-169"]},{"campo":"Denominación o disparador","tipo":"nota","ancho":true,"caps":["GR-090"]},{"campo":"Estado","tipo":"texto","caps":["GR-090"]},{"boton":"Grabar","caps":["GR-090"]},{"campo":"Fecha de activación","tipo":"fecha","caps":["GR-090"]},{"campo":"Fecha de desactivación","tipo":"fecha","caps":["GR-090"]}]}]
+},
+"accion":{
+"titulo":"Acción de un plan",
+"dialogo":true,
+"de":"/gestiones/:id/arbol",
+"secciones":[{"elementos":[{"campo":"Acción","tipo":"nota","ancho":true,"caps":["GR-091"]},{"campo":"Responsable","tipo":"lista","ancho":true,"caps":["GR-091"]},{"campo":"F. Inicio","tipo":"fecha","caps":["GR-091"]},{"campo":"F. fin prevista","tipo":"fecha","caps":["GR-091"]},{"campo":"F. fin real","tipo":"fecha","caps":["GR-091"]},{"boton":"Eliminar","caps":["GR-170"]},{"boton":"Grabar","caps":["GR-091"]}]}]
+},
+"prioridades":{
+"titulo":"Priorización de riesgos",
+"de":"/gestiones/:id/arbol",
+"secciones":[{"elementos":[{"boton":"Actualizar","caps":["GR-092"]},{"tabla":"Lista de riesgos","columnas":["Prioridad","Prioridad en la ed. anterior","Código","Descripción","Causa raíz"],"caps":["GR-092"]},{"campo":"Prioridad","tipo":"texto","caps":["GR-092"]},{"boton":"Asignar al riesgo","caps":["GR-092"]},{"boton":"Grabar","caps":["GR-092"]}]}]
+},
+"anexos":{
+"titulo":"Anexos",
+"de":"/gestiones/:id/anexos",
+"secciones":[{"elementos":[{"boton":"Abrir el documento","caps":["GR-176"]}]},{"titulo":"Se añadirá a","elementos":[{"boton":"Edición","caps":["GR-093"]},{"boton":"Riesgo","caps":["GR-093"]},{"boton":"Plan","caps":["GR-093"]},{"boton":"Acción","caps":["GR-093"]},{"boton":"Volver al inicio","caps":["GR-093"]}]},{"titulo":"Documento nuevo","elementos":[{"campo":"Es evidencia del tratamiento de riesgos con la UTE","tipo":"lista","caps":["GR-098"]},{"campo":"Título","tipo":"texto","ancho":true,"caps":["GR-094"]},{"boton":"Cambiar nombre","caps":["GR-095"]},{"campo":"Fichero","tipo":"texto","ancho":true,"caps":["GR-094"]},{"boton":"Elegir el fichero","caps":["GR-094"]},{"boton":"Aceptar","caps":["GR-094","GR-098"]}]},{"titulo":"Documentos anexados","elementos":[{"tabla":"Documentos","columnas":["Tipo","Título","Riesgo","Ed. en que se anexó","Fecha"],"caps":["GR-093","GR-176"]},{"campo":"Título del documento elegido","tipo":"nota","ancho":true,"caps":["GR-094"]},{"boton":"Borrar","caps":["GR-096"]}]}]
+},
+"riesgo-tipo":{
+"titulo":"Riesgo de la biblioteca",
+"dialogo":true,
+"de":"/biblioteca",
+"secciones":[{"elementos":[{"campo":"Familia","tipo":"lista","caps":["GR-101","GR-179"]},{"campo":"Activo","tipo":"lista","caps":["GR-101","GR-179"]},{"campo":"Descripción del riesgo","tipo":"nota","ancho":true,"caps":["GR-101","GR-179"]},{"boton":"Grabar","solo":["administrador","calidad"],"caps":["GR-101","GR-179"]}]}]
+},
+"publicacion-tecnico":{
+"titulo":"Publicación de la edición",
+"de":"/gestiones/:id/arbol",
+"solo":["tecnico"],
+"pestanas":[{"titulo":"Propuesta de publicación","secciones":[{"elementos":[{"texto":"1) Evidencia de acuerdo con la UTE: si se requiere y si ya está.","caps":["GR-106"]},{"texto":"2) Evidencia de solicitud de riesgos a suministradores: si se requiere y si ya está.","caps":["GR-106"]},{"boton":"Generar información publicabilidad","caps":["GR-114"]},{"boton":"Generar borrador","caps":["GR-107"]},{"campo":"Tipo de documento","tipo":"lista","caps":["GR-107"]},{"campo":"Control de cambios","tipo":"lista","caps":["GR-107"]},{"boton":"Ver historial de publicaciones","caps":["GR-108"]},{"boton":"Proponer para publicación / Quitar propuesta","caps":["GR-106","GR-180"]},{"boton":"Ver motivos","abre":"rechazo","caps":["GR-181"]}]}]},{"titulo":"Acuerdo UTE","secciones":[{"elementos":[{"texto":"Evidencia de acuerdo con la UTE.","caps":["GR-098"]},{"boton":"Anexar el acuerdo con la UTE","caps":["GR-098"]},{"boton":"Abrir el acuerdo con la UTE","caps":["GR-171"]},{"boton":"Quitar el acuerdo con la UTE","caps":["GR-172"]}]}]},{"titulo":"Sol. riesgos suministradores","secciones":[{"elementos":[{"boton":"Abrir el acuerdo del suministrador elegido","caps":["GR-173"]},{"boton":"Quitar el acuerdo del suministrador elegido","caps":["GR-174"]},{"tabla":"Suministradores registrados en Expedientes","columnas":["Nombre","Anexo"],"caps":["GR-099","GR-173","GR-174"]},{"boton":"Anexar el acuerdo del suministrador elegido","caps":["GR-099"]},{"boton":"Actualizar la lista","caps":["GR-175"]}]}]}],
+"secciones":[{"elementos":[{"boton":"Actualizar datos","caps":["GR-106"]}]}],
+"caps":["GR-014"]
+},
+"publicacion":{
+"titulo":"Publicación por Calidad",
+"de":"/gestiones/:id/arbol",
+"solo":["administrador","calidad"],
+"pestanas":[{"titulo":"Publicación","secciones":[{"elementos":[{"texto":"1) Evidencia de acuerdo con la UTE: si se requiere y si ya está.","caps":["GR-110"]},{"texto":"2) Evidencia de solicitud de riesgos a suministradores: si se requiere y si ya está.","caps":["GR-110"]},{"boton":"Generar información publicabilidad","caps":["GR-114"]},{"boton":"Ver historial de publicaciones","caps":["GR-108"]},{"boton":"Enviar correo al técnico para que revise la edición","caps":["GR-144"]},{"boton":"Ver historial de correos","caps":["GR-133"]},{"boton":"Rechazar","abre":"rechazo","caps":["GR-111"]},{"boton":"Publicar","abre":"publicar","caps":["GR-115"]},{"boton":"Ver motivos","abre":"rechazo","caps":["GR-181"]}]}]},{"titulo":"Datos generales","secciones":[{"elementos":[{"campo":"Código","tipo":"texto","caps":["GR-116"]},{"campo":"Edición","tipo":"texto","caps":["GR-116"]},{"campo":"Fecha edición","tipo":"fecha","caps":["GR-116"]},{"campo":"Elabora","tipo":"texto","ancho":true,"caps":["GR-116"]},{"campo":"Revisado","tipo":"texto","ancho":true,"caps":["GR-116"]},{"campo":"Aprobado","tipo":"texto","ancho":true,"caps":["GR-116"]},{"campo":"Correo RAC","tipo":"texto","ancho":true,"caps":["GR-116"]}]}]},{"titulo":"Acuerdo UTE","secciones":[{"elementos":[{"texto":"Evidencia de acuerdo con la UTE.","caps":["GR-098"]},{"boton":"Anexar el acuerdo con la UTE","caps":["GR-098"]},{"boton":"Abrir el acuerdo con la UTE","caps":["GR-171"]},{"boton":"Quitar el acuerdo con la UTE","caps":["GR-172"]}]}]},{"titulo":"Suministradores","secciones":[{"elementos":[{"boton":"Abrir el acuerdo del suministrador elegido","caps":["GR-173"]},{"boton":"Quitar el acuerdo del suministrador elegido","caps":["GR-174"]},{"tabla":"Suministradores registrados en Expedientes","columnas":["Nombre","Anexo"],"caps":["GR-099","GR-173","GR-174"]},{"boton":"Anexar el acuerdo del suministrador elegido","caps":["GR-099"]},{"boton":"Actualizar la lista","caps":["GR-175"]}]}]},{"titulo":"Notas Calidad","secciones":[{"elementos":[{"campo":"Notas para publicación de Calidad","tipo":"nota","ancho":true,"caps":["GR-117"]},{"boton":"Grabar","caps":["GR-117"]}]}]}],
+"secciones":[{"elementos":[{"boton":"Actualizar datos","caps":["GR-110"]}]}],
+"caps":["GR-014"]
+},
+"publicar":{
+"titulo":"Publicar la edición",
+"dialogo":true,
+"de":"publicacion",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"F. Inicio contrato","tipo":"fecha","caps":["GR-115"]},{"campo":"F. Fin contrato","tipo":"fecha","caps":["GR-115"]},{"campo":"Es última publicación","tipo":"lista","caps":["GR-115","GR-182"]},{"campo":"Próxima publicación","tipo":"fecha","caps":["GR-115"]},{"campo":"Correo RAC","tipo":"nota","ancho":true,"caps":["GR-188","GR-189"]},{"boton":"Ver informe previo","caps":["GR-107"]},{"campo":"Tipo de documento","tipo":"lista","caps":["GR-107"]},{"campo":"Control de cambios","tipo":"lista","caps":["GR-107"]},{"boton":"Publicar","caps":["GR-115","GR-182","GR-183","GR-188","GR-189","GR-190"]}]}]
+},
+"rechazo":{
+"titulo":"Motivos del rechazo",
+"dialogo":true,
+"de":"publicacion",
+"secciones":[{"elementos":[{"campo":"Motivos del rechazo","tipo":"nota","ancho":true,"caps":["GR-111","GR-181"]},{"campo":"Fecha propuesta","tipo":"fecha","caps":["GR-111","GR-181"]},{"campo":"F. rechazado por Calidad","tipo":"fecha","caps":["GR-111","GR-181"]},{"boton":"Grabar","solo":["administrador","calidad"],"caps":["GR-111"]}]}]
+},
+"tarea-edicion-tecnico":{
+"titulo":"Edición pendiente",
+"de":"/tareas",
+"solo":["tecnico"],
+"secciones":[{"elementos":[{"campo":"Código","tipo":"texto","caps":["GR-120"]},{"campo":"Proyecto","tipo":"nota","ancho":true,"caps":["GR-120"]},{"campo":"Autorizados","tipo":"nota","ancho":true,"caps":["GR-120"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-120"]},{"campo":"Fecha cierre","tipo":"fecha","caps":["GR-120"]},{"campo":"Fecha prevista cierre","tipo":"fecha","caps":["GR-120"]},{"campo":"Edición actual","tipo":"texto","caps":["GR-120"]},{"campo":"Es edición final","tipo":"texto","caps":["GR-120"]},{"campo":"F. preparada para publicar","tipo":"fecha","caps":["GR-120"]},{"campo":"Propuesta por","tipo":"texto","caps":["GR-120"]},{"campo":"F. próxima publicación","tipo":"fecha","caps":["GR-120"]},{"campo":"Días sin publicar desde la propuesta","tipo":"texto","caps":["GR-120"]},{"boton":"Informe publicabilidad","caps":["GR-114"]},{"boton":"Ir a publicar","abre":"publicacion-tecnico","caps":["GR-120"]},{"boton":"Ver detalle","caps":["GR-120"]}]}]
+},
+"tarea-riesgo-tecnico":{
+"titulo":"Riesgo aceptado o retirado rechazado por Calidad",
+"de":"/tareas",
+"solo":["tecnico"],
+"secciones":[{"elementos":[{"campo":"Código","tipo":"texto","caps":["GR-121"]},{"campo":"Proyecto","tipo":"nota","ancho":true,"caps":["GR-121"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-121"]},{"tabla":"Autorizados","columnas":[],"caps":["GR-121"]},{"campo":"Código de la biblioteca","tipo":"texto","caps":["GR-121"]},{"campo":"Riesgo","tipo":"nota","ancho":true,"caps":["GR-121"]},{"campo":"Causa raíz","tipo":"nota","ancho":true,"caps":["GR-121"]},{"campo":"Mitigación o fecha de retirada","tipo":"texto","caps":["GR-121"]},{"campo":"F. justificación por el técnico","tipo":"fecha","caps":["GR-121"]},{"campo":"Justificación","tipo":"nota","ancho":true,"caps":["GR-121"]},{"campo":"Aprobado","tipo":"fecha","caps":["GR-121"]},{"campo":"Rechazado","tipo":"fecha","caps":["GR-121"]},{"boton":"Ver riesgo","abre":"riesgo","caps":["GR-121"]}]}]
+},
+"tarea-edicion":{
+"titulo":"Edición por publicar",
+"de":"/tareas",
+"solo":["administrador","calidad"],
+"secciones":[{"titulo":"Datos de expediente","elementos":[{"campo":"Código","tipo":"texto","caps":["GR-124"]},{"campo":"Proyecto","tipo":"nota","ancho":true,"caps":["GR-124"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-124"]}]},{"titulo":"Datos de edición","elementos":[{"campo":"Edición anterior","tipo":"texto","caps":["GR-124"]},{"campo":"Fecha de publicación","tipo":"fecha","caps":["GR-124"]},{"campo":"Edición actual a publicar","tipo":"texto","caps":["GR-124"]},{"campo":"Fecha programada publicación","tipo":"fecha","caps":["GR-124"]},{"campo":"Días para publicar","tipo":"texto","caps":["GR-124"]},{"boton":"Actualizar la fecha de próxima publicación","caps":["GR-184"]},{"campo":"F. preparada para publicar","tipo":"fecha","caps":["GR-124"]},{"campo":"Fecha cierre Gestión Riesgos","tipo":"fecha","caps":["GR-124"]},{"campo":"Fecha fin contrato","tipo":"fecha","caps":["GR-124"]}]},{"titulo":"Acciones","elementos":[{"boton":"Informe publicabilidad","caps":["GR-114"]},{"boton":"Ir a publicar","abre":"publicacion","caps":["GR-124"]},{"boton":"Ver proyecto","caps":["GR-124"]},{"boton":"Ver edición","caps":["GR-124"]},{"boton":"Generar informe","caps":["GR-107"]},{"campo":"Tipo de documento","tipo":"lista","caps":["GR-107"]},{"campo":"Control de cambios","tipo":"lista","caps":["GR-107"]}]}]
+},
+"tarea-por-visar":{
+"titulo":"Riesgo aceptado o retirado por visar",
+"de":"/tareas",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Código","tipo":"texto"},{"campo":"Proyecto","tipo":"nota","ancho":true,"caps":["GR-125"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-125"]},{"campo":"Autorizados","tipo":"nota","ancho":true,"caps":["GR-125"]},{"campo":"Riesgo","tipo":"nota","ancho":true,"caps":["GR-125"]},{"campo":"Causa raíz","tipo":"nota","ancho":true,"caps":["GR-125"]},{"campo":"Mitigación o fecha de retirada","tipo":"texto","caps":["GR-125"]},{"campo":"Fecha propuesta","tipo":"fecha","caps":["GR-125"]},{"campo":"Justificación","tipo":"nota","ancho":true,"caps":["GR-125"]},{"campo":"Aprobado","tipo":"fecha","caps":["GR-125"]},{"campo":"Rechazado","tipo":"fecha","caps":["GR-125"]},{"campo":"Días sin decidir","tipo":"texto","caps":["GR-125"]},{"boton":"Visar o rechazar","abre":"visado","caps":["GR-125"]},{"boton":"Ver riesgo","abre":"riesgo","caps":["GR-125"]}]}]
+},
+"visado":{
+"titulo":"Visado de Calidad",
+"dialogo":true,
+"de":"tarea-por-visar",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Justificación","tipo":"nota","ancho":true,"caps":["GR-080"]},{"campo":"Fecha justificado","tipo":"fecha","caps":["GR-080"]},{"campo":"Aceptado","tipo":"fecha","caps":["GR-080"]},{"campo":"Rechazado","tipo":"fecha","caps":["GR-080"]},{"boton":"Aceptar / Quitar aceptar","caps":["GR-076","GR-079","GR-164","GR-165"]},{"boton":"Rechazar / Quitar rechazar","caps":["GR-193","GR-194","GR-195","GR-196"]}]}]
+},
+"tarea-materializado":{
+"titulo":"Riesgo materializado por decidir",
+"de":"/tareas",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Riesgo","tipo":"nota","ancho":true,"caps":["GR-126"]},{"campo":"Proyecto","tipo":"texto","ancho":true,"caps":["GR-126"]},{"campo":"Edición","tipo":"texto","ancho":true,"caps":["GR-126"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-126"]},{"campo":"F. materialización","tipo":"fecha","caps":["GR-126"]},{"boton":"Ir al formulario de Calidad","abre":"materializaciones","caps":["GR-126"]},{"boton":"Ver riesgo","abre":"riesgo","caps":["GR-126"]}]}]
+},
+"materializaciones":{
+"titulo":"Materializaciones del riesgo",
+"dialogo":true,
+"de":"tarea-materializado",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"boton":"Actualizar datos","caps":["GR-086"]},{"tabla":"Histórico de materializaciones","columnas":["Edición","F. materialización","Materializado","Decidido"],"caps":["GR-086","GR-167","GR-168"]},{"campo":"Decisión de la materialización elegida","tipo":"texto","ancho":true,"caps":["GR-086"]},{"boton":"Revocar decisión","caps":["GR-168"]},{"boton":"Vincular no conformidad","caps":["GR-086"]},{"campo":"No conformidad","tipo":"lista","caps":["GR-086"]},{"boton":"No requiere no conformidad","caps":["GR-167"]},{"boton":"Ver planes de contingencia","caps":["GR-197"]}]}],
+"caps":["GR-014"]
+},
+"tarea-retipificar":{
+"titulo":"Riesgo por retipificar",
+"de":"/tareas",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Proyecto","tipo":"texto","ancho":true,"caps":["GR-127"]},{"campo":"Supervisor","tipo":"texto","ancho":true,"caps":["GR-127"]},{"campo":"Código","tipo":"texto","caps":["GR-127"]},{"campo":"Código de la biblioteca","tipo":"texto","caps":["GR-127"]},{"campo":"Pendiente de retipificar","tipo":"texto","ancho":true,"caps":["GR-127"]},{"campo":"Descripción","tipo":"nota","ancho":true,"caps":["GR-127"]},{"campo":"Causa raíz","tipo":"nota","ancho":true,"caps":["GR-127"]},{"campo":"Para retipificar desde el","tipo":"fecha","caps":["GR-127"]},{"campo":"Días sin retipificar","tipo":"texto","caps":["GR-127"]},{"boton":"Ver riesgo","abre":"riesgo","caps":["GR-127","GR-186"]}]}]
+},
+"indicadores":{
+"titulo":"Indicadores",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"campo":"Semestre","tipo":"lista","caps":["GR-134"]},{"campo":"Año","tipo":"texto","caps":["GR-134"]},{"boton":"Cargar proyectos","abre":"indicador-proyectos","caps":["GR-134","GR-200"]},{"boton":"Calcular","caps":["GR-135"]}]},{"titulo":"Resultado","elementos":[{"texto":"Riesgos identificados.","caps":["GR-135"]},{"texto":"Riesgos retirados.","caps":["GR-135"]},{"boton":"Exportar: riesgos identificados","caps":["GR-136"]},{"boton":"Exportar: riesgos retirados","caps":["GR-136"]},{"texto":"Riesgos en oferta gestionados.","caps":["GR-135"]},{"texto":"Riesgos materializados.","caps":["GR-135"]},{"boton":"Exportar: riesgos en oferta gestionados","caps":["GR-136"]},{"boton":"Exportar: riesgos materializados","caps":["GR-136"]},{"texto":"Riesgos en oferta trasladados.","caps":["GR-135"]},{"texto":"N.º de riesgos vigentes totales.","caps":["GR-135"]},{"boton":"Exportar: riesgos en oferta trasladados","caps":["GR-136"]},{"boton":"Exportar: n.º de riesgos vigentes totales","caps":["GR-136"]}]}]
+},
+"indicador-proyectos":{
+"titulo":"Proyectos del indicador",
+"dialogo":true,
+"de":"indicadores",
+"solo":["administrador","calidad"],
+"secciones":[{"elementos":[{"tabla":"Proyectos","columnas":["Código","Proyecto","Cierre","Alta"],"caps":["GR-200"]},{"boton":"Recargar todos","caps":["GR-200"]},{"boton":"Quitar","caps":["GR-200"]},{"boton":"Cancelar","caps":["GR-200"]},{"boton":"Aceptar","caps":["GR-200"]}]}]
+},
+"versiones":{
+"titulo":"Control de versiones",
+"secciones":[{"elementos":[{"campo":"Versión principal","tipo":"lista","caps":["GR-138"]},{"boton":"Quitar la versión principal","caps":["GR-138"]},{"campo":"Versión","tipo":"lista","caps":["GR-138"]},{"boton":"Quitar la versión","caps":["GR-138"]},{"campo":"Cambio","tipo":"texto","ancho":true,"caps":["GR-138"]},{"boton":"Quitar el cambio","caps":["GR-138"]},{"tabla":"Versiones","columnas":["Versión","Descripción"],"caps":["GR-138","GR-185"]},{"boton":"Informe","caps":["GR-185"]}]}]
+}
+}

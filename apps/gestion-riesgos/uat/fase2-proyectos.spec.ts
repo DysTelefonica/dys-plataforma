@@ -30,8 +30,18 @@ const EXPEDIENTE_CANDIDATO: DatosExpediente = {
 };
 
 const BUSQUEDA_EXPEDIENTES: BuscarExpedientesResponse = {
-  total: 1,
-  expedientes: [EXPEDIENTE_CANDIDATO],
+  total: 2,
+  expedientes: [
+    EXPEDIENTE_CANDIDATO,
+    {
+      ...EXPEDIENTE_CANDIDATO,
+      idExpediente: 3,
+      codExp: "EXP-PRUEBA-03",
+      yaTieneGestion: true,
+      idProyectoExistente: 3,
+      siguienteOrdinal: 2,
+    },
+  ],
   tecnicos: ["Persona Prueba01", "Persona Prueba02", "Persona Prueba03", "Persona Prueba04"],
 };
 
@@ -126,7 +136,7 @@ function proyectoEdicionUno(): DatosProyectoRespuesta {
   };
 }
 
-test(`${titulo("F201")} [GR-031/alta-con-primera-edicion] [GR-036/buscar-y-rellenar] [GR-037/elegir-de-la-lista] [GR-038/indicar-marcas-y-equipo]`, async ({
+test(`${titulo("F201")} [GR-031/alta-con-primera-edicion] [GR-036/buscar-y-rellenar] [GR-037/elegir-de-la-lista] [GR-038/indicar-marcas-y-equipo] [GR-160/saber-si-ya-tiene-gestion]`, async ({
   page: p,
   abrir,
 }) => {
@@ -157,7 +167,11 @@ test(`${titulo("F201")} [GR-031/alta-con-primera-edicion] [GR-036/buscar-y-relle
 
   await p.getByRole("searchbox", { name: "Buscar expediente" }).fill("EXP-PRUEBA-02");
   await p.getByRole("button", { name: "Buscar expedientes" }).click();
-  await p.getByRole("button", { name: "Seleccionar" }).click();
+  // Each expediente says whether it already has its gestión.
+  await expect(p.getByRole("row", { name: /EXP-PRUEBA-03/ })).toContainText("Ya tiene gestión");
+  const disponible = p.getByRole("row", { name: /EXP-PRUEBA-02/ });
+  await expect(disponible).toContainText("Disponible");
+  await disponible.getByRole("button", { name: "Seleccionar" }).click();
 
   await expect(p.getByLabel("Código de expediente")).toHaveValue("EXP-PRUEBA-02");
   await p.getByLabel("Elaborado").selectOption("Persona Prueba01");
@@ -240,7 +254,7 @@ test(`${titulo("F202")} [GR-032/guardar-los-cambios] [GR-033/recargar-del-expedi
   await captura(p, "F202", "-editar-gestion");
 });
 
-test(`${titulo("F203")} [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra] [GR-044/calidad-asocia-un-riesgo-tipo] [GR-046/ver-y-registrar-el-detalle] [GR-104/elegir-para-la-oferta]`, async ({
+test(`${titulo("F203")} [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-043/calidad-borra] [GR-044/calidad-asocia-un-riesgo-tipo] [GR-042/ver-y-registrar-el-detalle] [GR-104/elegir-para-la-oferta] [GR-161/indicar-si-se-traslada-o-el-motivo] [GR-191/crear-el-riesgo-al-trasladar] [GR-192/borrar-el-riesgo-al-no-trasladar]`, async ({
   page: p,
   abrir,
 }) => {
@@ -346,6 +360,8 @@ test(`${titulo("F203")} [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-0
   await p.getByLabel(/Causa raíz/).fill("Dependencia de fabricante externo.");
   await p.getByRole("button", { name: "Crear riesgo de oferta" }).click();
   await expect(p.getByText("Riesgo de oferta Re002 creado correctamente.")).toBeVisible();
+  // It was transferred, so it has its risk in the gestión.
+  await expect(p.locator("tr", { hasText: "Re002" })).toContainText("Trasladado (R002)");
 
   // Edit Re002.
   const filaRe002 = p.locator("tr", { hasText: "Re002" });
@@ -355,6 +371,13 @@ test(`${titulo("F203")} [GR-041/calidad-da-de-alta] [GR-042/calidad-edita] [GR-0
     .fill("Retraso en la entrega de componentes de terceros (actualizado)");
   await p.getByRole("button", { name: "Guardar riesgo de oferta" }).click();
   await expect(p.getByText("Riesgo de oferta Re002 actualizado correctamente.")).toBeVisible();
+
+  // Not transferring it asks for the reason and removes its risk.
+  await filaRe002.getByRole("button", { name: "Editar" }).click();
+  await p.getByLabel("Trasladar al árbol de riesgos").selectOption("No");
+  await p.getByLabel("Motivo de no integración").fill("Asumido en el contrato.");
+  await p.getByRole("button", { name: "Guardar riesgo de oferta" }).click();
+  await expect(filaRe002).not.toContainText("Trasladado");
 
   // Delete Re001 with confirmation.
   const filaRe001 = p.locator("tr", { hasText: "Re001" });
