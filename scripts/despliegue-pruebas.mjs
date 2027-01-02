@@ -74,6 +74,13 @@ export const CONSTRUCCION = {
     cacheScope: "condor",
     dependeDePaquetes: true,
   },
+  apgedys: {
+    imagen: APLICACIONES.apgedys.imagen,
+    context: ".",
+    dockerfile: "apps/apgedys/Dockerfile",
+    cacheScope: "apgedys",
+    dependeDePaquetes: true,
+  },
 };
 
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);

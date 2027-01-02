@@ -380,7 +380,7 @@ server {
     # El token personal, solo si lo es y va a una aplicación: la Lanzadera lo comprueba y da el pase. Nada más lo recibe.
     proxy_set_header Authorization $autorizacion_pase;
     proxy_set_header x-lanzadera-pase "";
-    proxy_set_header X-Puerta-Aplicacion $aplicacion;
+    proxy_set_header X-Puerta-Aplicacion $aplicacion_del_pase;
     proxy_set_header X-Puerta-Metodo $request_method;
     # Siempre puesta, `1` o vacía: así una que mande el navegador nunca llega a la Lanzadera.
     proxy_set_header X-Puerta-Sin-Anotar $sin_anotar;

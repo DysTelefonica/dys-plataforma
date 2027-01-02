@@ -64,6 +64,7 @@ test("aplicacionesAfectadas filtra por app y propaga cambios de paquetes solo a 
     "seguridad",
     "hps",
     "condor",
+    "apgedys",
   ]);
 });
 
@@ -168,4 +169,11 @@ test("promoverSiProcede mueve :pruebas cuando no hay frenos y está fuera de ven
   assert.equal(estado.creadas, 1);
   assert.equal(estado.pruebas, B);
   assert.match(resumenPromocion(ok), /aprobada sha-bbbbbbb/);
+});
+
+test("apgedys se construye como publica su flujo a mano, y no guarda datos", () => {
+  assert.equal(CONSTRUCCION.apgedys?.dockerfile, "apps/apgedys/Dockerfile");
+  assert.equal(APLICACIONES.apgedys?.migraciones, null);
+  const flujo = readFileSync(new URL("../../.github/workflows/apgedys-image.yml", import.meta.url), "utf8");
+  assert.ok(flujo.includes(`ghcr.io/dystelefonica/${CONSTRUCCION.apgedys.imagen}:sha-`));
 });
