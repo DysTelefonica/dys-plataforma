@@ -1,13 +1,34 @@
 import { BotonProximamente } from "@dys/ui/BotonProximamente";
+import { EnlaceProximamente } from "@dys/ui/EnlaceProximamente";
+import type { Enlace } from "@dys/ui/enlace";
+import { Link } from "react-router";
+import { rutaDePendiente } from "./destinos";
 import { type Contexto, type Pendiente, pendientesDe } from "./lista";
 
 type Bloque = { etiqueta: string; pendientes: readonly Pendiente[] };
+
+const enlace: Enlace = ({ destino, className, children }) => (
+  <Link to={destino} className={className}>
+    {children}
+  </Link>
+);
+
+/** It leads to the painted screen where the action is; without one, it is a disabled button. */
+function Accion({ clave, nombre, condicion }: Pendiente) {
+  const destino = rutaDePendiente(clave);
+  const comun = { clave, nombre, condicion };
+  return destino ? (
+    <EnlaceProximamente {...comun} destino={destino} enlace={enlace} />
+  ) : (
+    <BotonProximamente {...comun} />
+  );
+}
 
 const Botones = ({ etiqueta, pendientes }: Bloque) => (
   // biome-ignore lint/a11y/useSemanticElements: a fieldset is for the controls of a form.
   <div className="pendientes" role="group" aria-label={etiqueta}>
     {pendientes.map((pendiente) => (
-      <BotonProximamente key={pendiente.clave} {...pendiente} />
+      <Accion key={pendiente.clave} {...pendiente} />
     ))}
   </div>
 );

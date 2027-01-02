@@ -139,14 +139,32 @@ export const CASOS: readonly CasoUat[] = [
   },
   {
     id: "PD01",
-    titulo: "Todo lo que falta se ve donde se buscaría, sin hacer nada",
+    titulo: "Todo lo que falta se ve donde se buscaría",
     criterio:
-      "Cada acción pendiente está en su menú, inicio, consulta o pantalla de sección, dice «Próximamente», recibe el foco y al pulsarla no pide nada al servidor; caben en 390.",
+      "Cada acción pendiente está en su menú, inicio, consulta o pantalla de sección y dice «Próximamente». La que tiene pantalla pintada lleva a ella; la que no, recibe el foco y al pulsarla no pide nada al servidor. Caben en 390.",
   },
   {
     id: "PD02",
     titulo: "Calidad no ve las altas, bajas ni cambios pendientes",
     criterio: "Con Calidad, cada pantalla enseña solo las acciones de consulta.",
+  },
+  {
+    id: "PD03",
+    titulo: "Todas las pantallas pendientes se ven pintadas",
+    criterio:
+      "Cada pantalla pendiente enseña su título, un solo aviso «Próximamente», sus pestañas y sus listas vacías; no deja escribir, no pide datos al servidor y cabe en 1366 y en 390.",
+  },
+  {
+    id: "PD04",
+    titulo: "Cada acción pendiente lleva a su pantalla y la señala",
+    criterio:
+      "La pantalla nombra la acción y la señala. Por el menú y los botones se llega a las pantallas hijas; las pestañas y las ventanas se manejan con el teclado, y cerrar o volver lleva a la pantalla de la que se venía. El botón de ayuda abre la de esa pantalla.",
+  },
+  {
+    id: "PD05",
+    titulo: "Calidad solo ve pintado lo que puede consultar",
+    criterio:
+      "Con Calidad no se abren las pantallas de altas y cambios, y las demás no enseñan esos botones.",
   },
   {
     id: "CO01",

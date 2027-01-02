@@ -8,7 +8,7 @@ import { Cabecera } from "./Cabecera";
 import { Inicio } from "./Inicio";
 import { Menu } from "./Menu";
 import { PaginaConsultas } from "./PaginaConsultas";
-import { PaginaSeccion } from "./PaginaSeccion";
+import { PaginaPantalla, PaginaSeccion } from "./PaginaSeccion";
 import { SesionCaducada } from "./SesionCaducada";
 import { type ModuloHps, SECCIONES_SOLICITUDES } from "./secciones";
 
@@ -84,6 +84,7 @@ export function App() {
                 path="/configuracion"
                 element={<PaginaSeccion ruta="/configuracion" me={me} />}
               />
+              <Route path="/pantallas/:clave" element={<PaginaPantalla me={me} />} />
               <Route
                 path="*"
                 element={<Inicio me={me} modulo={modulo} onCambiarModulo={setModulo} />}

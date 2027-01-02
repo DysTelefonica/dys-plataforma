@@ -1,0 +1,434 @@
+{
+  "cambios": [
+    {
+      "funcion": "HPS-071",
+      "comportamiento": "abrir-la-ayuda-de-la-pantalla",
+      "motivo": "Capacidad nueva del catálogo: la ayuda de cada pantalla ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "HPS-072",
+      "comportamiento": "solo-entran-administrador-y-calidad",
+      "motivo": "Capacidad nueva del catálogo: la entrada por perfil ya está en la web y tiene su prueba."
+    },
+    {
+      "funcion": "HPS-072",
+      "comportamiento": "calidad-consulta-sin-cambiar-nada",
+      "motivo": "Capacidad nueva del catálogo: depende de pantallas que faltan por hacer."
+    },
+    {
+      "funcion": "HPS-072",
+      "comportamiento": "quien-tramita-ve-primero-las-suyas",
+      "motivo": "Capacidad nueva del catálogo: depende de pantallas que faltan por hacer."
+    },
+    {
+      "funcion": "HPS-072",
+      "comportamiento": "ultimo-cambio-solo-para-administrador",
+      "motivo": "Capacidad nueva del catálogo: depende de pantallas que faltan por hacer."
+    },
+    {
+      "funcion": "HPS-074",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-075",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-076",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-077",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-078",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-079",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-080",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-081",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-082",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-083",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-084",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-085",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-086",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-087",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-088",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-089",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-090",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-091",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-092",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-093",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-094",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-095",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-096",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-097",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-098",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-099",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-100",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-101",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-102",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-103",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-104",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-105",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-106",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-107",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-108",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-109",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-110",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-111",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-112",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-113",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-114",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-115",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-116",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-117",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-118",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-119",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-120",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-121",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-122",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-123",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-124",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-125",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-126",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-127",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-128",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-129",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-130",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-131",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-132",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-133",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-134",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-135",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-136",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-137",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-138",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-139",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-140",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-141",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-142",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-143",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-144",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-145",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-146",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-147",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-148",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-149",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-150",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-151",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-152",
+      "comportamiento": "sin-desglosar",
+      "motivo": "El catálogo completo de HPS separa esta capacidad; falta por hacer en la web."
+    },
+    {
+      "funcion": "HPS-007",
+      "comportamiento": "sin-desglosar",
+      "motivo": "Retirada del catálogo: es el mismo buscador de expedientes que HPS-035."
+    },
+    {
+      "funcion": "HPS-014",
+      "comportamiento": "sin-desglosar",
+      "motivo": "Elegir el tipo de la solicitud pasa a HPS-079; esta se queda con la ficha de datos."
+    }
+  ]
+}
