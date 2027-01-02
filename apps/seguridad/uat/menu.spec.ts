@@ -11,7 +11,10 @@ const ACTIVAS = [
   { nombre: "Anexos inalcanzables", href: "/seguridad/anexos-inalcanzables" },
 ] as const;
 
-test(titulo("MU01"), async ({ page: p, abrir }) => {
+test(`${titulo("MU01")} [SEG-095/abrir-el-buscador] [SEG-096/abrir-la-vista-de-relaciones]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({});
   const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/seguridad/`));
   expect(me.estado).toBe(200);
@@ -29,7 +32,8 @@ test(titulo("MU01"), async ({ page: p, abrir }) => {
     await expect(tarjeta).toBeVisible();
     await expect(tarjeta).toHaveAttribute("href", href);
   }
-  await expect(p.getByText("Próximamente")).toHaveCount(0);
+  await expect(menu(p)).not.toContainText("Próximamente");
+  await expect(p.locator(".tarjetas")).not.toContainText("Próximamente");
   await expect(menu(p).getByRole("link", { name: "Ayuda", exact: true })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Catálogo de funciones" })).toBeVisible();
   await expect(menu(p).getByRole("link", { name: "Mejoras y propuestas" })).toBeVisible();

@@ -108,7 +108,7 @@ export const CASOS: readonly CasoUat[] = [
     id: "MU01",
     titulo: "Menú lateral y tarjetas activas de las cuatro secciones de Consulta",
     criterio:
-      "Muestra Inicio, las cuatro secciones de Consulta como enlaces activos sin «Próximamente», Ayuda y módulos comunes.",
+      "Muestra Inicio, las cuatro secciones de Consulta como enlaces activos sin «Próximamente», Ayuda y módulos comunes. Lo que falta está en su propio apartado.",
   },
   {
     id: "MU02",
@@ -342,6 +342,70 @@ export const CASOS: readonly CasoUat[] = [
     titulo: "Subida sin respuesta del servidor",
     criterio:
       "Con un 502 de la puerta, el modal dice que no se sabe si el archivo se ha guardado y qué hacer; si además han pasado 5 minutos, dice que la subida ha tardado demasiado.",
+  },
+  {
+    id: "CP01",
+    titulo: "Elegir el tipo de registro en su catálogo",
+    criterio:
+      "Desde el menú se abre la búsqueda avanzada y su catálogo muestra los 21 tipos con su descripción; se filtra, se vuelven a ver todos y el elegido queda como filtro, también en el buscador unificado.",
+  },
+  {
+    id: "CP02",
+    titulo: "Quitar un filtro o vaciar todos los criterios",
+    criterio:
+      "Cada filtro aplicado se quita por separado y el listado cambia; «Limpiar» vacía de una vez los criterios de la búsqueda avanzada.",
+  },
+  {
+    id: "CP03",
+    titulo: "Alta, adjunto, copia y baja desde el buscador",
+    criterio:
+      "El alta toma el tipo del filtro, sugiere los valores usados y da el número; el adjunto se abre desde la vista rápida; la copia no lo lleva, y ambos registros se eliminan.",
+  },
+  {
+    id: "CP04",
+    titulo: "Relacionar un registro y quitar la relación",
+    criterio:
+      "Se busca el otro registro por tipo y texto, se quita el texto para ver todos los del tipo, se vincula y después se quita la relación sin borrar ninguno.",
+  },
+  {
+    id: "CP05",
+    titulo: "Editar un registro y volver al listado",
+    criterio:
+      "Al salir con cambios pregunta y los guarda; al volver al listado, este ya muestra el asunto nuevo.",
+  },
+  {
+    id: "CP06",
+    titulo: "Las mismas acciones desde la búsqueda avanzada",
+    criterio:
+      "Desde los resultados de un tipo: alta con sugerencias, ficha, adjunto, relaciones, exportación, copia y baja.",
+  },
+  {
+    id: "CP07",
+    titulo: "Volver a contar los anexos y abrir un relacionado",
+    criterio:
+      "La comprobación de anexos se repite al pedirla, y desde «Registros con relaciones» se abre la ficha de un relacionado.",
+  },
+  {
+    id: "TI01",
+    titulo: "Búsqueda avanzada de cada uno de los 21 tipos",
+    criterio: "Cada tipo muestra sus propios filtros y solo sus registros.",
+  },
+  {
+    id: "TI02",
+    titulo: "Ficha de cada uno de los 21 tipos",
+    criterio: "Cada tipo muestra sus propios datos, al consultar y al editar.",
+  },
+  {
+    id: "PD01",
+    titulo: "Las acciones pendientes se ven en su sitio, con «Próximamente»",
+    criterio:
+      "Cada acción que falta está en la pantalla donde se usará, recibe el foco y no hace nada; no se desborda en 1366 ni en 390. También se ve en tema oscuro.",
+  },
+  {
+    id: "PD02",
+    titulo: "Una acción pendiente solo se ve donde corresponde",
+    criterio:
+      "La fecha de hoy no se anuncia en los tipos que no la tienen, y elegir adjuntos antes de guardar, solo en un alta o una copia.",
   },
   {
     id: "CA01",

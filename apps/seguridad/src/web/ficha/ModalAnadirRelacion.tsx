@@ -6,6 +6,7 @@ import { TIPOS_CERTIFICADOS } from "../../shared/tipos";
 import { crearRelacion, ErrorApi, fetchRegistros } from "../api";
 import { formatearFecha } from "../buscador/formato";
 import { Icon } from "../Icon";
+import { Pendientes } from "../pendientes/Pendientes";
 
 export type RelacionExistenteClave = {
   idTipo: number;
@@ -239,6 +240,7 @@ export function ModalAnadirRelacion({
             </button>
           </div>
         </form>
+        <Pendientes lugar="relacion-criterios" etiqueta="Lo que falta al buscar" />
 
         <div className="relacion-candidatos-contenedor">
           {avisoFiltro && (
@@ -279,6 +281,10 @@ export function ModalAnadirRelacion({
                 </strong>{" "}
                 registros
               </p>
+              <Pendientes
+                lugar="relacion-encontrados"
+                etiqueta="Lo que falta con los registros encontrados"
+              />
               <ul className="relacion-candidatos">
                 {filas.map((fila) => {
                   const esActual = fila.idTipo === idTipoOrigen && fila.id === idRegistroOrigen;

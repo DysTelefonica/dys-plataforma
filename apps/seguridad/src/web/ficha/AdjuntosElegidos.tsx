@@ -12,6 +12,7 @@ import { MAX_BYTES_ADJUNTO, sanearNombreLocalAdjunto } from "../../shared/fase3"
 import type { AdjuntoFicha } from "../../shared/ficha";
 import { ErrorApi, subirAdjunto } from "../api";
 import { Icon } from "../Icon";
+import { Pendientes } from "../pendientes/Pendientes";
 
 const ESTADOS = {
   espera: "En espera",
@@ -233,6 +234,7 @@ export function ListaAdjuntosElegidos({
           );
         })}
       </ul>
+      <Pendientes lugar="adjuntos-elegidos" etiqueta="Lo que falta con los archivos elegidos" />
     </div>
   );
 }

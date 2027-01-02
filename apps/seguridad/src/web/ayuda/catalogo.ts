@@ -28,7 +28,16 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     resumen: "Cómo moverse por el menú lateral, el inicio y las opciones comunes de la cabecera.",
     categoria: "primeros-pasos",
     rutas: ["/"],
-    palabrasClave: ["inicio", "menu lateral", "lanzadera", "navegacion", "atajos", "tema"],
+    palabrasClave: [
+      "inicio",
+      "menu lateral",
+      "lanzadera",
+      "navegacion",
+      "atajos",
+      "tema",
+      "proximamente",
+      "lo que falta",
+    ],
     capturas: [
       captura(
         "inicio.webp",
@@ -45,9 +54,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
     contenido: [
       "En «Inicio» encontrará acceso directo a las cuatro secciones de Seguridad: «Buscador unificado», «Búsqueda avanzada por tipo», «Registros con relaciones» y «Anexos inalcanzables».",
       "Desde el buscador y la ficha puede consultar, dar de alta, editar, copiar y eliminar registros de los 21 tipos respetando los permisos asignados desde la Lanzadera.",
+      "Lo que la aplicación todavía no hace se ve, en la pantalla en la que se usará, con la etiqueta «Próximamente»: puede leer qué será, pero pulsarlo no hace nada. En «Lo que falta», dentro de «Inicio», está lo que no tendrá pantalla propia porque se hará solo.",
     ],
     revisado: {
-      "src/web/Inicio.tsx": "75fcfdb68afa",
+      "src/web/pendientes/Pendientes.tsx": "44c9baebeb30",
+      "src/web/pendientes/lista.ts": "ba76b7c1e0ae",
+      "src/web/Inicio.tsx": "e3d209a9dcbc",
       "src/web/Menu.tsx": "a475c5daffd6",
       "src/web/Cabecera.tsx": "8f1d76b205cb",
     },
@@ -93,12 +105,13 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "Cuando no ha seleccionado ningún tipo ni ningún filtro, el buscador evita recorrer las 21 tablas completas y le pide indicar al menos un criterio o escoger un tipo concreto.",
       "La búsqueda de texto no distingue mayúsculas ni tildes. Los filtros de fechas incluyen el día completo indicado en «Fecha desde» y «Fecha hasta», excluyendo los registros sin fecha cuando alguno de los dos límites está activo.",
       "En los filtros específicos de texto que suelen repetirse, como «Remitente», «Destinatario» o «Ubicación», se le sugieren los valores ya usados en ese tipo. Puede elegir uno o escribir solo una parte: se buscan los registros que la contienen.",
+      "El botón para poner la fecha de hoy en la búsqueda de «Correspondencia», «ENS Servicios de Telefónica» y «Normativas» está todavía en «Próximamente»: indique mientras tanto las fechas en «Más filtros».",
       "Al abrir «Nuevo registro» con un tipo ya filtrado, el formulario preselecciona ese tipo automáticamente. Si cambia de tipo dentro del formulario, los campos específicos se adaptan al instante. Si cierra el formulario con datos sin guardar, se le pregunta antes de perderlos.",
       "Desde el panel lateral de vista rápida puede descargar los archivos adjuntos, abrir directamente cualquier registro relacionado o pulsar «Abrir ficha completa» para consultar o editar el detalle íntegro.",
     ],
     revisado: {
       "src/web/PaginaBuscador.tsx": "33d36ba109b0",
-      "src/web/buscador/BarraFiltros.tsx": "06b787a109cb",
+      "src/web/buscador/BarraFiltros.tsx": "c9edfcbd6a88",
       "src/web/buscador/TablaResultados.tsx": "b1d828098c0c",
       "src/web/buscador/PanelVistaRapida.tsx": "88a5b717ae06",
       "src/web/buscador/ModalCatalogoTipos.tsx": "6f3791330e86",
@@ -158,19 +171,20 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "El servidor recibe como máximo tres archivos a la vez, contando los de todas las personas: si ya hay tres, el suyo no se guarda y se le pide que espere unos segundos. Una subida que tarda más de 5 minutos se corta; la aplicación se lo dice y le explica qué hacer.",
       "La eliminación de un registro es definitiva e incluye sus documentos adjuntos y sus relaciones en ambos sentidos; los registros relacionados se conservan. Si los adjuntos o las relaciones no coinciden con los que se mostraban, no se elimina nada: la aplicación le enseña los recuentos nuevos y le pide que marque que los ha revisado. Si en ese momento se están guardando otros adjuntos o relaciones, tampoco se elimina nada y se le pide que lo intente de nuevo. Si el registro tiene adjuntos y el almacén de documentos no está disponible, tampoco se elimina nada.",
       "Cuando un documento adjunto figura marcado como «Cifrado», la etiqueta ámbar le advierte de esa condición antes de iniciar la descarga.",
+      "Lleva la etiqueta «Próximamente» lo que todavía no está: poner la fecha de hoy con un botón, elegir los documentos adjuntos en un alta o una copia antes de guardarla (mientras tanto, añádalos en la ficha ya guardada), abrir un archivo elegido antes de subirlo y, en «Añadir relación», filtrar por entidad jurídica, abrir la ficha o el adjunto de un registro encontrado y exportar a Excel los encontrados.",
     ],
     revisado: {
       "src/web/PaginaFicha.tsx": "b6d4aee9b9a5",
       "src/web/ficha/PanelContextoFicha.tsx": "233901f04017",
       "src/web/ficha/DatosFicha.tsx": "7bf18fdab631",
-      "src/web/ficha/FormularioRegistro.tsx": "0e880c116b0c",
+      "src/web/ficha/FormularioRegistro.tsx": "8144e162a414",
       "src/web/ficha/PreguntaSalir.tsx": "b44a075a09a0",
       "src/web/ficha/ModalRegistro.tsx": "1b7e3395580d",
       "src/web/ficha/ModalEliminarRegistro.tsx": "3f1a90f7c46a",
-      "src/web/ficha/AdjuntosElegidos.tsx": "df8d2d354535",
+      "src/web/ficha/AdjuntosElegidos.tsx": "99047c9795be",
       "src/web/ficha/ModalSubirAdjunto.tsx": "91bbb2f977e2",
       "src/web/ficha/ModalEliminarAdjunto.tsx": "72210515561e",
-      "src/web/ficha/ModalAnadirRelacion.tsx": "a1b98268178f",
+      "src/web/ficha/ModalAnadirRelacion.tsx": "d68f454b684d",
       "src/web/ficha/ModalEliminarRelacion.tsx": "f4bdb334977d",
     },
   },
@@ -213,11 +227,12 @@ export const ARTICULOS_SEGURIDAD: readonly ArticuloAyuda<RolSeguridad>[] = [
       "La aplicación impide relacionar un registro consigo mismo y evita duplicar un vínculo ya existente en cualquiera de los dos sentidos.",
       "Los libros Excel exportados incluyen las nueve columnas habituales: identificador de registro, identificador de tipo, nombre del tipo, asunto, fecha y las cuatro entidades jurídicas («TdE», «TME», «TSOL», «TIS»).",
       "Si el almacén de documentos no está disponible temporalmente, el panel derecho conserva la lista de adjuntos y sus fechas e indica que la descarga no está disponible en ese momento.",
+      "Abrir desde el panel derecho el adjunto de un registro relacionado está todavía en «Próximamente»: mientras tanto, abra su ficha y descárguelo desde ella.",
     ],
     revisado: {
       "src/web/PaginaRelaciones.tsx": "be97fcc1cad6",
       "src/web/relaciones/BarraFiltrosRelaciones.tsx": "ebe96a28b8fb",
-      "src/web/relaciones/PanelDetalleRelaciones.tsx": "f7bc78ca8296",
+      "src/web/relaciones/PanelDetalleRelaciones.tsx": "2e176b6024b1",
     },
   },
   {
@@ -329,6 +344,12 @@ export const EXCEPCIONES_ARCHIVOS: Readonly<Record<string, string>> = {
 };
 
 export const NOVEDADES_SEGURIDAD: readonly NovedadAyuda[] = [
+  {
+    fecha: "2027-01",
+    titulo: "Lo que falta, a la vista",
+    resumen:
+      "Las acciones que todavía no están se ven con la etiqueta «Próximamente» en la pantalla en la que se usarán, para que sepa qué llegará y dónde.",
+  },
   {
     fecha: "2026-12",
     titulo: "Subida y baja de documentos adjuntos y gestión de relaciones bidireccionales",

@@ -21,7 +21,7 @@ async function leerLibroDescargado(
   return { bytes, libro };
 }
 
-testConBase(titulo("BU01"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("BU01")} [SEG-005/buscar-en-todos-los-tipos]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.goto(`${url}/seguridad/buscador`);
   await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
@@ -75,61 +75,68 @@ testConBase(titulo("BU01"), async ({ page: p, abrir }) => {
   await expect(resultados(p)).toContainText("Procedimiento gestión incidentes prueba 02");
 });
 
-testConBase(titulo("BU02"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.goto(`${url}/seguridad/buscador?modo=avanzada`);
-  await expect(
-    p.getByRole("heading", { name: "Búsqueda avanzada por tipo", level: 1 }),
-  ).toBeVisible();
-  await expect(p.locator("#panel-mas-filtros")).toBeVisible();
+testConBase(
+  `${titulo("BU02")} [SEG-012/listar-los-resultados] [SEG-113/buscar-por-sus-datos]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.goto(`${url}/seguridad/buscador?modo=avanzada`);
+    await expect(
+      p.getByRole("heading", { name: "Búsqueda avanzada por tipo", level: 1 }),
+    ).toBeVisible();
+    await expect(p.locator("#panel-mas-filtros")).toBeVisible();
 
-  // Type 13: Correspondencia specific filters + static & DISTINCT ComboBox values.
-  await p.locator("#buscador-tipo").selectOption("13");
-  await expect(p.locator("#titulo-campos-tipo")).toHaveText(
-    "Filtros específicos · 13. Correspondencia",
-  );
-  await expect
-    .poll(() => p.locator("#campo-tipocorrespondenciaacreditacionsistema option").allTextContents())
-    .toEqual(expect.arrayContaining(["Todos", "Entrada", "Salida"]));
-  await expect
-    .poll(() => p.locator("#campo-modoentradacorrespondencia option").allTextContents())
-    .toEqual(
-      expect.arrayContaining(["Todos", "Buzón", "Correo certificado", "Correo Postal", "Mano"]),
+    // Type 13: Correspondencia specific filters + static & DISTINCT ComboBox values.
+    await p.locator("#buscador-tipo").selectOption("13");
+    await expect(p.locator("#titulo-campos-tipo")).toHaveText(
+      "Filtros específicos · 13. Correspondencia",
     );
-  await expect
-    .poll(() => p.locator("#campo-modosalidacorrespondencia option").allTextContents())
-    .toEqual(expect.arrayContaining(["Todos", "Buzón", "Correo Postal", "Mano", "Valija"]));
-  await expect
-    .poll(() => p.locator("#campo-soportecorrespondencia option").allTextContents())
-    .toEqual(expect.arrayContaining(["Todos", "Digital", "Papel"]));
+    await expect
+      .poll(() =>
+        p.locator("#campo-tipocorrespondenciaacreditacionsistema option").allTextContents(),
+      )
+      .toEqual(expect.arrayContaining(["Todos", "Entrada", "Salida"]));
+    await expect
+      .poll(() => p.locator("#campo-modoentradacorrespondencia option").allTextContents())
+      .toEqual(
+        expect.arrayContaining(["Todos", "Buzón", "Correo certificado", "Correo Postal", "Mano"]),
+      );
+    await expect
+      .poll(() => p.locator("#campo-modosalidacorrespondencia option").allTextContents())
+      .toEqual(expect.arrayContaining(["Todos", "Buzón", "Correo Postal", "Mano", "Valija"]));
+    await expect
+      .poll(() => p.locator("#campo-soportecorrespondencia option").allTextContents())
+      .toEqual(expect.arrayContaining(["Todos", "Digital", "Papel"]));
 
-  await p.locator("#campo-tipocorrespondenciaacreditacionsistema").selectOption("Entrada");
-  await p.locator("#campo-referenciacorrespondencia").fill("COR-PRUEBA-001");
-  await p.getByRole("button", { name: "Buscar", exact: true }).click();
-  await expect(resultados(p).locator(".resumen-conteo")).toContainText("1 registro encontrado");
-  await expect(resultados(p)).toContainText("Oficio de entrada prueba 01");
-  await expect(resultados(p)).not.toContainText("Oficio de salida prueba 02");
-  await captura(p, "BU02");
+    await p.locator("#campo-tipocorrespondenciaacreditacionsistema").selectOption("Entrada");
+    await p.locator("#campo-referenciacorrespondencia").fill("COR-PRUEBA-001");
+    await p.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(resultados(p).locator(".resumen-conteo")).toContainText("1 registro encontrado");
+    await expect(resultados(p)).toContainText("Oficio de entrada prueba 01");
+    await expect(resultados(p)).not.toContainText("Oficio de salida prueba 02");
+    await captura(p, "BU02");
 
-  // Type 22: Normativas specific filters + DISTINCT ComboBoxes.
-  await p.locator("#buscador-tipo").selectOption("22");
-  await expect(p.locator("#titulo-campos-tipo")).toHaveText("Filtros específicos · 22. Normativas");
-  await expect
-    .poll(() => p.locator("#campo-clasificacionauditoria option").allTextContents())
-    .toEqual(expect.arrayContaining(["Todos", "General", "Técnica"]));
-  await expect
-    .poll(() => p.locator("#campo-soportenormativa option").allTextContents())
-    .toEqual(expect.arrayContaining(["Todos", "Digital"]));
+    // Type 22: Normativas specific filters + DISTINCT ComboBoxes.
+    await p.locator("#buscador-tipo").selectOption("22");
+    await expect(p.locator("#titulo-campos-tipo")).toHaveText(
+      "Filtros específicos · 22. Normativas",
+    );
+    await expect
+      .poll(() => p.locator("#campo-clasificacionauditoria option").allTextContents())
+      .toEqual(expect.arrayContaining(["Todos", "General", "Técnica"]));
+    await expect
+      .poll(() => p.locator("#campo-soportenormativa option").allTextContents())
+      .toEqual(expect.arrayContaining(["Todos", "Digital"]));
 
-  await p.locator("#campo-clasificacionauditoria").selectOption("Técnica");
-  await p.getByRole("button", { name: "Buscar", exact: true }).click();
-  await expect(resultados(p).locator(".resumen-conteo")).toContainText("1 registro encontrado");
-  await expect(resultados(p)).toContainText("Guía técnica ENS prueba 02");
-  await expect(resultados(p)).not.toContainText("Normativa interna clasificación prueba 01");
-  await captura(p, "BU02", "-normativas");
-});
+    await p.locator("#campo-clasificacionauditoria").selectOption("Técnica");
+    await p.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(resultados(p).locator(".resumen-conteo")).toContainText("1 registro encontrado");
+    await expect(resultados(p)).toContainText("Guía técnica ENS prueba 02");
+    await expect(resultados(p)).not.toContainText("Normativa interna clasificación prueba 01");
+    await captura(p, "BU02", "-normativas");
+  },
+);
 
-testConBase(titulo("BU03"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("BU03")} [SEG-009/ver-las-relaciones]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.goto(`${url}/seguridad/buscador`);
   await p.locator("#buscador-tipo").selectOption("13");
@@ -177,54 +184,57 @@ testConBase(titulo("BU03"), async ({ page: p, abrir }) => {
   await expect(vistaRapida(p)).toContainText("Valija");
 });
 
-testConBase(titulo("BU04"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.goto(`${url}/seguridad/buscador`);
-  await p.getByRole("button", { name: "Catálogo de tipos", exact: true }).click();
+testConBase(
+  `${titulo("BU04")} [SEG-072/exportar-los-tipos] [SEG-103/reducir-la-lista]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.goto(`${url}/seguridad/buscador`);
+    await p.getByRole("button", { name: "Catálogo de tipos", exact: true }).click();
 
-  const dialogo = p.getByRole("dialog", { name: /Catálogo de tipos de registro/ });
-  await expect(dialogo).toBeVisible();
-  await expect(dialogo.getByRole("heading", { level: 2 })).toHaveText(
-    "Catálogo de tipos de registro (21)",
-  );
-  await expect(dialogo.locator("tbody tr")).toHaveCount(21);
+    const dialogo = p.getByRole("dialog", { name: /Catálogo de tipos de registro/ });
+    await expect(dialogo).toBeVisible();
+    await expect(dialogo.getByRole("heading", { level: 2 })).toHaveText(
+      "Catálogo de tipos de registro (21)",
+    );
+    await expect(dialogo.locator("tbody tr")).toHaveCount(21);
 
-  const idsTabla = await dialogo
-    .locator("tbody tr td.col-id")
-    .evaluateAll((celdas) => celdas.map((c) => Number(c.textContent?.trim())));
-  expect(idsTabla).toEqual([...IDS_TIPOS_CERTIFICADOS]);
-  expect(idsTabla).not.toContain(14);
-  await captura(p, "BU04");
+    const idsTabla = await dialogo
+      .locator("tbody tr td.col-id")
+      .evaluateAll((celdas) => celdas.map((c) => Number(c.textContent?.trim())));
+    expect(idsTabla).toEqual([...IDS_TIPOS_CERTIFICADOS]);
+    expect(idsTabla).not.toContain(14);
+    await captura(p, "BU04");
 
-  // Filter catalog by name.
-  await dialogo.locator("#filtro-catalogo-tipos").fill("Normativas");
-  await expect(dialogo.locator("tbody tr")).toHaveCount(1);
-  await expect(dialogo.locator("tbody")).toContainText("Normativas");
+    // Filter catalog by name.
+    await dialogo.locator("#filtro-catalogo-tipos").fill("Normativas");
+    await expect(dialogo.locator("tbody tr")).toHaveCount(1);
+    await expect(dialogo.locator("tbody")).toContainText("Normativas");
 
-  // Export catalog to Excel and validate ZIP/XLSX signature, headers, and rows.
-  const [descarga, respuesta] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse((r) => new URL(r.url()).pathname === "/seguridad/api/tipos/exportar.xlsx"),
-    dialogo.getByRole("button", { name: "Exportar Excel" }).click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
-  expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
-  expect(descarga.suggestedFilename()).toMatch(/^tipos-registro-seguridad-\d{8}\.xlsx$/);
+    // Export catalog to Excel and validate ZIP/XLSX signature, headers, and rows.
+    const [descarga, respuesta] = await Promise.all([
+      p.waitForEvent("download"),
+      p.waitForResponse((r) => new URL(r.url()).pathname === "/seguridad/api/tipos/exportar.xlsx"),
+      dialogo.getByRole("button", { name: "Exportar Excel" }).click(),
+    ]);
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
+    expect(descarga.suggestedFilename()).toMatch(/^tipos-registro-seguridad-\d{8}\.xlsx$/);
 
-  const rutaDescarga = await descarga.path();
-  expect(rutaDescarga).toBeTruthy();
-  const { libro } = await leerLibroDescargado(rutaDescarga as string);
-  const hoja = libro.getWorksheet("Tipos de registro");
-  expect(hoja?.rowCount).toBe(22);
-  const idsExportados: number[] = [];
-  hoja?.eachRow((fila, num) => {
-    if (num > 1) idsExportados.push(Number(fila.getCell(1).value));
-  });
-  expect(idsExportados).toEqual([...IDS_TIPOS_CERTIFICADOS]);
-  expect(idsExportados).not.toContain(14);
-});
+    const rutaDescarga = await descarga.path();
+    expect(rutaDescarga).toBeTruthy();
+    const { libro } = await leerLibroDescargado(rutaDescarga as string);
+    const hoja = libro.getWorksheet("Tipos de registro");
+    expect(hoja?.rowCount).toBe(22);
+    const idsExportados: number[] = [];
+    hoja?.eachRow((fila, num) => {
+      if (num > 1) idsExportados.push(Number(fila.getCell(1).value));
+    });
+    expect(idsExportados).toEqual([...IDS_TIPOS_CERTIFICADOS]);
+    expect(idsExportados).not.toContain(14);
+  },
+);
 
-testConBase(titulo("BU05"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("BU05")} [SEG-007/exportar-los-resultados]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.goto(`${url}/seguridad/buscador`);
   await p.locator("#buscador-tipo").selectOption("13");

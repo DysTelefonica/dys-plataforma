@@ -1,0 +1,925 @@
+{
+  "huella": "8ffdd22aa53d38fe77217fa8c3aa27a4198e55c6a9ea2a222c584ab540515c8c",
+  "funciones": {
+    "SEG-002": {
+      "comportamientos": {
+        "elegir-el-tipo-desde-el-menu": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:193 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-003": {
+      "comportamientos": {
+        "contar-los-inalcanzables": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:130 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-005": {
+      "comportamientos": {
+        "buscar-en-todos-los-tipos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:949 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-006": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:626 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-007": {
+      "comportamientos": {
+        "exportar-los-resultados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:893 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-008": {
+      "comportamientos": {
+        "alta-desde-el-buscador": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:21 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-009": {
+      "comportamientos": {
+        "ver-las-relaciones": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:390 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-011": {
+      "comportamientos": {
+        "elegir-el-tipo": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:196 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-012": {
+      "comportamientos": {
+        "listar-los-resultados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:293 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-013": {
+      "comportamientos": {
+        "alta-del-mismo-tipo": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:13 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-014": {
+      "comportamientos": {
+        "los-dos-listados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:281 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-015": {
+      "comportamientos": {
+        "ver-los-relacionados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistroConSusRelaciones.cls:131 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-016": {
+      "comportamientos": {
+        "quitar-la-relacion": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistroConSusRelaciones.cls:48 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-017": {
+      "comportamientos": {
+        "relacionar-el-elegido": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:417 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-018": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:93 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-019": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoReciboEntrega.cls:98 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-020": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoReciboTransporte.cls:102 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-021": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormSolDocClas.cls:100 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-022": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormBuzonTE.cls:97 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-023": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormNombramientoJS.cls:99 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-024": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormHSEMHSES.cls:101 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-025": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormSeguridadEdificio.cls:99 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-026": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInforme.cls:105 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-027": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormAcreditacionSistema.cls:152 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-028": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormFichaContratista.cls:101 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-029": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInventarioDocumentacionClasificada.cls:101 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-030": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCorrespondencia.cls:112 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-031": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormFormacion.cls:100 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-032": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCripto.cls:100 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-033": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInspeccionesAuditoriasSeguridad.cls:102 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-034": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCertificados.cls:100 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-035": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormPoderesSeguridad.cls:99 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-036": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormPlanesSeguridad.cls:99 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-037": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormENS.cls:100 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-038": {
+      "comportamientos": {
+        "datos-de-su-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormNormativa.cls:104 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-039": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracionBusqueda.cls:5 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-040": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoReciboEntregaBusqueda.cls:11 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-041": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoReciboTransporteBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-042": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormSOlDocClasBusqueda.cls:71 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-043": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormBuzonTEBusqueda.cls:71 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-044": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormNombramientoJSBusqueda.cls:5 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-045": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormHSEMHSESBusqueda.cls:5 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-046": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormSeguridadEdificioBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-047": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInformeBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-048": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormAcreditacionSistemaBusqueda.cls:7 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-049": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormFichaContratistaBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-050": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInventarioDocumentacionClasificadaBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-051": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCorrespondenciaBusqueda.cls:10 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-052": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormFormacionBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-053": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCriptoBusqueda.cls:6 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-054": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormInspeccionesAuditoriasSeguridadBusqueda.cls:5 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-055": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCertificadosBusqueda.cls:98 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-056": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormPoderesSeguridadBusqueda.cls:31 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-057": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormPlanesSeguridadBusqueda.cls:7 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-058": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormENSBusqueda.cls:10 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-059": {
+      "comportamientos": {
+        "datos-de-su-busqueda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormNormativaBusqueda.cls:10 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-060": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:113 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-061": {
+      "comportamientos": {
+        "anadir-adjuntos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:27 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-062": {
+      "comportamientos": {
+        "abrir-la-ayuda": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:48 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-063": {
+      "comportamientos": {
+        "reconocer-a-la-persona": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_frmSplash.cls:43 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-064": {
+      "comportamientos": {
+        "avisar-por-correo": {
+          "legacy": "00_SEGURIDAD/src/modules/Funciones Generales.bas:151 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-066": {
+      "comportamientos": {
+        "exportar-los-inalcanzables": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:215 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-067": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:61 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-068": {
+      "comportamientos": {
+        "copiar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:178 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-069": {
+      "comportamientos": {
+        "eliminar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:216 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-070": {
+      "comportamientos": {
+        "relacionar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:269 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-071": {
+      "comportamientos": {
+        "alta-eligiendo-el-tipo": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:134 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-072": {
+      "comportamientos": {
+        "exportar-los-tipos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:171 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-073": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:201 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-074": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:52 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-075": {
+      "comportamientos": {
+        "exportar-los-resultados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:237 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-076": {
+      "comportamientos": {
+        "copiar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:106 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-077": {
+      "comportamientos": {
+        "eliminar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:144 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-078": {
+      "comportamientos": {
+        "ver-las-relaciones": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:263 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-079": {
+      "comportamientos": {
+        "relacionar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusquedaAvanzada.cls:337 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-080": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:140 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-081": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:39 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-082": {
+      "comportamientos": {
+        "exportar-el-listado": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:214 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-083": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistroConSusRelaciones.cls:91 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-084": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:159 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-085": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:73 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-086": {
+      "comportamientos": {
+        "exportar-los-encontrados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:195 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-087": {
+      "comportamientos": {
+        "guardar-el-registro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:73 @ 2027-001",
+          "pruebas": ["navegador"]
+        },
+        "con-sus-adjuntos-a-la-vez": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:73 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-088": {
+      "comportamientos": {
+        "guardar-los-cambios": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:73 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-089": {
+      "comportamientos": {
+        "preguntar-al-salir": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:7 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-090": {
+      "comportamientos": {
+        "poner-la-fecha-de-hoy": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoReciboEntrega.cls:53 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-091": {
+      "comportamientos": {
+        "sugerir-los-valores-usados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:93 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-092": {
+      "comportamientos": {
+        "ver-los-relacionados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:178 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-093": {
+      "comportamientos": {
+        "relacionar-desde-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:158 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-094": {
+      "comportamientos": {
+        "quitar-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:53 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-095": {
+      "comportamientos": {
+        "abrir-el-buscador": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:262 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-096": {
+      "comportamientos": {
+        "abrir-la-vista-de-relaciones": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:292 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-097": {
+      "comportamientos": {
+        "ver-la-persona": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:130 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-098": {
+      "comportamientos": {
+        "ver-la-version": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:130 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-099": {
+      "comportamientos": {
+        "volver-a-contar": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0BDOpciones.cls:36 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-100": {
+      "comportamientos": {
+        "quitar-cada-filtro": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:821 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-101": {
+      "comportamientos": {
+        "actualizar-el-listado": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:919 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-102": {
+      "comportamientos": {
+        "filtrar-por-el-tipo-elegido": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosBusqueda.cls:115 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-103": {
+      "comportamientos": {
+        "reducir-la-lista": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:112 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-104": {
+      "comportamientos": {
+        "ver-todos-los-tipos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:78 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-105": {
+      "comportamientos": {
+        "leer-la-descripcion": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0TipoRegistroEleccion.cls:269 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-106": {
+      "comportamientos": {
+        "buscar-por-tipo-y-asunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:220 @ 2027-001",
+          "pruebas": ["navegador"]
+        },
+        "filtrar-por-sociedad": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:220 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-107": {
+      "comportamientos": {
+        "vaciar-el-asunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosParaRelacion.cls:130 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-108": {
+      "comportamientos": {
+        "abrir-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:177 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-109": {
+      "comportamientos": {
+        "abrir-el-adjunto": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:87 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-110": {
+      "comportamientos": {
+        "exportar-los-relacionados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_Form0RegistrosConRelaciones.cls:240 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-111": {
+      "comportamientos": {
+        "consultar-la-ficha": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:93 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-112": {
+      "comportamientos": {
+        "dar-el-numero": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:73 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-113": {
+      "comportamientos": {
+        "buscar-por-sus-datos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracionBusqueda.cls:33 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-114": {
+      "comportamientos": {
+        "vaciar-los-criterios": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracionBusqueda.cls:86 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-115": {
+      "comportamientos": {
+        "poner-la-fecha-de-hoy": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormCorrespondenciaBusqueda.cls:6 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    },
+    "SEG-116": {
+      "comportamientos": {
+        "sugerir-los-valores-usados": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracionBusqueda.cls:5 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-117": {
+      "comportamientos": {
+        "ver-los-adjuntos": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:132 @ 2027-001",
+          "pruebas": ["navegador"]
+        }
+      }
+    },
+    "SEG-118": {
+      "comportamientos": {
+        "abrir-antes-de-guardar": {
+          "legacy": "00_SEGURIDAD/src/forms/Form_FormMatClasificadoSIntegracion.cls:113 @ 2027-001",
+          "pendiente": 608
+        }
+      }
+    }
+  }
+}
