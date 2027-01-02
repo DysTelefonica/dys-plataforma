@@ -16,6 +16,7 @@ import { Home } from "./Home";
 import { InformeTarea } from "./InformeTarea";
 import { Layout } from "./Layout";
 import { Login } from "./Login";
+import { PaginaPantalla } from "./PaginaPantalla";
 import { Personas } from "./Personas";
 
 const PaginaAyuda = lazy(() =>
@@ -59,7 +60,8 @@ export function App() {
         <Route path="/expedientes" element={<Busqueda me={datos} />} />
         <Route path="/expedientes/tecnico" element={<BusquedaTecnica me={datos} />} />
         <Route path="/expedientes/nuevo" element={<AltaExpediente me={datos} />} />
-        <Route path="/expedientes/:id" element={<Expediente />} />
+        <Route path="/expedientes/:id" element={<Expediente me={datos} />} />
+        <Route path="/pantallas/:clave" element={<PaginaPantalla me={datos} />} />
         <Route
           path="/ayuda"
           element={

@@ -86,7 +86,7 @@ async function empezarVerComo(page: Page, motivo: string) {
   await expect(page.getByLabel("Suplantación activa: solo lectura")).toBeVisible();
 }
 
-test(titulo("EU01"), async ({ page }) => {
+test(`${titulo("EU01")} [EXP-166/consultar-la-lista-de-enlaces]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   const menu = page.getByRole("navigation", { name: "Menú principal de Expedientes" });
   await expect(menu.getByRole("link", { name: "Gestor E2E" })).toBeVisible();
@@ -178,7 +178,7 @@ test(titulo("EU03"), async ({ page }) => {
   await foto(page, "EU03", "motivo-activos-sin-dato");
 });
 
-test(titulo("EU04"), async ({ page }) => {
+test(`${titulo("EU04")} [EXP-233/buscar-en-la-lista-de-enlaces]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirGestor(page);
 
@@ -265,7 +265,7 @@ test(titulo("EU06"), async ({ page }) => {
   await foto(page, "EU06", "enlace-de-baja");
 });
 
-test(titulo("EU07"), async ({ page }) => {
+test(`${titulo("EU07")} [EXP-168/exportar-a-e2e-ahora]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirGestor(page);
   await expect(filasAhora(page).first()).toBeVisible();
@@ -295,7 +295,7 @@ test(titulo("EU07"), async ({ page }) => {
   await foto(page, "EU07", "fila-manual-pendiente");
 });
 
-test(titulo("EU08"), async ({ page }) => {
+test(`${titulo("EU08")} [EXP-169/generar-json]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirGestor(page);
   await buscar(page, "UATGE03");
@@ -326,7 +326,7 @@ test(titulo("EU08"), async ({ page }) => {
   await foto(page, "EU08", "json-de-un-enlace-de-baja");
 });
 
-test(titulo("EU09"), async ({ page }) => {
+test(`${titulo("EU09")} [EXP-167/desvincular]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirGestor(page);
   await buscar(page, "UATGE02");
@@ -363,7 +363,7 @@ test(titulo("EU09"), async ({ page }) => {
   await foto(page, "EU09", "en-historico");
 });
 
-test(titulo("EU10"), async ({ page }) => {
+test(`${titulo("EU10")} [EXP-170/panel-de-cola-e2e]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirGestor(page);
   await cola(page).getByRole("radio", { name: "Ayer" }).check();

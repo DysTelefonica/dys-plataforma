@@ -20,6 +20,8 @@ import { DialogoConsulta } from "./DialogoConsulta";
 import { descargar } from "./descarga";
 import { estadoTexto } from "./etiquetas";
 import { Icon } from "./Icon";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 import { parametrosActuales } from "./url-actual";
 
 const RETARDO_PALABRA_CLAVE = 400;
@@ -229,6 +231,11 @@ export function BusquedaTecnica({ me }: { me: Me }) {
             Combine los criterios que necesite; la lista se actualiza al cambiarlos
           </p>
         </div>
+        <Pendientes
+          etiqueta="Próximamente en la Búsqueda Simplificada"
+          lugar="busqueda-tecnica"
+          rol={rolDe(me)}
+        />
         <span className="badge b-gry bt-ro">
           <Icon nombre="eye" tam="sm" />
           Solo lectura

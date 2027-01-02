@@ -70,6 +70,7 @@ describe("catálogo de ayuda de Expedientes", () => {
         "/expedientes/:id",
         "/expedientes/nuevo",
         "/expedientes/tecnico",
+        "/pantallas/:clave",
         "/tareas/:tipo/informe",
       ].sort(),
     );
@@ -105,6 +106,7 @@ describe("catálogo de ayuda de Expedientes", () => {
       "catalogo-funciones",
       "resultados-catalogo",
       "personas-ver-como",
+      "pendientes",
     ]) {
       expect(ids, id).toContain(id);
     }

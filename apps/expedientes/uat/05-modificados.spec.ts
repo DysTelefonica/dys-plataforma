@@ -27,7 +27,9 @@ async function darDeAlta(
   await expect(page.getByText("Modificado guardado.")).toBeVisible();
 }
 
-test(titulo("U22"), async ({ page }) => {
+test(`${titulo("U22")} [EXP-120/alta] [EXP-199/consultar-los-modificados-del-expediente]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 83, "modificados");
   await expect(filas(page)).toHaveCount(2);
@@ -145,7 +147,7 @@ test(titulo("U27"), async ({ page }) => {
   await foto(page, "U27", "firma-sin-cambios");
 });
 
-test(titulo("U28"), async ({ page }) => {
+test(`${titulo("U28")} [EXP-123/eliminar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 109, "modificados");
   await darDeAlta(page, { n: "3", desc: "Cláusula de L'Oréal" });
@@ -169,7 +171,7 @@ test(titulo("U28"), async ({ page }) => {
   await foto(page, "U28", "modificado-eliminado");
 });
 
-test(titulo("U69"), async ({ page }) => {
+test(`${titulo("U69")} [EXP-121/editar-un-modificado]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 141, "modificados");
   await editarFila(page, "M1/2024");

@@ -75,7 +75,7 @@ async function eliminarFila(page: Page, nombre: string) {
   return dlg;
 }
 
-test(titulo("GU01"), async ({ page }) => {
+test(`${titulo("GU01")} [EXP-139/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "ejercitos");
   const antes = await registros(page);
@@ -90,7 +90,7 @@ test(titulo("GU01"), async ({ page }) => {
   await foto(page, "GU01", "ejercito-dado-de-alta");
 });
 
-test(titulo("GU02"), async ({ page }) => {
+test(`${titulo("GU02")} [EXP-136/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "cpv");
   await altaPorFormulario(page, "UAT alta CPV sin descripción");
@@ -191,7 +191,7 @@ test(titulo("GU08"), async ({ page }) => {
   await foto(page, "GU08", "filas-sin-cambios");
 });
 
-test(titulo("GU09"), async ({ page }) => {
+test(`${titulo("GU09")} [EXP-149/eliminar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "oficinas");
   const antes = await registros(page);
@@ -398,7 +398,7 @@ async function devolver(page: Page, clave: string, id: number, cuerpo: object) {
 
 // ---- Comerciales, Lugares de ejecución, PECAL y RAC (T5-T7) ----
 
-test(titulo("GU20"), async ({ page }) => {
+test(`${titulo("GU20")} [EXP-133/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "comerciales");
   const antes = await registros(page);
@@ -438,7 +438,7 @@ test(titulo("GU22"), async ({ page }) => {
   await foto(page, "GU22", "la-fila-sigue");
 });
 
-test(titulo("GU23"), async ({ page }) => {
+test(`${titulo("GU23")} [EXP-145/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "lugares");
   const antes = await registros(page);
@@ -536,7 +536,7 @@ test(titulo("GU28"), async ({ page }) => {
 /** El campo «Correo» de la ventana de un RAC. */
 const correo = (dlg: Locator) => dlg.getByLabel("Correo");
 
-test(titulo("GU29"), async ({ page }) => {
+test(`${titulo("GU29")} [EXP-157/alta]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrir(page, "racs");
   await expect(page.getByRole("columnheader", { name: "Correo" })).toBeVisible();
@@ -744,7 +744,7 @@ async function otraSesion(browser: Browser, modo: "ver" | "actuar" | "tecnico"):
   return page;
 }
 
-test(titulo("GU37"), async ({ page }) => {
+test(`${titulo("GU37")} [EXP-082/alta-rapida-de-un-grado-de-clasificacion]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99621);
   await editarFicha(page).click();
@@ -772,7 +772,9 @@ test(titulo("GU37"), async ({ page }) => {
   await foto(page, "GU37", "grado-en-el-catalogo");
 });
 
-test(titulo("GU38"), async ({ page }) => {
+test(`${titulo("GU38")} [EXP-081/clasificacion-y-organismos] [EXP-222/alta-rapida-de-un-organo-de-contratacion] [EXP-223/alta-rapida-de-una-oficina-de-programa] [EXP-224/alta-rapida-de-un-ejercito]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99622);
   await editarFicha(page).click();
@@ -884,7 +886,7 @@ test(titulo("GU42"), async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
 });
 
-test(titulo("GU43"), async ({ page }) => {
+test(`${titulo("GU43")} [EXP-100/alta-rapida-de-un-comercial]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99624, "entidades");
   const comerciales = grupo(page, "Comerciales");
@@ -909,7 +911,7 @@ test(titulo("GU43"), async ({ page }) => {
   await foto(page, "GU43", "tras-recargar");
 });
 
-test(titulo("GU44"), async ({ page }) => {
+test(`${titulo("GU44")} [EXP-229/alta-rapida-de-un-codigo-cpv]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99625, "entidades");
   await altaDesdeMas(page, "Nuevo CPV", { nombre: "UAT AR CPV" });
@@ -933,7 +935,9 @@ test(titulo("GU44"), async ({ page }) => {
   await foto(page, "GU44", "cpv-y-lugar-enlazados");
 });
 
-test(titulo("GU45"), async ({ page }) => {
+test(`${titulo("GU45")} [EXP-230/alta-rapida-de-una-pecal] [EXP-231/alta-rapida-de-un-rac]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99626, "entidades");
   await altaDesdeMas(page, "Nueva PECAL", { nombre: "UAT AR PECAL" });
@@ -1051,7 +1055,9 @@ async function elegirConRaton(bloque: Locator, etiqueta: string, opcion: string 
   await bloque.getByRole("option", { name: opcion }).first().click();
 }
 
-test(titulo("GU49"), async ({ page }) => {
+test(`${titulo("GU49")} [EXP-093/anadir-un-comercial-al-expediente] [EXP-094/anadir-un-codigo-cpv-al-expediente] [EXP-098/anadir-una-pecal-al-expediente] [EXP-099/anadir-un-rac-al-expediente]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99630, "entidades");
   const panel = page.getByRole("tabpanel");
@@ -1388,20 +1394,25 @@ async function probarBusquedaCatalogo(
   await expect(fila(page, "UAT cat sin cambios")).toBeVisible();
 }
 
-const BUSQUEDAS_CATALOGO: readonly { id: string; clave: keyof typeof CLAVE_DE_TITULO }[] = [
-  { id: "GU58", clave: "comerciales" },
-  { id: "GU59", clave: "cpv" },
-  { id: "GU60", clave: "ejercitos" },
-  { id: "GU61", clave: "lugares" },
-  { id: "GU62", clave: "oficinas" },
-  { id: "GU63", clave: "organos" },
-  { id: "GU64", clave: "pecal" },
-  { id: "GU65", clave: "racs" },
-  { id: "GU66", clave: "grados" },
+const BUSQUEDAS_CATALOGO: readonly {
+  id: string;
+  clave: keyof typeof CLAVE_DE_TITULO;
+  /** La función del catálogo que prueba (`paridad.json`). */
+  funcion: string;
+}[] = [
+  { id: "GU58", clave: "comerciales", funcion: "[EXP-132/buscar-y-consultar]" },
+  { id: "GU59", clave: "cpv", funcion: "[EXP-135/buscar-y-consultar]" },
+  { id: "GU60", clave: "ejercitos", funcion: "[EXP-138/buscar-y-consultar]" },
+  { id: "GU61", clave: "lugares", funcion: "[EXP-144/buscar-y-consultar]" },
+  { id: "GU62", clave: "oficinas", funcion: "[EXP-147/buscar-y-consultar]" },
+  { id: "GU63", clave: "organos", funcion: "[EXP-150/buscar-y-consultar]" },
+  { id: "GU64", clave: "pecal", funcion: "[EXP-153/buscar-y-consultar]" },
+  { id: "GU65", clave: "racs", funcion: "[EXP-156/buscar-y-consultar]" },
+  { id: "GU66", clave: "grados", funcion: "[EXP-159/buscar-y-consultar]" },
 ];
 
-for (const { id, clave } of BUSQUEDAS_CATALOGO) {
-  test(titulo(id), async ({ page }) => {
+for (const { id, clave, funcion } of BUSQUEDAS_CATALOGO) {
+  test(`${titulo(id)} ${funcion}`, async ({ page }) => {
     await probarBusquedaCatalogo(page, id, clave);
   });
 }

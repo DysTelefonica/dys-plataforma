@@ -53,7 +53,7 @@ test(titulo("BU20"), async ({ page }) => {
   await foto(page, "BU20", "excel-deshabilitado-en-vacio");
 });
 
-test(titulo("BU21"), async ({ page }) => {
+test(`${titulo("BU21")} [EXP-126/convertir-a-basado]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -120,7 +120,7 @@ test(titulo("BU21"), async ({ page }) => {
   await foto(page, "BU21", "convertido-a-basado");
 });
 
-test(titulo("BU22"), async ({ page }) => {
+test(`${titulo("BU22")} [EXP-125/convertir-a-lote-a-lote-de-acuerdo-marco]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -160,7 +160,7 @@ test(titulo("BU23"), async ({ page }) => {
   await foto(page, "BU23", "bloqueo-lote-con-derivados");
 });
 
-test(titulo("BU24"), async ({ page }) => {
+test(`${titulo("BU24")} [EXP-128/buscar-el-expediente-padre]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -195,7 +195,7 @@ test(titulo("BU24"), async ({ page }) => {
   await expect(dialogo).toHaveCount(0);
 });
 
-test(titulo("BU25"), async ({ page }) => {
+test(`${titulo("BU25")} [EXP-171/enlazar-un-expediente-desde-la-busqueda]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -219,7 +219,9 @@ test(titulo("BU25"), async ({ page }) => {
   await foto(page, "BU25", "am-desvinculado");
 });
 
-test(titulo("BU26"), async ({ page }) => {
+test(`${titulo("BU26")} [EXP-234/desvincular-un-expediente-desde-la-busqueda]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -260,7 +262,7 @@ test(titulo("BU27"), async ({ page }) => {
   await expect(filaId(page, "am", 140)).toBeVisible();
 });
 
-test(titulo("BU28"), async ({ page }) => {
+test(`${titulo("BU28")} [EXP-130/eliminar-expediente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -330,7 +332,7 @@ test(titulo("BU30"), async ({ page }) => {
   await foto(page, "BU30", "rechaza-eliminar-expediente-en-uso");
 });
 
-test(titulo("U70"), async ({ page }) => {
+test(`${titulo("U70")} [EXP-124/convertir-a-acuerdo-marco]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 
@@ -353,7 +355,7 @@ test(titulo("U70"), async ({ page }) => {
   await foto(page, "U70", "ficha-acuerdo-marco");
 });
 
-test(titulo("U71"), async ({ page }) => {
+test(`${titulo("U71")} [EXP-127/convertir-a-expediente-independiente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirBusqueda(page);
 

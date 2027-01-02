@@ -7,6 +7,8 @@ import { BusquedaRapida } from "./BusquedaRapida";
 import { fechaCorta, fechaLarga } from "./fechas";
 import { Icon, type NombreIcono } from "./Icon";
 import { Proximos } from "./Proximos";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
 const URGENCIA: Record<Urgencia, { clase: string; etiqueta: string; icono: NombreIcono }> = {
   urgente: { clase: "red", etiqueta: "Urgente", icono: "alert" },
@@ -113,6 +115,7 @@ export function Home({ me }: { me: Me }) {
                 <TarjetaTarea key={t.id} tarea={t} />
               ))}
             </ul>
+            <Pendientes etiqueta="Próximamente en Tareas" lugar="inicio" rol={rolDe(me)} />
           </section>
         </div>
         <aside aria-labelledby="pr">

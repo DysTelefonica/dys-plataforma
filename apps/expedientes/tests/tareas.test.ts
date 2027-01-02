@@ -46,7 +46,7 @@ describe("GET /api/tareas", () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it("devuelve las cinco listas con el recuento de las condiciones legacy a 2026-12-14, sin la de estado desconocido", async () => {
+  it("devuelve las cinco listas con el recuento de las condiciones legacy a 2026-12-14, sin la de estado desconocido [EXP-008/aviso-de-tareas-pendientes] [EXP-054/tipos-de-tarea-y-sus-expedientes] [EXP-179/aviso-automatico-de-tareas-pendientes]", async () => {
     const res = await get(await sesionDe(app, TRAMITADORA), "/api/tareas");
     expect(res.statusCode).toBe(200);
     const cuerpo = res.json() as { hoy: string; tareas: Tarea[] };
@@ -123,7 +123,7 @@ describe("GET /api/tareas", () => {
 describe("GET /api/expedientes?tarea=: la guarda APLICAESTADO", () => {
   // La semilla ya no guarda «Adjudicada» con APLICAESTADO = 'No' (el legacy calcula
   // «NoAPlica»), así que las filas que prueban la guarda se insertan aquí a propósito.
-  it("la tarea 4 excluye los expedientes con APLICAESTADO = 'No' y conserva los de 'Sí'", async () => {
+  it("la tarea 4 excluye los expedientes con APLICAESTADO = 'No' y conserva los de 'Sí' [EXP-058/adjudicados-sin-datos-de-contrato]", async () => {
     await sql`
       INSERT INTO expedientes_legacy.tbexpedientes
         (idexpediente, titulo, estado, aplicaestado, fechaadjudicacion)
@@ -218,7 +218,7 @@ describe("la tarea 5: TSOL es uno de los contratistas principales", () => {
     },
   ];
 
-  it("la lista y el recuento incluyen las UTE y solo ellas", async () => {
+  it("la lista y el recuento incluyen las UTE y solo ellas [EXP-059/adjudicados-tsol-sin-codigo-s4h]", async () => {
     const cookie = await sesionDe(app, TRAMITADORA);
     const recuento = async () =>
       ((await get(cookie, "/api/tareas")).json() as { tareas: Tarea[] }).tareas.find(

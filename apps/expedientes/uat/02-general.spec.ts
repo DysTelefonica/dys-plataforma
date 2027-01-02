@@ -11,7 +11,7 @@ const alerta = (page: import("@playwright/test").Page) => page.getByRole("alert"
 const campoTitulo = (page: import("@playwright/test").Page) =>
   page.getByLabel("Título", { exact: true });
 
-test(titulo("U05"), async ({ page }) => {
+test(`${titulo("U05")} [EXP-073/registrar]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 46);
   await editar(page);
@@ -40,7 +40,7 @@ test(titulo("U06"), async ({ page }) => {
   await foto(page, "U06", "ningun-cambio");
 });
 
-test(titulo("U07"), async ({ page }) => {
+test(`${titulo("U07")} [EXP-172/datos-obligatorios-y-tipo]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 62);
   const original =
@@ -130,7 +130,7 @@ test(titulo("U11"), async ({ page }) => {
   await foto(page, "U11", "acuerdo-marco");
 });
 
-test(titulo("U12"), async ({ page }) => {
+test(`${titulo("U12")} [EXP-080/n-de-lote-n-de-basado]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   const avisos = page.locator(".fi-aviso");
 
@@ -159,7 +159,7 @@ test(titulo("U12"), async ({ page }) => {
   await foto(page, "U12", "lote-14-sin-aviso-propio");
 });
 
-test(titulo("U63"), async ({ page }) => {
+test(`${titulo("U63")} [EXP-078/identificacion]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 144);
   await editar(page);
@@ -187,7 +187,7 @@ test(titulo("U63"), async ({ page }) => {
   await expect(page.getByText("Expediente registrado.")).toBeVisible();
 });
 
-test(titulo("U64"), async ({ page }) => {
+test(`${titulo("U64")} [EXP-079/autorrellenar-nemotecnico]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 19);
   await editar(page);
@@ -202,7 +202,7 @@ test(titulo("U64"), async ({ page }) => {
   await foto(page, "U64", "tras-recargar");
 });
 
-test(titulo("U65"), async ({ page }) => {
+test(`${titulo("U65")} [EXP-084/ambito] [EXP-225/indicar-si-aplica-hps]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 149);
   await expect(valorCampo(page, "Ámbito")).toHaveText("FUERA");
@@ -219,7 +219,9 @@ test(titulo("U65"), async ({ page }) => {
   await foto(page, "U65", "tras-recargar");
 });
 
-test(titulo("U66"), async ({ page }) => {
+test(`${titulo("U66")} [EXP-085/indicar-si-aplica-agedys] [EXP-226/indicar-si-se-hace-seguimiento-del-estado] [EXP-227/indicar-si-el-expediente-esta-en-listas] [EXP-228/indicar-si-aplica-la-tarea-s4h]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 112);
   await editar(page);
@@ -243,7 +245,7 @@ test(titulo("U66"), async ({ page }) => {
   await cancelar(page);
 });
 
-test(titulo("U67"), async ({ page }) => {
+test(`${titulo("U67")} [EXP-086/importes]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 146);
   await editar(page);
@@ -374,7 +376,7 @@ test(titulo("U72"), async ({ page }) => {
   expect(await putResp.json()).toEqual({ error: "El ordinal ha de ser un valor numérico" });
 });
 
-test(titulo("U73"), async ({ page }) => {
+test(`${titulo("U73")} [EXP-173/duplicados]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 147);
   await editar(page);
@@ -414,7 +416,7 @@ test(titulo("U73"), async ({ page }) => {
   await expect(valorCampo(page, "Nemotécnico")).toHaveText("REDSEC26-0147");
 });
 
-test(titulo("U75"), async ({ page }) => {
+test(`${titulo("U75")} [EXP-175/no-quitar-agedys-con-dpd-vinculados]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 117);
   await expect(valorCampo(page, "AGEDYS")).toHaveText("Sí, expediente normal");

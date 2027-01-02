@@ -52,7 +52,7 @@ test(titulo("U14"), async ({ page }) => {
   await foto(page, "U14", "meses-conservados");
 });
 
-test(titulo("U15"), async ({ page }) => {
+test(`${titulo("U15")} [EXP-091/calculo-automatico-de-fin-de-garantia]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 99, "fechas");
   await editar(page);
@@ -71,7 +71,9 @@ test(titulo("U15"), async ({ page }) => {
   await cancelar(page);
 });
 
-test(titulo("U16"), async ({ page }) => {
+test(`${titulo("U16")} [EXP-092/estado-calculado] [EXP-176/estado-del-expediente-calculado-automaticamente]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   const esperados: [number, string][] = [
     [85, "Estado: EN FASE DE EJECUCIÓN"],
@@ -104,7 +106,7 @@ test(titulo("U16"), async ({ page }) => {
   await expect(valorCampo(page, "Observaciones")).not.toHaveText("x");
 });
 
-test(titulo("U68"), async ({ page }) => {
+test(`${titulo("U68")} [EXP-089/fechas-del-expediente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 145, "fechas");
   await editar(page);
@@ -127,7 +129,7 @@ test(titulo("U68"), async ({ page }) => {
   await foto(page, "U68", "tras-recargar");
 });
 
-test(titulo("U74"), async ({ page }) => {
+test(`${titulo("U74")} [EXP-174/fechas-irregulares]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 115, "fechas");
   await editar(page);

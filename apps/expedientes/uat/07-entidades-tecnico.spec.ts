@@ -57,7 +57,9 @@ async function rellenar(
 
 const guardar = (ventana: Locator) => ventana.getByRole("button", { name: "Guardar" }).click();
 
-test(titulo("U43"), async ({ page }) => {
+test(`${titulo("U43")} [EXP-104/dar-de-alta-un-usuario-tecnico-nuevo] [EXP-164/alta-desde-responsables]`, async ({
+  page,
+}) => {
   const grupo = await abrirEntidades(page);
   const filas = grupo.locator("tbody tr");
   const antes = await filas.count();
@@ -174,7 +176,7 @@ test(titulo("U46"), async ({ page }) => {
   await foto(page, "U46", "sin-personas-nuevas");
 });
 
-test(titulo("U47"), async ({ page }) => {
+test(`${titulo("U47")} [EXP-165/aviso-de-correo-ya-existente]`, async ({ page }) => {
   const grupo = await abrirEntidades(page);
   await opcionesDePersona(grupo);
   const existente = personas(grupo).locator("option", { hasText: "Uat Técnica Existente" });

@@ -84,7 +84,7 @@ async function anadirResponsable(page: Page, nombre: string, marcar: ReadonlyArr
   await grupo.getByRole("button", { name: "Añadir responsable" }).click();
 }
 
-test(titulo("U36"), async ({ page }) => {
+test(`${titulo("U36")} [EXP-101/anadir-responsable-al-expediente]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 121, "entidades");
   await expect(grupoResponsables(page).locator("tbody tr")).toHaveCount(1);
@@ -182,7 +182,9 @@ test(titulo("U42"), async ({ page }) => {
   await esperarCasillas(page, "Tramitadora 07", [true, true, false]);
 });
 
-test(titulo("U38"), async ({ page }) => {
+test(`${titulo("U38")} [EXP-102/editar-responsable] [EXP-106/es-preventa-es-jp-notificaciones] [EXP-182/aviso-de-correo-a-responsables]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 124, "entidades");
   await expect(grupoResponsables(page).locator("tbody tr")).toHaveCount(3);
@@ -215,7 +217,7 @@ test(titulo("U38"), async ({ page }) => {
   await foto(page, "U38", "tras-recargar");
 });
 
-test(titulo("U39"), async ({ page }) => {
+test(`${titulo("U39")} [EXP-103/quitar-responsable]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 125, "entidades");
   await expect(grupoResponsables(page).locator("tbody tr")).toHaveCount(2);
@@ -379,7 +381,9 @@ async function quitarYConfirmar(
   await expect(elementos(page, nombreBloque).first()).toContainText(queda);
 }
 
-test(titulo("U57"), async ({ page }) => {
+test(`${titulo("U57")} [EXP-187/quitar-un-comercial-del-expediente] [EXP-188/quitar-un-codigo-cpv-del-expediente] [EXP-189/quitar-una-pecal-del-expediente] [EXP-190/quitar-un-rac-del-expediente]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 131, "entidades");
   const nombres = ["Comerciales", "CPV", "Lugares de ejecución", "PECAL", "RAC"];
@@ -446,7 +450,7 @@ test(titulo("U57"), async ({ page }) => {
   );
 });
 
-test(titulo("U58"), async ({ page }) => {
+test(`${titulo("U58")} [EXP-095/copiar-cpv-al-portapapeles]`, async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 136, "entidades");
@@ -499,7 +503,7 @@ const rellenarAnualidad = async (
   await grupo.getByRole("button", { name: "Añadir anualidad" }).click();
 };
 
-test(titulo("U59"), async ({ page }) => {
+test(`${titulo("U59")} [EXP-105/anadir-una-anualidad-con-su-presupuesto]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 132, "entidades");
   await expect(bloque(page, "Anualidades")).toContainText("Ninguna");
@@ -568,7 +572,7 @@ test(titulo("U59"), async ({ page }) => {
   await foto(page, "U59", "tras-recargar");
 });
 
-test(titulo("U60"), async ({ page }) => {
+test(`${titulo("U60")} [EXP-191/quitar-una-anualidad]`, async ({ page }) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 139, "entidades");
   await expect(filasAnualidades(page)).toHaveCount(2);
@@ -636,7 +640,9 @@ test(titulo("U60"), async ({ page }) => {
   await page.getByRole("button", { name: "Salir", exact: true }).click();
 });
 
-test(titulo("U61"), async ({ page }) => {
+test(`${titulo("U61")} [EXP-083/anadir-un-responsable-de-calidad] [EXP-192/anadir-un-responsable-de-seguridad] [EXP-193/elegir-el-responsable-principal-de-calidad] [EXP-194/elegir-el-responsable-principal-de-seguridad] [EXP-195/quitar-un-responsable-de-calidad] [EXP-196/quitar-un-responsable-de-seguridad]`, async ({
+  page,
+}) => {
   await iniciarSesion(page, "tramitadora");
   await abrirFicha(page, 133, "entidades");
 

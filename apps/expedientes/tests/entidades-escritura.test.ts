@@ -293,7 +293,7 @@ describe.each(CATALOGOS)("catálogo $clave", (c) => {
   const restaurar = () => edita(c, id(FILA.editar), ORIGINAL);
 
   describe("alta (POST)", () => {
-    it("feliz: da de alta con nombre y descripción por identity y responde 201", async () => {
+    it("feliz: da de alta con nombre y descripción por identity y responde 201 [EXP-148/alta] [EXP-151/alta] [EXP-154/alta] [EXP-160/alta]", async () => {
       const res = await alta(c, { nombre: "UAT alta feliz", descripcion: "Una descripción" });
       expect(res.statusCode, res.body).toBe(201);
       const { id: nuevo, ...resto } = res.json();
@@ -413,7 +413,7 @@ describe.each(CATALOGOS)("catálogo $clave", (c) => {
   });
 
   describe("edición (PUT)", () => {
-    it("feliz: cambia nombre y descripción de esa fila (por id) y no toca las demás", async () => {
+    it("feliz: cambia nombre y descripción de esa fila (por id) y no toca las demás [EXP-200/editar] [EXP-201/editar] [EXP-202/editar] [EXP-204/editar] [EXP-205/editar] [EXP-206/editar] [EXP-207/editar] [EXP-208/editar] [EXP-209/editar]", async () => {
       const otra = JSON.stringify(await fila(c, id(FILA.otro)));
       const res = await edita(c, id(FILA.editar), {
         nombre: "UAT editado",
@@ -519,7 +519,7 @@ describe.each(CATALOGOS)("catálogo $clave", (c) => {
   });
 
   describe("baja (DELETE)", () => {
-    it("feliz: borra la fila libre, por id y solo esa", async () => {
+    it("feliz: borra la fila libre, por id y solo esa [EXP-134/eliminar] [EXP-137/eliminar] [EXP-140/eliminar] [EXP-146/eliminar] [EXP-152/eliminar] [EXP-155/eliminar] [EXP-158/eliminar] [EXP-161/eliminar]", async () => {
       const nueva = await alta(c, { nombre: "UAT para borrar", descripcion: "x" });
       const total = async () =>
         (

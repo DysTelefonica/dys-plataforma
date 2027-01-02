@@ -1,0 +1,82 @@
+[
+  {
+    "id": "PU01",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Lo que todavía no está disponible se anuncia donde se buscaría",
+    "criterio": "DADO una persona tramitadora, CUANDO recorre el panel, las búsquedas, Entidades y una ficha, ENTONCES ve en su sitio lo que falta, marcado como «Próximamente».",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Mira el pie del menú y el panel «Tareas».",
+      "Abre la búsqueda de expedientes, «Abrir como técnico», «Entidades» y la ficha EXP-2024-0134.",
+      "Pulsa cada botón marcado como «Próximamente»."
+    ],
+    "esperado": "Cada acción se ve con su nombre y «Próximamente». Las que dicen «Ver la pantalla» llevan a su pantalla; las demás reciben el foco y no hacen nada. En las empresas de la ficha no se anuncia la lista, que ya se tiene.",
+    "ref": "apps/expedientes/paridad.json · src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PU02",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "Una pantalla que todavía no existe se ve como será, sin datos y sin poder escribir",
+    "criterio": "DADO una pantalla pendiente, CUANDO se abre, ENTONCES enseña sus campos, listas y botones, con el aviso «Próximamente» y lo buscado señalado.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "En «Entidades», pulsa «Usuarios registrados» y después «Alta de usuario registrado».",
+      "Abre la ayuda de la pantalla.",
+      "Pulsa «Alta de nuevo usuario».",
+      "Pulsa «Volver a Entidades».",
+      "Repite en una ventana de 390 px de ancho."
+    ],
+    "esperado": "La pantalla dice «Aquí estará: …» y señala lo buscado. No hay campos en los que escribir ni datos, y no se pide nada al servidor. El botón no hace nada. En 390 px nada se sale de la pantalla.",
+    "ref": "apps/expedientes/paridad.json · src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PU03",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "El número de orden E2E se ve al editar y se anuncia en lectura",
+    "criterio": "DADO un expediente enlazado con E2E, CUANDO se edita, ENTONCES General enseña su número de orden sin poder cambiarlo.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Abre la ficha EXP-2024-0134.",
+      "Pulsa «Editar»."
+    ],
+    "esperado": "En lectura, General anuncia «N.º de orden E2E» como «Próximamente». Al editar, el campo «N.º de orden E2E» se ve y es de solo lectura, y el anuncio desaparece.",
+    "ref": "apps/expedientes/paridad.json · src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PU04",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "La cabecera dice con qué persona y perfil se ha entrado",
+    "criterio": "DADO una sesión iniciada, CUANDO se mira la cabecera, ENTONCES enseña el nombre y el perfil de la persona.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como tramitadora: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Mira la cabecera y el pie del menú.",
+      "Cierra la sesión y repite como técnico."
+    ],
+    "esperado": "La cabecera enseña «Tramitadora 01» y «Tramitación», y después «Consulta 01» y «Consulta». El pie del menú anuncia la versión de la aplicación como «Próximamente».",
+    "ref": "apps/expedientes/paridad.json · src/web/pendientes/lista.ts"
+  },
+  {
+    "id": "PU05",
+    "area": "Próximamente",
+    "audiencia": "usuario",
+    "origen": "solicitado",
+    "titulo": "A una persona técnica solo se le anuncia lo que podrá ver",
+    "criterio": "DADO una persona técnica, CUANDO recorre la aplicación, ENTONCES no se le anuncian las altas ni lo de Entidades, y sí la lista de empresas de la ficha.",
+    "pasos": [
+      "Inicia sesión en (dirección del entorno) como técnico: correo (usuario de prueba) y contraseña (clave de pruebas) (cuenta de pruebas, solo en local).",
+      "Recorre el panel, las búsquedas y la ficha EXP-2024-0134, también su pestaña de empresas.",
+      "Abre (dirección del entorno)/pantallas/usuarios-registrados.",
+      "Abre (dirección del entorno)/pantallas/no-existe."
+    ],
+    "esperado": "La ficha anuncia la lista «Nuestras Empresas». «Entidades» sigue siendo solo para personas tramitadoras. La pantalla de usuarios registrados no enseña «Alta de nuevo usuario». La dirección que no existe dice «No se ha encontrado esta pantalla.».",
+    "ref": "apps/expedientes/paridad.json · src/web/pendientes/lista.ts"
+  }
+]

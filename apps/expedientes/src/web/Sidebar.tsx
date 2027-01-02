@@ -5,6 +5,8 @@ import type { Me } from "../shared/auth";
 import { esTramitador } from "../shared/perfil";
 import { fetchTareas } from "./api";
 import { Icon, type NombreIcono } from "./Icon";
+import { rolDe } from "./pendientes/lista";
+import { Pendientes } from "./pendientes/Pendientes";
 
 // El menú principal del legacy tras el splash (Form0BDOpciones). Hitos, modificados, anualidades,
 // garantías y órganos son datos de cada expediente (pestañas de la ficha), no secciones del menú.
@@ -162,6 +164,7 @@ export function Sidebar({ me }: { me: Me }) {
           </Link>
         </li>
       </ul>
+      <Pendientes etiqueta="Próximamente en el menú" lugar="menu" rol={rolDe(me)} />
     </nav>
   );
 }
