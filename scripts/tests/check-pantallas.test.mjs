@@ -95,6 +95,31 @@ for (const [nombre, regla, estropear] of [
   });
 }
 
+test("una dirección de la propia web no es una ruta del equipo", () => {
+  const datos = demo();
+  datos.rutas.add("/lista/nueva");
+  datos.formularios["00_DEMO/Inicio"].ruta = "/lista/nueva";
+  assert.deepEqual(comprobarPantallas(datos), []);
+});
+
+test("una referencia sin repositorio se busca por el nombre del formulario", () => {
+  const sinRepositorio = (d) => {
+    for (const { comportamientos } of Object.values(d.funciones)) {
+      comportamientos.uno.legacy = comportamientos.uno.legacy.replace("00_DEMO/", "");
+    }
+    return d;
+  };
+  assert.deepEqual(comprobarPantallas(sinRepositorio(demo())), []);
+
+  const sinPintar = sinRepositorio(demo());
+  delete sinPintar.pantallas.ficha.pestanas[0].secciones[0].elementos[0].caps;
+  assert.ok(comprobarPantallas(sinPintar).some((f) => f.startsWith("[P2] ABC-002")));
+
+  const sinDecidir = sinRepositorio(demo());
+  delete sinDecidir.formularios["00_DEMO/Ficha"];
+  assert.ok(comprobarPantallas(sinDecidir).some((f) => f.startsWith("[P1] Ficha")));
+});
+
 test("el fallo de un dato personal no repite el dato", () => {
   const datos = demo();
   texto(["buzon", "ejemplo.invalid"].join("@"))(datos);

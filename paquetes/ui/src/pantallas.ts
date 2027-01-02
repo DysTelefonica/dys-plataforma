@@ -1,10 +1,13 @@
 /** La descripción de una pantalla que tiene el Access y la web todavía no: solo textos fijos, sin ningún dato. */
 
+/** El perfil, o los perfiles, que ven algo. */
+type Solo = string | readonly string[];
+
 type Comun = {
   /** Capacidades del catálogo a las que pertenece. */
   caps?: string[];
-  /** El único perfil que lo ve. Si falta, todos. */
-  solo?: string;
+  /** Si falta, lo ven todos. */
+  solo?: Solo;
 };
 
 export type Campo = Comun & {
@@ -28,7 +31,7 @@ export type Pantalla = {
   dialogo?: boolean;
   /** De dónde sale: otra pantalla, o una dirección de la web si empieza por «/». */
   de?: string;
-  solo?: string;
+  solo?: Solo;
   caps?: string[];
   pestanas?: Pestana[];
   /** Con pestañas, lo que va debajo de todas ellas. */
@@ -42,8 +45,8 @@ export type Destino = { pantalla: string; pestana?: string; marca?: readonly str
 export const nombreDe = (e: Elemento): string =>
   "campo" in e ? e.campo : "tabla" in e ? e.tabla : "boton" in e ? e.boton : e.texto;
 
-export const loVe = (rol: string, cosa: { solo?: string }): boolean =>
-  cosa.solo === undefined || cosa.solo === rol;
+export const loVe = (rol: string, { solo }: { solo?: Solo }): boolean =>
+  solo === undefined || [solo].flat().includes(rol);
 
 /** Las secciones con lo que ve un perfil; sin las que se quedan vacías. */
 export const seccionesPara = (rol: string, secciones: readonly Seccion[] = []): Seccion[] =>

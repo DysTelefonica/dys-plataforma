@@ -98,6 +98,9 @@ describe("PantallaPendiente", () => {
     expect(html).not.toContain("Grabar");
     expect(html).not.toContain("Bajas");
     expect(pintar({ rol: "calidad", pantalla: { ...FICHA, solo: "administrador" } })).toBe("");
+    const gestion = { ...FICHA, solo: ["administrador", "calidad"] };
+    expect(pintar({ rol: "calidad", pantalla: gestion })).toContain(FICHA.titulo);
+    expect(pintar({ rol: "tecnico", pantalla: gestion })).toBe("");
   });
 
   it("una ventana tiene nombre y dos formas visibles de cerrarse", () => {

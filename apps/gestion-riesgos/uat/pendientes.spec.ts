@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { elementosDe, loVe, type Pantallas } from "@dys/ui/pantallas";
 import { expect, type Page } from "@playwright/test";
 import type { ArbolRespuesta, PlanArbol, RiesgoArbol } from "../src/shared/arbol.js";
 import type { FichaRiesgoRespuesta } from "../src/shared/ficha-riesgo.js";
@@ -8,9 +10,21 @@ import {
   claveCategoriaTecnicoSchema,
   type TareasRespuesta,
 } from "../src/shared/tareas.js";
+import {
+  destinoDe,
+  numero,
+  type Origen,
+  rutaDe,
+  rutaDePendiente,
+} from "../src/web/pendientes/destinos.js";
 import { PENDIENTES, type Pendiente } from "../src/web/pendientes/lista.js";
 import { captura, test, titulo } from "./ayudas.js";
 import type { Puerta, RespuestaSimuladaApi } from "./puerta.js";
+
+const PANTALLAS: Pantallas = JSON.parse(
+  readFileSync(new URL("../src/web/pendientes/pantallas.json", import.meta.url), "utf8"),
+);
+const ROLES = ["calidad", "tecnico"] as const;
 
 const PROYECTO = { idProyecto: 1, proyecto: "EXP-PRUEBA-01", nombreProyecto: "Proyecto de prueba" };
 
@@ -317,6 +331,16 @@ function ruta(p: Pendiente): string {
   }
 }
 
+/** What the address of a screen says about the gestión and the risk. */
+function origenDe(direccion: string): Origen {
+  const partes = /^\/gestiones\/(\d+)(?:\/riesgos\/(\d+))?/.exec(direccion);
+  return { gestion: numero(partes?.[1]), riesgo: numero(partes?.[2]) };
+}
+
+/** The painted screen on top: the dialog, or the page. */
+const pintada = (page: Page, clave: string) =>
+  PANTALLAS[clave]?.dialogo ? page.getByRole("dialog") : page.locator(".pp");
+
 async function llegar(page: Page, p: Pendiente): Promise<void> {
   const arbol = page.getByRole("tree", { name: "Jerarquía de riesgos de la edición" });
   if (p.lugar in NODOS) {
@@ -354,13 +378,19 @@ test(titulo("PD01"), async ({ page, abrir }) => {
       pendiente.lugar === "menu"
         ? page.getByRole("navigation", { name: "Menú principal de Gestión de Riesgos" })
         : page.getByRole("main");
-    const boton = zona.locator(`[data-pendiente="${pendiente.clave}"]`);
+    const suyo = `[data-pendiente="${pendiente.clave}"]`;
+    const boton = zona.locator(`${suyo}:is(a, button), ${suyo} > a`);
     const donde = `${pendiente.clave} en ${pendiente.lugar}`;
     await expect(boton, donde).toHaveCount(1);
     await expect(boton, donde).toBeVisible();
-    await expect(boton, donde).toHaveAttribute("aria-disabled", "true");
     await expect(boton, donde).toContainText(pendiente.nombre);
     await expect(boton, donde).toContainText("Próximamente");
+    const pantalla = rutaDePendiente(pendiente.clave, rol, origenDe(ruta(pendiente)));
+    if (pantalla) {
+      await expect(boton, donde).toHaveAttribute("href", `/riesgos${pantalla}`);
+      continue;
+    }
+    await expect(boton, donde).toHaveAttribute("aria-disabled", "true");
     await boton.dispatchEvent("click");
   }
   // A pending action calls nothing.
@@ -394,7 +424,7 @@ const PD02 = [
   "[GR-050/mostrar-retirados-y-descripciones]",
   "[GR-052/estado-y-ultimo-cambio]",
   "[GR-058/ver-los-datos-de-la-edicion]",
-  "[GR-108/ver-el-motivo-del-rechazo]",
+  "[GR-181/ver-el-motivo-del-rechazo]",
   "[GR-110/ver-el-estado-de-la-propuesta]",
   "[GR-119/explicacion-de-la-categoria]",
   "[GR-120/abrir-la-edicion]",
@@ -404,6 +434,9 @@ const PD02 = [
   "[GR-125/abrir-el-riesgo]",
   "[GR-126/abrir-el-riesgo]",
   "[GR-127/abrir-el-riesgo]",
+  "[GR-198/elegir-descripcion-o-estado]",
+  "[GR-199/ver-el-ultimo-cambio]",
+  "[GR-211/ver-el-estado-en-el-arbol]",
 ].join(" ");
 
 test(`${titulo("PD02")} ${PD02}`, async ({ page, abrir }) => {
@@ -459,4 +492,163 @@ test(`${titulo("PD02")} ${PD02}`, async ({ page, abrir }) => {
   await captura(page, "PD02", "-ver-como");
   await page.getByRole("link", { name: "Salir desde la Lanzadera" }).click();
   await expect(page).toHaveURL(`${suplantando.url}/`);
+});
+
+test(titulo("PD03"), async ({ page, abrir }) => {
+  test.setTimeout(240_000);
+  const puertas = {
+    calidad: await abrir({ permisos: { EsUsuarioCalidad: true } }),
+    tecnico: await abrir({ permisos: { EsUsuarioTecnico: true } }),
+  };
+  const pedidas = new Set<string>();
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (pathname.startsWith("/riesgos/api/")) pedidas.add(pathname);
+  });
+  for (const rol of ROLES) simular(puertas[rol], rol, []);
+  for (const ancho of [1366, 390]) {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    for (const [clave, pantalla] of Object.entries(PANTALLAS)) {
+      const rol = ROLES.find((r) => loVe(r, pantalla)) ?? "calidad";
+      await page.goto(`${puertas[rol].url}/riesgos${rutaDe(clave, { gestion: "1" })}`);
+      const zona = pintada(page, clave);
+      await expect(
+        zona.getByRole("heading", { name: pantalla.titulo, exact: true }).first(),
+        clave,
+      ).toBeVisible();
+      const aviso = zona.getByRole("note", { name: "Próximamente" });
+      await expect(aviso, clave).toHaveCount(1);
+      await expect(aviso, clave).toBeVisible();
+      await expect(zona.locator("input, select, textarea"), clave).toHaveCount(0);
+      // One empty row in each list, in every tab.
+      const listas = elementosDe(pantalla).filter((e) => "tabla" in e && e.columnas.length > 0);
+      await expect(zona.locator("tbody tr"), clave).toHaveCount(listas.length);
+      for (const pestana of pantalla.pestanas ?? []) {
+        await zona.getByRole("tab", { name: pestana.titulo, exact: true }).click();
+        await expect(
+          zona.getByRole("tabpanel", { name: pestana.titulo, exact: true }),
+          clave,
+        ).toBeVisible();
+      }
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `${clave} a ${ancho}`,
+      ).toBeLessThanOrEqual(ancho);
+      await captura(page, "PD03", `-${clave}-${ancho}`);
+    }
+  }
+  const ajenas = /\/(me|marco|healthz|avisos|resumen)$/;
+  expect([...pedidas].filter((r) => !ajenas.test(r))).toEqual([]);
+});
+
+test(titulo("PD04"), async ({ page, abrir }) => {
+  test.setTimeout(240_000);
+  const puertas = {
+    calidad: await abrir({ permisos: { EsUsuarioCalidad: true } }),
+    tecnico: await abrir({ permisos: { EsUsuarioTecnico: true } }),
+  };
+  for (const rol of ROLES) simular(puertas[rol], rol, []);
+
+  // Every action opens its screen, which says what it was opened for and marks it.
+  for (const rol of ROLES) {
+    for (const { clave, nombre, roles } of PENDIENTES) {
+      const destino = destinoDe(clave, rol);
+      const direccion = rutaDePendiente(clave, rol, { gestion: "1" });
+      if (!destino || !direccion || (roles && !roles.includes(rol))) continue;
+      await page.goto(`${puertas[rol].url}/riesgos${direccion}`);
+      const zona = pintada(page, destino.pantalla);
+      const donde = `${rol} ${direccion}`;
+      await expect(zona.getByRole("note", { name: "Próximamente" }), donde).toContainText(
+        `Aquí estará: ${nombre}`,
+      );
+      if (destino.marca?.length) {
+        await expect(zona.getByText("Señalado", { exact: true }).first(), donde).toBeVisible();
+      }
+    }
+  }
+
+  // From the record of a risk to its painted screen, its window and back.
+  const base = `${puertas.calidad.url}/riesgos`;
+  await page.goto(`${base}/gestiones/1/riesgos/101`);
+  await page.getByRole("link", { name: /^Materializar el riesgo/ }).click();
+  const titular = page.getByRole("heading", { name: "Ficha del riesgo", level: 1 });
+  await expect(titular).toBeFocused();
+  const pestana = (nombre: string) => page.getByRole("tab", { name: nombre, exact: true });
+  await expect(pestana("Materializado")).toHaveAttribute("aria-selected", "true");
+  const ventana = page.getByRole("dialog", { name: "Materialización del riesgo" });
+  for (const cerrar of [
+    () => page.keyboard.press("Escape"),
+    () => ventana.getByRole("button", { name: "Cerrar" }).last().click(),
+  ]) {
+    await pestana("Materializado").click();
+    await page.getByRole("link", { name: "Materializar riesgo" }).click();
+    await expect(ventana).toBeVisible();
+    await cerrar();
+    await expect(ventana).toHaveCount(0);
+    await expect(titular).toBeVisible();
+  }
+
+  // The tabs with the keyboard.
+  await pestana("General").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(pestana("General, sin biblioteca")).toBeFocused();
+  await expect(pestana("General, sin biblioteca")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(pestana("General")).toHaveAttribute("aria-selected", "true");
+
+  // A button that does nothing asks nothing of the server and stays.
+  const antes = page.url();
+  await page.getByRole("button", { name: "Grabar", exact: true }).press("Enter");
+  expect(page.url()).toBe(antes);
+
+  // The help of this same screen.
+  await page.getByRole("button", { name: "Ayuda de esta pantalla" }).click();
+  const ayuda = page.locator("#panel-ayuda-contextual");
+  await expect(ayuda).toContainText("Acciones marcadas como «Próximamente»");
+  await page.keyboard.press("Escape");
+  await expect(ayuda).toHaveCount(0);
+  await captura(page, "PD04");
+  await page.getByRole("link", { name: "Volver a Ficha completa del riesgo" }).click();
+  await expect(page).toHaveURL(`${base}/gestiones/1/riesgos/101`);
+
+  // From the tree to the publication of each profile, and back to the tree.
+  for (const [rol, nombre] of [
+    ["calidad", "Publicación por Calidad"],
+    ["tecnico", "Publicación de la edición"],
+  ] as const) {
+    const gestion = `${puertas[rol].url}/riesgos/gestiones/1`;
+    await page.goto(`${gestion}/arbol`);
+    await page.getByRole("link", { name: "Publicación", exact: true }).click();
+    await expect(page.getByRole("heading", { name: nombre, level: 1 })).toBeVisible();
+    await page.getByRole("link", { name: "Ver motivos" }).click();
+    await expect(page.getByRole("dialog", { name: "Motivos del rechazo" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL(`${gestion}/publicacion`);
+    await page.getByRole("link", { name: "Volver a Árbol de riesgos" }).click();
+    await expect(page).toHaveURL(`${gestion}/arbol`);
+  }
+});
+
+test(titulo("PD05"), async ({ page, abrir }) => {
+  test.setTimeout(120_000);
+  for (const rol of ROLES) {
+    const permiso = rol === "calidad" ? "EsUsuarioCalidad" : "EsUsuarioTecnico";
+    const puerta = await abrir({ permisos: { [permiso]: true } });
+    simular(puerta, rol, []);
+    for (const [clave, pantalla] of Object.entries(PANTALLAS)) {
+      const donde = `${clave} con ${rol}`;
+      // Under its own name, as the address of the publication is chosen by profile.
+      await page.goto(`${puerta.url}/riesgos/pantallas/${clave}`);
+      if (!loVe(rol, pantalla)) {
+        await expect(page.getByText("No se ha encontrado esta pantalla."), donde).toBeVisible();
+        await expect(page.locator(".pp, dialog"), donde).toHaveCount(0);
+        continue;
+      }
+      const zona = pintada(page, clave);
+      await expect(zona.getByRole("note", { name: "Próximamente" }), donde).toBeVisible();
+      const suyos = elementosDe(pantalla).filter((e) => "boton" in e && loVe(rol, e));
+      await expect(zona.locator(".pp-botones .btn"), donde).toHaveCount(suyos.length);
+    }
+    await captura(page, "PD05", `-${rol}`);
+  }
 });

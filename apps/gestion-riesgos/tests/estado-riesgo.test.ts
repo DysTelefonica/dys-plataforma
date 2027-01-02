@@ -33,7 +33,7 @@ const FINALIZADA = accion({ fechainicio: DIA, fechafinprevista: DIA, fechafinrea
 const INICIADA = accion({ fechainicio: DIA, fechafinprevista: DIA });
 const PREVISTA = accion({ fechafinprevista: DIA });
 
-describe("calcularEstadoRiesgo (Riesgo.ESTADOCalculado)", () => {
+describe("calcularEstadoRiesgo (Riesgo.ESTADOCalculado) [GR-211/calcular-el-estado]", () => {
   it.each<[string, DatosEstadoRiesgo, string]>([
     ["completo y sin planes", completo, "Detectado"],
     ["aceptar sin justificar", { ...completo, mitigacion: "Aceptar" }, "AceptadoSinJustificar"],

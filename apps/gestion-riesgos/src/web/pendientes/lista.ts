@@ -100,6 +100,21 @@ const VISADOS: readonly ClaveCategoriaTarea[] = [
   "RIESGOSRETIRADOSPORVISAR",
 ];
 
+const PREPARADAS_TECNICO: readonly ClaveCategoriaTarea[] = [
+  "EDICIONESAPUNTODECADUCARSINPROPUESTA",
+  "EDICIONESPROPUESTASRECHAZADAS",
+];
+const RECHAZADOS: readonly ClaveCategoriaTarea[] = [
+  "RIESGOSACEPTADOSRECHAZADOS",
+  "RIESGOSRETIRADOSRECHAZADOS",
+];
+const en = (
+  quien: Resto,
+  ...categorias: readonly (ClaveCategoriaTarea | readonly ClaveCategoriaTarea[])[]
+): Resto => ({ ...quien, categorias: categorias.flat() });
+const porDecidir = en(calidad, "RIESGOSMATERIALIZADOSPORDECIDIR");
+const porRetipificar = en(calidad, "RIESGOSPENDIENTESRETIPIFICAR");
+
 const DE_LAS_TAREAS: readonly Pendiente[] = [
   p("tareas", "recalcular-tecnico", "GR-118", "Volver a calcular las tareas", tecnico),
   p(
@@ -113,40 +128,70 @@ const DE_LAS_TAREAS: readonly Pendiente[] = [
     "categoria",
     "detalle-edicion-tecnico",
     "GR-120",
-    "Ver el detalle, la publicabilidad y publicar",
-    {
-      ...tecnico,
-      categorias: ["EDICIONESAPUNTODECADUCARSINPROPUESTA", "EDICIONESPROPUESTASRECHAZADAS"],
-    },
+    "Ver el detalle e ir a publicar",
+    en(tecnico, PREPARADAS_TECNICO),
   ),
-  p("categoria", "detalle-riesgo-rechazado", "GR-121", "Ver la justificación y las fechas", {
-    ...tecnico,
-    categorias: ["RIESGOSACEPTADOSRECHAZADOS", "RIESGOSRETIRADOSRECHAZADOS"],
-  }),
+  p(
+    "categoria",
+    "publicabilidad-tecnico",
+    "GR-114",
+    "Ver por qué se puede publicar o no",
+    en(tecnico, PREPARADAS_TECNICO),
+  ),
+  p(
+    "categoria",
+    "detalle-riesgo-rechazado",
+    "GR-121",
+    "Ver la justificación y las fechas",
+    en(tecnico, RECHAZADOS),
+  ),
   p(
     "categoria",
     "detalle-edicion-calidad",
     "GR-124",
-    "Ver el detalle, ir a publicar y recalcular la fecha",
-    { ...calidad, categorias: EDICIONES_CALIDAD },
+    "Ver el detalle e ir a publicar",
+    en(calidad, EDICIONES_CALIDAD),
   ),
-  p("categoria", "detalle-riesgo-por-visar", "GR-125", "Ver la justificación y los autorizados", {
-    ...calidad,
-    categorias: VISADOS,
-  }),
-  p("categoria", "visar-tarea", "GR-080", "Visar o rechazar", { ...calidad, categorias: VISADOS }),
-  p("categoria", "detalle-materializado", "GR-126", "Ver el detalle de la materialización", {
-    ...calidad,
-    categorias: ["RIESGOSMATERIALIZADOSPORDECIDIR"],
-  }),
-  p("categoria", "decidir-nc", "GR-086", "Decidir si genera no conformidad", {
-    ...calidad,
-    categorias: ["RIESGOSMATERIALIZADOSPORDECIDIR"],
-  }),
-  p("categoria", "detalle-retipificar", "GR-127", "Asignar el riesgo tipo y avisar", {
-    ...calidad,
-    categorias: ["RIESGOSPENDIENTESRETIPIFICAR"],
-  }),
+  p(
+    "categoria",
+    "recalcular-fecha",
+    "GR-184",
+    "Recalcular la fecha de próxima publicación",
+    en(calidad, EDICIONES_CALIDAD),
+  ),
+  p(
+    "categoria",
+    "detalle-riesgo-por-visar",
+    "GR-125",
+    "Ver la justificación y los autorizados",
+    en(calidad, VISADOS),
+  ),
+  p(
+    "categoria",
+    "visar-tarea",
+    "GR-080 GR-076 GR-079 GR-193 GR-194",
+    "Visar o rechazar",
+    en(calidad, VISADOS),
+  ),
+  p(
+    "categoria",
+    "detalle-materializado",
+    "GR-126",
+    "Ver el detalle de la materialización",
+    porDecidir,
+  ),
+  p("categoria", "decidir-nc", "GR-086", "Vincular a una no conformidad", porDecidir),
+  p("categoria", "no-requiere-nc", "GR-167", "Decidir que no requiere no conformidad", porDecidir),
+  p("categoria", "revocar-nc", "GR-168", "Revocar la decisión", porDecidir),
+  p("categoria", "planes-contingencia", "GR-197", "Ver los planes de contingencia", porDecidir),
+  p("categoria", "detalle-retipificar", "GR-127", "Ver el detalle del riesgo", porRetipificar),
+  p(
+    "categoria",
+    "asignar-tipo-tarea",
+    "GR-186 GR-208",
+    "Asignar el riesgo tipo y avisar",
+    porRetipificar,
+  ),
 ];
 
 /** `FormRiesgosGestion`: the tree and the panel of each of its nodes. */
@@ -154,31 +199,29 @@ const DEL_ARBOL: readonly Pendiente[] = [
   p("proyecto", "priorizar", "GR-092", "Priorizar los riesgos", activa),
   p("proyecto", "tecnico-datos", "GR-027", "Datos generales del proyecto", tecnico),
   p("proyecto", "tecnico-responsables", "GR-039", "Responsables de la gestión", tecnico),
-  p("proyecto", "tecnico-oferta", "GR-040", "Riesgos de oferta", tecnico),
-  p("proyecto", "tecnico-alta-oferta", "GR-041", "Nuevo riesgo de oferta", tecnico),
-  p("proyecto", "tecnico-editar-oferta", "GR-042 GR-046", "Editar riesgo de oferta", tecnico),
-  p("proyecto", "tecnico-borrar-oferta", "GR-043", "Borrar riesgo de oferta", tecnico),
-  p(
-    "proyecto",
-    "tecnico-biblioteca-oferta",
-    "GR-044",
-    "Asociar riesgo tipo a uno de oferta",
-    tecnico,
-  ),
+  p("proyecto", "tecnico-oferta", "GR-040 GR-042", "Riesgos de oferta", tecnico),
   p("proyecto", "tecnico-suministradores", "GR-047", "Suministradores", tecnico),
-  p("vista", "recordar-vista", "GR-050", "Recordar estas opciones"),
+  p("vista", "recordar-vista", "GR-050 GR-198", "Recordar estas opciones"),
   p("edicion", "nuevo-riesgo", "GR-059", "Nuevo riesgo", activa),
-  p("edicion", "generar-informe", "GR-128", "Generar el informe de la edición"),
+  p("edicion", "generar-informe", "GR-128 GR-210", "Generar el informe de la edición"),
   p("edicion", "alcance-cambios", "GR-132", "Elegir el alcance del control de cambios"),
-  p("edicion", "hay-informe", "GR-058", "Ver si hay informe generado"),
+  p("edicion", "hay-informe", "GR-058 GR-187", "Ver si hay informe generado y abrirlo"),
   p("riesgo", "eliminar-riesgo", "GR-067", "Eliminar riesgo", activa),
-  p("riesgo", "alta-plan-mitigacion", "GR-069", "Alta de plan de mitigación", activa),
+  p("riesgo", "alta-plan-mitigacion", "GR-088", "Alta de plan de mitigación", activa),
   p("riesgo", "alta-plan-contingencia", "GR-088", "Alta de plan de contingencia", activa),
-  p("riesgo", "informe-riesgo", "GR-129", "Informe de publicabilidad del riesgo"),
+  p("riesgo", "informe-riesgo", "GR-129", "Informe del riesgo"),
   p("plan", "alta-accion", "GR-089", "Alta de acción", activa),
-  p("plan", "editar-plan", "GR-090", "Editar o eliminar el plan", activa),
-  p("accion", "editar-accion", "GR-091", "Editar o eliminar la acción", activa),
+  p("plan", "editar-plan", "GR-090", "Editar el plan", activa),
+  p("plan", "eliminar-plan", "GR-169", "Eliminar el plan", activa),
+  p("accion", "editar-accion", "GR-091", "Editar la acción", activa),
+  p("accion", "eliminar-accion", "GR-170", "Eliminar la acción", activa),
 ];
+
+const visada: Resto = {
+  ...calidad,
+  soloActiva: true,
+  condicion: "Cuando ya está aprobada o rechazada.",
+};
 
 const DE_LA_FICHA: readonly Pendiente[] = [
   p("identificacion", "editar-riesgo", "GR-070", "Editar la ficha", activa),
@@ -190,11 +233,33 @@ const DE_LA_FICHA: readonly Pendiente[] = [
     soloActiva: true,
     condicion: "En las gestiones que no usan la biblioteca.",
   }),
-  p("identificacion", "elegir-riesgo-tipo", "GR-104", "Elegir riesgo tipo o marcar que no existe", {
+  p("identificacion", "elegir-riesgo-tipo", "GR-104", "Elegir el riesgo tipo", activa),
+  p(
+    "identificacion",
+    "no-esta-en-biblioteca",
+    "GR-178",
+    "Indicar que no está en la biblioteca",
+    activa,
+  ),
+  p("identificacion", "asignar-tipo", "GR-186", "Asignar el riesgo tipo que falta", {
+    ...calidad,
     soloActiva: true,
+    condicion: "Si el riesgo está pendiente de retipificar.",
   }),
-  p("identificacion", "valorar-impactos", "GR-073", "Valorar plazo, coste y calidad", activa),
-  p("identificacion", "valorar-vulnerabilidad", "GR-074", "Valorar la vulnerabilidad", activa),
+  p(
+    "identificacion",
+    "valorar-impactos",
+    "GR-073 GR-209",
+    "Valorar plazo, coste y calidad",
+    activa,
+  ),
+  p(
+    "identificacion",
+    "valorar-vulnerabilidad",
+    "GR-074 GR-209",
+    "Valorar la vulnerabilidad",
+    activa,
+  ),
   p(
     "identificacion",
     "avisar-retipificacion",
@@ -202,16 +267,35 @@ const DE_LA_FICHA: readonly Pendiente[] = [
     "Avisar por correo de la retipificación",
     activa,
   ),
-  p("planes", "ficha-alta-plan", "GR-069 GR-088", "Alta de plan", activa),
+  p("planes", "ficha-alta-plan", "GR-088", "Alta de plan", activa),
   p("planes", "ficha-alta-accion", "GR-089", "Alta de acción", activa),
-  p("planes", "ficha-editar-plan", "GR-090", "Editar o eliminar un plan", activa),
-  p("planes", "ficha-editar-accion", "GR-091", "Editar o eliminar una acción", activa),
+  p("planes", "ficha-editar-plan", "GR-090", "Editar un plan", activa),
+  p("planes", "ficha-eliminar-plan", "GR-169", "Eliminar un plan", activa),
+  p("planes", "ficha-editar-accion", "GR-091", "Editar una acción", activa),
+  p("planes", "ficha-eliminar-accion", "GR-170", "Eliminar una acción", activa),
+  p("aceptacion", "elegir-mitigacion", "GR-162", "Elegir la mitigación", activa),
   p("aceptacion", "proponer-aceptacion", "GR-075", "Proponer la aceptación", activa),
-  p("aceptacion", "aprobar-aceptacion", "GR-076", "Aceptar o rechazar la aceptación", {
+  p("aceptacion", "quitar-aceptacion", "GR-163", "Quitar la aceptación propuesta", {
+    soloActiva: true,
+    si: "aceptacionPorVisar",
+  }),
+  p("aceptacion", "aprobar-aceptacion", "GR-076", "Aprobar la aceptación", {
     ...calidad,
     soloActiva: true,
     si: "aceptacionPorVisar",
   }),
+  p("aceptacion", "rechazar-aceptacion", "GR-193", "Rechazar la aceptación", {
+    ...calidad,
+    soloActiva: true,
+    si: "aceptacionPorVisar",
+  }),
+  p(
+    "aceptacion",
+    "deshacer-visado-aceptacion",
+    "GR-164 GR-195",
+    "Quitar la decisión sobre la aceptación",
+    visada,
+  ),
   p("aceptacion", "proponer-retirada", "GR-077", "Registrar la retirada", {
     soloActiva: true,
     salvoSi: "retirado",
@@ -221,158 +305,135 @@ const DE_LA_FICHA: readonly Pendiente[] = [
     si: "retirado",
     salvoSi: "retiradaAprobada",
   }),
-  p("aceptacion", "aprobar-retirada", "GR-079", "Aceptar o rechazar la retirada", {
+  p("aceptacion", "aprobar-retirada", "GR-079", "Aprobar la retirada", {
     ...calidad,
     soloActiva: true,
     si: "retiradaPorVisar",
   }),
-  p("aceptacion", "materializar", "GR-083 GR-084", "Materializar el riesgo", {
+  p("aceptacion", "rechazar-retirada", "GR-194", "Rechazar la retirada", {
+    ...calidad,
+    soloActiva: true,
+    si: "retiradaPorVisar",
+  }),
+  p(
+    "aceptacion",
+    "deshacer-visado-retirada",
+    "GR-165 GR-196",
+    "Quitar la decisión sobre la retirada",
+    visada,
+  ),
+  p("aceptacion", "materializar", "GR-083", "Materializar el riesgo", {
     soloActiva: true,
     salvoSi: "retirado",
   }),
-  p("aceptacion", "editar-materializacion", "GR-085", "Editar o quitar la materialización", {
+  p("aceptacion", "editar-materializacion", "GR-166", "Corregir la materialización vigente", {
     soloActiva: true,
     si: "materializado",
   }),
-  p("aceptacion", "avisar-aceptacion-retirada", "GR-146", "Avisar por correo de la propuesta", {
-    ...tecnico,
+  p("aceptacion", "quitar-materializacion", "GR-085", "Quitar la materialización", {
     soloActiva: true,
+    si: "materializado",
   }),
-  p("aceptacion", "avisar-decision", "GR-147", "Avisar por correo de la decisión", {
-    ...calidad,
-    soloActiva: true,
-  }),
-  p("aceptacion", "avisar-materializacion", "GR-149", "Avisar por correo de la materialización", {
-    soloActiva: true,
-  }),
+  p(
+    "aceptacion",
+    "avisar-aceptacion-retirada",
+    "GR-146 GR-202",
+    "Avisar por correo de la propuesta",
+    {
+      ...tecnico,
+      soloActiva: true,
+    },
+  ),
+  p(
+    "aceptacion",
+    "avisar-decision",
+    "GR-147 GR-203 GR-204 GR-205 GR-206 GR-207",
+    "Avisar por correo de la decisión",
+    { ...calidad, soloActiva: true },
+  ),
+  p(
+    "aceptacion",
+    "avisar-materializacion",
+    "GR-149",
+    "Avisar por correo de la materialización",
+    activa,
+  ),
 ];
 
-const PROPUESTA = "Propuesta del técnico";
-const DECISION = "Decisión de Calidad";
-const DATOS = "Datos de la publicación";
-const EVIDENCIAS = "Evidencias";
-const HISTORIAL = "Historial";
-const publicacion = (seccion: string, resto: Resto = {}): Resto => ({ ...resto, seccion });
+const publicacion = (
+  seccion: string,
+  quien: Resto,
+  ...acciones: readonly (readonly [
+    clave: string,
+    con: string,
+    nombre: string,
+    condicion?: string,
+  ])[]
+): readonly Pendiente[] =>
+  acciones.map(([clave, con, nombre, condicion]) =>
+    p("publicacion", clave, con, nombre, { ...quien, seccion, condicion }),
+  );
 
 const DE_LA_PUBLICACION: readonly Pendiente[] = [
-  p(
-    "publicacion",
-    "proponer",
-    "GR-106",
-    "Proponer para publicación o quitar la propuesta",
-    publicacion(PROPUESTA, tecnico),
+  ...publicacion(
+    "Propuesta del técnico",
+    tecnico,
+    ["proponer", "GR-106", "Proponer para publicación"],
+    ["quitar-propuesta", "GR-180", "Quitar la propuesta"],
+    ["borrador", "GR-107", "Generar el borrador"],
+    ["publicabilidad", "GR-114", "Generar la información de publicabilidad"],
+    ["avisar-propuesta", "GR-142 GR-201", "Avisar por correo a Calidad"],
   ),
-  p(
-    "publicacion",
-    "borrador",
-    "GR-107",
-    "Generar el borrador y la publicabilidad",
-    publicacion(PROPUESTA, tecnico),
+  ...publicacion(
+    "Decisión de Calidad",
+    calidad,
+    ["evidencias-que-faltan", "GR-110", "Ver si falta alguna evidencia"],
+    ["correo-revision", "GR-144", "Pedir por correo que revisen la edición"],
+    ["informe-publicabilidad", "GR-114", "Generar la información de publicabilidad"],
+    ["informe-previo", "GR-107", "Ver el informe previo"],
+    ["rechazar", "GR-111", "Rechazar la propuesta"],
+    ["motivos-rechazo", "GR-111", "Registrar los motivos del rechazo"],
+    ["avisar-rechazo", "GR-143", "Avisar por correo del rechazo"],
+    ["publicar", "GR-115", "Publicar la edición"],
+    ["cerrar-gestion", "GR-182", "Cerrar la gestión con la última publicación"],
+    ["registrar-agedo", "GR-183", "Registrar en AGEDO el informe publicado"],
+    ["edicion-siguiente", "GR-190", "Crear la edición siguiente al publicar"],
+    ["recalcular-al-publicar", "GR-153", "Calcular la próxima publicación al publicar"],
+    ["correo-rac", "GR-188", "Guardar el correo del RAC"],
+    ["copia-al-rac", "GR-189", "Enviar también al RAC el correo de publicación"],
+    ["correo-publicacion", "GR-145", "Enviar el correo de nueva publicación"],
+    ["notas-calidad", "GR-117", "Escribir notas de Calidad"],
   ),
-  p(
-    "publicacion",
-    "avisar-propuesta",
-    "GR-142",
-    "Avisar por correo a Calidad",
-    publicacion(PROPUESTA, tecnico),
-  ),
-  p(
-    "publicacion",
-    "correo-revision",
-    "GR-110 GR-144",
-    "Pedir por correo que revisen la edición",
-    publicacion(DECISION, calidad),
-  ),
-  p(
-    "publicacion",
-    "informe-publicabilidad",
-    "GR-114",
-    "Generar la información de publicabilidad",
-    publicacion(DECISION, calidad),
-  ),
-  p("publicacion", "rechazar", "GR-111", "Rechazar la propuesta", publicacion(DECISION, calidad)),
-  p(
-    "publicacion",
-    "motivos-rechazo",
-    "GR-112",
-    "Registrar los motivos del rechazo",
-    publicacion(DECISION, calidad),
-  ),
-  p(
-    "publicacion",
-    "avisar-rechazo",
-    "GR-143",
-    "Avisar por correo del rechazo",
-    publicacion(DECISION, calidad),
-  ),
-  p("publicacion", "publicar", "GR-115", "Publicar la edición", publicacion(DECISION, calidad)),
-  p(
-    "publicacion",
-    "correo-publicacion",
-    "GR-145",
-    "Enviar el correo de nueva publicación",
-    publicacion(DECISION, calidad),
-  ),
-  p(
-    "publicacion",
-    "recalcular-al-publicar",
-    "GR-153",
-    "Calcular la próxima publicación al publicar",
-    publicacion(DECISION, calidad),
-  ),
-  p(
-    "publicacion",
-    "notas-calidad",
-    "GR-117",
-    "Escribir notas de Calidad",
-    publicacion(DECISION, calidad),
-  ),
-  p(
-    "publicacion",
+  ...publicacion("Datos de la publicación", calidad, [
     "datos-publicacion",
     "GR-116",
     "Ver los datos generales de la publicación",
-    publicacion(DATOS),
+  ]),
+  ...publicacion(
+    "Evidencias",
+    {},
+    ["evidencia-ute", "GR-098", "Anexar el acuerdo con la UTE", "Solo en las gestiones en UTE."],
+    ["evidencia-ute-abrir", "GR-171", "Abrir el acuerdo con la UTE"],
+    ["evidencia-ute-quitar", "GR-172", "Quitar el acuerdo con la UTE"],
+    ["evidencia-suministradores", "GR-099", "Anexar la solicitud a un suministrador"],
+    ["evidencia-suministradores-abrir", "GR-173", "Abrir la solicitud a un suministrador"],
+    ["evidencia-suministradores-quitar", "GR-174", "Quitar la solicitud a un suministrador"],
+    ["suministradores-al-dia", "GR-175", "Poner al día los suministradores con los del expediente"],
   ),
-  p(
-    "publicacion",
-    "evidencia-ute",
-    "GR-098",
-    "Anexar, abrir o quitar el acuerdo de la UTE",
-    publicacion(EVIDENCIAS, { condicion: "Solo en las gestiones en UTE." }),
-  ),
-  p(
-    "publicacion",
-    "evidencia-suministradores",
-    "GR-099",
-    "Anexar, abrir o quitar la solicitud a cada suministrador",
-    publicacion(EVIDENCIAS),
-  ),
-  p(
-    "publicacion",
-    "historial",
-    "GR-108",
-    "Ver las publicaciones y los motivos de rechazo",
-    publicacion(HISTORIAL),
-  ),
-  p(
-    "publicacion",
+  ...publicacion("Historial", {}, ["historial", "GR-108", "Ver el historial de publicaciones"]),
+  ...publicacion("Historial", calidad, [
     "historial-correos",
-    "GR-113",
-    "Ver las publicaciones y los correos",
-    publicacion(HISTORIAL, calidad),
-  ),
-  p(
-    "publicacion",
-    "historial-html",
     "GR-133",
-    "Generar el historial de publicaciones y correos",
-    publicacion(HISTORIAL),
-  ),
+    "Ver los correos de revisión enviados",
+  ]),
 ];
 
 const DE_LOS_INDICADORES: readonly Pendiente[] = [
-  p("indicadores", "indicador-periodo", "GR-134", "Elegir año, semestre y proyectos", {
+  p("indicadores", "indicador-periodo", "GR-134", "Elegir año y semestre", {
+    ...calidad,
+    seccion: "Periodo y proyectos",
+  }),
+  p("indicadores", "indicador-proyectos", "GR-200", "Escoger los proyectos", {
     ...calidad,
     seccion: "Periodo y proyectos",
   }),
@@ -393,6 +454,7 @@ export const PENDIENTES: readonly Pendiente[] = [
   p("gestiones", "informe-evolucion", "GR-130", "Informe de evolución de los riesgos"),
   p("gestiones", "consultar-todas", "GR-021", "Consultar gestiones de otros responsables", tecnico),
   p("nueva", "filtrar-expedientes", "GR-037", "Filtrar por responsable de Calidad", calidad),
+  p("nueva", "abrir-gestion-existente", "GR-160", "Abrir la gestión que ya tiene", calidad),
   p("nueva", "datos-del-expediente", "GR-036", "Traer cliente, correo del RAC y firma", calidad),
   p("datos", "firma-del-expediente", "GR-036", "Traer cliente, correo del RAC y firma", calidad),
   p("datos", "confirmar-sin-informes", "GR-032", "Confirmar al quitar «Para informes»", calidad),
@@ -400,25 +462,18 @@ export const PENDIENTES: readonly Pendiente[] = [
   p("datos", "fecha-maxima", "GR-153", "Calcular igual la próxima publicación", calidad),
   p("oferta", "oferta-fecha-origen", "GR-042", "Conservar fecha de detección y origen", calidad),
   p("oferta", "oferta-tipo-activo", "GR-044", "Admitir solo riesgos tipo activos", calidad),
-  p("oferta", "oferta-sin-cambios", "GR-046", "Guardar solo si hay cambios", calidad),
-  p(
-    "oferta",
-    "oferta-no-existe",
-    "GR-104",
-    "Marcar que el riesgo no está en la biblioteca",
-    calidad,
-  ),
-  p("suministradores", "actualizar-suministradores", "GR-047", "Actualizar la lista", calidad),
+  p("oferta", "oferta-sin-cambios", "GR-042", "Guardar solo si hay cambios", calidad),
+  p("suministradores", "actualizar-suministradores", "GR-175", "Actualizar la lista", calidad),
   ...DEL_ARBOL,
   ...DE_LA_FICHA,
-  p("anexos", "abrir-anexo", "GR-093", "Abrir el documento"),
+  p("anexos", "abrir-anexo", "GR-176", "Abrir el documento"),
   p("anexos", "anadir-anexo", "GR-094", "Añadir anexo"),
   p("anexos", "renombrar-anexo", "GR-095", "Cambiar el nombre de un anexo"),
   p("anexos", "borrar-anexo", "GR-096", "Borrar un anexo"),
   p("biblioteca", "nuevo-tipo", "GR-101", "Nuevo riesgo tipo", calidad),
-  p("biblioteca", "editar-tipo", "GR-101", "Editar un riesgo tipo", calidad),
+  p("biblioteca", "editar-tipo", "GR-179", "Ver o modificar un riesgo tipo", calidad),
   p("biblioteca", "uso-tipo", "GR-103", "Ver si un riesgo tipo se ha usado", calidad),
-  p("biblioteca", "eliminar-tipo", "GR-103", "Eliminar un riesgo tipo", calidad),
+  p("biblioteca", "eliminar-tipo", "GR-177", "Eliminar un riesgo tipo", calidad),
   ...DE_LAS_TAREAS,
   ...DE_LA_PUBLICACION,
   ...DE_LOS_INDICADORES,
@@ -428,7 +483,7 @@ export const PENDIENTES: readonly Pendiente[] = [
   p("versiones", "filtrar-versiones", "GR-138", "Filtrar por versión y texto del cambio", {
     seccion: "Versiones",
   }),
-  p("versiones", "informe-version", "GR-138", "Abrir el informe de una versión", {
+  p("versiones", "informe-version", "GR-185", "Abrir el informe de una versión", {
     seccion: "Informe",
   }),
 ];

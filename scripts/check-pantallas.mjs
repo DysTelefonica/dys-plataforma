@@ -62,11 +62,13 @@ export function comprobarPantallas({ formularios, pantallas, funciones, rutas })
     if (estado !== "pintado" && !motivo?.trim()) falla("P1", `${formulario}: falta el motivo`);
   }
 
+  // Una aplicación de un solo repositorio puede escribir sus referencias sin él: se busca por el formulario.
+  const porNombre = new Map(Object.keys(formularios).map((f) => [f.split("/").at(-1), f]));
   for (const [id, { comportamientos }] of Object.entries(funciones)) {
     for (const { legacy = "" } of Object.values(comportamientos)) {
-      const partes = /^([^/]+)\/src\/forms\/(?:Form_)?([^/]+?)\.(?:cls|form\.txt)\b/.exec(legacy);
+      const partes = /^(?:([^/]+)\/)?src\/forms\/(?:Form_)?([^/]+?)\.(?:cls|form\.txt)\b/.exec(legacy);
       if (!partes) continue;
-      const formulario = `${partes[1]}/${partes[2]}`;
+      const formulario = partes[1] ? `${partes[1]}/${partes[2]}` : (porNombre.get(partes[2]) ?? partes[2]);
       const entrada = formularios[formulario];
       if (!entrada) {
         falla("P1", `${formulario}: no está en ${REGISTRO} y es el formulario de ${id}`);
@@ -105,7 +107,9 @@ export function comprobarPantallas({ formularios, pantallas, funciones, rutas })
     }
   }
 
-  for (const texto of [...textosDe(pantallas), ...textosDe(formularios)]) {
+  // Las direcciones de la propia web son las únicas que pueden parecer una ruta.
+  const textos = [...textosDe(pantallas), ...textosDe(formularios)];
+  for (const texto of textos.filter((t) => !rutas.has(t))) {
     for (const [nombre, patron] of PROHIBIDO) {
       // El texto no se repite en el registro público de la comprobación.
       if (patron.test(texto)) falla("P5", `un texto de ${texto.length} caracteres parece ${nombre}`);
