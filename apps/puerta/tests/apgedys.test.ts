@@ -49,13 +49,13 @@ const unica = (f: Falso): Recibida => {
   return f.recibidas[0] as Recibida;
 };
 
-it("con sesión recibe la ruta sin prefijo y solo el pase de la puerta, pedido para `apgedys`", async () => {
+it("con sesión recibe la ruta sin prefijo y solo el pase de la puerta, pedido para `agedys-tec`", async () => {
   const r = await ir("/apgedys/api/x%20y?a=%2F", [SESION, ["x-lanzadera-pase", "a.b.inventado"]]);
   expect(r).toMatchObject({ estado: 200, cuerpo: expect.stringContaining("apgedys") });
 
   const consulta = unica(lanzadera);
   expect(consulta.url).toBe("/api/interno/pase");
-  expect(valores(consulta, "X-Puerta-Aplicacion")).toEqual(["apgedys"]);
+  expect(valores(consulta, "X-Puerta-Aplicacion")).toEqual(["agedys-tec"]);
 
   const recibida = unica(apgedys);
   expect(recibida).toMatchObject({ metodo: "GET", url: "/api/x%20y?a=%2F" });

@@ -41,6 +41,8 @@ export const APLICACIONES = {
     // Solo la cadena que corre en las máquinas: `replica/` construye bases desechables.
     migraciones: "apps/condor/src/server/migrations/web",
   },
+  // APGEDYS todavía no tiene base de datos.
+  apgedys: { imagen: "apgedys-web", migraciones: null },
 };
 
 const ejecutarReal = (programa, argumentos) =>
