@@ -7,6 +7,7 @@ import { etiquetasJuridicas, formatearFecha } from "../buscador/formato";
 import { ModalAnadirRelacion } from "../ficha/ModalAnadirRelacion";
 import { ModalEliminarRelacion } from "../ficha/ModalEliminarRelacion";
 import { Icon } from "../Icon";
+import { Pendientes } from "../pendientes/Pendientes";
 
 type Props = {
   me: Me;
@@ -231,6 +232,12 @@ export function PanelDetalleRelaciones({
                 );
               })}
             </ul>
+          )}
+          {relacionados.length > 0 && (
+            <Pendientes
+              lugar="relacionados"
+              etiqueta="Lo que falta con los registros relacionados"
+            />
           )}
         </section>
 

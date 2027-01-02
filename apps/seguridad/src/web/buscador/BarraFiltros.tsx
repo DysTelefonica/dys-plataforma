@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import type { TipoCatalogo } from "../../shared/buscador";
 import { Icon } from "../Icon";
+import { Pendientes } from "../pendientes/Pendientes";
 import { type ClaveJuridica, JURIDICAS } from "./formato";
 
 export type BorradorFiltros = {
@@ -299,6 +300,11 @@ export function BarraFiltros({
               })}
             </div>
           )}
+          <Pendientes
+            lugar="filtros-tipo"
+            idTipo={tipoSeleccionado.id}
+            etiqueta="Lo que falta en los filtros del tipo"
+          />
         </section>
       )}
     </form>

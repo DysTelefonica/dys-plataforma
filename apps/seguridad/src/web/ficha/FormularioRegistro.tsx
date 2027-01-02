@@ -34,6 +34,7 @@ import {
 } from "../../shared/tipos";
 import { ErrorApi, fetchOpcionesTipo } from "../api";
 import { type ClaveJuridica, JURIDICAS } from "../buscador/formato";
+import { Pendientes } from "../pendientes/Pendientes";
 import { PreguntaSalir } from "./PreguntaSalir";
 
 export type ModoFormularioRegistro = "crear" | "copiar" | "editar";
@@ -459,6 +460,11 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
                 {erroresVisibles.fecha}
               </span>
             )}
+            <Pendientes
+              lugar="formulario-fecha"
+              idTipo={tipo.id}
+              etiqueta="Lo que falta en la fecha"
+            />
           </div>
 
           <fieldset
@@ -666,6 +672,10 @@ export function FormularioRegistro(props: PropsFormularioRegistro) {
           )}
         </div>
       </div>
+
+      {modo !== "editar" && (
+        <Pendientes lugar="formulario-alta" etiqueta="Lo que falta en el alta" />
+      )}
 
       <div className={variante === "en-sitio" ? "formulario-pie fijo" : "formulario-pie"}>
         {modoActuar && (

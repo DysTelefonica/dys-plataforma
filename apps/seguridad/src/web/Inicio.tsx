@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Me } from "../shared/me";
 import { Icon } from "./Icon";
+import { Pendientes } from "./pendientes/Pendientes";
 import { CONSULTA_SEGURIDAD, type Entrada } from "./secciones";
 
 function Tarjeta({ entrada }: { entrada: Entrada }) {
@@ -36,6 +37,14 @@ export function Inicio({ me }: { me: Me }) {
             </li>
           ))}
         </ul>
+      </section>
+      <section className="area" aria-labelledby="area-proximamente">
+        <h2 id="area-proximamente">Lo que falta</h2>
+        <p className="intro">
+          Las acciones que todavía no están llevan la etiqueta «Próximamente» en la pantalla en la
+          que se usarán. Esta no tiene pantalla, porque se hará sola:
+        </p>
+        <Pendientes lugar="inicio" etiqueta="Lo que falta, sin pantalla propia" />
       </section>
       <section className="area" aria-labelledby="area-orientacion">
         <h2 id="area-orientacion">Orientación rápida</h2>

@@ -9,60 +9,65 @@ const panelContexto = (p: Page) =>
   p.getByRole("complementary", { name: "Documentos adjuntos, relaciones y ayuda" });
 const columnaDatos = (p: Page) => p.locator(".ficha-principal");
 
-testConBase(titulo("FI01"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto(`${url}/seguridad/buscador`);
-  await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
+testConBase(
+  `${titulo("FI01")} [SEG-006/abrir-la-ficha] [SEG-015/ver-los-relacionados] [SEG-111/consultar-la-ficha] [SEG-117/ver-los-adjuntos]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/buscador`);
+    await expect(p.getByRole("heading", { name: "Buscador unificado", level: 1 })).toBeVisible();
 
-  // Filter by type 13 (Correspondencia), open quick preview on row #1, and navigate to the full record view.
-  await p.locator("#buscador-tipo").selectOption("13");
-  await expect(resultados(p).locator("tbody tr")).toHaveCount(2);
-  await resultados(p)
-    .getByRole("button", { name: /Abrir vista rápida del registro 1 de Correspondencia/ })
-    .click();
-  await expect(vistaRapida(p)).toBeVisible();
-  await vistaRapida(p).getByRole("link", { name: "Abrir ficha completa" }).click();
+    // Filter by type 13 (Correspondencia), open quick preview on row #1, and navigate to the full record view.
+    await p.locator("#buscador-tipo").selectOption("13");
+    await expect(resultados(p).locator("tbody tr")).toHaveCount(2);
+    await resultados(p)
+      .getByRole("button", { name: /Abrir vista rápida del registro 1 de Correspondencia/ })
+      .click();
+    await expect(vistaRapida(p)).toBeVisible();
+    await vistaRapida(p).getByRole("link", { name: "Abrir ficha completa" }).click();
 
-  await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
-  await expect(
-    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
-  ).toBeVisible();
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
+    await expect(
+      p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+    ).toBeVisible();
 
-  // Verify Option A layout at 1366 px: left context panel strictly to the left of right typed-data column.
-  await expect(panelContexto(p)).toBeVisible();
-  await expect(columnaDatos(p)).toBeVisible();
-  const cajaIzquierda = await panelContexto(p).boundingBox();
-  const cajaDerecha = await columnaDatos(p).boundingBox();
-  expect(cajaIzquierda).not.toBeNull();
-  expect(cajaDerecha).not.toBeNull();
-  expect((cajaIzquierda as { x: number }).x).toBeLessThan((cajaDerecha as { x: number }).x);
+    // Verify Option A layout at 1366 px: left context panel strictly to the left of right typed-data column.
+    await expect(panelContexto(p)).toBeVisible();
+    await expect(columnaDatos(p)).toBeVisible();
+    const cajaIzquierda = await panelContexto(p).boundingBox();
+    const cajaDerecha = await columnaDatos(p).boundingBox();
+    expect(cajaIzquierda).not.toBeNull();
+    expect(cajaDerecha).not.toBeNull();
+    expect((cajaIzquierda as { x: number }).x).toBeLessThan((cajaDerecha as { x: number }).x);
 
-  // Verify header metadata, typed fields, notes, encrypted attachment, relation, and contextual help doc.
-  await expect(p.locator(".ficha-cabecera")).toContainText("13 · Correspondencia");
-  await expect(p.locator(".ficha-cabecera")).toContainText("TdE: Sí");
+    // Verify header metadata, typed fields, notes, encrypted attachment, relation, and contextual help doc.
+    await expect(p.locator(".ficha-cabecera")).toContainText("13 · Correspondencia");
+    await expect(p.locator(".ficha-cabecera")).toContainText("TdE: Sí");
 
-  await expect(columnaDatos(p)).toContainText("COR-PRUEBA-001");
-  await expect(columnaDatos(p)).toContainText("Organismo Prueba A");
-  await expect(columnaDatos(p).getByRole("heading", { name: "Notas", level: 2 })).toBeVisible();
-  await expect(columnaDatos(p)).toContainText("Correspondencia sintética 01.");
+    await expect(columnaDatos(p)).toContainText("COR-PRUEBA-001");
+    await expect(columnaDatos(p)).toContainText("Organismo Prueba A");
+    await expect(columnaDatos(p).getByRole("heading", { name: "Notas", level: 2 })).toBeVisible();
+    await expect(columnaDatos(p)).toContainText("Correspondencia sintética 01.");
 
-  await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
-  await expect(panelContexto(p)).toContainText("oficio-entrada-01.pdf");
-  await expect(panelContexto(p).locator(".pill-aviso")).toHaveText("Cifrado");
+    await expect(panelContexto(p)).toContainText("Documentos adjuntos (1)");
+    await expect(panelContexto(p)).toContainText("oficio-entrada-01.pdf");
+    await expect(panelContexto(p).locator(".pill-aviso")).toHaveText("Cifrado");
 
-  const enlaceRelacion = panelContexto(p).locator('a[href="/seguridad/registros/5/1"]');
-  await expect(enlaceRelacion).toBeVisible();
-  await expect(enlaceRelacion).toContainText("Buzón TE");
-  await expect(enlaceRelacion).toContainText("#1 · Consulta buzón seguridad industrial prueba 01");
+    const enlaceRelacion = panelContexto(p).locator('a[href="/seguridad/registros/5/1"]');
+    await expect(enlaceRelacion).toBeVisible();
+    await expect(enlaceRelacion).toContainText("Buzón TE");
+    await expect(enlaceRelacion).toContainText(
+      "#1 · Consulta buzón seguridad industrial prueba 01",
+    );
 
-  await expect(panelContexto(p)).toContainText("Documentación de ayuda (1)");
-  await expect(panelContexto(p)).toContainText("guia-correspondencia-prueba.pdf");
+    await expect(panelContexto(p)).toContainText("Documentación de ayuda (1)");
+    await expect(panelContexto(p)).toContainText("guia-correspondencia-prueba.pdf");
 
-  await captura(p, "FI01");
-});
+    await captura(p, "FI01");
+  },
+);
 
-testConBase(titulo("FI02"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("FI02")} [SEG-060/abrir-el-adjunto]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.goto(`${url}/seguridad/registros/13/1`);
   await expect(
@@ -100,49 +105,52 @@ testConBase(titulo("FI02"), async ({ page: p, abrir }) => {
   await captura(p, "FI02");
 });
 
-testConBase(titulo("FI03"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.goto(`${url}/seguridad/registros/13/1`);
-  await expect(
-    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
-  ).toBeVisible();
+testConBase(
+  `${titulo("FI03")} [SEG-083/abrir-la-ficha] [SEG-092/ver-los-relacionados]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.goto(`${url}/seguridad/registros/13/1`);
+    await expect(
+      p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+    ).toBeVisible();
 
-  // Navigate to related record #1 of Buzón TE from the left context panel.
-  const enlaceBuzon = panelContexto(p).locator('a[href="/seguridad/registros/5/1"]');
-  await expect(enlaceBuzon).toBeVisible();
-  await expect(enlaceBuzon).toContainText("Buzón TE");
-  await enlaceBuzon.click();
+    // Navigate to related record #1 of Buzón TE from the left context panel.
+    const enlaceBuzon = panelContexto(p).locator('a[href="/seguridad/registros/5/1"]');
+    await expect(enlaceBuzon).toBeVisible();
+    await expect(enlaceBuzon).toContainText("Buzón TE");
+    await enlaceBuzon.click();
 
-  await expect(p).toHaveURL(/\/seguridad\/registros\/5\/1$/);
-  await expect(
-    p.getByRole("heading", {
-      name: "#1 · Consulta buzón seguridad industrial prueba 01",
-      level: 1,
-    }),
-  ).toBeVisible();
-  await expect(p.locator(".ficha-cabecera")).toContainText("5 · BUZÓN TE_Seguridad_Industrial");
-  await expect(columnaDatos(p)).toContainText("prueba03@seguridad.invalid");
-  await expect(columnaDatos(p)).toContainText("buzon.prueba@seguridad.invalid");
-  await expect(columnaDatos(p)).toContainText("Nota breve de buzón prueba 01.");
-  await expect(panelContexto(p)).toContainText("consulta-buzon-01.pdf");
+    await expect(p).toHaveURL(/\/seguridad\/registros\/5\/1$/);
+    await expect(
+      p.getByRole("heading", {
+        name: "#1 · Consulta buzón seguridad industrial prueba 01",
+        level: 1,
+      }),
+    ).toBeVisible();
+    await expect(p.locator(".ficha-cabecera")).toContainText("5 · BUZÓN TE_Seguridad_Industrial");
+    await expect(columnaDatos(p)).toContainText("prueba03@seguridad.invalid");
+    await expect(columnaDatos(p)).toContainText("buzon.prueba@seguridad.invalid");
+    await expect(columnaDatos(p)).toContainText("Nota breve de buzón prueba 01.");
+    await expect(panelContexto(p)).toContainText("consulta-buzon-01.pdf");
 
-  // Verify reverse bidirectional relation back to Correspondencia #1.
-  const enlaceCorrespondencia = panelContexto(p).locator('a[href="/seguridad/registros/13/1"]');
-  await expect(enlaceCorrespondencia).toBeVisible();
-  await expect(enlaceCorrespondencia).toContainText("Correspondencia");
-  await expect(enlaceCorrespondencia).toContainText("#1 · Oficio de entrada prueba 01");
+    // Verify reverse bidirectional relation back to Correspondencia #1.
+    const enlaceCorrespondencia = panelContexto(p).locator('a[href="/seguridad/registros/13/1"]');
+    await expect(enlaceCorrespondencia).toBeVisible();
+    await expect(enlaceCorrespondencia).toContainText("Correspondencia");
+    await expect(enlaceCorrespondencia).toContainText("#1 · Oficio de entrada prueba 01");
 
-  await captura(p, "FI03");
+    await captura(p, "FI03");
 
-  // Navigate back via the reverse relation link to confirm round-trip navigation.
-  await enlaceCorrespondencia.click();
-  await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
-  await expect(
-    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
-  ).toBeVisible();
-});
+    // Navigate back via the reverse relation link to confirm round-trip navigation.
+    await enlaceCorrespondencia.click();
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
+    await expect(
+      p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+    ).toBeVisible();
+  },
+);
 
-testConBase(titulo("FI04"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("FI04")} [SEG-062/abrir-la-ayuda]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.goto(`${url}/seguridad/registros/13/1`);
   await expect(

@@ -52,136 +52,145 @@ function cabecerasDeHoja(hoja: ExcelJS.Worksheet | undefined): string[] {
   return valores.slice(1).map((v) => String(v ?? ""));
 }
 
-testConBase(titulo("RL01"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto(`${url}/seguridad/relaciones`);
-  await expect(
-    p.getByRole("heading", { name: "Registros con relaciones", level: 1 }),
-  ).toBeVisible();
+testConBase(
+  `${titulo("RL01")} [SEG-014/los-dos-listados] [SEG-080/abrir-la-ficha] [SEG-081/abrir-el-adjunto]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/relaciones`);
+    await expect(
+      p.getByRole("heading", { name: "Registros con relaciones", level: 1 }),
+    ).toBeVisible();
 
-  // Verify the 8 seeded records participating in relations are listed in Option A split view.
-  await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
-    "8 registros con relaciones",
-  );
-  await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(8);
+    // Verify the 8 seeded records participating in relations are listed in Option A split view.
+    await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
+      "8 registros con relaciones",
+    );
+    await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(8);
 
-  const cajaLista = await listadoRelaciones(p).boundingBox();
-  const cajaDetalle = await panelDetalle(p).boundingBox();
-  expect(cajaLista).not.toBeNull();
-  expect(cajaDetalle).not.toBeNull();
-  expect((cajaLista as { x: number }).x).toBeLessThan((cajaDetalle as { x: number }).x);
+    const cajaLista = await listadoRelaciones(p).boundingBox();
+    const cajaDetalle = await panelDetalle(p).boundingBox();
+    expect(cajaLista).not.toBeNull();
+    expect(cajaDetalle).not.toBeNull();
+    expect((cajaLista as { x: number }).x).toBeLessThan((cajaDetalle as { x: number }).x);
 
-  // Filter by text and clear back to all 8 records.
-  await p.locator("#relaciones-q").fill("Oficio de entrada");
-  await filtrosRelaciones(p).getByRole("button", { name: "Filtrar", exact: true }).click();
-  await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
-    "1 registro con relaciones",
-  );
-  await expect(listadoRelaciones(p)).toContainText("Oficio de entrada prueba 01");
+    // Filter by text and clear back to all 8 records.
+    await p.locator("#relaciones-q").fill("Oficio de entrada");
+    await filtrosRelaciones(p).getByRole("button", { name: "Filtrar", exact: true }).click();
+    await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
+      "1 registro con relaciones",
+    );
+    await expect(listadoRelaciones(p)).toContainText("Oficio de entrada prueba 01");
 
-  await filtrosRelaciones(p).getByRole("button", { name: "Limpiar", exact: true }).click();
-  await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
-    "8 registros con relaciones",
-  );
+    await filtrosRelaciones(p).getByRole("button", { name: "Limpiar", exact: true }).click();
+    await expect(listadoRelaciones(p).locator(".resumen-conteo")).toContainText(
+      "8 registros con relaciones",
+    );
 
-  // Filter by type 13 (Correspondencia) and open the right detail panel on record #1.
-  await p.locator("#relaciones-tipo").selectOption("13");
-  await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(1);
-  await listadoRelaciones(p)
-    .getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ })
-    .click();
+    // Filter by type 13 (Correspondencia) and open the right detail panel on record #1.
+    await p.locator("#relaciones-tipo").selectOption("13");
+    await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(1);
+    await listadoRelaciones(p)
+      .getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ })
+      .click();
 
-  await expect(panelDetalle(p).getByRole("heading", { level: 2 })).toContainText(
-    "#1 · Oficio de entrada prueba 01",
-  );
-  const enlaceRelacionado = panelDetalle(p).locator('a[href="/seguridad/registros/5/1"]');
-  await expect(enlaceRelacionado).toBeVisible();
-  await expect(enlaceRelacionado).toContainText("Buzón TE");
-  await expect(enlaceRelacionado).toContainText(
-    "#1 · Consulta buzón seguridad industrial prueba 01",
-  );
+    await expect(panelDetalle(p).getByRole("heading", { level: 2 })).toContainText(
+      "#1 · Oficio de entrada prueba 01",
+    );
+    const enlaceRelacionado = panelDetalle(p).locator('a[href="/seguridad/registros/5/1"]');
+    await expect(enlaceRelacionado).toBeVisible();
+    await expect(enlaceRelacionado).toContainText("Buzón TE");
+    await expect(enlaceRelacionado).toContainText(
+      "#1 · Consulta buzón seguridad industrial prueba 01",
+    );
 
-  await expect(panelDetalle(p)).toContainText("Documentos adjuntos (1)");
-  await expect(panelDetalle(p)).toContainText("oficio-entrada-01.pdf");
-  await expect(panelDetalle(p).locator(".pill-aviso")).toHaveText("Cifrado");
-  const enlaceDescarga = panelDetalle(p).getByRole("link", { name: "Descargar" });
-  await expect(enlaceDescarga).toHaveAttribute("href", "/seguridad/api/registros/13/1/adjuntos/3");
+    await expect(panelDetalle(p)).toContainText("Documentos adjuntos (1)");
+    await expect(panelDetalle(p)).toContainText("oficio-entrada-01.pdf");
+    await expect(panelDetalle(p).locator(".pill-aviso")).toHaveText("Cifrado");
+    const enlaceDescarga = panelDetalle(p).getByRole("link", { name: "Descargar" });
+    await expect(enlaceDescarga).toHaveAttribute(
+      "href",
+      "/seguridad/api/registros/13/1/adjuntos/3",
+    );
 
-  await captura(p, "RL01");
+    await captura(p, "RL01");
 
-  // Verify clicking "Abrir ficha principal" navigates to the full typed record page.
-  await panelDetalle(p).getByRole("link", { name: "Abrir ficha principal" }).click();
-  await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
-  await expect(
-    p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
-  ).toBeVisible();
-});
+    // Verify clicking "Abrir ficha principal" navigates to the full typed record page.
+    await panelDetalle(p).getByRole("link", { name: "Abrir ficha principal" }).click();
+    await expect(p).toHaveURL(/\/seguridad\/registros\/13\/1$/);
+    await expect(
+      p.getByRole("heading", { name: "#1 · Oficio de entrada prueba 01", level: 1 }),
+    ).toBeVisible();
+  },
+);
 
-testConBase(titulo("RL02"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto(`${url}/seguridad/relaciones`);
-  await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(8);
+testConBase(
+  `${titulo("RL02")} [SEG-082/exportar-el-listado] [SEG-110/exportar-los-relacionados]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/relaciones`);
+    await expect(listadoRelaciones(p).locator("tbody tr")).toHaveCount(8);
 
-  // Export master list to 9-column Excel (IDRegistro..TIS).
-  const [descargaLista, respuestaLista] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse(
-      (r) => new URL(r.url()).pathname === "/seguridad/api/relaciones/exportar.xlsx",
-    ),
-    filtrosRelaciones(p).getByRole("button", { name: "Exportar Excel" }).click(),
-  ]);
-  expect(respuestaLista.status()).toBe(200);
-  expect(respuestaLista.headers()["content-type"]).toContain(XLSX_MIME);
-  expect(descargaLista.suggestedFilename()).toMatch(/^registros-relacionados-\d{8}\.xlsx$/);
+    // Export master list to 9-column Excel (IDRegistro..TIS).
+    const [descargaLista, respuestaLista] = await Promise.all([
+      p.waitForEvent("download"),
+      p.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/seguridad/api/relaciones/exportar.xlsx",
+      ),
+      filtrosRelaciones(p).getByRole("button", { name: "Exportar Excel" }).click(),
+    ]);
+    expect(respuestaLista.status()).toBe(200);
+    expect(respuestaLista.headers()["content-type"]).toContain(XLSX_MIME);
+    expect(descargaLista.suggestedFilename()).toMatch(/^registros-relacionados-\d{8}\.xlsx$/);
 
-  const rutaLista = await descargaLista.path();
-  expect(rutaLista).toBeTruthy();
-  const { libro: libroLista } = await leerLibroDescargado(rutaLista as string);
-  const hojaLista = libroLista.getWorksheet("Registros relacionados");
-  expect(cabecerasDeHoja(hojaLista)).toEqual(CABECERAS_RELACIONES);
-  expect(hojaLista?.rowCount).toBe(9);
+    const rutaLista = await descargaLista.path();
+    expect(rutaLista).toBeTruthy();
+    const { libro: libroLista } = await leerLibroDescargado(rutaLista as string);
+    const hojaLista = libroLista.getWorksheet("Registros relacionados");
+    expect(cabecerasDeHoja(hojaLista)).toEqual(CABECERAS_RELACIONES);
+    expect(hojaLista?.rowCount).toBe(9);
 
-  // Select Correspondencia #1 and export its related records to 9-column Excel.
-  await listadoRelaciones(p)
-    .getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ })
-    .click();
-  await expect(
-    panelDetalle(p).getByRole("button", { name: "Exportar relacionados" }),
-  ).toBeEnabled();
-  await captura(p, "RL02");
+    // Select Correspondencia #1 and export its related records to 9-column Excel.
+    await listadoRelaciones(p)
+      .getByRole("button", { name: /Ver relaciones del registro 1 de Correspondencia/ })
+      .click();
+    await expect(
+      panelDetalle(p).getByRole("button", { name: "Exportar relacionados" }),
+    ).toBeEnabled();
+    await captura(p, "RL02");
 
-  const [descargaDetalle, respuestaDetalle] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse(
-      (r) => new URL(r.url()).pathname === "/seguridad/api/relaciones/13/1/exportar.xlsx",
-    ),
-    panelDetalle(p).getByRole("button", { name: "Exportar relacionados" }).click(),
-  ]);
-  expect(respuestaDetalle.status()).toBe(200);
-  expect(respuestaDetalle.headers()["content-type"]).toContain(XLSX_MIME);
-  expect(descargaDetalle.suggestedFilename()).toMatch(/^relacionados-13-1-\d{8}\.xlsx$/);
+    const [descargaDetalle, respuestaDetalle] = await Promise.all([
+      p.waitForEvent("download"),
+      p.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/seguridad/api/relaciones/13/1/exportar.xlsx",
+      ),
+      panelDetalle(p).getByRole("button", { name: "Exportar relacionados" }).click(),
+    ]);
+    expect(respuestaDetalle.status()).toBe(200);
+    expect(respuestaDetalle.headers()["content-type"]).toContain(XLSX_MIME);
+    expect(descargaDetalle.suggestedFilename()).toMatch(/^relacionados-13-1-\d{8}\.xlsx$/);
 
-  const rutaDetalle = await descargaDetalle.path();
-  expect(rutaDetalle).toBeTruthy();
-  const { libro: libroDetalle } = await leerLibroDescargado(rutaDetalle as string);
-  const hojaDetalle = libroDetalle.getWorksheet("Registros relacionados");
-  expect(cabecerasDeHoja(hojaDetalle)).toEqual(CABECERAS_RELACIONES);
-  expect(hojaDetalle?.rowCount).toBe(2);
-  expect(hojaDetalle?.getRow(2).values).toEqual(
-    expect.arrayContaining([
-      1,
-      5,
-      "BUZÓN TE_Seguridad_Industrial",
-      "Consulta buzón seguridad industrial prueba 01",
-      "Sí",
-      "No",
-    ]),
-  );
-});
+    const rutaDetalle = await descargaDetalle.path();
+    expect(rutaDetalle).toBeTruthy();
+    const { libro: libroDetalle } = await leerLibroDescargado(rutaDetalle as string);
+    const hojaDetalle = libroDetalle.getWorksheet("Registros relacionados");
+    expect(cabecerasDeHoja(hojaDetalle)).toEqual(CABECERAS_RELACIONES);
+    expect(hojaDetalle?.rowCount).toBe(2);
+    expect(hojaDetalle?.getRow(2).values).toEqual(
+      expect.arrayContaining([
+        1,
+        5,
+        "BUZÓN TE_Seguridad_Industrial",
+        "Consulta buzón seguridad industrial prueba 01",
+        "Sí",
+        "No",
+      ]),
+    );
+  },
+);
 
-testConBase(titulo("RL03"), async ({ page: p, abrir }) => {
+testConBase(`${titulo("RL03")} [SEG-003/contar-los-inalcanzables]`, async ({ page: p, abrir }) => {
   const { url } = await abrir({});
   await p.setViewportSize({ width: 1366, height: 768 });
 
@@ -239,50 +248,53 @@ testConBase(titulo("RL03"), async ({ page: p, abrir }) => {
   ).toBeVisible();
 });
 
-testConBase(titulo("RL04"), async ({ page: p, abrir }) => {
-  const { url } = await abrir({});
-  await p.setViewportSize({ width: 1366, height: 768 });
-  await p.goto(`${url}/seguridad/anexos-inalcanzables`);
-  await p.getByRole("button", { name: "Comprobar anexos ahora" }).click();
-  await expect(resultadoInalcanzables(p)).toContainText("evaluacion-ens-01.pdf");
+testConBase(
+  `${titulo("RL04")} [SEG-066/exportar-los-inalcanzables]`,
+  async ({ page: p, abrir }) => {
+    const { url } = await abrir({});
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.goto(`${url}/seguridad/anexos-inalcanzables`);
+    await p.getByRole("button", { name: "Comprobar anexos ahora" }).click();
+    await expect(resultadoInalcanzables(p)).toContainText("evaluacion-ens-01.pdf");
 
-  const botonExportar = resultadoInalcanzables(p).getByRole("button", { name: "Exportar Excel" });
-  await expect(botonExportar).toBeEnabled();
+    const botonExportar = resultadoInalcanzables(p).getByRole("button", { name: "Exportar Excel" });
+    await expect(botonExportar).toBeEnabled();
 
-  const [descarga, respuesta] = await Promise.all([
-    p.waitForEvent("download"),
-    p.waitForResponse(
-      (r) => new URL(r.url()).pathname === "/seguridad/api/anexos-inalcanzables/exportar.xlsx",
-    ),
-    botonExportar.click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
-  expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
-  expect(descarga.suggestedFilename()).toMatch(/^anexos-inalcanzables-\d{8}\.xlsx$/);
+    const [descarga, respuesta] = await Promise.all([
+      p.waitForEvent("download"),
+      p.waitForResponse(
+        (r) => new URL(r.url()).pathname === "/seguridad/api/anexos-inalcanzables/exportar.xlsx",
+      ),
+      botonExportar.click(),
+    ]);
+    expect(respuesta.status()).toBe(200);
+    expect(respuesta.headers()["content-type"]).toContain(XLSX_MIME);
+    expect(descarga.suggestedFilename()).toMatch(/^anexos-inalcanzables-\d{8}\.xlsx$/);
 
-  const rutaDescarga = await descarga.path();
-  expect(rutaDescarga).toBeTruthy();
-  const { libro } = await leerLibroDescargado(rutaDescarga as string);
-  const hoja = libro.getWorksheet("Anexos inalcanzables");
-  expect(cabecerasDeHoja(hoja)).toEqual(CABECERAS_INALCANZABLES);
-  expect(hoja?.rowCount).toBe(2);
+    const rutaDescarga = await descarga.path();
+    expect(rutaDescarga).toBeTruthy();
+    const { libro } = await leerLibroDescargado(rutaDescarga as string);
+    const hoja = libro.getWorksheet("Anexos inalcanzables");
+    expect(cabecerasDeHoja(hoja)).toEqual(CABECERAS_INALCANZABLES);
+    expect(hoja?.rowCount).toBe(2);
 
-  // Verify expected unreachable metadata and confirm NO server/temp directory path is leaked.
-  const celdas: string[] = [];
-  hoja?.eachRow((fila) => {
-    fila.eachCell((celda) => {
-      celdas.push(String(celda.value ?? ""));
+    // Verify expected unreachable metadata and confirm NO server/temp directory path is leaked.
+    const celdas: string[] = [];
+    hoja?.eachRow((fila) => {
+      fila.eachCell((celda) => {
+        celdas.push(String(celda.value ?? ""));
+      });
     });
-  });
-  const textoLibro = celdas.join("\n");
-  expect(textoLibro).toContain("evaluacion-ens-01.pdf");
-  expect(textoLibro).toContain("21_00004.pdf");
-  expect(textoLibro).toContain("tbensserviciostelefonica");
-  expect(textoLibro).not.toContain("seguridad-anexos-uat");
-  expect(textoLibro).not.toMatch(/[A-Za-z]:\\|\/tmp\/|\\\\/);
+    const textoLibro = celdas.join("\n");
+    expect(textoLibro).toContain("evaluacion-ens-01.pdf");
+    expect(textoLibro).toContain("21_00004.pdf");
+    expect(textoLibro).toContain("tbensserviciostelefonica");
+    expect(textoLibro).not.toContain("seguridad-anexos-uat");
+    expect(textoLibro).not.toMatch(/[A-Za-z]:\\|\/tmp\/|\\\\/);
 
-  await captura(p, "RL04");
-});
+    await captura(p, "RL04");
+  },
+);
 
 testConBase(titulo("RL05"), async ({ page: p, abrir }) => {
   const { url } = await abrir({});

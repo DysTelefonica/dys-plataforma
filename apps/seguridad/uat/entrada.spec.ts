@@ -17,7 +17,10 @@ async function sinDatos(p: Page, cuerpo: string, campos = ["error"]): Promise<vo
   await expect(p.locator("body")).not.toContainText(NOMBRE);
 }
 
-test(titulo("EU01"), async ({ page: p, abrir }) => {
+test(`${titulo("EU01")} [SEG-063/reconocer-a-la-persona] [SEG-097/ver-la-persona]`, async ({
+  page: p,
+  abrir,
+}) => {
   const puerta = await abrir({});
   const me = await respuestaDeMe(p, () => p.goto(`${puerta.url}/seguridad/`));
   expect([me.estado, JSON.parse(me.cuerpo)]).toEqual([
