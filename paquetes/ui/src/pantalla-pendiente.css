@@ -1,0 +1,203 @@
+/* Una pantalla del Access que la web todavía no tiene (`PantallaPendiente`). La carga quien la pinta. */
+.pp {
+  min-width: 0;
+}
+.pp .pagehd {
+  align-items: center;
+}
+/* Recibe el foco al llegar, pero no se maneja: no lleva el recuadro de un control. */
+.pp .pagehd h1:focus {
+  outline: none;
+}
+.pp-aviso {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--amb-b);
+  border-left-width: 5px;
+  border-radius: 8px;
+  background: var(--amb-t);
+  color: var(--amb);
+}
+.pp-buscada {
+  display: block;
+  margin-top: 2px;
+}
+.pp-cuerpo {
+  min-width: 0;
+  /* Sin esto, una etiqueta larga se parte letra a letra en las aplicaciones que cortan en cualquier sitio. */
+  overflow-wrap: break-word;
+}
+.pp-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--bg-alt);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--r) var(--r) 0 0;
+}
+.pp-pestanas button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pp-pestanas button:hover {
+  color: var(--pri);
+}
+.pp-pestanas button[aria-selected="true"] {
+  border-bottom-color: var(--pri);
+  background: var(--surface);
+  color: var(--ink);
+}
+.pp-seccion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+}
+.pp-seccion + .pp-seccion,
+.pp-panel + .pp-seccion {
+  border-top: 1px solid var(--line);
+}
+.pp-seccion :is(h2, h3) {
+  margin: 0;
+  font-size: 16px;
+}
+.pp-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 12px 16px;
+}
+.pp-campo {
+  display: grid;
+  gap: 4px;
+  align-content: end;
+  min-width: 0;
+}
+.pp-campo.ancho {
+  grid-column: 1 / -1;
+}
+.pp-etiqueta {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.pp-caja {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px dashed var(--line-alta);
+  border-radius: 8px;
+  background: var(--bg-alt);
+  color: var(--muted);
+}
+.pp-caja.nota {
+  min-height: 84px;
+}
+.pp-caja.casilla {
+  width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: 4px;
+}
+.pp-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pp-botones .btn {
+  max-width: 100%;
+  height: auto;
+  padding-block: 4px;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+.pp-tabla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.pp-tabla .tblw,
+.pp-lista {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.pp-vacia {
+  padding: 22px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.pp-tabla .tbl tbody tr:hover {
+  background: none;
+}
+/* Lo que se buscaba: se dice con una palabra, además del recuadro. */
+.pp-marcado {
+  outline: 3px solid var(--amb-b);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.btn.pp-marcado {
+  outline-offset: 2px;
+  border-radius: 32px;
+}
+.btn.pp-marcado:focus-visible {
+  outline-color: var(--pri);
+}
+.pp-senal {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid var(--amb-b);
+  border-radius: 999px;
+  background: var(--amb-t);
+  color: var(--amb);
+  font-size: 12px;
+  font-weight: 700;
+}
+.pp-ventana {
+  width: min(820px, calc(100vw - 24px));
+}
+.pp-ventana .dh {
+  align-items: center;
+}
+.pp-ventana .pp-seccion {
+  padding: 12px 4px;
+}
+/* En una pantalla estrecha, las cabeceras de la lista se siguen viendo: la lista se desplaza. */
+@media (max-width: 820px) {
+  .pp-tabla .tbl {
+    display: table;
+  }
+  .pp-tabla .tbl thead {
+    position: static;
+    display: table-header-group;
+    width: auto;
+    height: auto;
+    clip: auto;
+  }
+  .pp-tabla .tbl tbody {
+    display: table-row-group;
+  }
+  .pp-tabla .tbl tr {
+    display: table-row;
+  }
+  .pp-tabla .tbl td::before {
+    content: none;
+  }
+  .pp-tabla .tbl .pp-vacia {
+    text-align: left;
+  }
+  .pp-campos {
+    grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  }
+}
