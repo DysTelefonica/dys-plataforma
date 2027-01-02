@@ -83,8 +83,8 @@ test("archivosConFreno detecta compose, permisos SQL y migraciones replica", () 
     "apps/no-conformidades/config/grants-web.sql",
     "apps/no-conformidades/src/server/migrations/replica/0022_resp.ts",
   ]);
-  // Estas dos aplican su réplica al arrancar: no hace falta que nadie intervenga.
-  for (const app of ["expedientes", "lanzadera"]) {
+  // Estas aplican su réplica al actualizarse, con copia previa: no hace falta que nadie intervenga.
+  for (const app of ["expedientes", "lanzadera", "hps", "condor"]) {
     assert.deepEqual(archivosConFreno(app, rutas(app)), [`apps/${app}/compose.yml`, `apps/${app}/config/grants-web.sql`]);
   }
 });
