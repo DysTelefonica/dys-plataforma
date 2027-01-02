@@ -83,6 +83,9 @@ export const CONSTRUCCION = {
   },
 };
 
+/** Las que en pruebas aplican ellas mismas su réplica al arrancar (`MIGRAR_REPLICA=1`), con copia previa de la base. */
+const MIGRAN_SU_REPLICA = new Set(["expedientes", "lanzadera"]);
+
 const COMPARTIDOS_PAQUETES = new Set(["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
 
 const ejecutarReal = (programa, argumentos) =>
@@ -153,7 +156,7 @@ export function archivosConFreno(aplicacion, archivos) {
       const relativa = ruta.slice(prefijo.length);
       if (/^compose(?:\.[^/]+)?\.ya?ml$/.test(relativa)) return true;
       if (/^config\/[^/]+\.sql$/.test(relativa)) return true;
-      if (relativa.startsWith("src/server/migrations/replica/")) return true;
+      if (relativa.startsWith("src/server/migrations/replica/")) return !MIGRAN_SU_REPLICA.has(aplicacion);
       return false;
     });
 }
@@ -286,6 +289,14 @@ export function resumenPromocion(estado) {
   return lineas.join("\n");
 }
 
+/** Un freno espera a una persona y detiene todo lo que venga detrás: la ejecución sale en rojo para que se vea. */
+export function avisoPromocion({ promovida, aplicacion, motivo, frenos }) {
+  if (promovida) return null;
+  return frenos.length > 0
+    ? { texto: `::error title=Despliegue continuo frenado (${aplicacion})::${motivo}`, codigo: 1 }
+    : { texto: `::warning title=Despliegue continuo sin promover (${aplicacion})::${motivo}`, codigo: 0 };
+}
+
 function escribirSalida(clave, valor) {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${clave}=${valor}\n`);
 }
@@ -317,8 +328,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const version = process.argv[4] ?? "";
       const estado = promoverSiProcede(aplicacion, version);
       escribirResumen(resumenPromocion(estado));
-      if (!estado.promovida) {
-        console.log(`::warning title=Despliegue continuo frenado (${aplicacion})::${estado.motivo}`);
+      const aviso = avisoPromocion(estado);
+      if (aviso) {
+        console.log(aviso.texto);
+        process.exitCode = aviso.codigo;
       }
     } else {
       throw new Error("Uso: node scripts/despliegue-pruebas.mjs <plan|promover> [aplicación] [sha-xxxxxxx]");
