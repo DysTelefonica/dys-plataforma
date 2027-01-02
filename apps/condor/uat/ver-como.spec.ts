@@ -91,7 +91,7 @@ test(`${titulo("VC01")} [CON-004/administrador-ve-como-tecnico]`, async ({ page:
       200,
       { nombre, rol, tablero: true, suplantacion: { actor: ACTOR, modo: "ver" } },
     ]);
-    await expect(franja(p)).toContainText(`Estás viendo como ${nombre} · Solo lectura`);
+    await expect(franja(p)).toContainText(`Está viendo como ${nombre} · Solo lectura`);
     await expect(franja(p)).toContainText(`Quien mira es ${ACTOR}`);
     await expect(persona(p)).toContainText(nombre);
     await expect(persona(p)).toContainText(perfil);
@@ -182,7 +182,7 @@ test(titulo("VC04"), async ({ page: p, abrir }) => {
     await expect(p.getByRole("main").getByText(listo).first()).toBeVisible();
     await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect(franja(p)).toBeInViewport({ ratio: 1 });
-    await expect(franja(p)).toContainText("Estás viendo como Persona Prueba01");
+    await expect(franja(p)).toContainText("Está viendo como Persona Prueba01");
     const ficha = p.locator(".con-ficha .sol-ficha");
     if (await ficha.count()) {
       const caja = await ficha.evaluate((e) => e.getBoundingClientRect().toJSON());
